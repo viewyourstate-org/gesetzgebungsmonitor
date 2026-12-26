@@ -32,7 +32,8 @@ export const VISION_MITMACHEN_DE = {
   heading: 'Was kann ich tun?',
   arbeit: {
     label: 'In einer Regierung, einem Landtag oder im Parlament',
-    text: 'Öffnen Sie die Liste Ihres Landes oder des Bundes. Blau hinterlegt ist, was sich am einfachsten ergänzen lässt.',
+    /** The last sentence for who works in a ministry: the Bund's list has nothing blue for the Bundesregierung, and without it they would look for what is not there. */
+    text: 'Öffnen Sie die Liste Ihres Landes oder des Bundes. Blau hinterlegt ist, was sich am einfachsten ergänzen lässt. Bei der Bundesregierung ist nichts blau, weil das meiste erst ein neues Feld im RIS braucht.',
     /** What leads to the common structure, and not only to a better list of one's own. */
     einigung: 'Die gemeinsame Datenstruktur braucht eine Einigung. Bringen Sie das Thema dort ein, wo sich Ihr Haus ohnehin mit Bund und Ländern abstimmt.',
     /** To the worries, which stand on the third part alone: who works there asks for the cost first. */

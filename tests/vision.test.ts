@@ -496,6 +496,10 @@ describe('the checklist', () => {
     }
     // Nothing is left there that a sentence, a field or a link would fill: the ministries lack fields in the RIS and the answers, Tirol's Landtag is closed.
     expect(ohne).toEqual(['Bund, Bundesregierung', 'Tirol, Landtag'])
+    // Said where the reader is sent to the list; Tirol's Landtag has a sentence on blue instead (the test before).
+    expect(MELDEN.VISION_MITMACHEN_DE.arbeit.text).toContain('Bei der Bundesregierung ist nichts blau, weil das meiste erst ein neues Feld im RIS braucht.')
+    const { leer, felder } = visionWerKann(visionListe('bund')[0]!)
+    expect(felder * 2, '„das meiste"').toBeGreaterThan(leer)
     expect(marken('sbg')).toEqual([
       ['entwurf.bleibt', 'vorlage.entwurf', 'gesetzblatt.eu'],
       ['verfahren.eingang', 'verfahren.mitreden', 'verfahren.verzeichnis', 'verfahren.lizenz'],
@@ -1032,9 +1036,9 @@ describe('the figures in the texts', () => {
     const proof = read('docs/research/vision-bestandsaufnahme.md').split(/^## /m).find((s) => s.startsWith('6. '))!
     const [orte, weg, antwort, laender, listed] = gruppen.flatMap((g) => g.funde)
     expect(orte!.zahl).toBe(String(VISION_STELLEN.length))
-    // „Zwei tun es, und bei einer dürfen Programme nicht nachsehen.
+    // The seven, the two by name (the next test holds which) and the one closed to programs.
     expect(VISION_STELLEN.map((s) => VISION_BESTAND[s.key].stationen.vorlage.zusammenhang[0]).filter((x) => x !== 'fehlt').sort()).toEqual(['gesperrt', 'ja', 'ja'])
-    expect(JSON.stringify(weg)).toContain('Zwei tun es, und bei einer dürfen Programme nicht nachsehen.')
+    expect(JSON.stringify(weg)).toContain('Bei einer der zehn Regierungen dürfen Programme nicht nachsehen')
     expect(`${weg!.zahl} ${weg!.von}`).toBe(`${visionLuecken('vorlage', 'zusammenhang')} von ${VISION_STELLEN.length}`)
     expect(`${antwort!.zahl} ${antwort!.von}`).toBe(`${accounts.classes[2]! + accounts.classes[3]!} von ${accounts.vorlagen}`)
     expect(proof).toContain(`| ${antwort!.zahl} ${antwort!.von} Regierungsvorlagen sagen nicht, was sie übernommen haben: ${accounts.classes[3]} erwähnen die Begutachtung gar nicht, ${accounts.classes[2]} nur dem Namen nach`)
@@ -1043,9 +1047,12 @@ describe('the figures in the texts', () => {
     expect(proof).toContain(`| ${TEXTE.VISION_BEISPIEL_DE.fund.zahl} Meldungen`)
   })
 
-  it('name the Länder of the overdue directives no more than the official list does', () => {
+  it('name a Land only where it does what the finding asks for, and then every one that does', () => {
+    // Nor the Länder of the overdue directives: the official list does not name them either.
+    const tun = VISION_STELLEN.filter((s) => VISION_BESTAND[s.key].stationen.vorlage.zusammenhang[0] === 'ja').map((s) => s.name)
     for (const f of [TEXTE.VISION_BEISPIEL_DE.fund, ...TEXTE.VISION_WARUM_DE.gruppen.flatMap((g) => g.funde)]) {
-      for (const land of Object.values(LAND_NAME)) expect(JSON.stringify(f), f.heading).not.toContain(land)
+      const genannt = Object.values(LAND_NAME).filter((land) => JSON.stringify(f).includes(land))
+      expect(genannt, f.heading).toEqual(f.heading === 'Der Weg hat Lücken' ? tun : [])
     }
   })
 

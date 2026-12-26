@@ -97,9 +97,10 @@ export const VISION_TEILE_DE = {
   },
   aendern: {
     description: 'Was Ministerien und Parlament, Landesregierungen und Landtage und das Bundeskanzleramt tun können, damit man den Weg jedes Gesetzes verfolgen kann: was am meisten bringt, der Stand bei Bund und Ländern, ein Vorschlag für die gemeinsame Datenstruktur und Antworten auf Einwände.',
-    // For who comes here first, by a link sent to a ministry or a Landtag: the aim, who can do what, and that nobody gives anything up.
+    // For who comes here first, by a link sent to a ministry or a Landtag: the aim, what it spares the one who enters it, who can do what, and that nobody gives anything up.
+    // It promises no less work on the whole: the answers to the Stellungnahmen are new work for most.
     lead: [
-      'Vom Entwurf bis zum Gesetzblatt sollte man den Weg jedes Gesetzes verfolgen können. Wer sieht, was die anderen vorbereiten, kann sich mit ihnen abstimmen, bevor etwas beschlossen ist. Dafür müssten Bund und Länder dieselben Angaben in derselben Ordnung veröffentlichen, in einer gemeinsamen Datenstruktur.',
+      'Vom Entwurf bis zum Gesetzblatt sollte man den Weg jedes Gesetzes verfolgen können. Wer sieht, was die anderen vorbereiten, kann sich mit ihnen abstimmen, bevor etwas beschlossen ist. Dafür müssten Bund und Länder dieselben Angaben in derselben Ordnung veröffentlichen, in einer gemeinsamen Datenstruktur. Jede Angabe wäre dann nur einmal einzutragen und ginge vom Entwurf bis ins Gesetzblatt mit.',
       'Bund und Länder müssten gemeinsam festlegen, welche Angaben dazugehören. Und jedes Gesetz sollte vom ersten Entwurf oder Antrag an im RIS stehen, dem Rechtsinformationssystem des Bundes, nicht erst, wenn es fertig ist. Anstoßen kann das jede Stelle, und vieles andere kann sie sofort bei sich ergänzen. Verantwortung gibt dabei niemand ab: Jede entscheidet und veröffentlicht weiter selbst.',
     ],
   },
@@ -232,7 +233,8 @@ const VISION_FUNDE: readonly { heading: string; funde: readonly VisionFund[] }[]
         zahl: String(visionLuecken('vorlage', 'zusammenhang')),
         von: `von ${VISION_STELLEN.length}`,
         text: 'Regierungen verweisen in ihren Vorlagen nicht oder nicht immer auf den Entwurf und die Stellungnahmen dazu.',
-        mehr: 'Zwei tun es, und bei einer dürfen Programme nicht nachsehen. Wer wissen will, was aus den Stellungnahmen wurde, sucht die Vorlage sonst selbst, meist über den Titel, im Register des Parlaments oder des Landtags.',
+        // The two who do it by name, each that does and no other: who works in one of the seven reads that it can be done, and where to look.
+        mehr: 'In Oberösterreich und Vorarlberg stehen Entwurf und Vorlage auf derselben Seite. Wer wissen will, was aus den Stellungnahmen wurde, sucht die Vorlage sonst selbst, meist über den Titel, im Register des Parlaments oder des Landtags. Bei einer der zehn Regierungen dürfen Programme nicht nachsehen, ob es einen Verweis gibt.',
         ziel: 'Jede Regierungsvorlage verweist auf ihren Entwurf und die Stellungnahmen dazu. Und der Entwurf bleibt auffindbar, auch wenn die Frist vorbei ist.',
       },
       {
