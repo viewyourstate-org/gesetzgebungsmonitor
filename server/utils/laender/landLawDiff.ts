@@ -14,7 +14,7 @@
  * as changed.
  */
 import type { LawDiffUnit } from '#shared/types'
-import { articlePairs, diffAtSamePlace, namesNoLaw } from '../diff/lawDiff'
+import { articlePairs, diffAtSamePlace, namesNoLaw, pairAtAgreeingPlace } from '../diff/lawDiff'
 import { segmentUnits, type LawUnit } from '../lawtext/lawUnits'
 import { lawBlocksFromPdfPages } from './draftPdfLaw'
 import { printedPowers } from './raisedPowers'
@@ -199,8 +199,10 @@ const PAIR_MARK = 'artikelpaar'
 const PAIR_MARK_RE = / artikelpaar\d+$/
 
 /**
- * The comparison, with the engine's pass that pairs an instruction reworded
- * at the same place (`diffAtSamePlace`; first measured here, 16101).
+ * The comparison, with the engine's passes over what it left as gone and new:
+ * an instruction reworded at the same place (`diffAtSamePlace`; first
+ * measured here, 16101), and one whose place the two texts name more or less
+ * closely (`pairAtAgreeingPlace`).
  */
 export function diffLandDraft(draftAsRead: LawUnit[], kundmachungAsRead: LawUnit[]): LawDiffUnit[] {
   const draft = romanArticles(draftAsRead)
@@ -225,7 +227,8 @@ export function diffLandDraft(draftAsRead: LawUnit[], kundmachungAsRead: LawUnit
   // the ceiling, 17 changed units of the cached station pairs stood unmarked
   // under „Texte dieser Länge …", and a fault set into one went unmarked
   // too (`landStations.ts`, fault injection). Cost: at most 70 ms a pair.
-  const result = diffAtSamePlace(from, to, { beyondCeiling: true })
+  const words = { beyondCeiling: true }
+  const result = pairAtAgreeingPlace(diffAtSamePlace(from, to, words), words)
   const unmark = (s: string | null | undefined) => (s == null ? s : s.replace(PAIR_MARK_RE, ''))
   return result.map((u) => ({ ...u, article: unmark(u.article) ?? null, ...(u.fromArticle ? { fromArticle: unmark(u.fromArticle)! } : {}) }))
 }

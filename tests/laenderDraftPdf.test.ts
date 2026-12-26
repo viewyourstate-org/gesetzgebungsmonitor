@@ -322,6 +322,61 @@ describe('diffLandDraft — the draft against the Landesgesetzblatt', () => {
     expect(units.map((u) => [u.id, u.change])).toEqual([['Z1', 'unchanged'], ['Z2', 'changed'], ['Z3', 'unchanged']])
   })
 
+  /** One Verordnung or Gesetz as a draft and as the Landesgesetzblatt, line by line. */
+  const changes = (before: string[], after: string[]) => diffLandDraft(
+    landDraftUnits([page('Der Landtag hat beschlossen:', ...before)])!, landDraftUnits([page('Der Landtag hat beschlossen:', ...after)])!,
+  ).map((u) => `${u.fromId ?? '–'}→${u.change === 'removed' ? '–' : u.id} ${u.change}`)
+  const novelle = (...lines: string[]) => ['Das X-Gesetz, LGBl. Nr. 1/2020, wird wie folgt geändert:', ...lines]
+
+  // Burgenland, 27.12.2026: each of these stood as gone and as new, though both texts hold it.
+  it('holds one instruction against itself where the two texts name its place more and less closely', () => {
+    // LGBl. Nr. 44/2026: „letzter Satz" stands before the verb in one text and behind it in the other.
+    expect(changes(novelle('1. § 13 Abs. 1 letzter Satz entfällt.'), novelle('1. In § 13 Abs. 1 entfällt der letzte Satz.'))).toEqual(['Z1→Z1 changed'])
+    // LGBl. Nr. 28/2025 and 11/2026: an Absatz added to the address, or left out of its middle.
+    expect(changes(novelle('1. In § 5 wird das Zitat „LGBl. Nr. 89/2019“ durch das Zitat „LGBl. Nr. 70/2020“ ersetzt.'), novelle('1. In § 5 Abs. 1 wird das Zitat „LGBl. Nr. 89/2019“ durch das Zitat „LGBl. Nr. 70/2020“ ersetzt.'))).toEqual(['Z1→Z1 changed'])
+    expect(changes(novelle('1. In § 3 Abs. 1 Z 10 entfällt die Wortfolge „und Nebenbeschäftigungen“.'), novelle('1. In § 3 Z 10 entfällt die Wortfolge „und Nebenbeschäftigungen“.'))).toEqual(['Z1→Z1 changed'])
+    // LGBl. Nr. 49/2016: an Anhang's number, Roman in one text.
+    expect(changes(novelle('1. In Anhang I (Schilder), Punkt 1.2, entfällt das Warnzeichen „Warnung vor Stoffen“.'), novelle('1. In Anhang 1 (Schilder), Punkt 1.2, entfällt das Warnzeichen „Warnung vor Stoffen“.'))).toEqual(['Z1→Z1 changed'])
+  })
+
+  it('takes, of several at one place, the two that are most alike', () => {
+    // LGBl. Nr. 26/2016, § 290.
+    expect(changes(
+      novelle('1. In § 290 wird am Ende der Z 52 der Punkt durch einen Beistrich ersetzt und folgende Z 53 angefügt:', '„53. Bundespflegegeldgesetz-BPGG, BGBl. Nr. 110/1993, in der Fassung des Gesetzes BGBl. I Nr. 12/2015.“'),
+      novelle('1. § 290 Abs. 1 Z 26 lautet:', '„26. Chemikaliengesetz 1996 - ChemG 1996, BGBl. I Nr. 53/1997, in der Fassung des Gesetzes BGBl. I Nr. 109/2015,“',
+        '2. In § 290 Abs. 1 Z 52 wird der Satzpunkt durch einen Beistrich ersetzt und dem § 290 Abs. 1 werden folgende Z 53 und 54 angefügt:', '„53. Bundespflegegeldgesetz - BPGG, BGBl. Nr. 110/1993, in der Fassung des Gesetzes BGBl. I Nr. 12/2015, 54. Zustellgesetz - ZustG, BGBl. Nr. 200/1982, in der Fassung des Bundesgesetzes BGBl. I Nr. 33/2013.“'),
+    )).toEqual(['–→Z1 inserted', 'Z1→Z2 changed'])
+  })
+
+  it('holds against itself an instruction whose Absatz the Landesgesetzblatt corrected (LGBl. Nr. 45/2026, § 20)', () => {
+    const line = (abs: string) => `1. In § 20 Abs. ${abs} wird im ersten Satz nach der Wortfolge „schriftlichen Zustimmung“ die Wortfolge „des Amtes“ eingefügt.`
+    expect(changes(novelle(line('9a')), novelle(line('9')))).toEqual(['Z1→Z1 changed'])
+  })
+
+  it('keeps two instructions apart whose places exclude each other', () => {
+    expect(changes(
+      novelle('1. In § 30 Abs. 5 wird die Zahl „4“ durch die Zahl „3“ und das Wort „Verschwiegenheitspflicht“ durch das Wort „Geheimhaltungspflicht“ ersetzt.'),
+      novelle('1. In § 30 Abs. 3 wird die Wortfolge „Verpflichtung zur Verschwiegenheit“ durch das Wort „Geheimhaltungspflicht“ ersetzt.'),
+    )).toEqual(['–→Z1 inserted', 'Z1→– removed'])
+    expect(changes(novelle('1. § 13 Abs. 4 entfällt.'), novelle('1. § 14 entfällt.'))).toEqual(['–→Z1 inserted', 'Z1→– removed'])
+    // LGBl. Nr. 58/2015, § 11a: what is appended has a place of its own.
+    expect(changes(
+      novelle('1. Dem § 11a wird folgender Abs. 8 angefügt:', '„(8) Erfolgt eine Ausbildung, hat die Ausbildungseinrichtung die zuständige Inspektion davon zu verständigen.“'),
+      novelle('1. Dem § 11a Abs. 1 wird folgender Satz angefügt:', '„Die Ausbildungsstelle hat die zuständige Inspektion von der Bewilligung zu informieren.“'),
+    )).toEqual(['–→Z1 inserted', 'Z1→– removed'])
+  })
+
+  it('holds a § of a new law against the one of its number where one text says more than the other', () => {
+    // LGBl. Nr. 59/2025 § 5 and LGBl. Nr. 66/2015 § 2.
+    expect(changes(['§ 5', 'Diese Verordnung tritt mit dem der Kundmachung folgenden Tag in Kraft.'],
+      ['§ 5', '(1) Diese Verordnung tritt mit dem der Kundmachung folgenden Tag in Kraft.', '(2) Gleichzeitig tritt die Verordnung über die in die jeweiligen Tourismusverbände zu entsendenden Delegierten, LGBl. Nr. 12/2015, außer Kraft.'])).toEqual(['§5→§5 changed'])
+    expect(changes(['§ 2', 'Der Tourismusverband Jennersdorf wird aufgelöst und die Verordnung der Burgenländischen Landesregierung vom 24. Juli 1992, LGBl. Nr. 79/1992, abgeändert, dass die Wortfolge „Jennersdorf“ entfällt.'],
+      ['§ 2', 'Der Tourismusverband Jennersdorf wird aufgelöst.'])).toEqual(['§2→§2 changed'])
+    // Another § put under the number says something else, and stays another (LGBl. Nr. 24/2017 § 146).
+    expect(changes(['§ 5', 'Dieses Gesetz tritt am 1. Jänner 2017 in Kraft.'],
+      ['§ 5', 'Wahlberechtigt zur Vornahme der Wahlen sind die in den Landesjagdtag entsendeten Delegierten.'])).toEqual(['–→§5 inserted', '§5→– removed'])
+  })
+
   /** A Vorarlberg package: Artikel without a title, each amending one law. */
   const untitled = (...articles: string[][]) => landDraftUnits([page('Der Landtag hat beschlossen:', ...articles.flatMap((lines, i) =>
     [`Artikel ${['I', 'II', 'III', 'IV'][i]}`, 'Das X-Gesetz, LGBl. Nr. 1/2020, wird wie folgt geändert:', ...lines]))])!

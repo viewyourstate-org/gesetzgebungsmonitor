@@ -20,9 +20,10 @@
  *   2. same article + same id, when at least one side has no heading
  *   3. remaining units of the same article by text similarity ≥ 0.6
  * Everything left is inserted (later side only) or removed (earlier side only)
- * — but for two passes over the result: the same place reworded
- * (`diffAtSamePlace`) and the same instruction readdressed
- * (`pairSameInstruction`).
+ * — but for the passes over the result: the same place reworded
+ * (`diffAtSamePlace`), the same instruction readdressed
+ * (`pairSameInstruction`) and, for the Länder, the same place named more or
+ * less closely (`pairAtAgreeingPlace`).
  */
 import type { LawDiffUnit, LawPackageEntry, LawUnitChange } from '../../../shared/types'
 import type { LawUnit } from '../lawtext/lawUnits'
@@ -801,17 +802,29 @@ export function diffLawPackage(
 
 const INSTRUCTION_ADDRESS_RE = new RegExp(String.raw`§\s*(${PARAGRAPH_NUMBER})(?:\s+Abs\.\s*(\d+[a-z]*))?(?:\s+(Z\s*\d+[a-z]*|lit\.\s*[a-z]+|(?:erster|zweiter|dritter|vierter|fünfter|sechster|siebter|achter|neunter|zehnter|vorletzter|letzter)\s+Satz))?`)
 
-/**
- * The provision an instruction addresses first: „§ 14 Abs. 8", „§ 5" — the
- * number whole (`PARAGRAPH_NUMBER`), „§ 6.01a" and not „§ 6".
- */
-export function addressOf(heading: string | null): string | null {
+/** A provision as an instruction names it: its §, the Absatz, the finer place (Z, lit., Satz) — as far as it names them. */
+interface Place {
+  para: string
+  abs?: string
+  fine?: string
+}
+
+function placeOf(heading: string | null): Place | null {
   // „§ 82 (neu) (= bisheriger § 60) Abs. 3": the brackets are no address.
   const h = (heading ?? '').replace(/\s*\((?:neu|=[^)]*)\)/g, '')
   const m = INSTRUCTION_ADDRESS_RE.exec(h)
   // The finer place right after it belongs to the address: „§ 22 Abs. 5 Z 1"
   // and „… Z 2" are two places, „vorletzter" and „letzter Satz" too.
-  return m ? `§${m[1]}${m[2] ? ` Abs.${m[2]}` : ''}${m[3] ? ` ${m[3].replace(/\s+/g, '')}` : ''}` : null
+  return m ? { para: m[1]!, ...(m[2] ? { abs: m[2] } : {}), ...(m[3] ? { fine: m[3].replace(/\s+/g, '') } : {}) } : null
+}
+
+/**
+ * The provision an instruction addresses first: „§ 14 Abs. 8", „§ 5" — the
+ * number whole (`PARAGRAPH_NUMBER`), „§ 6.01a" and not „§ 6".
+ */
+export function addressOf(heading: string | null): string | null {
+  const p = placeOf(heading)
+  return p ? `§${p.para}${p.abs ? ` Abs.${p.abs}` : ''}${p.fine ? ` ${p.fine}` : ''}` : null
 }
 
 /** Lower than the engine's 0.6, because the address already says it is the
@@ -1022,7 +1035,11 @@ export function pairSameInstruction(units: readonly LawDiffUnit[], words: DiffOp
       if (a !== b && a.r.article === b.r.article && (at.get(a.r)! - at.get(b.r)!) * (at.get(a.i)! - at.get(b.i)!) < 0) crossing.add(a).add(b)
     }
   }
-  const pairs = unique.filter((c) => !crossing.has(c))
+  return mergePairs(units, unique.filter((c) => !crossing.has(c)), words)
+}
+
+/** The list with each pair of a removed and an inserted unit as one changed unit, at the inserted one's place. */
+function mergePairs(units: readonly LawDiffUnit[], pairs: readonly { r: LawDiffUnit; i: LawDiffUnit }[], words: DiffOptions): LawDiffUnit[] {
   if (!pairs.length) return [...units]
   // The renumbering of §§ this comparison established, as `diffLawUnits`
   // hands it to the badge (`renumberingOf`).
@@ -1030,6 +1047,75 @@ export function pairSameInstruction(units: readonly LawDiffUnit[], words: DiffOp
   const gone = new Set(pairs.map((p) => p.r))
   const merged = new Map(pairs.map((p) => [p.i, readdressed(p.r, p.i, renumbered.get(p.i.article ?? ''), words)]))
   return units.filter((u) => !gone.has(u)).map((u) => merged.get(u) ?? u)
+}
+
+/** An Anhang or Anlage an instruction addresses by its number, where it names no §: „Anhang I" and „Anhang 1" are one. */
+const ANNEX_PLACE_RE = /\bAn(?:hang|lage)\s+(\d+|[IVX]+)\b/
+const ROMAN_DIGITS: Record<string, number> = { I: 1, V: 5, X: 10 }
+const arabic = (n: string) => (/^\d/.test(n) ? n : String([...n].reduce((sum, d, i) => sum + (ROMAN_DIGITS[d]! < (ROMAN_DIGITS[n[i + 1] ?? ''] ?? 0) ? -ROMAN_DIGITS[d]! : ROMAN_DIGITS[d]!), 0)))
+/** What an instruction appends or inserts has a place of its own: „Dem § 11a wird folgender Abs. 8 angefügt". */
+const NEW_ABSATZ_RE = /\bfolgender?n?\s+Abs\.\s*(\d+[a-z]*)/
+
+/** The place of a removed or inserted unit: the § itself, or what the instruction addresses. */
+function unitPlace(u: LawDiffUnit): Place | null {
+  const id = u.change === 'removed' ? u.fromId ?? u.id : u.id
+  if (!/^Z\d/.test(id)) return { para: id }
+  const place = placeOf(u.heading)
+  if (!place) {
+    const annex = ANNEX_PLACE_RE.exec(u.heading ?? '')
+    return annex ? { para: `Anhang ${arabic(annex[1]!)}` } : null
+  }
+  const added = place.abs ? null : NEW_ABSATZ_RE.exec(u.heading ?? '')
+  return added ? { ...place, abs: added[1]! } : place
+}
+
+/** Within one §: one of the two may name its place less closely; what both name must agree. */
+function placesAgree(a: Place, b: Place): boolean {
+  return (!a.abs || !b.abs || a.abs === b.abs) && (!a.fine || !b.fine || a.fine === b.fine)
+}
+
+/**
+ * THE SAME PLACE, NAMED MORE OR LESS CLOSELY (27.12.2026): a removed and an
+ * inserted unit of one Artikel become one changed unit where their places
+ * agree as far as both name them. „§ 13 Abs. 1 letzter Satz entfällt" and „In
+ * § 13 Abs. 1 entfällt der letzte Satz" are one instruction, „§ 5" and „§ 5
+ * Abs. 1" one place corrected; `diffAtSamePlace` needs the address letter for
+ * letter and leaves both as gone and new. And a § of a new law, whose place is
+ * its number: „§ 5" with an Absatz added stood as gone and as new.
+ *
+ * As alike as `diffAtSamePlace` asks (`SAME_PLACE_SIMILARITY`), a § also by
+ * containment, and each the other's most alike; a tie pairs nothing. Two
+ * places that exclude each other, „§ 20 Abs. 9a" and „§ 20 Abs. 9", ask for
+ * the likeness of a readdressed instruction (`SAME_INSTRUCTION_SIMILARITY`):
+ * `pairSameInstruction` reads the §§ through a grammar that needs the quotes
+ * the Länder's comparison has dropped. A § whose number now holds another
+ * provision pairs with nothing.
+ *
+ * The Länder's comparison only: read there over Burgenland's, Salzburg's and
+ * Oberösterreich's pairs, not over the Bund's.
+ */
+export function pairAtAgreeingPlace(units: readonly LawDiffUnit[], words: DiffOptions = {}): LawDiffUnit[] {
+  const open = (change: 'removed' | 'inserted') => units.filter((u) => u.change === change)
+    .flatMap((unit) => {
+      const place = unitPlace(unit)
+      return place ? [{ unit, place, words: compareWords((change === 'removed' ? unit.fromText : unit.toText) ?? '') }] : []
+    })
+  const removed = open('removed')
+  const inserted = open('inserted')
+  const candidates: { r: LawDiffUnit; i: LawDiffUnit; s: number }[] = []
+  for (const r of removed) {
+    for (const i of inserted) {
+      if ((r.unit.article ?? '') !== (i.unit.article ?? '') || r.place.para !== i.place.para) continue
+      const s = tokenSimilarity(r.words, i.words)
+      const isParagraph = !/^Z\d/.test(i.unit.id)
+      const same = placesAgree(r.place, i.place)
+        ? s >= SAME_PLACE_SIMILARITY || (isParagraph && wordContainment(r.words, i.words) >= SAME_PLACE_CONTAINED)
+        : s >= SAME_INSTRUCTION_SIMILARITY
+      if (same) candidates.push({ r: r.unit, i: i.unit, s })
+    }
+  }
+  const alone = (c: { r: LawDiffUnit; i: LawDiffUnit; s: number }) => candidates.every((o) => o === c || (o.r !== c.r && o.i !== c.i) || o.s < c.s)
+  return mergePairs(units, candidates.filter(alone), words)
 }
 
 /** One changed unit of a removed and an inserted one: the Vorlage's, with the draft's side beside it — as `toUnit` builds a pair. */
