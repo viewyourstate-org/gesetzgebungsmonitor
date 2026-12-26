@@ -299,6 +299,14 @@ export interface LawDiffUnit {
   id: string
   /** The same unit's id on the earlier side; differs from `id` after renumbering */
   fromId: string | null
+  /**
+   * The instructions of one side this unit holds, in order, where they are
+   * more than one: what the other text says in one instruction
+   * (`joinSplitInstructions`, a Land's Landesgesetzblatt). `id` and `fromId`
+   * are among them.
+   */
+  ids?: string[]
+  fromIds?: string[]
   heading: string | null
   /**
    * The § heading(s) the unit quotes — a readable name for a change whose own

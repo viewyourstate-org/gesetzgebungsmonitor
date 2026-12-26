@@ -10,7 +10,7 @@ import { landStationPairQuestion } from '#shared/utils/lawStations'
 import { LAND_STATION_AS_LAW, LAND_TEXT_IN, LAND_TEXT_LABEL, landComparisonAnchor } from '#shared/utils/landTextStations'
 import { UNTITLED_TEXT_DE } from '#shared/utils/risConsultations'
 import { SITE_NAME } from '#shared/utils/siteName'
-import { displayId, extraHeading, renumberedFrom, unitName } from '#shared/utils/unitName'
+import { extraHeading, unitDesignation, unitMovedFrom, unitName } from '#shared/utils/unitName'
 import { BADGE_CLASS, CHECK_PILL_DE, type DiffBadge, PILL_CLASS, UNCHECKED_PILL, badgeCounts, badgeLabels } from '~/utils/diffBadges'
 import { IN_FORCE_MARK, moveTargets, reachesGroups, renumberedNote, withheldGroups, withheldMatches, type Reach } from '~/utils/landWithheld'
 import { annexDroppedPagesNote } from '~/utils/annexNotes'
@@ -179,8 +179,8 @@ function unitCite(u: LawDiffUnit): { text: string; subject: string } | null {
   const s = sideCites.value
   const removed = u.change === 'removed'
   const doc = removed ? s?.from : s?.to
-  // „§ 33 (alt)": the number a moved § takes too — „§ 33" would name both.
-  if (!s || !doc || inForceNumber(u)) return null
+  // „§ 33 (alt)": the number a moved § takes too — „§ 33" would name both. And „Z 1" would name half of a unit that holds two.
+  if (!s || !doc || inForceNumber(u) || u.ids) return null
   const cited = lawUnitCiteDe(doc.cited, u.id, u.articleKey, removed ? s.fromDivided : s.toDivided, removed ? (u.fromArticle ?? u.article) : u.article)
   return cited ? { text: citeLineDe(cited, doc.url), subject: cited.slice(doc.cited.length + 2) } : null
 }
@@ -188,7 +188,7 @@ function unitCite(u: LawDiffUnit): { text: string; subject: string } | null {
 /* A unit the later text numbers otherwise: „§ 13 → § 9", for every pair of
    texts this section compares (26.10.2026) — the federal Beilage's form
    (`TextComparisonSection`), which replaced „(in der geltenden Fassung § 13)". */
-const movedFrom = (u: LawDiffUnit) => renumberedFrom(u.fromId, u.id)
+const movedFrom = unitMovedFrom
 
 /* Each comparison's anchor, which the bar and inbound links use (`landComparisonAnchor`). */
 const anchor = landComparisonAnchor(props.from, props.to)
@@ -234,7 +234,7 @@ const { unitOf, printsOf } = useComparisonUnits({
   showAll,
 })
 const haystacks = computed(() =>
-  units.value.map((u) => [u.id, u.fromId, u.heading, u.article, u.fromText, u.toText].filter(Boolean).join('\n').toLowerCase()))
+  units.value.map((u) => [u.id, u.fromId, ...(u.ids ?? []), ...(u.fromIds ?? []), u.heading, u.article, u.fromText, u.toText].filter(Boolean).join('\n').toLowerCase()))
 const searched = computed(() => {
   const q = query.value.trim().toLowerCase()
   return q ? units.value.filter((_, i) => haystacks.value[i]!.includes(q)) : units.value
@@ -401,7 +401,7 @@ const groups = computed(() => {
         kind: 'unit',
         ...view,
         fold: unitOf(u) ?? null,
-        subject: [displayId(u.id), view.label].filter(Boolean).join(' '),
+        subject: [unitDesignation(u), view.label].filter(Boolean).join(' '),
         ...splitSegments(u.segments, u.fromText, u.toText),
         split: readsSideBySide(u.segments),
         reasoning: reasoningOf(u),
@@ -543,7 +543,7 @@ const hasUnits = computed(() => units.value.length > 0)
               </summary>
               <div class="space-y-3 px-4 pb-3 pl-10 text-sm leading-relaxed text-ink-secondary">
                 <p v-for="u in b.units" :key="diffUnitKey(u.unit)" class="hyphens-auto">
-                  <span class="font-medium text-ink"><template v-if="movedFrom(u.unit)">{{ movedFrom(u.unit) }}<span aria-hidden="true">&nbsp;→ </span><span class="sr-only"> wird zu </span></template>{{ displayId(u.unit.id) }}</span>
+                  <span class="font-medium text-ink"><template v-if="movedFrom(u.unit)">{{ movedFrom(u.unit) }}<span aria-hidden="true">&nbsp;→ </span><span class="sr-only"> wird zu </span></template>{{ unitDesignation(u.unit) }}</span>
                   <!-- &nbsp;, not a space: Vue drops a whitespace-only first text node, and the heading stood glued to the number („§ 10Geschäftsordnung"). -->
                   <span v-if="u.label" class="font-medium text-ink">&nbsp;{{ u.label }}</span>
                   <span> — {{ u.unit.toText }}</span>
@@ -565,7 +565,7 @@ const hasUnits = computed(() => units.value.length > 0)
                 <!-- A § the later text numbers otherwise says so where its number
                      stands, as the Bund's Beilage does: the arrow is for the eye,
                      a screen reader hears „wird zu". -->
-                <template v-if="movedFrom(b.unit)">{{ movedFrom(b.unit) }}<span aria-hidden="true">&nbsp;→ </span><span class="sr-only"> wird zu </span></template>{{ displayId(b.unit.id) }}<template v-if="inForceNumber(b.unit)">&nbsp;{{ IN_FORCE_MARK }}</template>
+                <template v-if="movedFrom(b.unit)">{{ movedFrom(b.unit) }}<span aria-hidden="true">&nbsp;→ </span><span class="sr-only"> wird zu </span></template>{{ unitDesignation(b.unit) }}<template v-if="inForceNumber(b.unit)">&nbsp;{{ IN_FORCE_MARK }}</template>
               </template>
               <template v-if="b.label" #name>{{ b.label }}</template>
               <!-- „Zitieren" at the row's right edge, as at the Bund's (`LawDiffSection`). -->

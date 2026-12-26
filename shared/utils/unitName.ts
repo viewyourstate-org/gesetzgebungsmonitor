@@ -70,6 +70,22 @@ export function renumberedFrom(fromId: string | null | undefined, id: string): s
   return from === displayId(id) ? null : from
 }
 
+const inWords = (ids: readonly string[]): string => {
+  const names = ids.map(displayId)
+  return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} und ${names.at(-1)}`
+}
+
+/** What a unit is called by its number: „Z 1", and „Z 1 und Z 2" where it holds two instructions of its text (`LawDiffUnit.ids`). */
+export function unitDesignation(u: Pick<LawDiffUnit, 'id' | 'ids'>): string {
+  return inWords(u.ids ?? [u.id])
+}
+
+/** `renumberedFrom` for a unit that may hold several instructions of either text: „Z 12 und Z 13" → „Z 13". */
+export function unitMovedFrom(u: Pick<LawDiffUnit, 'id' | 'ids' | 'fromId' | 'fromIds'>): string | null {
+  if (!u.ids && !u.fromIds) return renumberedFrom(u.fromId, u.id)
+  return u.fromId === null ? null : inWords(u.fromIds ?? [u.fromId])
+}
+
 /**
  * The heading, but only where it says something the block does not.
  *

@@ -39,6 +39,7 @@ import { summarizeDiff } from '../diff/lawDiff'
 import type { LawUnit } from '../lawtext/lawUnits'
 import { announcedKey, announcedReading, announcedVerdict } from './announcedText'
 import { comparedText, diffLandDraft, packageChanges } from './landLawDiff'
+import { joinSplitInstructions } from './splitInstructions'
 import { compareTgu, tguDocumentOf } from './landTguService'
 import { draftsSharingKundmachung } from './sources'
 import { NOT_A_DRAFT, textlessPages, type ReadText, type TextSource } from './texts/read'
@@ -150,7 +151,9 @@ export function compareReadTexts(from: LandTextStation, to: LandTextStation, rea
   const { added, dropped, replaced } = packageChanges(x, y)
   const overall = summarizeDiff(all)
   if (!overall.unchanged && !overall.changed) return unavailable(from, to, NOTHING_PAIRS, docs)
-  const { units, withheld, unread } = settleAnnounced(all, x, y)
+  const { units: settled, withheld, unread } = settleAnnounced(all, x, y)
+  // Only towards the Landesgesetzblatt: the Vorlage's Begründung is joined to each instruction by its number.
+  const units = to === 'lgbl' ? joinSplitInstructions(settled) : settled
   const s = summarizeDiff(units)
   // Pages inside either PDF without text: what stood on them reads as removed or new (`textlessPages`);
   // and pages a reader cut after the text's end (`ReadText.droppedPages`, `withoutCertification`).
