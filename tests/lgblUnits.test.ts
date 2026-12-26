@@ -127,8 +127,11 @@ describe('the words', () => {
   })
 
   it('closes up a word broken over two lines of a table cell, and leaves „und" behind a hyphen', () => {
-    const cell = (...lines: string[]) => `<table><tr><td>${lines.map((l) => abs(l, 'tabtext')).join('')}</td></tr></table>`
-    expect(read(changes('Erste Gesetz'), abs('1. § 5 lautet:', 'novao1'), cell('„Entlohnungs-', 'stufe'), cell('Verwendungs-', 'und Funktionsgruppe“'))[0]![3])
-      .toBe('§ 5 lautet: "Entlohnungsstufe Verwendungs- und Funktionsgruppe"')
+    // A cell's lines, set left or centred (`tabtextz`, LGBl. Nr. 92/2020 and 35/2025).
+    for (const typ of ['tabtext', 'tabtextz']) {
+      const cell = (...lines: string[]) => `<table><tr><td>${lines.map((l) => abs(l, typ)).join('')}</td></tr></table>`
+      expect(read(changes('Erste Gesetz'), abs('1. § 5 lautet:', 'novao1'), cell('„Entlohnungs-', 'stufe'), cell('Verwendungs-', 'und Funktionsgruppe“'))[0]![3])
+        .toBe('§ 5 lautet: "Entlohnungsstufe Verwendungs- und Funktionsgruppe"')
+    }
   })
 })

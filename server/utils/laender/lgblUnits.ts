@@ -208,11 +208,12 @@ const enacted = (part: string): string =>
 
 /**
  * A word broken over two lines of a table cell („Entlohnungs-" | „stufe"),
- * closed up (26.12.2026). Lower case on both sides of the hyphen, and not
- * before „und" or „bis": „Verwendungs-" | „und Entlohnungsgruppe" stays.
+ * closed up (26.12.2026), whether the cell is set left or centred
+ * (`tabtextz`). Lower case on both sides of the hyphen, and not before „und"
+ * or „bis": „Verwendungs-" | „und Entlohnungsgruppe" stays.
  */
 const closedUpWords = (xml: string): string =>
-  xml.replace(/(\p{Ll})-<\/absatz>\s*<absatz typ="tabtext"[^>]*>(?=\p{Ll})(?!(?:und|oder|bzw|sowie|bis)(?!\p{L}))/gu, '$1')
+  xml.replace(/(\p{Ll})-<\/absatz>\s*<absatz typ="tabtextz?"[^>]*>(?=\p{Ll})(?!(?:und|oder|bzw|sowie|bis)(?!\p{L}))/gu, '$1')
 
 /** „1. Im Inhaltsverzeichnis lautet der Eintrag zu § 118a:" */
 const INSTRUCTION_LINE_RE = /^\d+[a-z]?\.\s*(?:Im|In)\s.*\slaute[tn]\s[^:]*:$/
