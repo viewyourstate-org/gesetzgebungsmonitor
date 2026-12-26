@@ -263,9 +263,18 @@ export function motionStep(m: ReportMotion, date: string | null): LandProcedureS
   return { date, label: `${m.kind}${party} im ${m.where === 'ausschuss' ? 'Ausschuss' : 'Landtag'}${outcome}`, url: null }
 }
 
-/** „Nr 148 der Beilagen (6. Session der 16. GP)". */
-function beilage(nr: string | null, record: LgblRecord): string {
-  const where = record.session && record.periode ? ` (${record.session}. Session der ${record.periode.replace(/\.$/, '')}. GP)` : ''
+/**
+ * „Nr 148 der Beilagen (6. Session der 16. GP)". The session is the
+ * document's own, from its address („…/17Gesetzgebungsperiode/2Session/531.pdf"):
+ * RIS gives one session per law, that of its Beschluss, and a Vorlage of the
+ * session before is then another document's number (18 of 374 Vorlagen,
+ * 27.12.2026: LGBl. Nr. 85/2024 is Nr. 531 of the 2nd session, not the 3rd).
+ */
+function beilage(nr: string | null, record: LgblRecord, url: string | null): string {
+  const own = /\/(\d+)Gesetzgebungsperiode\/(\d+)Session\//.exec(url ?? '')
+  const periode = own?.[1] ?? record.periode?.replace(/\.$/, '')
+  const session = own?.[2] ?? record.session
+  const where = session && periode ? ` (${session}. Session der ${periode}. GP)` : ''
   return nr ? `Nr ${nr} der Beilagen${where}` : ''
 }
 
@@ -287,13 +296,13 @@ export async function salzburgLandtag(record: LgblRecord, reads?: { complete: bo
     : []
   const facts = record.ausschussUrl ? reportFacts(pages.join(' ')) : null
   const report: LandProcedureStep | null = record.ausschussUrl
-    ? { date: facts?.sitting ?? null, label: `Ausschussbericht, ${beilage(record.ausschussNr, record)}`, url: record.ausschussUrl, linkText: beilage(record.ausschussNr, record) }
+    ? { date: facts?.sitting ?? null, label: `Ausschussbericht, ${beilage(record.ausschussNr, record, record.ausschussUrl)}`, url: record.ausschussUrl, linkText: beilage(record.ausschussNr, record, record.ausschussUrl) }
     : null
   const decided = facts?.decided ?? record.beschluss
   // The committee's motions in its sitting, the plenary's on the day of the Beschluss.
   const motions = (facts?.motions ?? []).map((m) => motionStep(m, m.where === 'ausschuss' ? facts!.sitting : decided))
   const procedure: LandProcedureStep[] = [
-    { date: null, label: `Regierungsvorlage, ${beilage(record.vorlageNr, record)}`, url: record.vorlageUrl, station: 'rv' },
+    { date: null, label: `Regierungsvorlage, ${beilage(record.vorlageNr, record, record.vorlageUrl)}`, url: record.vorlageUrl, station: 'rv' },
     ...(report ? [report] : []),
     ...motions,
     // The Beschluss is the station „Parlament", as in Oberösterreich's record (`ooeStationSteps`).

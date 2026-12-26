@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkedVote, germanDate, motionStep, reportFacts, voteOf } from '../server/utils/laender/texts/salzburgLandtag'
+import { checkedVote, germanDate, motionStep, reportFacts, salzburgLandtag, voteOf } from '../server/utils/laender/texts/salzburgLandtag'
 
 describe('Salzburg committee report — the facts in its own sentences', () => {
   const report = 'Nr. 184 der Beilagen zum stenographischen Protokoll des Salzburger Landtages (6. Session der 16. Gesetzgebungsperiode) ' +
@@ -122,5 +122,17 @@ describe('Salzburg committee report — the facts in its own sentences', () => {
   it('reads German dates and nothing else', () => {
     expect(germanDate('vom 3. Jänner 2024')).toBe('2024-01-03')
     expect(germanDate('vom 3.1.2024')).toBeNull()
+  })
+})
+
+describe('how a Salzburg Beilage is cited', () => {
+  it('takes the session from the document\'s own address, not from the law\'s record in RIS', async () => {
+    const record = {
+      nr: 'LGBl. Nr. 85/2024', datum: '2024-10-11', url: null, xmlUrl: null, beschluss: '2024-07-03', periode: '17.', session: '3',
+      vorlageNr: '531', vorlageUrl: 'https://www.salzburg.gv.at/00201lpi/17Gesetzgebungsperiode/2Session/531.pdf', ausschussNr: null, ausschussUrl: null,
+    }
+    const label = async (r: Partial<typeof record>) => (await salzburgLandtag({ ...record, ...r } as Parameters<typeof salzburgLandtag>[0]))!.procedure[0]!.label
+    expect(await label({})).toBe('Regierungsvorlage, Nr 531 der Beilagen (2. Session der 17. GP)')
+    expect(await label({ vorlageUrl: 'https://example.org/531.pdf' })).toBe('Regierungsvorlage, Nr 531 der Beilagen (3. Session der 17. GP)')
   })
 })
