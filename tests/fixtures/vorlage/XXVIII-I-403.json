@@ -1,0 +1,108 @@
+{
+  "content": {
+    "gp_code": "XXVIII",
+    "ityp": "I",
+    "inr": 403,
+    "doktyp": "RV",
+    "update": "2026-11-25T10:53:07",
+    "vote": {
+      "result": [
+        {
+          "text": "FPÖ",
+          "code": "F",
+          "color": "#0052FB",
+          "fraction": 57,
+          "infavor": false
+        },
+        {
+          "text": "ÖVP",
+          "code": "V",
+          "color": "#62C3D0",
+          "fraction": 51,
+          "infavor": true
+        },
+        {
+          "text": "SPÖ",
+          "code": "S",
+          "color": "#FF0000",
+          "fraction": 41,
+          "infavor": true
+        },
+        {
+          "text": "NEOS",
+          "code": "N",
+          "color": "#E3257B",
+          "fraction": 18,
+          "infavor": true
+        },
+        {
+          "text": "GRÜNE",
+          "code": "G",
+          "color": "#69B12E",
+          "fraction": 16,
+          "infavor": false
+        }
+      ],
+      "infavor": true,
+      "code": "fVSNg",
+      "text": "Dafür: V, S, N, Dagegen: F, G",
+      "comment": null
+    },
+    "phase": [
+      {
+        "name": "Ausschussberatungen NR",
+        "stages": [
+          {
+            "date": "26.02.2026",
+            "text": "<a href=\"/gegenstand/XXVIII/NRSITZ/67\">67. Sitzung des Nationalrates</a>: Zuweisung an den <a href=\"/ausschuss/XXVIII/A-VF/1/00938\">Verfassungsausschuss</a>"
+          },
+          {
+            "date": "12.03.2026",
+            "text": "Verfassungsausschuss: auf <a href=\"/dokument/XXVIII/A-VF/1/00938/TO_16814882.html\">Tagesordnung</a> in der <a href=\"/ausschuss/XXVIII/A-VF/1/00938?selectedStage=105&selectedSession=11&selectedDate=12032026\">11. Sitzung des Ausschusses</a>"
+          },
+          {
+            "date": "12.03.2026",
+            "text": "Verfassungsausschuss: Bericht <a href=\"/gegenstand/XXVIII/I/414\">414 d.B.</a>"
+          }
+        ]
+      },
+      {
+        "name": "Plenarberatungen NR",
+        "stages": [
+          {
+            "date": "25.03.2026",
+            "text": "Auf der <a href=\"/dokument/XXVIII/NRSITZ/71/TO_16604173.html\">Tagesordnung</a> der <a href=\"/gegenstand/XXVIII/NRSITZ/71\">71. Sitzung des Nationalrates</a>"
+          },
+          {
+            "date": "25.03.2026",
+            "text": "Wortmeldungen in der Debatte"
+          },
+          {
+            "date": "25.03.2026",
+            "text": "71. Sitzung des Nationalrates: Abänderungsantrag der Abgeordneten <a href=\"/person/0\" target=\"_blank\">N. N.</a>, Kolleginnen und Kollegen (<a href=\"/gegenstand/XXVIII/AA/57\">AA-57</a>)<br><b>angenommen</b><br>Dafür: ÖVP, SPÖ, NEOS, GRÜNE, dagegen: FPÖ"
+          },
+          {
+            "date": "25.03.2026",
+            "text": "71. Sitzung des Nationalrates: Gesetzesvorschlag in zweiter Lesung <b>angenommen</b><br>Getrennte Abstimmung (Artikel 1 § 10 Abs. 2 und § 11 Abs. 2 mangels erforderlicher Zweidrittelmehrheit abgelehnt (dafür: V, S, N); übrige Teile mehrstimmig (dafür: V, S, N, G bzw. V, S, N) angenommen)"
+          },
+          {
+            "date": "25.03.2026",
+            "text": "71. Sitzung des Nationalrates: Gesetzesvorschlag in zweiter Lesung <b>abgelehnt</b><br>Getrennte Abstimmung (Artikel 1 § 10 Abs. 2 und § 11 Abs. 2 mangels erforderlicher Zweidrittelmehrheit abgelehnt (dafür: V, S, N))"
+          },
+          {
+            "date": "25.03.2026",
+            "text": "71. Sitzung des Nationalrates: Gesetzesvorschlag in dritter Lesung <b>angenommen</b><br>Dafür: ÖVP, SPÖ, NEOS, dagegen: FPÖ, GRÜNE"
+          },
+          {
+            "date": "25.03.2026",
+            "text": "Beschluss im Nationalrat <a href=\"/gegenstand/XXVIII/BNR/142\">142/BNR</a>"
+          },
+          {
+            "date": "27.03.2026",
+            "text": "Übermittlung des Beschlusses an den Bundesrat"
+          }
+        ]
+      }
+    ]
+  }
+}

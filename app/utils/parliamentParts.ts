@@ -10,7 +10,8 @@
  *   Im Ausschuss          Bericht, Abstimmung, the comparison Vorlage →
  *                         Ausschussfassung
  *   Im Nationalrat        Abänderungsanträge, Dritte Lesung (a treaty's
- *                         Genehmigung, a refused motion's Abstimmung), the comparison
+ *                         Genehmigung, a refused motion's Abstimmung, the
+ *                         reading that refused a bill), the comparison
  *                         Ausschussfassung → Plenarfassung (or the first text
  *                         → Plenarfassung where the committee published none)
  *   Im Bundesrat          Beschluss: the Einspruch or the decision with its vote
@@ -31,13 +32,12 @@
  *
  * Pure module: no Nuxt auto-imports, so vitest reads it directly.
  */
-import type { EnactmentInfo, LawStationId } from '#shared/types'
+import type { EnactmentInfo, LawStationId, PlenaryDecision } from '#shared/types'
 import { type LawDiffScope, lawDiffSteps } from '#shared/utils/lawStations'
-import { type ParliamentFacts, type RowPart, bundesratDecisionRowDe, bundesratRowDe, parliamentRailStep, plenaryAmendmentsRowDe, voteLineDe } from './spine'
+import { type ParliamentFacts, type ParliamentItem, type RowPart, bundesratDecisionRowDe, bundesratRowDe, parliamentRailStep, plenaryAmendmentsRowDe, voteLineDe } from './spine'
 import { todayIso } from '#shared/utils/format'
-import { type VoteRow, committeeVoteRow, plenaryDecisionRow } from './committeeVote'
+import { type RowGap, type VoteRow, committeeVoteRow, plenaryDecisionRow } from './committeeVote'
 import { type ParliamentStepKey, type RowRecord, recordByPart } from './parliamentRecord'
-import type { GapKind } from '#shared/utils/gaps'
 import { SECTION_ID } from './detailPage'
 
 export const PARLIAMENT_PARTS_DE = {
@@ -56,6 +56,8 @@ export const PARLIAMENT_PARTS_DE = {
   /** The adopted Abänderungsanträge (`plenaryAmendmentsRowDe`): „Im Plenum" until 08.12.2026. */
   amendments: 'Abänderungsanträge',
   thirdReading: 'Dritte Lesung',
+  /** Only where it refused the bill (27.12.2026). */
+  secondReading: 'Zweite Lesung',
   /** The Nationalrat's one vote where it holds no third reading: on a treaty by Parliament's word for it, on a committee's report about a motion (26.12.2026). */
   approval: 'Genehmigung',
   plenaryVote: 'Abstimmung',
@@ -71,14 +73,20 @@ export const PARLIAMENT_PART_ID: Record<ParliamentStepKey, string> = {
   bundesrat: 'parlament-bundesrat',
 }
 
-/** A fact of a step's frame; `parts` where the value carries links, `gap` where it is not known and why, both for the template. */
+/** A fact of a step's frame: `text`, or `lines` where its value carries links or is several lines; `gaps` say what is not known and why, under what is. */
 export interface PartFact {
   key: 'bericht' | 'abstimmung' | 'abaenderungsantraege' | 'dritte-lesung' | 'entscheidung' | 'beschluss'
   title: string
   text?: string
-  parts?: RowPart[]
-  gap?: { kind: GapKind; text: string }
+  lines?: RowPart[][]
+  gaps?: RowGap[]
 }
+
+/** A vote's sentence and its gap as a fact holds them. */
+const voteFact = (row: VoteRow): Pick<PartFact, 'text' | 'gaps'> => ({
+  ...('text' in row ? { text: row.text } : {}),
+  ...(row.gap ? { gaps: [row.gap] } : {}),
+})
 
 export interface ParliamentPart {
   key: ParliamentStepKey
@@ -103,6 +111,13 @@ export interface ParliamentPartsView {
   unplaced: RowRecord | null
 }
 
+/** What the Nationalrat's one vote was: a treaty's Genehmigung, the reading that refused a bill, else the vote on a report. */
+function decisionTitle(decision: PlenaryDecision): string {
+  if (decision.kind === 'genehmigung') return PARLIAMENT_PARTS_DE.approval
+  if (decision.kind !== 'ablehnung') return PARLIAMENT_PARTS_DE.plenaryVote
+  return decision.reading === 'zweite' ? PARLIAMENT_PARTS_DE.secondReading : PARLIAMENT_PARTS_DE.thirdReading
+}
+
 const EMPTY: RowRecord = { debates: [], articles: [] }
 
 /**
@@ -110,11 +125,12 @@ const EMPTY: RowRecord = { debates: [], articles: [] }
  *
  * `showDiff`: Parliament published a changed text on this page and the page
  * compares (`lastParliamentStation`, a treaty's not). `parliamentTexts`
- * decide which steps have a comparison, `origin` where the first starts.
+ * decide which steps have a comparison, `origin` where the first starts;
+ * `item` is what a refusing vote was on („Für den Antrag").
  */
 export function parliamentParts(
   e: ParliamentPartsInput,
-  options: { parliamentTexts: readonly LawStationId[]; showDiff: boolean; origin?: 'me' | 'rv' | 'antrag' },
+  options: { parliamentTexts: readonly LawStationId[]; showDiff: boolean; origin?: 'me' | 'rv' | 'antrag'; item?: ParliamentItem },
 ): ParliamentPartsView {
   const record = recordByPart(e.debates, e.articles)
   const compares = (scope: LawDiffScope) => options.showDiff && lawDiffSteps(scope, options.parliamentTexts, options.origin).length > 0
@@ -122,10 +138,12 @@ export function parliamentParts(
   const nationalratDiff = compares('nationalrat')
   const objectionChanged = e.bundesratObjection?.outcome === 'new-decision'
 
-  const committeeVote = committeeVoteRow(e.committeeVote)
+  const committeeVote = committeeVoteRow(e.committeeVote, options.item)
   const amendments = plenaryAmendmentsRowDe(e.plenaryAmendments)
-  const vote = voteLineDe(e.vote)
-  const plenaryDecision: VoteRow | null = plenaryDecisionRow(e.plenaryDecision)
+  const plenaryDecision = plenaryDecisionRow(e.plenaryDecision, options.item)
+  const refused = e.plenaryDecision?.kind === 'ablehnung' ? e.plenaryDecision : null
+  // A refused third reading keeps its record's vote as well: said once, by the row that says what „dafür" was for.
+  const vote = refused ? null : voteLineDe(e.vote)
   // The Einspruch where one stands (its own item linked), else the decision and its vote.
   const objection = e.bundesratObjection ? bundesratRowDe(e.bundesratObjection) : null
   const decision = bundesratDecisionRowDe(e)
@@ -134,15 +152,15 @@ export function parliamentParts(
     'erste-lesung': [],
     ausschuss: [
       ...(e.committeeReport ? [{ key: 'bericht' as const, title: PARLIAMENT_PARTS_DE.report }] : []),
-      ...(committeeVote ? [{ key: 'abstimmung' as const, title: PARLIAMENT_PARTS_DE.committeeVote, ...committeeVote }] : []),
+      ...(committeeVote ? [{ key: 'abstimmung' as const, title: PARLIAMENT_PARTS_DE.committeeVote, ...voteFact(committeeVote) }] : []),
     ],
     nationalrat: [
       // In procedural order: the motions adopted, then the vote on the whole.
       // A row is missing where the Verlauf names nothing — never „keine".
-      ...(amendments ? [{ key: 'abaenderungsantraege' as const, title: PARLIAMENT_PARTS_DE.amendments, text: amendments.text, parts: amendments.parts }] : []),
+      ...(amendments ? [{ key: 'abaenderungsantraege' as const, title: PARLIAMENT_PARTS_DE.amendments, text: amendments.text, lines: [amendments.parts] }] : []),
       ...(vote ? [{ key: 'dritte-lesung' as const, title: PARLIAMENT_PARTS_DE.thirdReading, text: `${vote}.` }] : []),
       ...(plenaryDecision
-        ? [{ key: 'entscheidung' as const, title: e.plenaryDecision?.kind === 'genehmigung' ? PARLIAMENT_PARTS_DE.approval : PARLIAMENT_PARTS_DE.plenaryVote, ...plenaryDecision }]
+        ? [{ key: 'entscheidung' as const, title: decisionTitle(e.plenaryDecision!), ...voteFact(plenaryDecision) }]
         : []),
     ],
     bundesrat: objection
@@ -150,9 +168,7 @@ export function parliamentParts(
           key: 'beschluss',
           title: PARLIAMENT_PARTS_DE.bundesratDecision,
           text: objection.text,
-          parts: objection.ebr
-            ? [{ text: `${objection.lead} (` }, { text: objection.ebr.citation, href: objection.ebr.url }, { text: `)${objection.tail}` }]
-            : undefined,
+          ...(objection.ebr ? { lines: [[{ text: `${objection.lead} (` }, { text: objection.ebr.citation, href: objection.ebr.url }, { text: `)${objection.tail}` }]] } : {}),
         }]
       : decision ? [{ key: 'beschluss', title: PARLIAMENT_PARTS_DE.bundesratDecision, text: decision }] : [],
   }

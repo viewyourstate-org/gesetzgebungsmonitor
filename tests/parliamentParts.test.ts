@@ -51,8 +51,8 @@ describe('the sub-sections of „Im Parlament"', () => {
     expect(nationalrat!.facts[0]!.text).toBe('Angenommen: Abänderungsantrag AA-19 von ÖVP und GRÜNE, 35. Sitzung des Nationalrates')
     expect(bundesrat!.facts[0]).toMatchObject({ key: 'beschluss', title: 'Beschluss' })
     // The Einspruch's own item linked between the sentence's two halves.
-    expect(bundesrat!.facts[0]!.parts?.map((p) => p.href ?? null)).toEqual([null, 'https://example.test/ebr', null])
-    expect(bundesrat!.facts[0]!.parts?.map((p) => p.text).join('')).toBe(bundesrat!.facts[0]!.text)
+    expect(bundesrat!.facts[0]!.lines?.flat().map((p) => p.href ?? null)).toEqual([null, 'https://example.test/ebr', null])
+    expect(bundesrat!.facts[0]!.lines?.flat().map((p) => p.text).join('')).toBe(bundesrat!.facts[0]!.text)
     // One comparison per step, each exactly its pair; the note on the text changed after the Einspruch over the last only.
     expect(view.parts.map((p) => [p.comparison, p.changedAfterObjection])).toEqual([
       ['ausschuss', false],
@@ -74,7 +74,7 @@ describe('the sub-sections of „Im Parlament"', () => {
       // The Einspruch's sentence, without a link where its item's number is not known.
       ['bundesrat', null, false],
     ])
-    expect(view.parts[1]!.facts[0]!.parts).toBeUndefined()
+    expect(view.parts[1]!.facts[0]!.lines).toBeUndefined()
   })
 
   // A committee text only: its comparison carries the note.
@@ -92,7 +92,7 @@ describe('the sub-sections of „Im Parlament"', () => {
     const shown = facts({ votes: [{ infavor: ['ÖVP', 'SPÖ', 'GRÜNE'], against: [] }], refused: false })
     expect(shown[0]).toEqual([{ key: 'bericht', title: 'Bericht' }, { key: 'abstimmung', title: 'Abstimmung', text: 'alle Klubs dafür.' }])
     expect(shown[1]).toEqual([{ key: 'dritte-lesung', title: 'Dritte Lesung', text: 'ÖVP und GRÜNE dafür, SPÖ dagegen.' }])
-    expect(facts({ votes: null, unread: 'contradiction' })[0]![1]).toMatchObject({ key: 'abstimmung', gap: { kind: 'unreadable' } })
+    expect(facts({ votes: null, unread: 'contradiction' })[0]![1]).toMatchObject({ key: 'abstimmung', gaps: [{ kind: 'unreadable' }] })
     // No vote to tell of: no row, and no sentence of absence.
     expect(facts(null)[0]!.map((f) => f.key)).toEqual(['bericht'])
   })
@@ -104,7 +104,25 @@ describe('the sub-sections of „Im Parlament"', () => {
     const vote = { infavor: ['ÖVP', 'GRÜNE'], against: ['SPÖ'] }
     expect(facts({ kind: 'genehmigung', vote })).toEqual([['nationalrat', [{ key: 'entscheidung', title: 'Genehmigung', text: 'ÖVP und GRÜNE dafür, SPÖ dagegen.' }]]])
     expect(facts({ kind: 'ablehnender-bericht', vote })).toEqual([['nationalrat', [{ key: 'entscheidung', title: 'Abstimmung', text: 'Den ablehnenden Bericht des Ausschusses zur Kenntnis genommen: ÖVP und GRÜNE dafür, SPÖ dagegen.' }]]])
-    expect(facts({ kind: 'genehmigung', vote: null })).toMatchObject([['nationalrat', [{ title: 'Genehmigung', gap: { kind: 'unreadable' } }]]])
+    expect(facts({ kind: 'genehmigung', vote: null })).toMatchObject([['nationalrat', [{ title: 'Genehmigung', gaps: [{ kind: 'unreadable' }] }]]])
+  })
+
+  // A bill refused in a reading (27.12.2026): the row says what „dafür" was for, and the vote stands once.
+  it('says a refused reading under its own name, and never the third reading\'s vote beside it', () => {
+    const vote = { infavor: ['ÖVP', 'GRÜNE'], against: ['SPÖ', 'FPÖ', 'NEOS'] }
+    const facts = (reading: 'zweite' | 'dritte', item?: 'rv' | 'antrag') => parliamentParts(
+      { ...NONE, vote: reading === 'dritte' ? { ...vote, passed: false } : null, plenaryDecision: { kind: 'ablehnung', reading, twoThirdsMissed: true, vote } },
+      { parliamentTexts: [], showDiff: false, item },
+    ).parts.map((p) => [p.key, p.facts])
+    expect(facts('zweite', 'antrag')).toEqual([['nationalrat', [{ key: 'entscheidung', title: 'Zweite Lesung', text: 'Abgelehnt, weil die erforderliche Zweidrittelmehrheit fehlte. Für den Antrag: ÖVP und GRÜNE. Gegen den Antrag: SPÖ, FPÖ und NEOS.' }]]])
+    expect(facts('dritte')).toEqual([['nationalrat', [{ key: 'entscheidung', title: 'Dritte Lesung', text: 'Abgelehnt, weil die erforderliche Zweidrittelmehrheit fehlte. Für die Regierungsvorlage: ÖVP und GRÜNE. Gegen die Regierungsvorlage: SPÖ, FPÖ und NEOS.' }]]])
+  })
+
+  // A committee's own motion is its report: a vote, no report row, and the gap names where it was looked for (27.12.2026).
+  it('shows a committee\'s vote on its own motion without a report', () => {
+    const facts = (committeeVote: ParliamentPartsInput['committeeVote']) => parliamentParts({ ...NONE, committeeVote }, { parliamentTexts: [], showDiff: false, item: 'ausschussantrag' }).parts[0]
+    expect(facts({ votes: [{ infavor: ['ÖVP'], against: ['SPÖ'] }], refused: false })).toMatchObject({ key: 'ausschuss', facts: [{ key: 'abstimmung', text: 'ÖVP dafür, SPÖ dagegen.' }] })
+    expect(facts({ votes: null, unread: 'form' })?.facts[0]?.gaps).toEqual([{ kind: 'unreadable', text: 'wie der Ausschuss abgestimmt hat. Im Verlauf des Parlaments steht es nicht in einer Form, die der Monitor liest.' }])
   })
 
   // A treaty is not compared (`showDiff` false): its steps keep their facts, without a comparison.

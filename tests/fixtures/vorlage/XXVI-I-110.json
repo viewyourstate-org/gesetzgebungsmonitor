@@ -1,0 +1,58 @@
+{
+  "content": {
+    "gp_code": "XXVI",
+    "ityp": "I",
+    "inr": 110,
+    "doktyp": "RV",
+    "update": "2026-11-25T08:19:33",
+    "vote": null,
+    "phase": [
+      {
+        "name": "Ausschussberatungen NR",
+        "stages": [
+          {
+            "date": "16.05.2018",
+            "text": "<a href=\"/gegenstand/XXVI/NRSITZ/24\">24. Sitzung des Nationalrates</a>: Zuweisung an den <a href=\"/ausschuss/XXVI/A-VF/1/00833\">Verfassungsausschuss</a>"
+          },
+          {
+            "date": "17.10.2018",
+            "text": "Verfassungsausschuss: auf <a href=\"/dokument/XXVI/A-VF/1/00833/TO_03873136.html\">Tagesordnung</a> in der <a href=\"/ausschuss/XXVI/A-VF/1/00833?selectedStage=105&selectedSession=9&selectedDate=17102018\">9. Sitzung des Ausschusses</a><br>In der Sitzung vom 17. Oktober 2018 vertagt!"
+          },
+          {
+            "date": "25.04.2019",
+            "text": "Verfassungsausschuss: Fristsetzung für Berichterstattung: 14.05.2019"
+          },
+          {
+            "date": "06.05.2019",
+            "text": "Verfassungsausschuss: auf <a href=\"/dokument/XXVI/A-VF/1/00833/TO_04308960.html\">Tagesordnung</a> in der <a href=\"/ausschuss/XXVI/A-VF/1/00833?selectedStage=105&selectedSession=16&selectedDate=06052019\">16. Sitzung des Ausschusses</a><br>Wiederaufnahme der am 17. Oktober 2018 vertagten Verhandlungen"
+          },
+          {
+            "date": "06.05.2019",
+            "text": "Verfassungsausschuss: Bericht <a href=\"/gegenstand/XXVI/I/598\">598 d.B.</a>"
+          }
+        ]
+      },
+      {
+        "name": "Plenarberatungen NR",
+        "stages": [
+          {
+            "date": "15.05.2019",
+            "text": "Auf der <a href=\"/dokument/XXVI/NRSITZ/74/TO_03862003.html\">Tagesordnung</a> der <a href=\"/gegenstand/XXVI/NRSITZ/74\">74. Sitzung des Nationalrates</a>"
+          },
+          {
+            "date": "15.05.2019",
+            "text": "74. Sitzung des Nationalrates: Debatte"
+          },
+          {
+            "date": "15.05.2019",
+            "text": "Wortmeldungen in der Debatte"
+          },
+          {
+            "date": "15.05.2019",
+            "text": "74. Sitzung des Nationalrates: Gesetzesvorschlag in zweiter Lesung <b>abgelehnt</b><br>Dafür: ÖVP, FPÖ, dagegen: SPÖ, NEOS, JETZT (Gesetzentwurf findet nicht die erforderliche 2/3 Mehrheit, somit kein Gesetzesbeschluss des NR im Sinne § 82 Abs. 2 Z1 GOG)"
+          }
+        ]
+      }
+    ]
+  }
+}

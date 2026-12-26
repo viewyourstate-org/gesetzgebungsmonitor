@@ -7,14 +7,20 @@
  * each beside the report it was read on, with the Klubs set to the case.
  */
 import { describe, expect, it } from 'vitest'
-import { committeeVoteOf, voteOnItem } from '../server/utils/parliament/committeeVote'
+import { committeeVoteOf, ownMotionVoteOf, voteOnItem } from '../server/utils/parliament/committeeVote'
 import { parseVote } from '../server/utils/parliament/detailJson'
 import { mainItemsOfReport } from '../server/utils/parliament/mergedInto'
 import { findPlenaryDecision } from '../server/utils/parliament/plenaryDecision'
 import { COMMITTEE_VOTE_DE, PLENARY_DECISION_DE, committeeVoteRow, plenaryDecisionRow } from '../app/utils/committeeVote'
 import motion from './fixtures/vorlage/XXVII-A-1179.json'
+import ownMotion from './fixtures/vorlage/XXVIII-I-14.json'
 import report from './fixtures/vorlage/XXVIII-I-100.json'
 import treaty from './fixtures/vorlage/XXVIII-I-119.json'
+import refusedInSecond from './fixtures/vorlage/XXVI-I-110.json'
+import refusedByRollCall from './fixtures/vorlage/XXVII-I-1929.json'
+import refusedMotion from './fixtures/vorlage/XXVII-A-4129.json'
+import refusedInThird from './fixtures/vorlage/XXVII-I-474.json'
+import refusedInPart from './fixtures/vorlage/XXVIII-I-403.json'
 import type { CommitteeVote } from '../shared/types'
 
 const stage = (text: string) => ({ date: '03.06.2025', text })
@@ -168,6 +174,20 @@ describe('the row', () => {
   })
 })
 
+// The report and the motion are one item, so its own Verlauf carries the stage (27.12.2026).
+describe('a committee\'s own motion', () => {
+  it('has the vote in its Verlauf, without the committee\'s name (14 d.B. XXVIII)', () => {
+    const vote = ownMotionVoteOf(ownMotion.content.phase)
+    expect(vote).toEqual({ refused: false, votes: [{ infavor: ['ÖVP', 'SPÖ', 'NEOS', 'GRÜNE'], against: ['FPÖ'] }] })
+    expect(committeeVoteRow(vote, 'ausschussantrag')).toEqual({ text: 'ÖVP, SPÖ, NEOS und GRÜNE dafür, FPÖ dagegen.' })
+  })
+
+  it('takes no stage of another phase for it', () => {
+    expect(ownMotionVoteOf([{ name: 'Plenarberatungen NR', stages: [adopted('Dafür: ÖVP, dagegen: SPÖ')] }])).toEqual({ votes: null, unread: 'form' })
+    expect(ownMotionVoteOf(null)).toEqual({ votes: null, unread: 'form' })
+  })
+})
+
 describe('a report on another item', () => {
   const vote: CommitteeVote = { votes: [{ einstimmig: true }], refused: false }
   const main = (reference: Parameters<typeof mainItemsOfReport>[0]) => mainItemsOfReport(reference)
@@ -209,5 +229,52 @@ describe('the Nationalrat\'s vote without a third reading', () => {
     ))).toBeNull()
     expect(row([{ name: 'Ausschussberatungen NR', stages: [{ text: '37. Sitzung des Nationalrates: Genehmigung<br>Dafür: ÖVP, dagegen: -' }] }])).toBeNull()
     expect(row(null)).toBeNull()
+  })
+})
+
+// A bill refused in a reading (27.12.2026): the stage's „Dafür" is for the bill, and the row says so.
+describe('a reading that refused the bill', () => {
+  const reading = (said: string, nr: 'zweiter' | 'dritter' = 'zweiter', outcome = 'abgelehnt') => `74. Sitzung des Nationalrates: Gesetzesvorschlag in ${nr} Lesung <b>${outcome}</b><br>${said}`
+  const plenary = (...texts: string[]) => [{ name: 'Plenarberatungen NR', stages: texts.map((text) => ({ date: '15.05.2019', text })) }]
+  const TWO_THIRDS = 'Abgelehnt, weil die erforderliche Zweidrittelmehrheit fehlte.'
+
+  it('names who was for the Regierungsvorlage and that two thirds were missing (110 d.B. XXVI)', () => {
+    const decision = findPlenaryDecision(refusedInSecond.content.phase)
+    expect(decision).toEqual({ kind: 'ablehnung', reading: 'zweite', twoThirdsMissed: true, vote: { infavor: ['ÖVP', 'FPÖ'], against: ['SPÖ', 'NEOS', 'JETZT'] } })
+    expect(plenaryDecisionRow(decision)).toEqual({ text: `${TWO_THIRDS} Für die Regierungsvorlage: ÖVP und FPÖ. Gegen die Regierungsvorlage: SPÖ, NEOS und JETZT.` })
+  })
+
+  it('calls a motion a motion (4129/A XXVII)', () => {
+    expect(plenaryDecisionRow(findPlenaryDecision(refusedMotion.content.phase), 'antrag')).toEqual({ text: `${TWO_THIRDS} Für den Antrag: ÖVP und GRÜNE. Gegen den Antrag: SPÖ, FPÖ und NEOS.` })
+  })
+
+  it('says why the Klubs of a namentliche Abstimmung are missing, and keeps the reason of the refusal (1929 d.B. XXVII)', () => {
+    const decision = findPlenaryDecision(refusedByRollCall.content.phase)
+    expect(decision).toEqual({ kind: 'ablehnung', reading: 'zweite', twoThirdsMissed: true, vote: null })
+    expect(plenaryDecisionRow(decision)).toEqual({ text: TWO_THIRDS, gap: { kind: 'unreadable', text: PLENARY_DECISION_DE.klubsGap } })
+  })
+
+  it('is the third reading\'s where that one refused, though the second had adopted (474 d.B. XXVII)', () => {
+    expect(findPlenaryDecision(refusedInThird.content.phase)).toEqual({ kind: 'ablehnung', reading: 'dritte', twoThirdsMissed: true, vote: { infavor: ['ÖVP', 'GRÜNE'], against: ['SPÖ', 'FPÖ', 'NEOS'] } })
+  })
+
+  // A part refused, the rest adopted: the bill was not refused.
+  it('is none where only a part was refused (403 d.B. XXVIII)', () => {
+    expect(findPlenaryDecision(refusedInPart.content.phase)).toBeNull()
+    // The two readings' stages stand in either order (2455 d.B. XXVII).
+    expect(findPlenaryDecision(plenary(reading('Namentliche Abstimmung (…)'), reading('mehrstimmig', 'zweiter', 'angenommen')))).toBeNull()
+  })
+
+  it.each([
+    ['909/A XXVI', 'Dafür: ÖVP, NEOS, dagegen: SPÖ, FPÖ, JETZT (Es liegt somit kein Gesetzesbeschluss des Nationalrates im Sinne des § 82 Abs. 1 der Geschäftsordnung vor.)', { text: 'Abgelehnt. Für den Antrag: ÖVP und NEOS. Gegen den Antrag: SPÖ, FPÖ und JETZT.' }],
+    ['870/A XXVI', 'Dafür: FPÖ, dagegen: ÖVP, SPÖ, NEOS, JETZT', { text: 'Abgelehnt. Für den Antrag: FPÖ. Gegen den Antrag: ÖVP, SPÖ, NEOS und JETZT.' }],
+    ['667 d.B. XXI', 'Dafür: -, dagegen: SPÖ, F, ÖVP, GRÜNE', { text: 'Abgelehnt. Gegen den Antrag: alle Klubs.' }],
+    ['195 d.B. XXI', 'Abgelehnt (der Gesetzentwurf findet nicht die verfassungsmäßig erforderliche Zweidrittelmehrheit)', { text: TWO_THIRDS, gap: { kind: 'unreadable', text: PLENARY_DECISION_DE.klubsGap } }],
+    ['1002 d.B. XXI', 'Abgelehnt', { text: 'Abgelehnt.', gap: { kind: 'unreadable', text: PLENARY_DECISION_DE.klubsGap } }],
+    // Two votes, one by name: neither the Klubs nor one reason for the whole.
+    ['2068/A XXVII', 'Abgelehnt (teils in namentlicher Abstimmung (abgegebene Stimmen: 168, davon Ja-Stimmen: 106, Nein-Stimmen: 62) mangels erforderlicher 2/3-Mehrheit und teils gänzlich, somit kein Gesetzesbeschluss des NR im Sinne § 82 Abs. 2 Z 1 GOG-NR)', { text: 'Abgelehnt.', gap: { kind: 'unreadable', text: PLENARY_DECISION_DE.klubsGap } }],
+    ['an unknown remark', 'Dafür: ÖVP, FPÖ, dagegen: SPÖ, NEOS (hinsichtlich Artikel 2)', { text: 'Abgelehnt.', gap: { kind: 'unreadable', text: PLENARY_DECISION_DE.klubsGap } }],
+  ])('%s', (_, said, row) => {
+    expect(plenaryDecisionRow(findPlenaryDecision(plenary(reading(said))), 'antrag')).toEqual(row)
   })
 })

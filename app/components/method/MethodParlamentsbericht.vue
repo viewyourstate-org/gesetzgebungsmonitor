@@ -2,8 +2,7 @@
   How the debates and the Parlamentskorrespondenz's articles at a step are
   read, whether the committee heard Auskunftspersonen (08.12.2026) and how
   it voted (26.12.2026): the „Methode" in the credit line under „Im
-  Parlament" (`ParliamentStationSection`)
-  and under an Anliegen's step that shows any of them. A `<dl>` in the caller's `prose-flow`, the term the answer itself
+  Parlament" (`ParliamentStationSection`) and under an Anliegen's step that shows any of them. A `<dl>` in the caller's `prose-flow`, the term the answer itself
   (docs/decisions/ui.md, „A method text is the credit line in full
   sentences"). Each entry only where its thing is shown, so no sentence
   stands on a page it is not true of.
@@ -60,7 +59,15 @@
         der Monitor nicht.
       </dd>
     </div>
-    <div v-if="committeeVote">
+    <div v-if="committeeVote && ownMotion">
+      <dt>Wie der Ausschuss abgestimmt hat, steht im Verlauf seines Antrags</dt>
+      <dd>
+        Das Parlament nennt dort, welche Klubs dafür und welche dagegen
+        waren. Danach stimmt der Nationalrat ab, und die Klubs können dort
+        anders stimmen als im Ausschuss.
+      </dd>
+    </div>
+    <div v-else-if="committeeVote">
       <dt>Wie der Ausschuss abgestimmt hat, steht bei seinem Bericht</dt>
       <dd>
         Das Parlament nennt im Verlauf des Berichts, welche Klubs dafür und
@@ -96,6 +103,8 @@ defineProps<{
   hearing?: boolean
   /** The step says how the committee voted, or why it cannot (`committeeVoteRow`). */
   committeeVote?: boolean
+  /** The item is the committee's own motion, which is its report (`ownMotionVoteOf`). */
+  ownMotion?: boolean
   /** That vote refused the item (`CommitteeVote.refused`). */
   committeeRefused?: boolean
   /** That reading is a Sammelbericht's, for one of its items. */

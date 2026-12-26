@@ -35,9 +35,8 @@
  * PURE MODULE — only relative imports.
  */
 import type { CommitteeVote, RecordedVote } from '../../../shared/types'
-import { CLUB_NAMES, KLUB_NAMES } from '../../../shared/utils/clubs'
-import { readClubVote } from './clubVote'
-import type { RawStage } from './detailJson'
+import { CLUB_LETTER, addVote, clubVotesOf, letterVotesOf, sidesOf } from './clubVote'
+import { NR_COMMITTEE_PHASE, type RawPhase, type RawStage } from './detailJson'
 import { stripHtmlToText } from './htmlText'
 import type { MainItem } from './mergedInto'
 
@@ -49,7 +48,7 @@ export type Recommendation = 'adoption' | 'refusal'
 // ---------------------------------------------------------------------------
 
 /** The committee's name before a stage's motion: „Budgetausschuss : ", „Ausschuß für innere Angelegenheiten: ". */
-const COMMITTEE = '(?:[^:]*[Aa]ussch(?:uss|uß)[^:]*:\\s*)?'
+export const COMMITTEE = '(?:[^:]*[Aa]ussch(?:uss|uß)[^:]*:\\s*)?'
 
 /** The motion that carries the bill, as it came or as the committee changed it, or a treaty's Genehmigung. */
 const ADOPTING = new RegExp(`^${COMMITTEE}Antrag auf (?:Annahme des (?:un)?veränderten Gesetzesvorschlags(?: - Verfassungsbestimmungen)?|Genehmigung(?: des Abschlusses)?)(?=\\s|$)\\s*(.*)$`, 's')
@@ -59,58 +58,6 @@ const REFUSING = new RegExp(`^${COMMITTEE}Antrag auf Kenntnisnahme eines ablehne
 
 /** The committee did not vote on the item but asked for another committee to have it (4 reports on Anträge, XXVII and XXVIII): no vote is missing. */
 const PASSED_ON = /Ersuchen des Ausschusses um Zuweisung an\b/
-
-/** Klub codes as the letter lists write them. */
-const LETTER = `[${Object.keys(CLUB_NAMES).join('')}]`
-/** A list of them: „V, S, N", „-" for nobody. */
-const LETTERS = `(?:${LETTER}(?:\\s*,\\s*${LETTER})*|-)`
-/** One vote in letters: „einstimmig", or both sides. „dafür:" is missing once in 477 reports (2375 d.B. XXVII). */
-const LETTER_VOTE = new RegExp(`^(?:einstimmig|(?:mit Stimmenmehrheit |mehrstimmig )?(?:dafür:\\s*)?(${LETTERS})\\s*[,;]\\s*dagegen:\\s*(${LETTERS}))$`)
-/** What opens a vote in parts. */
-const SPLIT_LEAD = /^(?:(?:in )?[Gg]etrennter? Abstimmung|(?:mit )?wechselnden? Mehrheiten)\b\s*/
-
-const klubsOf = (letters: string) => (letters === '-' ? [] : letters.split(/\s*,\s*/).map((l) => CLUB_NAMES[l]!))
-
-/** A vote as a comparable key, whatever the order of its Klubs. */
-const sidesOf = (vote: RecordedVote) => ('einstimmig' in vote ? 'einstimmig' : `${[...vote.infavor].sort().join('+')}|${[...vote.against].sort().join('+')}`)
-
-function addVote(votes: RecordedVote[], vote: RecordedVote): void {
-  if (!votes.some((v) => sidesOf(v) === sidesOf(vote))) votes.push(vote)
-}
-
-/** Whether a vote can have been held as read: somebody voted, and no Klub stands on both sides. */
-const holds = (vote: RecordedVote) =>
-  'einstimmig' in vote || (vote.infavor.length + vote.against.length > 0 && !vote.infavor.some((k) => vote.against.includes(k)))
-
-/**
- * The votes a text in letters states, in its order, each once, or null where
- * any word is left over. „Getrennte Abstimmung (mit wechselnden Mehrheiten
- * (dafür: V, G, N, dagegen: S, F bzw. einstimmig))": the outer words and the
- * brackets go, the rest falls apart at „bzw." and „teils". Which part of the
- * bill got which vote, neither the record nor the report says.
- */
-function letterVotesOf(text: string): RecordedVote[] | null {
-  let rest = text.replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim()
-  for (let m = SPLIT_LEAD.exec(rest); m; m = SPLIT_LEAD.exec(rest)) rest = rest.slice(m[0].length)
-  const votes: RecordedVote[] = []
-  for (const raw of rest.split(/\s*,?\s*\bbzw\.\s*|(?:^|\s*,\s*)teils\s+/)) {
-    const part = raw.trim()
-    if (!part) continue
-    const m = LETTER_VOTE.exec(part)
-    if (!m) return null
-    addVote(votes, m[1] ? { infavor: klubsOf(m[1]), against: klubsOf(m[2]!) } : { einstimmig: true })
-  }
-  return votes.length ? votes : null
-}
-
-/** The votes a stage states after its motion: the plain list by Klub names, else the letters. */
-function stageVotesOf(said: string): RecordedVote[] | null {
-  const { vote } = readClubVote(said)
-  const votes = vote && said.startsWith('Dafür:') && [...vote.for, ...vote.against].every((k) => KLUB_NAMES.has(k))
-    ? [{ infavor: vote.for, against: vote.against }]
-    : letterVotesOf(said)
-  return votes?.every(holds) ? votes : null
-}
 
 // ---------------------------------------------------------------------------
 // The sentence
@@ -122,10 +69,13 @@ const ADOPTING_SENTENCE = /^Bei der Abstimmung wurde (?:(?:der (?:in der Regieru
 /** The sentence of a refusing report, with its two sides. */
 const REFUSING_SENTENCE = /^Bei der Abstimmung fand der gegenständliche Initiativantrag\b.*\bkeine (?:Stimmenm|M)ehrheit \(für den Antrag:\s*(.*?)\s*[,;]?\s*dagegen\s*:\s*(.*?)\s*\)/
 
+/** A report's paragraph as one line, without its soft hyphens. */
+export const reportText = (paragraph: string) => paragraph.replace(/\u00AD/g, '').replace(/\s+/g, ' ').trim()
+
 /** The report's sentence on its item, one that breaks across two paragraphs put together (2375 d.B. XXVII); null where none has the form. */
 export function voteSentenceOf(paragraphs: readonly string[], recommends: Recommendation): string | null {
   const rule = recommends === 'adoption' ? ADOPTING_SENTENCE : REFUSING_SENTENCE
-  const texts = paragraphs.map((p) => p.replace(/\u00AD/g, '').replace(/\s+/g, ' ').trim())
+  const texts = paragraphs.map(reportText)
   for (const [i, text] of texts.entries()) {
     if (!SENTENCE_START.test(text)) continue
     if (rule.test(text)) return text
@@ -136,9 +86,9 @@ export function voteSentenceOf(paragraphs: readonly string[], recommends: Recomm
 }
 
 /** A list's slips of the pen, put right: „V, S G, N", „V, G; N", „S,V,G.N", and the comma missing before „dagegen". */
-const tidyLetters = (text: string) => text
+export const tidyLetters = (text: string) => text
   .replace(/\s+([:,;])/g, '$1')
-  .replace(new RegExp(`\\b(${LETTER})\\s*[.,;]?\\s*(?=(?:${LETTER}|dagegen)\\b)`, 'g'), '$1, ')
+  .replace(new RegExp(`\\b(${CLUB_LETTER})\\s*[.,;]?\\s*(?=(?:${CLUB_LETTER}|dagegen)\\b)`, 'g'), '$1, ')
 
 /** The votes that sentence states, or null where it names no Klubs or is not understood. */
 export function sentenceVotesOf(sentence: string, recommends: Recommendation): RecordedVote[] | null {
@@ -193,7 +143,7 @@ export function committeeVoteOf(stages: readonly RawStage[] | null | undefined, 
   const { recommends } = found[0]!
   const votes: RecordedVote[] = []
   for (const stage of found) {
-    const said = stage.recommends === recommends ? stageVotesOf(stage.said) : null
+    const said = stage.recommends === recommends ? clubVotesOf(stage.said) : null
     if (!said) return { votes: null, unread: 'form' }
     for (const vote of said) {
       if (recommends === 'adoption') addVote(votes, vote)
@@ -208,8 +158,24 @@ export function committeeVoteOf(stages: readonly RawStage[] | null | undefined, 
   return { votes, refused: recommends === 'refusal' }
 }
 
+/**
+ * The committee's vote on a motion of its own (Ausschussantrag, § 27 GOG-NR;
+ * DOKTYP `BUA`, „Bericht und Antrag"), 27.12.2026. The report and the motion
+ * are one item, so its own Verlauf carries the stage and no request is
+ * needed: „Antrag auf Annahme des unveränderten Gesetzesvorschlags<br>Dafür:
+ * …, dagegen: …" under „Ausschussberatungen NR" (14 d.B. XXVIII). Its text
+ * states the vote once more, the same one in all 107 of GP XXVII and XXVIII,
+ * so it is not fetched to be held against the stage.
+ */
+export function ownMotionVoteOf(phases: readonly RawPhase[] | null | undefined): CommitteeVote | null {
+  return committeeVoteOf((phases ?? []).filter((p) => NR_COMMITTEE_PHASE.test((p?.name ?? '').trim())).flatMap((p) => p.stages ?? []), [])
+}
+
 /** What names an item among a report's: no title, no citation. */
 export type ItemRef = Pick<MainItem, 'gp' | 'ityp' | 'inr'>
+
+/** Whether a report's items name `item`. */
+export const namesItem = (items: readonly ItemRef[], item: ItemRef) => items.some((m) => m.gp === item.gp && m.ityp === item.ityp && m.inr === item.inr)
 
 /**
  * The reading `vote` of a report as an answer for the page of `item`: the
@@ -221,5 +187,5 @@ export type ItemRef = Pick<MainItem, 'gp' | 'ityp' | 'inr'>
 export function voteOnItem(vote: CommitteeVote | null, mainItems: readonly ItemRef[], item: ItemRef): CommitteeVote | null {
   if (!vote) return null
   if (!mainItems.length) return { votes: null, unread: 'form' }
-  return mainItems.some((m) => m.gp === item.gp && m.ityp === item.ityp && m.inr === item.inr) ? vote : null
+  return namesItem(mainItems, item) ? vote : null
 }

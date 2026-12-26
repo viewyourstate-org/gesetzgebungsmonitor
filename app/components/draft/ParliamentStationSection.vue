@@ -5,9 +5,9 @@ import type { Fact } from '~/components/ui/FactList.vue'
 import { LAW_STATION_LABEL, lawStationOf, unlistedVersionsDe, type FirstTextName, type UnlistedSubject } from '#shared/utils/lawStations'
 import { beilageCitationDe, blgNrDe, buaCitationDe, citeLineDe, rvCitationDe } from '#shared/utils/citations'
 import { PARLIAMENT_RECORD_DE, placedByMonitor, recordSources, recordSubjectDe } from '~/utils/parliamentRecord'
-import { PARLIAMENT_PARTS_DE, parliamentParts, type ParliamentPart } from '~/utils/parliamentParts'
+import { PARLIAMENT_PARTS_DE, parliamentParts, type ParliamentPart, type PartFact } from '~/utils/parliamentParts'
 import { committeeHearingShown } from '~/utils/committeeHearing'
-import { PARLIAMENT_HISTORY_SOURCES, mergedStandDe, parliamentOutcome, parliamentStandDe, type ParliamentFacts, type ParliamentItem } from '~/utils/spine'
+import { PARLIAMENT_HISTORY_SOURCES, mergedStandDe, parliamentOutcome, parliamentStandDe, type ParliamentFacts, type ParliamentItem, type RowPart } from '~/utils/spine'
 
 /**
  * „Im Parlament" of the draft page (04.10.2026, out of the page).
@@ -113,10 +113,11 @@ const view = computed(() => parliamentParts(props.enactment, {
   parliamentTexts: props.parliamentTexts,
   showDiff: props.showDiff,
   origin: props.origin,
+  item: props.item,
 }))
-/* The facts whose value carries links or is a gap fill the frame's value slot. */
-const linkedFacts = (part: ParliamentPart) => part.facts.filter((f) => f.parts?.length)
-const gapFacts = (part: ParliamentPart) => part.facts.filter((f) => f.gap)
+/* The facts whose value carries links, several lines or a gap fill the frame's value slot. */
+const slottedFacts = (part: ParliamentPart) => part.facts.filter((f) => f.lines?.length || f.gaps?.length)
+const linesOf = (fact: PartFact): RowPart[][] => fact.lines ?? (fact.text ? [[{ text: fact.text }]] : [])
 
 const allArticles = computed(() => props.enactment.articles ?? [])
 const allDebates = computed(() => props.enactment.debates ?? [])
@@ -235,16 +236,18 @@ const documents = computed(() =>
                  report (08.12.2026): the sentence, or why it is not known. -->
             <CommitteeHearingNote v-if="enactment.committeeHearing" :hearing="enactment.committeeHearing" gap />
           </template>
-          <!-- A vote that is not known, and why. -->
-          <template v-for="fact in gapFacts(part)" :key="fact.key" #[`value-${fact.key}`]>
-            <GapNote :kind="fact.gap!.kind" :text="fact.gap!.text" />
-          </template>
           <!-- Each Abänderungsantrag by number and its movers by Klub, the
                Klubs' shared act (docs/decisions/legal.md, „A holder of
                public office is named …"); the Bundesrat's Einspruch with
-               its own item linked. -->
-          <template v-for="fact in linkedFacts(part)" :key="fact.key" #[`value-${fact.key}`]>
-            <template v-for="(piece, i) in fact.parts" :key="i"><ExternalLink v-if="piece.href" :href="piece.href" class="link-inline">{{ piece.text }}</ExternalLink><template v-else>{{ piece.text }}</template></template>
+               its own item linked. Under what is known, what is not, and
+               why. -->
+          <template v-for="fact in slottedFacts(part)" :key="fact.key" #[`value-${fact.key}`]>
+            <div class="space-y-1.5">
+              <p v-for="(line, n) in linesOf(fact)" :key="n">
+                <template v-for="(piece, i) in line" :key="i"><ExternalLink v-if="piece.href" :href="piece.href" class="link-inline">{{ piece.text }}</ExternalLink><template v-else>{{ piece.text }}</template></template>
+              </p>
+              <GapNote v-for="gap in fact.gaps" :key="gap.text" :kind="gap.kind" :text="gap.text" />
+            </div>
           </template>
         </FactList>
         <!-- Its debates in plenary, one fold for the step (`DebateList`). -->
@@ -310,6 +313,7 @@ const documents = computed(() =>
           :debates="allDebates.length > 0"
           :hearing="hearingShown"
           :committee-vote="committeeVoteShown"
+          :own-motion="item === 'ausschussantrag'"
           :committee-refused="committeeRefused"
           :arrival-at="PARLIAMENT_RECORD_DE.arrivalAt.parlament"
         />

@@ -1,0 +1,46 @@
+{
+  "content": {
+    "gp_code": "XXVII",
+    "ityp": "A",
+    "inr": 4129,
+    "doktyp": "A",
+    "update": "2026-10-23T01:10:11",
+    "vote": null,
+    "phase": [
+      {
+        "name": "Ausschussberatungen NR",
+        "stages": [
+          {
+            "date": "13.06.2024",
+            "text": "<a href=\"/gegenstand/XXVII/NRSITZ/269\">269. Sitzung des Nationalrates</a>: Zuweisung an den <a href=\"/ausschuss/XXVII/A-IA/1/00877\">Ausschuss für innere Angelegenheiten</a>"
+          },
+          {
+            "date": "19.06.2024",
+            "text": "Ausschuss für innere Angelegenheiten: auf <a href=\"/dokument/XXVII/A-IA/1/00877/TO_16120661.html\">Tagesordnung</a> in der <a href=\"/ausschuss/XXVII/A-IA/1/00877?selectedStage=105&selectedSession=28&selectedDate=19062024\">28. Sitzung des Ausschusses</a>"
+          },
+          {
+            "date": "19.06.2024",
+            "text": "Ausschuss für innere Angelegenheiten: Bericht <a href=\"/gegenstand/XXVII/I/2638\">2638 d.B.</a>"
+          }
+        ]
+      },
+      {
+        "name": "Plenarberatungen NR",
+        "stages": [
+          {
+            "date": "03.07.2024",
+            "text": "Auf der <a href=\"/dokument/XXVII/NRSITZ/270/TO_15714148.html\">Tagesordnung</a> der <a href=\"/gegenstand/XXVII/NRSITZ/270\">270. Sitzung des Nationalrates</a>"
+          },
+          {
+            "date": "03.07.2024",
+            "text": "Wortmeldungen in der Debatte"
+          },
+          {
+            "date": "03.07.2024",
+            "text": "270. Sitzung des Nationalrates: Gesetzesvorschlag in zweiter Lesung <b>abgelehnt</b><br>Dafür: ÖVP, GRÜNE, dagegen: SPÖ, FPÖ, NEOS (Gesetzentwurf findet nicht die erforderliche 2/3 Mehrheit, somit kein Gesetzesbeschluss des NR im Sinne des § 82 Abs. 2 Z. 1 GOG)"
+          }
+        ]
+      }
+    ]
+  }
+}

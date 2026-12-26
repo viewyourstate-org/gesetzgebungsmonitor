@@ -1,0 +1,96 @@
+{
+  "content": {
+    "gp_code": "XXVII",
+    "ityp": "I",
+    "inr": 474,
+    "doktyp": "RV",
+    "update": "2026-11-25T08:54:45",
+    "vote": {
+      "result": [
+        {
+          "text": "ÖVP",
+          "code": "V",
+          "color": "#62C3D0",
+          "fraction": 71,
+          "infavor": true
+        },
+        {
+          "text": "SPÖ",
+          "code": "S",
+          "color": "#FF0000",
+          "fraction": 40,
+          "infavor": false
+        },
+        {
+          "text": "FPÖ",
+          "code": "F",
+          "color": "#0052FB",
+          "fraction": 30,
+          "infavor": false
+        },
+        {
+          "text": "GRÜNE",
+          "code": "G",
+          "color": "#69B12E",
+          "fraction": 26,
+          "infavor": true
+        },
+        {
+          "text": "NEOS",
+          "code": "N",
+          "color": "#E3257B",
+          "fraction": 15,
+          "infavor": false
+        }
+      ],
+      "infavor": false,
+      "code": "VsfGn",
+      "text": "Dafür: V, G. Dagegen: S, F, N",
+      "comment": "Gesetzentwurf findet nicht die erforderliche 2/3-Mehrheit, somit kein Gesetzesbeschluss des NR im Sinne § 82 Abs. 2 Z 1 GOG-NR"
+    },
+    "phase": [
+      {
+        "name": "Ausschussberatungen NR",
+        "stages": [
+          {
+            "date": "20.11.2020",
+            "text": "<a href=\"/gegenstand/XXVII/NRSITZ/64\">64. Sitzung des Nationalrates</a>: Zuweisung an den <a href=\"/ausschuss/XXVII/A-FI/1/00887\">Finanzausschuss</a>"
+          },
+          {
+            "date": "24.11.2020",
+            "text": "Finanzausschuss: auf <a href=\"/dokument/XXVII/A-FI/1/00887/TO_05374139.html\">Tagesordnung</a> in der <a href=\"/ausschuss/XXVII/A-FI/1/00887?selectedStage=105&selectedSession=4&selectedDate=24112020\">4. Sitzung des Ausschusses</a>"
+          },
+          {
+            "date": "24.11.2020",
+            "text": "Finanzausschuss: Bericht <a href=\"/gegenstand/XXVII/I/487\">487 d.B.</a>"
+          }
+        ]
+      },
+      {
+        "name": "Plenarberatungen NR",
+        "stages": [
+          {
+            "date": "10.12.2020",
+            "text": "Auf der <a href=\"/dokument/XXVII/NRSITZ/69/TO_04504500.html\">Tagesordnung</a> der <a href=\"/gegenstand/XXVII/NRSITZ/69\">69. Sitzung des Nationalrates</a>"
+          },
+          {
+            "date": "10.12.2020",
+            "text": "Wortmeldungen in der Debatte"
+          },
+          {
+            "date": "10.12.2020",
+            "text": "69. Sitzung des Nationalrates: Abänderungsantrag der Abgeordneten <a href=\"/person/0\" target=\"_blank\">N. N.</a>, Kolleginnen und Kollegen (<a href=\"/gegenstand/XXVII/AA/98\">AA-98</a>)<br><b>abgelehnt</b><br>Dafür: SPÖ, FPÖ, NEOS, dagegen: ÖVP, GRÜNE"
+          },
+          {
+            "date": "10.12.2020",
+            "text": "69. Sitzung des Nationalrates: Gesetzesvorschlag in zweiter Lesung <b>angenommen</b><br>wechselnde Mehrheiten (dafür: V, G bzw. V, S, G)"
+          },
+          {
+            "date": "10.12.2020",
+            "text": "69. Sitzung des Nationalrates: Gesetzesvorschlag in dritter Lesung <b>abgelehnt</b><br>Dafür: ÖVP, GRÜNE, dagegen: SPÖ, FPÖ, NEOS (Gesetzentwurf findet nicht die erforderliche 2/3-Mehrheit, somit kein Gesetzesbeschluss des NR im Sinne § 82 Abs. 2 Z 1 GOG-NR)"
+          }
+        ]
+      }
+    ]
+  }
+}

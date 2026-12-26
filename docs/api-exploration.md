@@ -378,7 +378,9 @@ case has one: 1435 d.B. of GP XXVII ends with the Bundesrat's Beschluss.
 (`/gegenstand/<GP>/I/<n>`, `DOKTYP` `AUB`) as a stage „…ausschuss: Antrag auf
 Annahme des (un)veränderten Gesetzesvorschlags Dafür: …, dagegen: …". The
 report's `vote` is empty. In a report that refuses („Antrag auf Kenntnisnahme
-eines ablehnenden Ausschussberichts") „Dafür" is a vote for the refusal.
+eines ablehnenden Ausschussberichts") „Dafür" is a vote for the refusal. A
+committee's own motion (`BUA`) carries the stage in its own Verlauf, at times
+without the committee's name.
 
 **The movers of an Abänderungsantrag** stand in the motion's own record,
 `/gegenstand/<GP>/AA/<nr>?json=True`, with their `frak_code`. The Vorlage's
@@ -428,6 +430,11 @@ the same in the columns 31 to 35.
   a refused motion the field is empty; the vote stands in a stage („37. Sitzung
   des Nationalrates: Genehmigung Dafür: …"). The vote on an Abänderungsantrag and
   a refusal in the second reading are stages too.
+- **A reading that voted in parts has two stages,** „angenommen" and
+  „abgelehnt", in either order (403 d.B. XXVIII, 2455 d.B. XXVII): „in zweiter
+  Lesung abgelehnt" alone does not say the bill failed.
+- **A refused reading explains itself in brackets after the list:** no two-thirds
+  majority, or „Es liegt somit kein Gesetzesbeschluss … vor".
 - Coverage of finished Vorlagen by club (24.09.2026): 108 of 110 in GP XXVIII,
   360 of 361 in XXVII, 398 of 423 in XX. The vote lines of GP XX and XXI write
   „F" and „L" for the clubs of that time.

@@ -594,16 +594,25 @@ export interface UnanimousVote {
 
 /**
  * How the Nationalrat voted on an item whose record keeps no third reading
- * (26.12.2026, `server/utils/parliament/plenaryDecision.ts`): it approved a
- * treaty (`genehmigung`), or took note of a committee's report, one that
- * refuses the motion (`ablehnender-bericht`) or one without that word
- * (`bericht`). The vote is on that act, as the record words it.
+ * that adopted it (26.12.2026, `server/utils/parliament/plenaryDecision.ts`):
+ * it approved a treaty (`genehmigung`), took note of a committee's report,
+ * one that refuses the motion (`ablehnender-bericht`) or one without that
+ * word (`bericht`), or refused the bill in a reading (`ablehnung`,
+ * 27.12.2026). The vote is on that act as the record words it; in a refused
+ * reading, on the bill.
  */
-export interface PlenaryDecision {
-  kind: 'genehmigung' | 'ablehnender-bericht' | 'bericht'
+export type PlenaryDecision = {
   /** Null where the stage words the Klubs in a way the monitor does not read. */
   vote: KlubVote | null
-}
+} & (
+  | { kind: 'genehmigung' | 'ablehnender-bericht' | 'bericht' }
+  | {
+    kind: 'ablehnung'
+    reading: 'zweite' | 'dritte'
+    /** The record names the missing two-thirds majority as the reason; false where it names none. */
+    twoThirdsMissed: boolean
+  }
+)
 
 /**
  * How the Nationalrat's committee voted on an item, from its report
@@ -919,15 +928,17 @@ export interface EnactmentInfo {
   committeeHearing?: CommitteeHearing | null
   /**
    * How the committee voted on the Vorlage, from the same report
-   * (26.12.2026, `committeeReportOf`). Absent or null where no report is
+   * (26.12.2026, `committeeReportOf`); on a committee's own motion from the
+   * motion's Verlauf (27.12.2026, `ownMotionVoteOf`). Absent or null where no report is
    * linked, the report is on another item, the committee passed the item on
    * to another one instead of voting, or the Vorlage's record could not be
    * read.
    */
   committeeVote?: CommitteeVote | null
   /**
-   * How the Nationalrat voted where `vote` is null because the item had no
-   * third reading: a treaty, a motion whose committee's report refuses it
+   * How the Nationalrat voted where no third reading adopted the item: a
+   * treaty, a motion whose committee's report refuses it, a bill refused in a
+   * reading (27.12.2026; `vote` stands too where that was the third)
    * (26.12.2026, `findPlenaryDecision`). Absent or null where the Verlauf
    * states none of these, or `vote` is there.
    */

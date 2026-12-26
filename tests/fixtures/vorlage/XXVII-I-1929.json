@@ -1,0 +1,58 @@
+{
+  "content": {
+    "gp_code": "XXVII",
+    "ityp": "I",
+    "inr": 1929,
+    "doktyp": "RV",
+    "update": "2026-11-25T08:50:26",
+    "vote": null,
+    "phase": [
+      {
+        "name": "Ausschussberatungen NR",
+        "stages": [
+          {
+            "date": "01.02.2023",
+            "text": "<a href=\"/gegenstand/XXVII/NRSITZ/199\">199. Sitzung des Nationalrates</a>: Zuweisung an den <a href=\"/ausschuss/XXVII/A-WH/1/00903\">Ausschuss für Wirtschaft, Industrie und Energie</a>"
+          },
+          {
+            "date": "02.02.2023",
+            "text": "Gesetzesvorschlag enthält Verfassungsbestimmungen"
+          },
+          {
+            "date": "02.02.2023",
+            "text": "Mehrheit von zwei Dritteln der abgegebenen Stimmen erforderlich"
+          },
+          {
+            "date": "10.05.2023",
+            "text": "Ausschuss für Wirtschaft, Industrie und Energie: auf <a href=\"/dokument/XXVII/A-WH/1/00903/TO_14822721.html\">Tagesordnung</a> in der <a href=\"/ausschuss/XXVII/A-WH/1/00903?selectedStage=105&selectedSession=19&selectedDate=10052023\">19. Sitzung des Ausschusses</a>"
+          },
+          {
+            "date": "10.05.2023",
+            "text": "Ausschuss für Wirtschaft, Industrie und Energie: Bericht <a href=\"/gegenstand/XXVII/I/2036\">2036 d.B.</a>"
+          }
+        ]
+      },
+      {
+        "name": "Plenarberatungen NR",
+        "stages": [
+          {
+            "date": "24.05.2023",
+            "text": "Auf der <a href=\"/dokument/XXVII/NRSITZ/213/TO_14615025.html\">Tagesordnung</a> der <a href=\"/gegenstand/XXVII/NRSITZ/213\">213. Sitzung des Nationalrates</a>"
+          },
+          {
+            "date": "24.05.2023",
+            "text": "Wortmeldungen in der Debatte"
+          },
+          {
+            "date": "24.05.2023",
+            "text": "213. Sitzung des Nationalrates: Verlangen auf Auszählung der Stimmen"
+          },
+          {
+            "date": "24.05.2023",
+            "text": "213. Sitzung des Nationalrates: Gesetzesvorschlag in zweiter Lesung <b>abgelehnt</b><br>Namentliche Abstimmung (abgegebene Stimmen: 166, davon Ja-Stimmen: 107, Nein-Stimmen: 59; mangels erforderlicher 2/3-Mehrheit abgelehnt, somit kein Gesetzesbeschluss des NR im Sinne § 82 Abs. 2 Z 1 GOG-NR)"
+          }
+        ]
+      }
+    ]
+  }
+}

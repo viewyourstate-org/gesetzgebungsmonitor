@@ -54,6 +54,7 @@ import { amendmentMoverClubsOf, amendmentOfUrl, moverClubsOf, treatyKindOf, type
 import { resolveTreatyBgbl } from './staatsvertraege'
 import { resolveMergedInto } from './mergedInto'
 import { committeeReportOf } from './committeeReportService'
+import { ownMotionVoteOf } from './committeeVote'
 import { takenUpWithin } from './takenUpService'
 import { ROUTES_BUDGET_MS, routePathsWithin, type RoutePaths } from './routePathsService'
 import { readDebates } from './debates'
@@ -416,7 +417,8 @@ export async function enactmentOfItem(
     enactment.committeeReportedAt = committeeReport ? committeeDates.reportedAt : null
     const { hearing, vote: committeeVote } = await reportReading
     enactment.committeeHearing = hearing
-    enactment.committeeVote = committeeVote
+    // A committee's own motion is its report: the vote stands in its Verlauf (27.12.2026).
+    enactment.committeeVote = rv.content?.doktyp === 'BUA' ? ownMotionVoteOf(phase) : committeeVote
     // The adopted motions from the Verlauf, each with its movers' Klubs from
     // its own record (05.12.2026, `plenaryAmendmentsWithMovers`).
     enactment.plenaryAmendments = await amendments
@@ -442,8 +444,10 @@ export async function enactmentOfItem(
     // missing at the end of the chain. The status prose above carries it
     // too, in a sentence we do not print; this is the record behind it.
     enactment.vote = parseVote(rv.content?.vote)
-    // A treaty's and a refused motion's stand in the Verlauf instead (26.12.2026).
-    if (!enactment.vote) enactment.plenaryDecision = findPlenaryDecision(phase)
+    // A treaty's and a refused motion's stand in the Verlauf instead (26.12.2026), and so does a
+    // bill's refusal, of which the vote's own record keeps no outcome a row could say (27.12.2026).
+    const plenaryDecision = findPlenaryDecision(phase)
+    if (!enactment.vote || plenaryDecision?.kind === 'ablehnung') enactment.plenaryDecision = plenaryDecision
     // The debates in plenary and the Parlamentskorrespondenz's articles
     // (08.12.2026), from the same payload, about the same Vorlage as
     // everything above.

@@ -196,7 +196,8 @@ export function readCommitteeConsultation(phases: RawPhase[] | null | undefined)
   }
 }
 
-const NR_COMMITTEE_PHASE = /^Ausschussberatungen NR$/i
+/** The Nationalrat's committee in a Verlauf. */
+export const NR_COMMITTEE_PHASE = /^Ausschussberatungen NR$/i
 const COMMITTEE_REPORT_STAGE = /:\s*Bericht\b/
 const NR_REPORT_LINK = /^\/gegenstand\/[IVXLC]+\/I\/\d+(?:\/|$)/
 
