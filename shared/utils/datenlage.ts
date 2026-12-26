@@ -592,10 +592,10 @@ const BUND: DatenlageSource = {
     // and the vote on a refusing report are stages of the Verlauf (`plenaryDecision.ts`,
     // 26.12.2026), and so is the committee's vote on the item in its report's record
     // (`committeeVote.ts`; until then this said the reports carried none, read off their empty
-    // `vote` field). The plenary's vote on an Abänderungsantrag is a stage too („angenommen
-    // Dafür: …, dagegen: …"), as is a bill's refusal in the second reading; no reader takes
-    // them, so the monitor reads a part.
-    vote: { source: 'published', monitor: 'part', text: 'die dritte Lesung im Nationalrat, bei Staatsverträgen die Genehmigung, und der Beschluss des Bundesrats, nach Klubs oder als „einstimmig“, dazu die Abstimmung im Ausschuss und die Klubs hinter einem angenommenen Abänderungsantrag; wie über einen Abänderungsantrag abgestimmt wurde, liest der Monitor nicht' },
+    // `vote` field), the votes on Abänderungsanträge in both and a bill's refusal in a reading
+    // (27.12.2026). Still a part: the second reading that adopts a bill is a stage with its Klubs
+    // too („angenommen Dafür: …" or „wechselnde Mehrheiten (…)"), and no reader takes it.
+    vote: { source: 'published', monitor: 'part', text: 'die dritte Lesung im Nationalrat, bei Staatsverträgen die Genehmigung, und der Beschluss des Bundesrats, nach Klubs oder als „einstimmig“, dazu die Abstimmung im Ausschuss und die über Abänderungsanträge; die zweite Lesung liest der Monitor nur, wo der Nationalrat den Text dort ablehnt' },
     // Every station's text where it changed: 129 d.B. and 12/ME read on 14.12.2026 (Gesetzestext,
     // „Geändert im Ausschuss", „Geändert im Plenum"), the BGBl from RIS.
     texts: { source: 'published', monitor: 'all', text: 'Vorlage, Ausschuss, Nationalrat, Gesetz' },

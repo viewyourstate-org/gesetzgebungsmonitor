@@ -322,7 +322,7 @@ describe('„unverändert" needs more than a missing Plenarfassung', () => {
     const e = enactmentFor('XXVII-A-84', A(84), 'XXVII-I-20', 'XXVIII')
     const withMotion: EnactmentInfo = {
       ...e,
-      plenaryAmendments: { session: null, amendments: [{ label: 'AA-38', url: 'https://www.parlament.gv.at/gegenstand/XXVII/AA/38' }] },
+      plenaryAmendments: { session: null, amendments: [{ label: 'AA-38', url: 'https://www.parlament.gv.at/gegenstand/XXVII/AA/38', vote: null }], rejected: [] },
     }
     expect(parliamentOutcome({ enactment: e, textEvolution: [] })).toBe('unchanged')
     expect(parliamentOutcome({ enactment: withMotion, textEvolution: [] })).toBe('amended')
@@ -349,7 +349,7 @@ describe('„unverändert" needs more than a missing Plenarfassung', () => {
 
     const withMotion: EnactmentInfo = {
       ...e,
-      plenaryAmendments: { session: null, amendments: [{ label: 'AA-38', url: 'https://www.parlament.gv.at/gegenstand/XXVII/AA/38' }] },
+      plenaryAmendments: { session: null, amendments: [{ label: 'AA-38', url: 'https://www.parlament.gv.at/gegenstand/XXVII/AA/38', vote: null }], rejected: [] },
     }
     const [amended] = laterStations({ enactment: withMotion, textEvolution: [], gpEnded: true, active: false, motionPath: null }, TODAY)
     expect(amended.factLines![0]!.slice(0, 1)).toEqual(['im Nationalrat geändert beschlossen am 11.12.2019'])

@@ -1,8 +1,9 @@
 <!--
   How the debates and the Parlamentskorrespondenz's articles at a step are
-  read, whether the committee heard Auskunftspersonen (08.12.2026) and how
-  it voted (26.12.2026): the „Methode" in the credit line under „Im
-  Parlament" (`ParliamentStationSection`) and under an Anliegen's step that shows any of them. A `<dl>` in the caller's `prose-flow`, the term the answer itself
+  read, whether the committee heard Auskunftspersonen (08.12.2026), how it
+  voted (26.12.2026) and where the votes on Abänderungsanträge stand
+  (27.12.2026): the „Methode" in the credit line under „Im Parlament"
+  (`ParliamentStationSection`) and under an Anliegen's step that shows any of them. A `<dl>` in the caller's `prose-flow`, the term the answer itself
   (docs/decisions/ui.md, „A method text is the credit line in full
   sentences"). Each entry only where its thing is shown, so no sentence
   stands on a page it is not true of.
@@ -83,6 +84,16 @@
         stimmen als im Ausschuss.
       </dd>
     </div>
+    <div v-if="amendments">
+      <dt>Über einen Abänderungsantrag wird eigens abgestimmt</dt>
+      <dd>
+        Die Abstimmung im Nationalrat steht im Verlauf des Parlaments bei der
+        Nummer des Abänderungsantrags, die im Ausschuss im Verlauf des
+        Berichts, bis September 2025 ohne Nummer. Nennt der Bericht ohne Nummer
+        mehrere, die gleich ausgegangen sind, zeigt der Monitor keine dieser
+        Abstimmungen, weil nicht feststeht, zu welchem sie gehören.
+      </dd>
+    </div>
   </dl>
 </template>
 
@@ -105,6 +116,8 @@ defineProps<{
   committeeVote?: boolean
   /** The item is the committee's own motion, which is its report (`ownMotionVoteOf`). */
   ownMotion?: boolean
+  /** A step says how an Abänderungsantrag was voted on, or why it cannot (`amendmentVotes.ts`). */
+  amendments?: boolean
   /** That vote refused the item (`CommitteeVote.refused`). */
   committeeRefused?: boolean
   /** That reading is a Sammelbericht's, for one of its items. */

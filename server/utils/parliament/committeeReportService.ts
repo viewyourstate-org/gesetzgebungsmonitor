@@ -1,9 +1,10 @@
 /**
  * What the page of an item takes from the report of a committee of the
- * Nationalrat: whether the committee heard Auskunftspersonen (08.12.2026)
- * and how it voted on the item (26.12.2026). The rules are
- * `committeeHearing.ts` and `committeeVote.ts`; this file is the one cached
- * reading around both.
+ * Nationalrat: whether the committee heard Auskunftspersonen (08.12.2026),
+ * how it voted on the item (26.12.2026) and on the Abänderungsanträge to it
+ * (27.12.2026). The rules are
+ * `committeeHearing.ts`, `committeeVote.ts` and `committeeAmendments.ts`;
+ * this file is the one cached reading around them.
  *
  * TWO REQUESTS PER REPORT, ONCE A WEEK. The report's record (its detail
  * JSON, for its vote and the address of the „Berichterstattung" document —
@@ -45,7 +46,7 @@
  * records (`UPSTREAM_LIST_TTL_S`), so the hearing appears within the same
  * window as the item's other new facts.
  */
-import type { CommitteeHearing, CommitteeVote, ProcedureRoot } from '#shared/types'
+import type { CommitteeAmendments, CommitteeHearing, CommitteeVote, ProcedureRoot } from '#shared/types'
 import { DERIVED_CACHE } from '../cache/base'
 import { staleWithin } from '../cache/stale'
 import { DERIVED_ANALYSIS_TTL_S, SETTLED_STALE_S, SETTLED_TTL_S, UPSTREAM_LIST_TTL_S } from '../cache/ttl'
@@ -53,8 +54,9 @@ import { withinBudget } from '../http/budget'
 import { decodeHtml } from '../upstream/decodeHtml'
 import { upstreamBytes, type UpstreamPolicy } from '../upstream/fetch'
 import { fetchGegenstand } from '../upstream/parliament'
+import { committeeAmendmentsOf } from './committeeAmendments'
 import { reportDocumentOf, reportHearingOf, reportItemOf, reportParagraphs, sammelberichtItemKey, type ReportHearing, type SammelberichtItem } from './committeeHearing'
-import { committeeVoteOf, voteOnItem, type ItemRef } from './committeeVote'
+import { committeeVoteOf, namesItem, voteOnItem, type ItemRef } from './committeeVote'
 import { mapDocuments, type RawDocumentGroup, type RawStage } from './detailJson'
 import { mainItemsOfReport, type ReportReference } from './mergedInto'
 
@@ -89,6 +91,8 @@ interface ReportReading {
   hearing: HearingReading
   /** Null where the committee passed the item on instead of voting on it. */
   vote: CommitteeVote | null
+  /** Null where the record states no vote on one. */
+  amendments: CommitteeAmendments | null
   /** The items the report is on (`mainItemsOfReport`), by number. */
   items: ItemRef[]
 }
@@ -106,17 +110,19 @@ const readReport = defineCachedFunction(
     const html = reportDocumentOf(documents)?.formats.find((f) => f.type === 'html')
     const text = html ? await reportHtml(html.url) : ''
     const paragraphs = reportParagraphs(text)
+    const texts = paragraphs.map((p) => p.text)
     const why = !documents.length ? 'noDocument' : !html ? 'pdfOnly' : !paragraphs.length ? 'unreadable' : null
     return {
       hearing: why ? { read: false, why } : { read: true, ...reportHearingOf(text) },
-      vote: committeeVoteOf(content?.stages, paragraphs.map((p) => p.text)),
+      vote: committeeVoteOf(content?.stages, texts),
+      amendments: committeeAmendmentsOf(content?.stages, texts),
       items: mainItemsOfReport(content?.reference).map(({ gp, ityp, inr }) => ({ gp, ityp, inr })),
     }
   },
   {
-    // Since 26.12.2026 the vote beside the hearing; `committee-hearing-v2`
-    // before, which held the hearing alone.
-    name: 'committee-report',
+    // v2 since 27.12.2026: the Abänderungsanträge beside the vote;
+    // `committee-hearing-v2` until 26.12.2026, which held the hearing alone.
+    name: 'committee-report-v2',
     base: DERIVED_CACHE,
     getKey: (gp: string, inr: number) => `${gp}-${inr}`,
     // An unfinished reading: kept for its short window only, never served stale.
@@ -174,17 +180,31 @@ export async function committeeHearingOf(
   return reading === undefined || !reportUrl ? null : { reportUrl, ...hearingAnswer(reading, item) }
 }
 
+/** What the page of a Vorlage or a motion takes from its committee's report. */
+export interface CommitteeReportAnswer {
+  hearing: CommitteeHearing | null
+  vote: CommitteeVote | null
+  /** Null where the report states no vote on one, was not read, or is on another item. */
+  amendments: CommitteeAmendments | null
+}
+
 /**
- * The same with the committee's vote on `item`, a Vorlage or a motion, from
- * one reading. Both null where no report of the Nationalrat is linked. Never
- * throws, as above.
+ * The same with the committee's votes on `item`, a Vorlage or a motion, from
+ * one reading. All null where no report of the Nationalrat is linked. Never
+ * throws, as above. A report that was not read says so once, in its vote's
+ * row: whether there were Abänderungsanträge is then not known either.
  */
 export async function committeeReportOf(
   reportUrl: string | null | undefined,
   item: ProcedureRoot,
   budgetMs = REPORT_BUDGET_MS,
-): Promise<{ hearing: CommitteeHearing | null; vote: CommitteeVote | null }> {
+): Promise<CommitteeReportAnswer> {
   const reading = await readingOf(reportUrl, budgetMs)
-  if (reading === undefined || !reportUrl) return { hearing: null, vote: null }
-  return { hearing: { reportUrl, ...hearingAnswer(reading) }, vote: voteAnswer(reading, item) }
+  if (reading === undefined || !reportUrl) return { hearing: null, vote: null, amendments: null }
+  const onItem = reading && namesItem(reading.items, item) ? reading : null
+  return {
+    hearing: { reportUrl, ...hearingAnswer(reading) },
+    vote: voteAnswer(reading, item),
+    amendments: onItem?.amendments ?? null,
+  }
 }

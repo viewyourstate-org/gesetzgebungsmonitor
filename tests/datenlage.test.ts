@@ -240,7 +240,7 @@ describe('a cell\'s mark and words', () => {
    */
   it('says per source whether it publishes the vote by Klub, and never books a vote the monitor lacks to a Land (05.12.2026)', () => {
     const vote = Object.fromEntries(DATENLAGE_SOURCES.map((s) => [s.key, datenlageCellMark(s.cells.vote)]))
-    // The Bund: the committee's vote on an Abänderungsantrag is published and not read (14.12.2026).
+    // The Bund: a second reading that adopts the bill is published and not read (27.12.2026).
     expect(vote).toEqual({ bund: 'publishedPart', bgld: 'publishedNone', ktn: 'closed', noe: 'publishedNone', ooe: 'published', sbg: 'published', stmk: 'published', t: 'closed', vbg: 'publishedNone', w: 'publishedNone' })
     for (const source of DATENLAGE_SOURCES) expect(source.cells.vote.source, source.key).not.toBe('none')
     const of = (key: string) => DATENLAGE_SOURCES.find((s) => s.key === key)!.cells.vote.text!
@@ -252,6 +252,7 @@ describe('a cell\'s mark and words', () => {
     // 15.12.2026: the Landtag does not let programs read the Landtagsevidenz, the committee's row included.
     expect(of('t')).toMatch(/Abstimmung im Ausschuss, die im Plenum allenfalls in den Protokollen dort; der Landtag lässt Programme sie nicht lesen$/)
     expect(of('bund')).toMatch(/^die dritte Lesung im Nationalrat, bei Staatsverträgen die Genehmigung, und der Beschluss des Bundesrats/)
+    expect(of('bund')).toMatch(/die über Abänderungsanträge; die zweite Lesung liest der Monitor nur, wo der Nationalrat den Text dort ablehnt$/)
   })
 
   it('names the levels in the words of the header and of /wege', () => {

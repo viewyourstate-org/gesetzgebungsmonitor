@@ -18,7 +18,7 @@
  * (`KlubVote.withoutKlub`, 05.12.2026).
  *
  * One table for every reader of a club code — an Antrag's movers
- * (`moverClubsOf`), an adopted Abänderungsantrag's (`amendmentMoverClubsOf`,
+ * (`moverClubsOf`), an Abänderungsantrag's (`amendmentMoverClubsOf`,
  * 05.12.2026), the members who hand in a Petition (`anliegenView`) and the
  * vote lines of an Anliegen's steps and the Bundesrat's decisions
  * (`readClubVote`, 13.12.2026), where a name written out stays as it stands.

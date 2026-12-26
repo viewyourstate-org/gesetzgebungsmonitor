@@ -301,7 +301,7 @@ describe('stations — what parliament did with the Vorlage', () => {
      Abänderungsantrag. Unknown is „beschlossen", never „unverändert". */
   describe('where no text list answers', () => {
     const UNCHANGED = /unverändert/
-    const amendment = { amendments: [{ label: 'AA-38', url: 'https://x/AA-38' }], session: null }
+    const amendment = { amendments: [{ label: 'AA-38', url: 'https://x/AA-38', vote: null }], rejected: [], session: null }
 
     it('says „im Nationalrat beschlossen", for a Regierungsvorlage and for an Antrag', () => {
       const d = enacted({ amendedIn: null })

@@ -1,0 +1,43 @@
+{
+  "content": {
+    "gp_code": "XXVIII",
+    "ityp": "I",
+    "inr": 319,
+    "doktyp": "AUB",
+    "update": "2026-09-24T12:51:23",
+    "stages": [
+      {
+        "date": "27.11.2025",
+        "text": "<a href=\"/ausschuss/XXVIII/A-VF/1/00938\">Verfassungsausschuss</a>: Abänderungsantrag der Abgeordneten <a href=\"/person/0\" target=\"_blank\">N. N.</a>, Kolleginnen und Kollegen (<a href=\"/gegenstand/XXVIII/AAA/18\">18/AAA</a>)<br><b>abgelehnt</b><br>Dafür: FPÖ, GRÜNE, dagegen: ÖVP, SPÖ, NEOS"
+      },
+      {
+        "date": "27.11.2025",
+        "text": "Verfassungsausschuss: Antrag auf Annahme des unveränderten Gesetzesvorschlags<br>Dafür: ÖVP, SPÖ, NEOS, GRÜNE, dagegen: FPÖ"
+      },
+      {
+        "date": "27.11.2025",
+        "text": "Einlangen im Nationalrat"
+      },
+      {
+        "date": "27.11.2025",
+        "text": "Verfassungsausschuss: Bericht "
+      },
+      {
+        "date": "12.12.2025",
+        "text": "Auf der <a href=\"/dokument/XXVIII/NRSITZ/59/TO_16450173.html\">Tagesordnung</a> der <a href=\"/gegenstand/XXVIII/NRSITZ/59\">59. Sitzung des Nationalrates</a>"
+      },
+      {
+        "date": "12.12.2025",
+        "text": "Wortmeldungen in der Debatte"
+      }
+    ],
+    "reference": [
+      {
+        "text": "Hauptgegenstand des Berichts",
+        "zitation": "561/A",
+        "url": "/gegenstand/XXVIII/A/561",
+        "art": "HG"
+      }
+    ]
+  }
+}

@@ -3,7 +3,9 @@
  * How the Nationalrat's committee voted on a Regierungsvorlage: in which
  * forms its report writes it, what the page's reader makes of each, and
  * whether the report's two places say the same (26.12.2026, for the row
- * „Abstimmung" under „Im Ausschuss").
+ * „Abstimmung" under „Im Ausschuss"); and the votes beside it: the plenary's
+ * without a third reading, the readings that refused a bill, and those on
+ * Abänderungsanträge in both (27.12.2026).
  *
  *   pnpm harness:committee-vote \
  *     [--root <checkout>] [--gp XXVII,XXVIII] [--sample <n>] [--seed <n>] [--out <file.tsv>]
@@ -42,13 +44,21 @@
  *     for a page;
  *  6. the same on reports about other items (treaties, Anträge, refused ones
  *     among them) and on the committees' own motions, whose own record
- *     carries the stage; the page does not read those;
- *  7. the Nationalrat's own vote where the record keeps no third reading
- *     (`findPlenaryDecision`): treaties and motions, by kind, and every
- *     stage whose Klubs are not read.
+ *     carries the stage (`ownMotionVoteOf`);
+ *  7. the Nationalrat's own vote where no third reading adopted the item
+ *     (`findPlenaryDecision`): by kind, every stage whose Klubs are not
+ *     read, and every refused reading with its stage beside its row;
+ *  8. the votes on Abänderungsanträge, in plenary (`findPlenaryAmendments`)
+ *     and in committee (`committeeAmendmentsOf`): shown, not read, not
+ *     attributable; with `--sample`, that many of each beside their stage.
  * MEASURED on 26.12.2026, GP XXVII and XXVIII: a vote is shown on 470 of 477
  * Vorlagen; stage and sentence disagree in 4; in 69 of 444 at least one Klub
  * stood otherwise at the third reading, so the row says something new.
+ * ON 27.12.2026, the same periods: the vote on 107 of 107 committees' own
+ * motions, on 479 of 528 Abänderungsanträge in plenary (the others name one
+ * side only, or no Klub) and on 426 of 431 in committee, with four reports
+ * that name several alike without a number. With GP XXVI, eight items were
+ * refused in a reading, six of them with their Klubs.
  *
  * What the page shows is counted with both halves of its rule: the vote
  * (`committeeVoteOf`) and whether the report is on the item (`voteOnItem`).
@@ -64,12 +74,15 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { CommitteeVote, RecordedVote } from '../../shared/types'
 import { CLUB_NAMES } from '../../shared/utils/clubs'
-import { committeeVoteRow, plenaryDecisionRow } from '../../app/utils/committeeVote'
+import { type AmendmentsRow, committeeAmendmentsRow, plenaryAmendmentsRow } from '../../app/utils/amendmentVotes'
+import { type VoteRow, committeeVoteRow, plenaryDecisionRow } from '../../app/utils/committeeVote'
 import { voteLineDe } from '../../app/utils/spine'
+import { committeeAmendmentsOf } from '../../server/utils/parliament/committeeAmendments'
 import { reportItemOf, reportParagraphs } from '../../server/utils/parliament/committeeHearing'
-import { committeeVoteOf, sameVotes, sentenceVotesOf, voteOnItem, voteSentenceOf, voteStagesOf, type ItemRef } from '../../server/utils/parliament/committeeVote'
-import { amendedStationsOf, findCommitteeReport, parseVote, type RawDocumentGroup, type RawPhase, type RawStage, type RawVote } from '../../server/utils/parliament/detailJson'
+import { committeeVoteOf, namesItem, ownMotionVoteOf, sameVotes, sentenceVotesOf, voteOnItem, voteSentenceOf, voteStagesOf, type ItemRef } from '../../server/utils/parliament/committeeVote'
+import { amendedStationsOf, findCommitteeReport, findPlenaryAmendments, parseVote, type RawDocumentGroup, type RawPhase, type RawStage, type RawVote } from '../../server/utils/parliament/detailJson'
 import { mainItemsOfReport, type ReportReference } from '../../server/utils/parliament/mergedInto'
+import { stripHtmlToText } from '../../server/utils/parliament/htmlText'
 import { findPlenaryDecision } from '../../server/utils/parliament/plenaryDecision'
 import { argPair } from '../lib/args'
 
@@ -187,10 +200,10 @@ function witnessesOf(report: ItemRecord, paragraphs: readonly string[], item: It
 }
 
 /** A reading as the row says it. */
-function rowDe(reading: CommitteeVote | null): string {
-  const row = committeeVoteRow(reading)
-  return !row ? '(keine Zeile)' : 'text' in row ? row.text : `[Lücke] ${row.gap.text}`
-}
+const voteRowDe = (row: VoteRow | null) => (!row ? '(keine Zeile)' : ['text' in row ? row.text : '', row.gap ? `[Lücke] ${row.gap.text}` : ''].filter(Boolean).join(' '))
+const rowDe = (reading: CommitteeVote | null) => voteRowDe(committeeVoteRow(reading))
+const amendmentsDe = (row: AmendmentsRow | null) =>
+  row ? [...row.lines.map((line) => line.map((p) => p.text).join('')), ...row.gaps.map((g) => `[Lücke] ${g.text}`)] : []
 const votesDe = (votes: RecordedVote[] | null) => (votes ? rowDe({ votes, refused: false }) : '')
 
 // ---------------------------------------------------------------------------
@@ -316,8 +329,7 @@ const kindOf = (name: string) => kinds.get(name) ?? kinds.set(name, new Map()).g
 const outcomeOf = (reading: CommitteeVote | null) => (!reading ? 'weitergereicht, keine Abstimmung' : !reading.votes ? `Lücke: ${reading.unread}` : reading.refused ? 'gezeigt, abgelehnt' : 'gezeigt')
 for (const item of records.values()) {
   if (item.doktyp === 'BUA') {
-    const stages = (item.phase ?? []).filter((p) => /^Ausschussberatungen NR$/i.test((p?.name ?? '').trim())).flatMap((p) => p.stages ?? [])
-    count(kindOf('Ausschussantrag (eigener Datensatz, liest die Seite nicht)'), outcomeOf(committeeVoteOf(stages, [])))
+    count(kindOf('Ausschussantrag (sein eigener Verlauf)'), outcomeOf(ownMotionVoteOf(item.phase)))
     continue
   }
   const kind = KIND_DE[item.doktyp ?? '']
@@ -330,21 +342,71 @@ for (const item of records.values()) {
 }
 for (const [name, outcomes] of kinds) table(`   ${name}`, outcomes)
 
-console.log('\n7. Der Nationalrat, wo es keine dritte Lesung gibt')
+/** Every item a page is made for, with its name: what sections 7 and 8 go through. */
+const ITEM_DE: Readonly<Record<string, string>> = { ...KIND_DE, RV: 'Regierungsvorlage', BUA: 'Ausschussantrag' }
+const items = [...records.values()].flatMap((item) => (ITEM_DE[item.doktyp ?? ''] ? [{ item, kind: ITEM_DE[item.doktyp!]!, id: `${item.inr}/${item.ityp} ${item.gp_code}` }] : []))
+/** The stages of the plenary that match, as one line each and without the movers. */
+const plenaryStages = (item: ItemRecord, rule: RegExp) => (item.phase ?? [])
+  .filter((p) => /^Plenarberatungen NR$/i.test((p?.name ?? '').trim()))
+  .flatMap((p) => (p.stages ?? []).map((s) => stripHtmlToText(s?.text ?? '')))
+  .filter((t) => rule.test(t))
+  .map((t) => t.replace(/der Abgeordneten .*?(?=\(\s*AA-)/, '… '))
+
+console.log('\n7. Der Nationalrat, wo keine dritte Lesung den Gegenstand annahm')
 const decided = new Map<string, Map<string, number>>()
-for (const item of records.values()) {
-  const kind = KIND_DE[item.doktyp ?? '']
-  if (!kind || parseVote(item.vote)) continue
+for (const { item, kind, id } of items) {
   const decision = findPlenaryDecision(item.phase)
+  if (!decision && (parseVote(item.vote) || item.doktyp === 'RV' || item.doktyp === 'BUA')) continue
   const outcomes = decided.get(kind) ?? decided.set(kind, new Map()).get(kind)!
   count(outcomes, !decision ? `keine solche Entscheidung im Verlauf${findCommitteeReport(item.phase) ? ', Bericht verlinkt' : ''}` : `${decision.kind}${decision.vote ? '' : ', Klubs nicht gelesen'}`)
-  const row = plenaryDecisionRow(decision)
-  if (row && 'gap' in row) console.log(`   nicht gelesen: ${item.inr}/${item.ityp} ${item.gp_code}`)
+  if (decision && parseVote(item.vote) && decision.kind !== 'ablehnung') console.log(`   beides, Entscheidung und dritte Lesung: ${id}`)
+  if (decision?.kind === 'ablehnung') {
+    console.log(`   ${id}: ${voteRowDe(plenaryDecisionRow(decision, item.ityp === 'A' ? 'antrag' : 'rv'))}`)
+    for (const text of plenaryStages(item, / Lesung (?:angenommen|abgelehnt)/)) console.log(`      ${text}`)
+  } else if (decision && !decision.vote) console.log(`   nicht gelesen: ${id}`)
 }
 for (const [name, outcomes] of decided) table(`   ${name}`, outcomes)
 
+console.log('\n8. Abstimmungen über Abänderungsanträge')
+const inPlenary = new Map<string, number>()
+const inCommittee = new Map<string, number>()
+const plenarySample: string[] = []
+const committeeSample: string[] = []
+/** An item's report, where it is on disk and names the item. */
+function reportOn(item: ItemRecord): ItemRecord | null {
+  const ref = reportItemOf(findCommitteeReport(item.phase)?.url)
+  const report = ref ? records.get(keyOf(ref.gp, 'I', ref.inr)) : null
+  return report?.doktyp === 'AUB' && namesItem(mainItemsOfReport(report.reference), { gp: item.gp_code!, ityp: item.ityp!, inr: Number(item.inr) }) ? report : null
+}
+for (const { item, id } of items) {
+  const plenary = findPlenaryAmendments(item.phase)
+  for (const [outcome, motions] of [['angenommen', plenary?.amendments ?? []], ['abgelehnt', plenary?.rejected ?? []]] as const) {
+    for (const m of motions) count(inPlenary, `${outcome}, ${m.vote ? 'gezeigt' : 'Klubs nicht gelesen'}`)
+  }
+  const stated = plenaryStages(item, /Abänderungsantrag.*\b(?:angenommen|abgelehnt)\b/)
+  const read = (plenary?.amendments.length ?? 0) + (plenary?.rejected.length ?? 0)
+  if (stated.length !== read) console.log(`   im Verlauf ${stated.length}, gelesen ${read}: ${id}`)
+  if (read) plenarySample.push([id, ...amendmentsDe(plenaryAmendmentsRow(plenary)), ...stated.map((t) => `   Schritt: ${t}`)].join('\n        '))
+
+  const report = reportOn(item)
+  const committee = report ? committeeAmendmentsOf(report.stages, reportText(report.gp_code!, Number(report.inr))) : null
+  if (!report || !committee) continue
+  const name = `${report.inr} d.B. ${report.gp_code} (zu ${id})`
+  for (const m of committee.motions) {
+    count(inCommittee, `${m.adopted ? 'angenommen' : 'abgelehnt'}, ${m.motion ? 'mit Nummer' : 'der einzige'}, ${m.votes ? 'gezeigt' : `nicht gelesen (${m.unread})`}`)
+    if (!m.votes) console.log(`   nicht gelesen im Ausschuss: ${name}, ${m.unread}`)
+  }
+  if (committee.untold) {
+    count(inCommittee, 'Bericht mit mehreren ohne Nummer')
+    console.log(`   nicht zuzuordnen: ${name}`)
+  }
+  committeeSample.push([name, ...amendmentsDe(committeeAmendmentsRow(committee)), ...(report.stages ?? []).map((s) => stripHtmlToText(s?.text ?? '')).filter((t) => /Abänderungsantrag/.test(t)).map((t) => `   Schritt: ${t.replace(/der Abgeordneten .*?(?=\(\s*\d+\/AAA)/, '… ')}`)].join('\n        '))
+}
+table('   im Nationalrat', inPlenary)
+table('   im Ausschuss', inCommittee)
+
 if (sampleSize > 0) {
-  console.log(`\n8. Stichprobe (${sampleSize}, seed ${seed})`)
+  console.log(`\n9. Stichprobe (${sampleSize}, seed ${seed})`)
   // mulberry32: the same seed draws the same reports.
   let state = seed >>> 0
   const random = () => {
@@ -361,6 +423,10 @@ if (sampleSize > 0) {
     for (const text of r.stages) console.log(`     Schritt: ${text.replace(/\s+/g, ' ')}`)
     console.log(`     Satz:    ${nameless(r.sentence)}`)
     console.log(`     Zeile:   ${rowDe(r.shown)}`)
+  }
+  for (const [where, drawn] of [['Abänderungsanträge im Nationalrat', plenarySample], ['Abänderungsanträge im Ausschuss', committeeSample]] as const) {
+    console.log(`\n   ${where}`)
+    for (let i = 0; i < sampleSize && drawn.length; i++) console.log(`     ${drawn.splice(Math.floor(random() * drawn.length), 1)[0]!}`)
   }
 }
 

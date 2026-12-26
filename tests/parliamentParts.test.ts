@@ -35,7 +35,7 @@ describe('the sub-sections of „Im Parlament"', () => {
   it('puts each step\'s facts and comparison in its own sub-section, in the procedure\'s order', () => {
     const view = parliamentParts({
       committeeReport: { label: '489 d.B.', url: 'https://www.parlament.gv.at/gegenstand/XXVII/I/489' },
-      plenaryAmendments: { session: { label: '35. Sitzung des Nationalrates', url: 'https://example.test/s' }, amendments: [{ label: 'AA-19', url: 'https://example.test/aa', moverClubs: ['ÖVP', 'GRÜNE'] }] },
+      plenaryAmendments: { session: { label: '35. Sitzung des Nationalrates', url: 'https://example.test/s' }, amendments: [{ label: 'AA-19', url: 'https://example.test/aa', moverClubs: ['ÖVP', 'GRÜNE'], vote: { infavor: ['ÖVP', 'GRÜNE'], against: ['SPÖ'] } }], rejected: [] },
       vote: { infavor: ['ÖVP', 'GRÜNE'], against: ['SPÖ', 'FPÖ', 'NEOS'], passed: true },
       bundesratObjection: { date: '2020-12-17', ebr: { citation: '616 d.B.', url: 'https://example.test/ebr' }, outcome: 'new-decision', decidedAt: '2021-01-20' },
       bundesratDecisions: null,
@@ -48,7 +48,7 @@ describe('the sub-sections of „Im Parlament"', () => {
     const [ausschuss, nationalrat, bundesrat] = view.parts
     expect(ausschuss!.facts.map((f) => f.title)).toEqual([PARLIAMENT_PARTS_DE.report])
     expect(nationalrat!.facts.map((f) => f.title)).toEqual(['Abänderungsanträge', 'Dritte Lesung'])
-    expect(nationalrat!.facts[0]!.text).toBe('Angenommen: Abänderungsantrag AA-19 von ÖVP und GRÜNE, 35. Sitzung des Nationalrates')
+    expect(nationalrat!.facts[0]!.lines?.map((line) => line.map((p) => p.text).join(''))).toEqual(['Angenommen: Abänderungsantrag AA-19 von ÖVP und GRÜNE. ÖVP und GRÜNE dafür, SPÖ dagegen.', '35. Sitzung des Nationalrates'])
     expect(bundesrat!.facts[0]).toMatchObject({ key: 'beschluss', title: 'Beschluss' })
     // The Einspruch's own item linked between the sentence's two halves.
     expect(bundesrat!.facts[0]!.lines?.flat().map((p) => p.href ?? null)).toEqual([null, 'https://example.test/ebr', null])
@@ -116,6 +116,18 @@ describe('the sub-sections of „Im Parlament"', () => {
     ).parts.map((p) => [p.key, p.facts])
     expect(facts('zweite', 'antrag')).toEqual([['nationalrat', [{ key: 'entscheidung', title: 'Zweite Lesung', text: 'Abgelehnt, weil die erforderliche Zweidrittelmehrheit fehlte. Für den Antrag: ÖVP und GRÜNE. Gegen den Antrag: SPÖ, FPÖ und NEOS.' }]]])
     expect(facts('dritte')).toEqual([['nationalrat', [{ key: 'entscheidung', title: 'Dritte Lesung', text: 'Abgelehnt, weil die erforderliche Zweidrittelmehrheit fehlte. Für die Regierungsvorlage: ÖVP und GRÜNE. Gegen die Regierungsvorlage: SPÖ, FPÖ und NEOS.' }]]])
+  })
+
+  // The committee's votes on what was moved to change the text, before its vote on the whole (27.12.2026).
+  it('puts the Abänderungsanträge before the vote at each step', () => {
+    const amendment = { adopted: true, motion: null, votes: [{ infavor: ['ÖVP'], against: ['SPÖ'] }] }
+    const [ausschuss] = parliamentParts({
+      ...NONE,
+      committeeReport: { label: '258 d.B.', url: 'https://www.parlament.gv.at/gegenstand/XXVII/I/258' },
+      committeeAmendments: { motions: [amendment], untold: false },
+      committeeVote: { votes: [{ infavor: ['ÖVP'], against: ['SPÖ'] }], refused: false },
+    }, { parliamentTexts: [], showDiff: false }).parts
+    expect(ausschuss!.facts.map((f) => f.title)).toEqual(['Bericht', 'Abänderungsanträge', 'Abstimmung'])
   })
 
   // A committee's own motion is its report: a vote, no report row, and the gap names where it was looked for (27.12.2026).

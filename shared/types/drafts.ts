@@ -666,9 +666,9 @@ export interface BundesratDecision {
   vote: RecordedVote | null
 }
 
-/** One adopted Abänderungsantrag: its number („AA-19"), its record, and the
- *  Klubs of its movers. */
-export interface AdoptedAmendment extends TraceLink {
+/** An Abänderungsantrag the plenary voted on: its number („AA-19"), its
+ *  record, the Klubs of its movers and how the Klubs voted on it. */
+export interface PlenaryAmendment extends TraceLink {
   /**
    * The Klubs of the members who tabled it, once each, in upstream order
    * („ÖVP, SPÖ, NEOS"), read off the motion's own record (`names[]`,
@@ -679,18 +679,49 @@ export interface AdoptedAmendment extends TraceLink {
    * the motion is named without Klubs, never with some of them.
    */
   moverClubs?: string[] | null
+  /**
+   * The vote on it, from its stage in the Verlauf (27.12.2026, `clubVoteOf`):
+   * one vote by Klub, on the motion. Null where the stage words it otherwise
+   * — a vote in parts names only who was for, a namentliche Abstimmung no
+   * Klub —, and the page says so.
+   */
+  vote: KlubVote | null
 }
 
-/** The plenary's adopted Abänderungsanträge on a Vorlage
+/** The Abänderungsanträge the plenary voted on for a Vorlage or a motion
  *  (`parliament/detailJson.ts` findPlenaryAmendments). */
 export interface PlenaryAmendments {
-  /** The session that adopted them („35. Sitzung des Nationalrates"); null
+  /** The session that voted on them („35. Sitzung des Nationalrates"); null
       when the Verlauf links none. */
   session: TraceLink | null
-  /** In the order adopted („AA-19"); empty when none was adopted or none
-      could be read. The Verlauf gives the numbers, each motion's own record
-      its movers' Klubs (`plenaryAmendmentsWithMovers`). */
-  amendments: AdoptedAmendment[]
+  /** The adopted ones in their order („AA-19"); empty when none was adopted
+      or none could be read. The Verlauf gives the numbers and the votes, each
+      motion's own record its movers' Klubs (`plenaryAmendmentsWithMovers`).
+      They changed the text (`amendedStations` in `app/utils/spine.ts`), so
+      the refused ones stand apart. */
+  amendments: PlenaryAmendment[]
+  /** The refused ones of the same session, in their order (27.12.2026). */
+  rejected: PlenaryAmendment[]
+}
+
+/**
+ * An Abänderungsantrag the committee voted on, from its report's record
+ * (27.12.2026, `server/utils/parliament/committeeAmendments.ts`).
+ */
+export interface CommitteeAmendment {
+  adopted: boolean
+  /** Its number („28/AAA") and record; null where the report gives none and it is the only one with its outcome, so „ein Abänderungsantrag" names it. */
+  motion: TraceLink | null
+  /** As on the item (`CommitteeVote`): more than one where the committee voted on it in parts, null where not read. */
+  votes: RecordedVote[] | null
+  /** Why `votes` is null, as in `CommitteeVote`. */
+  unread?: 'form' | 'contradiction'
+}
+
+export interface CommitteeAmendments {
+  motions: CommitteeAmendment[]
+  /** The report records votes on Abänderungsanträge without a number, several with one outcome: which one each was on, it does not say. */
+  untold: boolean
 }
 
 /**
@@ -935,6 +966,12 @@ export interface EnactmentInfo {
    * read.
    */
   committeeVote?: CommitteeVote | null
+  /**
+   * How the committee voted on the Abänderungsanträge to it, from the same
+   * report (27.12.2026, `committeeAmendmentsOf`). Absent or null where the
+   * report states no vote on one or was not read.
+   */
+  committeeAmendments?: CommitteeAmendments | null
   /**
    * How the Nationalrat voted where no third reading adopted the item: a
    * treaty, a motion whose committee's report refuses it, a bill refused in a

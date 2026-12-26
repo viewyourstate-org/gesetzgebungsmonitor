@@ -1,0 +1,112 @@
+{
+  "content": {
+    "gp_code": "XXVIII",
+    "ityp": "I",
+    "inr": 91,
+    "doktyp": "RV",
+    "update": "2026-11-09T16:59:14",
+    "vote": {
+      "result": [
+        {
+          "text": "FPÖ",
+          "code": "F",
+          "color": "#0052FB",
+          "fraction": 57,
+          "infavor": false
+        },
+        {
+          "text": "ÖVP",
+          "code": "V",
+          "color": "#62C3D0",
+          "fraction": 51,
+          "infavor": true
+        },
+        {
+          "text": "SPÖ",
+          "code": "S",
+          "color": "#FF0000",
+          "fraction": 41,
+          "infavor": true
+        },
+        {
+          "text": "NEOS",
+          "code": "N",
+          "color": "#E3257B",
+          "fraction": 18,
+          "infavor": true
+        },
+        {
+          "text": "GRÜNE",
+          "code": "G",
+          "color": "#69B12E",
+          "fraction": 16,
+          "infavor": false
+        }
+      ],
+      "infavor": true,
+      "code": "fVSNg",
+      "text": "Dafür: V, S, N, Dagegen: F, G",
+      "comment": null
+    },
+    "phase": [
+      {
+        "name": "Ausschussberatungen NR",
+        "stages": [
+          {
+            "date": "14.05.2025",
+            "text": "<a href=\"/gegenstand/XXVIII/NRSITZ/24\">24. Sitzung des Nationalrates</a>: Zuweisung an den <a href=\"/ausschuss/XXVIII/A-BU/1/00907\">Budgetausschuss</a>"
+          },
+          {
+            "date": "20.05.2025",
+            "text": "Budgetausschuss: auf <a href=\"/dokument/XXVIII/A-BU/1/00907/TO_16503826.html\">Tagesordnung</a> in der <a href=\"/ausschuss/XXVIII/A-BU/1/00907?selectedStage=105&selectedSession=7&selectedDate=20052025\">7. Sitzung des Ausschusses</a>"
+          },
+          {
+            "date": "20.05.2025",
+            "text": "Budgetausschuss: Bericht <a href=\"/gegenstand/XXVIII/I/95\">95 d.B.</a>"
+          }
+        ]
+      },
+      {
+        "name": "Plenarberatungen NR",
+        "stages": [
+          {
+            "date": "22.05.2025",
+            "text": "Auf der <a href=\"/dokument/XXVIII/NRSITZ/27/TO_16555006.html\">Tagesordnung</a> der <a href=\"/gegenstand/XXVIII/NRSITZ/27\">27. Sitzung des Nationalrates</a>"
+          },
+          {
+            "date": "22.05.2025",
+            "text": "Wortmeldungen in der Debatte"
+          },
+          {
+            "date": "22.05.2025",
+            "text": "27. Sitzung des Nationalrates: Abänderungsantrag der Abgeordneten <a href=\"/person/0\" target=\"_blank\">N. N.</a>, Kolleginnen und Kollegen (<a href=\"/gegenstand/XXVIII/AA/13\">AA-13</a>)<br><b>abgelehnt</b><br>Dafür: GRÜNE, dagegen: FPÖ, ÖVP, SPÖ, NEOS"
+          },
+          {
+            "date": "22.05.2025",
+            "text": "27. Sitzung des Nationalrates: Abänderungsantrag der Abgeordneten <a href=\"/person/0\" target=\"_blank\">N. N.</a>, Kolleginnen und Kollegen (<a href=\"/gegenstand/XXVIII/AA/14\">AA-14</a>)<br><b>abgelehnt</b><br>Dafür: GRÜNE, dagegen: FPÖ, ÖVP, SPÖ, NEOS"
+          },
+          {
+            "date": "22.05.2025",
+            "text": "27. Sitzung des Nationalrates: Abänderungsantrag der Abgeordneten <a href=\"/person/0\" target=\"_blank\">N. N.</a>, Kolleginnen und Kollegen (<a href=\"/gegenstand/XXVIII/AA/15\">AA-15</a>)<br><b>angenommen</b><br>Dafür: ÖVP, SPÖ, NEOS, GRÜNE, dagegen: FPÖ"
+          },
+          {
+            "date": "22.05.2025",
+            "text": "27. Sitzung des Nationalrates: Gesetzesvorschlag in zweiter Lesung <b>angenommen</b><br>wechselnde Mehrheiten (dafür: V, S, N, G bzw. V, S, N)"
+          },
+          {
+            "date": "22.05.2025",
+            "text": "27. Sitzung des Nationalrates: Gesetzesvorschlag in dritter Lesung <b>angenommen</b><br>Dafür: ÖVP, SPÖ, NEOS, dagegen: FPÖ, GRÜNE"
+          },
+          {
+            "date": "22.05.2025",
+            "text": "Beschluss im Nationalrat <a href=\"/gegenstand/XXVIII/BNR/27\">27/BNR</a>"
+          },
+          {
+            "date": "23.05.2025",
+            "text": "Übermittlung des Beschlusses an den Bundesrat"
+          }
+        ]
+      }
+    ]
+  }
+}

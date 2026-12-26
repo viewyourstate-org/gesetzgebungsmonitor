@@ -8,6 +8,8 @@ import type {
   EnactmentInfo,
   MotionRoute,
   NoPromulgation,
+  PlenaryAmendment,
+  PlenaryAmendments,
   ProcedureRoot,
   RelatedDraft,
 } from '#shared/types'
@@ -345,10 +347,10 @@ export async function enactmentOfItem(
     enactment.decidedAt = findHouseDecisionDate(phase)
     enactment.bundesratArrivedAt = findBundesratArrival(phase)
     enactment.notPromulgated = findNoPromulgation(phase, rvLink.gp)
-    // The adopted motions' records (their movers' Klubs) start now, beside the lookups below,
+    // The Abänderungsanträge's records (their movers' Klubs) start now, beside the lookups below,
     // and are awaited where they are set; a failed read is null, so the try stays whole.
-    const adopted = findPlenaryAmendments(phase)
-    const amendments = plenaryAmendmentsWithMovers(adopted).catch(() => adopted)
+    const voted = findPlenaryAmendments(phase)
+    const amendments = plenaryAmendmentsWithMovers(voted).catch(() => voted)
     // Whether the committee heard Auskunftspersonen (08.12.2026) and how it
     // voted (26.12.2026), from its report, read beside the lookups below; it
     // never throws.
@@ -415,12 +417,13 @@ export async function enactmentOfItem(
     const committeeDates = findCommitteeDates(phase)
     enactment.committeeAssignedAt = committeeDates.assignedAt
     enactment.committeeReportedAt = committeeReport ? committeeDates.reportedAt : null
-    const { hearing, vote: committeeVote } = await reportReading
-    enactment.committeeHearing = hearing
+    const report = await reportReading
+    enactment.committeeHearing = report.hearing
     // A committee's own motion is its report: the vote stands in its Verlauf (27.12.2026).
-    enactment.committeeVote = rv.content?.doktyp === 'BUA' ? ownMotionVoteOf(phase) : committeeVote
-    // The adopted motions from the Verlauf, each with its movers' Klubs from
-    // its own record (05.12.2026, `plenaryAmendmentsWithMovers`).
+    enactment.committeeVote = rv.content?.doktyp === 'BUA' ? ownMotionVoteOf(phase) : report.vote
+    enactment.committeeAmendments = report.amendments
+    // The Abänderungsanträge voted on in plenary, from the Verlauf, each with
+    // its movers' Klubs from its own record (05.12.2026, `plenaryAmendmentsWithMovers`).
     enactment.plenaryAmendments = await amendments
     // The house status, from the same payload: without it a decided, a
     // rejected and a withdrawn Vorlage all looked like „im Parlament in
@@ -472,27 +475,29 @@ export async function enactmentOfItem(
 }
 
 /**
- * The adopted Abänderungsanträge with the Klubs of their movers (05.12.2026,
+ * The Abänderungsanträge with the Klubs of their movers (05.12.2026,
  * docs/decisions/framing.md, „A Klub is named where the source names it").
  * The Verlauf names each motion by number and its movers by person; the
  * motion's own record names them by `frak_code` (`amendmentMoverClubsOf`),
  * and only the Klubs travel, never a deputy's name.
  *
- * One read per adopted motion — 1 to 3 on a Vorlage that has any, about 55
- * a period — through the Gegenstand leaf cache and its lane, all at once and
+ * One read per motion, adopted or refused (27.12.2026; the adopted alone
+ * until then) — 1 to 3 on a Vorlage that has any, 6 at most in GP XXVII and
+ * XXVIII — through the Gegenstand leaf cache and its lane, all at once and
  * under the same budget as the other enrichment here: a motion whose record
  * did not answer in time, or names a Klub the table does not know, keeps
  * `moverClubs: null` and is named without Klubs. The read goes on and
  * fills the cache for the next request.
  */
-async function plenaryAmendmentsWithMovers(found: EnactmentInfo['plenaryAmendments']): Promise<EnactmentInfo['plenaryAmendments']> {
-  if (!found?.amendments.length) return found
-  const amendments = await Promise.all(found.amendments.map(async (motion) => {
+async function plenaryAmendmentsWithMovers(found: PlenaryAmendments | null): Promise<PlenaryAmendments | null> {
+  if (!found) return null
+  const withMovers = (motions: readonly PlenaryAmendment[]) => Promise.all(motions.map(async (motion) => {
     const ref = amendmentOfUrl(motion.url)
     const record = ref ? await withinBudget(getGegenstand(ref.gp, 'AA', ref.inr), RIS_JOIN_BUDGET_MS) : null
     return { ...motion, moverClubs: ref ? amendmentMoverClubsOf(record?.content, ref) : null }
   }))
-  return { ...found, amendments }
+  const [amendments, rejected] = await Promise.all([withMovers(found.amendments), withMovers(found.rejected)])
+  return { ...found, amendments, rejected }
 }
 
 /**

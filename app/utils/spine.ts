@@ -42,7 +42,7 @@
  * the values are handed in rather than guessed or fetched here.
  */
 import { GAP_LEAD_DE, gapLabelDe } from '#shared/utils/gaps'
-import type { BgblOutcome, BundesratDecisionKind, BundesratObjection, DraftDetail, EnactmentInfo, LandChainGap, LandCode, LandConsultation, LandEnacted, LandLaw, LandProcedureStep, LandTextStation, LawStationId, MotionPath, MotionRecord, PlenaryAmendments, RecordedVote, RisConsultation, VorlageDetail } from '#shared/types'
+import type { BgblOutcome, BundesratDecisionKind, BundesratObjection, DraftDetail, EnactmentInfo, LandChainGap, LandCode, LandConsultation, LandEnacted, LandLaw, LandProcedureStep, LandTextStation, LawStationId, MotionPath, MotionRecord, RecordedVote, RisConsultation, VorlageDetail } from '#shared/types'
 import { carriesDraft, motionComparedOnDraftRoot, routeWordDe } from '#shared/utils/motionPath'
 import { isMiterledigt, mergedDe, mergedWithCitation } from '#shared/utils/miterledigung'
 import { bgblShort, formatDateDe, formatNumberDe, fristEndedDe, spanInDays, todayIso } from '#shared/utils/format'
@@ -652,39 +652,6 @@ export function voteLineDe(vote: RecordedVote | null | undefined, members: 'Abge
 
 /** A piece of a frame row: plain text, or text the template links. */
 export type RowPart = { text: string; href?: string }
-
-/**
- * The row „Abänderungsanträge" of „Im Nationalrat" in „Im Parlament" (05.12.2026;
- * the row „Im Plenum" of one frame until 08.12.2026): the Abänderungsanträge
- * the Nationalrat adopted, each with its movers' Klubs, and the session —
- * „Angenommen: Abänderungsantrag AA-19 von ÖVP, SPÖ und NEOS, 35. Sitzung
- * des Nationalrates". The numbers and the session are parts with an `href`
- * for the template to link; `text` is the row as plain text.
- *
- * By Klub: the movers sign a motion as a group, the Klub's act, and a
- * member is named only for an act the record gives as their own
- * (docs/decisions/legal.md, „A holder of public office is named …";
- * framing.md, „A Klub is named where the source names it"). A motion whose movers could not be
- * named (`AdoptedAmendment.moverClubs` null) stands by its number alone:
- * one thing less, never some of its Klubs. The motion's own vote is not
- * shown; the third reading's row stands beside it („Club votes").
- * Null where none was adopted.
- */
-export function plenaryAmendmentsRowDe(p: PlenaryAmendments | null | undefined): { parts: RowPart[]; text: string } | null {
-  const motions = p?.amendments ?? []
-  if (!motions.length) return null
-  const parts: RowPart[] = [{ text: `Angenommen: ${motions.length > 1 ? 'Abänderungsanträge' : 'Abänderungsantrag'} ` }]
-  // Several motions stand apart by a semicolon, so a motion's Klubs never run into the next
-  // motion (the branch's review, 05.12.2026); one motion keeps the plain comma before its session.
-  const several = motions.length > 1
-  motions.forEach((motion, i) => {
-    if (i > 0) parts.push({ text: '; ' })
-    parts.push({ text: motion.label, href: motion.url })
-    if (motion.moverClubs?.length) parts.push({ text: ` von ${listDe(motion.moverClubs)}` })
-  })
-  if (p?.session) parts.push({ text: several ? '; ' : ', ' }, { text: p.session.label, href: p.session.url })
-  return { parts, text: parts.map((part) => part.text).join('') }
-}
 
 /* The Bundesrat's decision in its own words, as the frame row opens it
  * (05.12.2026, `BundesratDecisionKind`). Short, and only what the stage

@@ -27,6 +27,8 @@ import {
 } from '../server/utils/parliament/detailJson'
 import { bgblOrderKey } from '../shared/utils/citations'
 import { bgblShort } from '../shared/utils/format'
+import refusedInThird from './fixtures/vorlage/XXVII-I-474.json'
+import twoRefused from './fixtures/vorlage/XXVIII-I-91.json'
 
 describe('findHandoff', () => {
   const step = (text: string, date: string | null = '2026-04-08') => ({
@@ -722,18 +724,52 @@ describe('findPlenaryAmendments (02.10.2026)', () => {
   const third = { date: '09.07.2025', text: '35. Sitzung des Nationalrates: Gesetzesvorschlag in dritter Lesung <b>angenommen</b>' }
   const session = { label: '35. Sitzung des Nationalrates', url: 'https://www.parlament.gv.at/gegenstand/XXVIII/NRSITZ/35' }
 
-  it('reads the adopted motions by number, and the session', () => {
+  const VOTE = { infavor: ['ÖVP', 'SPÖ', 'NEOS', 'GRÜNE'], against: ['FPÖ'] }
+
+  it('reads the motions by number, adopted and refused apart, each with its vote, and the session', () => {
     expect(findPlenaryAmendments(plenary([agenda, motion(19, 'angenommen'), motion(20, 'abgelehnt'), motion(21, 'angenommen'), third]))).toEqual({
       session,
       amendments: [
-        { label: 'AA-19', url: 'https://www.parlament.gv.at/gegenstand/XXVIII/AA/19' },
-        { label: 'AA-21', url: 'https://www.parlament.gv.at/gegenstand/XXVIII/AA/21' },
+        { label: 'AA-19', url: 'https://www.parlament.gv.at/gegenstand/XXVIII/AA/19', vote: VOTE },
+        { label: 'AA-21', url: 'https://www.parlament.gv.at/gegenstand/XXVIII/AA/21', vote: VOTE },
       ],
+      rejected: [{ label: 'AA-20', url: 'https://www.parlament.gv.at/gegenstand/XXVIII/AA/20', vote: VOTE }],
     })
   })
 
+  // Parliament's own record: two refused, one adopted (27.12.2026).
+  it('gives each motion the vote of its own stage (91 d.B. XXVIII)', () => {
+    const read = findPlenaryAmendments(twoRefused.content.phase)
+    expect(read?.session?.label).toBe('27. Sitzung des Nationalrates')
+    expect(read?.amendments).toEqual([{ label: 'AA-15', url: 'https://www.parlament.gv.at/gegenstand/XXVIII/AA/15', vote: { infavor: ['ÖVP', 'SPÖ', 'NEOS', 'GRÜNE'], against: ['FPÖ'] } }])
+    expect(read?.rejected.map((m) => [m.label, m.vote])).toEqual(['AA-13', 'AA-14'].map((label) => [label, { infavor: ['GRÜNE'], against: ['FPÖ', 'ÖVP', 'SPÖ', 'NEOS'] }]))
+    // A Vorlage refused in its third reading keeps the motion refused before (474 d.B. XXVII).
+    expect(findPlenaryAmendments(refusedInThird.content.phase)).toMatchObject({ amendments: [], rejected: [{ label: 'AA-98', vote: { infavor: ['SPÖ', 'FPÖ', 'NEOS'], against: ['ÖVP', 'GRÜNE'] } }] })
+  })
+
+  // 2509/A XXVII: two motions refused in the 168. Sitzung, the third reading held in the 170.
+  it('keeps the motions refused in the session before the third reading\'s, with their session', () => {
+    const inEarlier = { date: '07.07.2022', text: '34. Sitzung des Nationalrates: Abänderungsantrag der Abgeordneten N. N. (<a href="/gegenstand/XXVIII/AA/18">AA-18</a>)<br><b>abgelehnt</b><br>Dafür: ÖVP, SPÖ, NEOS, GRÜNE, dagegen: FPÖ' }
+    const earlier = { date: '08.07.2025', text: 'Auf der Tagesordnung der <a href="/gegenstand/XXVIII/NRSITZ/34">34. Sitzung des Nationalrates</a>' }
+    const read = findPlenaryAmendments(plenary([earlier, inEarlier, agenda, third]))
+    expect(read?.session?.label).toBe('34. Sitzung des Nationalrates')
+    expect(read?.rejected.map((m) => m.label)).toEqual(['AA-18'])
+  })
+
+  // Wordings of GP XXVII that name only one side, or no Klub: never half a vote.
+  it.each([
+    ['a vote in parts that names who was for (397/A)', 'Getrennte Abstimmung (teils einstimmig, teils mehrstimmig (dafür: V, G bzw. V, F, G, N))'],
+    ['one side alone (986/A)', 'Getrennte Abstimmung (dafür: V, S, F, G)'],
+    ['a namentliche Abstimmung (1111/A)', 'Namentliche Abstimmung (abgegebene Stimmen: 171, davon Ja-Stimmen: 40, Nein-Stimmen: 131)'],
+    ['no vote at all (195/A)', ''],
+    ['a remark after the list (2242 d.B.)', 'Dafür: ÖVP, GRÜNE, dagegen: SPÖ (hinsichtlich Z 3)'],
+  ])('leaves the vote unread: %s', (_, said) => {
+    const text = `35. Sitzung des Nationalrates: Abänderungsantrag der Abgeordneten N. N. (<a href="/gegenstand/XXVII/AA/5">AA-5</a>)<br><b>abgelehnt</b><br>${said}`
+    expect(findPlenaryAmendments(plenary([agenda, { date: '09.07.2025', text }]))?.rejected).toEqual([{ label: 'AA-5', url: 'https://www.parlament.gv.at/gegenstand/XXVII/AA/5', vote: null }])
+  })
+
   it('keeps the session where no motion was adopted, and is null without a plenary phase', () => {
-    expect(findPlenaryAmendments(plenary([agenda, motion(20, 'abgelehnt'), third]))).toEqual({ session, amendments: [] })
+    expect(findPlenaryAmendments(plenary([agenda, third]))).toEqual({ session, amendments: [], rejected: [] })
     expect(findPlenaryAmendments([{ name: 'Ausschussberatungen NR', stages: [] }])).toBeNull()
   })
 })

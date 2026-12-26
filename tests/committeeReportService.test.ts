@@ -54,7 +54,7 @@ describe('committeeHearingOf', () => {
     // A second page asks nothing upstream.
     await committeeHearingOf(REPORT)
     expect(fetchGegenstand).toHaveBeenCalledTimes(1)
-    expect(nitroCacheKeys()).toEqual(['committee-report:XXVIII-70'])
+    expect(nitroCacheKeys()).toEqual(['committee-report-v2:XXVIII-70'])
     expect(JSON.stringify(h)).not.toContain('Musterfrau')
   })
 
@@ -120,7 +120,7 @@ describe('committeeHearingOf', () => {
     expect((await committeeHearingOf(REPORT, { ityp: 'PET', inr: 77 }))?.heard).toBe(true)
     expect(fetchGegenstand).toHaveBeenCalledTimes(1)
     expect(upstreamBytes).toHaveBeenCalledTimes(1)
-    expect(nitroCacheKeys()).toEqual(['committee-report:XXVIII-70'])
+    expect(nitroCacheKeys()).toEqual(['committee-report-v2:XXVIII-70'])
     expect(JSON.stringify(await committeeHearingOf(REPORT))).not.toContain('Musterfrau')
   })
 
@@ -143,7 +143,7 @@ describe('committeeReportOf', () => {
   it('gives the hearing and the vote from one reading', async () => {
     fetchGegenstand.mockResolvedValue(record(['HTML'], VOTED) as never)
     serves(HEARD + sentence('dafür: V, S, N, dagegen: F, G'))
-    expect(await committeeReportOf(REPORT, ITEM)).toEqual({ hearing: { reportUrl: REPORT, heard: true }, vote: VOTE })
+    expect(await committeeReportOf(REPORT, ITEM)).toEqual({ hearing: { reportUrl: REPORT, heard: true }, vote: VOTE, amendments: null })
     expect(await committeeHearingOf(REPORT)).toEqual({ reportUrl: REPORT, heard: true })
     expect(fetchGegenstand).toHaveBeenCalledTimes(1)
     expect(upstreamBytes).toHaveBeenCalledTimes(1)
@@ -155,10 +155,21 @@ describe('committeeReportOf', () => {
     expect((await committeeReportOf(REPORT, ITEM)).vote).toEqual({ votes: null, unread: 'contradiction' })
   })
 
+  // The Abänderungsanträge, from the same record (27.12.2026).
+  it('gives the votes on Abänderungsanträge with it, and nothing of a report on another item', async () => {
+    fetchGegenstand.mockResolvedValue(record(['HTML'], { ...VOTED, stages: [
+      { text: 'Budgetausschuss: Abänderungsantrag <b>angenommen</b><br>Dafür: ÖVP, SPÖ, NEOS, dagegen: FPÖ, GRÜNE' },
+      { text: 'Budgetausschuss: Antrag auf Annahme des veränderten Gesetzesvorschlags<br>Dafür: ÖVP, SPÖ, NEOS, dagegen: FPÖ, GRÜNE' },
+    ] }) as never)
+    serves(sentence('dafür: V, S, N, dagegen: F, G'))
+    expect(await committeeReportOf(REPORT, ITEM)).toMatchObject({ amendments: { motions: [{ adopted: true, motion: null, votes: VOTE.votes }], untold: false } })
+    expect(await committeeReportOf(REPORT, { gp: 'XXVIII', ityp: 'I', inr: 70 })).toMatchObject({ vote: null, amendments: null })
+  })
+
   // The vote stands in the record, so a PDF-only report still has one.
   it('reads the vote of a report published as a PDF only', async () => {
     fetchGegenstand.mockResolvedValue(record(['PDF'], VOTED) as never)
-    expect(await committeeReportOf(REPORT, ITEM)).toEqual({ hearing: { reportUrl: REPORT, heard: null, unread: 'pdfOnly' }, vote: VOTE })
+    expect(await committeeReportOf(REPORT, ITEM)).toEqual({ hearing: { reportUrl: REPORT, heard: null, unread: 'pdfOnly' }, vote: VOTE, amendments: null })
   })
 
   it('has no vote on an item the report is not about', async () => {
@@ -206,7 +217,7 @@ describe('committeeReportOf', () => {
 
   it('a failed request is unavailable for both, and none without a report', async () => {
     fetchGegenstand.mockRejectedValueOnce(new Error('503'))
-    expect(await committeeReportOf(REPORT, ITEM)).toEqual({ hearing: { reportUrl: REPORT, heard: null, unread: 'unavailable' }, vote: { votes: null, unread: 'unavailable' } })
-    expect(await committeeReportOf(null, ITEM)).toEqual({ hearing: null, vote: null })
+    expect(await committeeReportOf(REPORT, ITEM)).toEqual({ hearing: { reportUrl: REPORT, heard: null, unread: 'unavailable' }, vote: { votes: null, unread: 'unavailable' }, amendments: null })
+    expect(await committeeReportOf(null, ITEM)).toEqual({ hearing: null, vote: null, amendments: null })
   })
 })

@@ -1,16 +1,16 @@
 /**
  * The Klub named where Parliament's record names it (05.12.2026,
- * docs/decisions/framing.md): the movers of an adopted Abänderungsantrag and
+ * docs/decisions/framing.md): the movers of an Abänderungsantrag and
  * the Bundesrat's decision with its Klub vote. The decision stages are cut from the
  * records named at each case (GP XXVII/XXVIII, read 05.12.2026); a stage that
  * names Bundesräte has the names replaced by „…".
  */
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import type { BundesratObjection, PlenaryAmendments } from '../shared/types'
+import type { BundesratObjection } from '../shared/types'
 import { findBundesratDecisions, type RawPhase } from '../server/utils/parliament/detailJson'
 import { amendmentMoverClubsOf, amendmentOfUrl } from '../server/utils/parliament/vorlageDetailAssembly'
-import { bundesratDecisionRowDe, plenaryAmendmentsRowDe } from '../app/utils/spine'
+import { bundesratDecisionRowDe } from '../app/utils/spine'
 
 const brPlenary = (...stages: { date: string; text: string }[]): RawPhase[] => [
   { name: 'Plenarberatungen NR', stages: [{ date: '09.07.2025', text: '35. Sitzung des Nationalrates: Gesetzesvorschlag in dritter Lesung <b>angenommen</b><br>Dafür: ÖVP, SPÖ, NEOS, dagegen: FPÖ, GRÜNE' }] },
@@ -124,7 +124,7 @@ describe('bundesratDecisionRowDe', () => {
   })
 })
 
-describe('the movers of an adopted Abänderungsantrag', () => {
+describe('the movers of an Abänderungsantrag', () => {
   const aa19 = JSON.parse(readFileSync(new URL('./fixtures/vorlage/XXVIII-AA-19.json', import.meta.url), 'utf8')).content
 
   it('names their Klubs off the motion’s own record (XXVIII/AA/19)', () => {
@@ -139,27 +139,5 @@ describe('the movers of an adopted Abänderungsantrag', () => {
     expect(amendmentMoverClubsOf({ ...aa19, names: [...aa19.names, { funktext: 'Eingebracht von', frak_code: 'A' }] }, { gp: 'XXVIII', inr: 19 })).toBeNull()
     expect(amendmentMoverClubsOf(null, { gp: 'XXVIII', inr: 19 })).toBeNull()
     expect(amendmentOfUrl('https://example.org/gegenstand/XXVIII/AA/19')).toBeNull()
-  })
-})
-
-describe('plenaryAmendmentsRowDe', () => {
-  const session = { label: '35. Sitzung des Nationalrates', url: 'https://www.parlament.gv.at/gegenstand/XXVIII/NRSITZ/35' }
-  const motion = (nr: number, moverClubs?: string[] | null) => ({ label: `AA-${nr}`, url: `https://www.parlament.gv.at/gegenstand/XXVIII/AA/${nr}`, moverClubs })
-
-  it('names one motion with its movers’ Klubs and the session (129 d.B. XXVIII)', () => {
-    const row = plenaryAmendmentsRowDe({ session, amendments: [motion(19, ['ÖVP', 'SPÖ', 'NEOS'])] })
-    expect(row?.text).toBe('Angenommen: Abänderungsantrag AA-19 von ÖVP, SPÖ und NEOS, 35. Sitzung des Nationalrates')
-    expect(row?.parts.filter((p) => p.href).map((p) => p.text)).toEqual(['AA-19', '35. Sitzung des Nationalrates'])
-  })
-
-  it('joins several, and names a motion without Klubs where they could not be named', () => {
-    const p: PlenaryAmendments = { session, amendments: [motion(19, ['ÖVP', 'SPÖ', 'NEOS']), motion(20, ['GRÜNE']), motion(21, null)] }
-    expect(plenaryAmendmentsRowDe(p)?.text).toBe('Angenommen: Abänderungsanträge AA-19 von ÖVP, SPÖ und NEOS; AA-20 von GRÜNE; AA-21; 35. Sitzung des Nationalrates')
-    expect(plenaryAmendmentsRowDe({ session: null, amendments: [motion(19), motion(20, ['FPÖ'])] })?.text).toBe('Angenommen: Abänderungsanträge AA-19; AA-20 von FPÖ')
-  })
-
-  it('is null where none was adopted', () => {
-    expect(plenaryAmendmentsRowDe({ session, amendments: [] })).toBeNull()
-    expect(plenaryAmendmentsRowDe(null)).toBeNull()
   })
 })

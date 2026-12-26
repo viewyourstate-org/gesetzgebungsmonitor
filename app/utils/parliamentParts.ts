@@ -7,8 +7,8 @@
  *
  *   Stand                 the outcome, in a frame of its own (the section's)
  *   Erste Lesung          its debates and articles
- *   Im Ausschuss          Bericht, Abstimmung, the comparison Vorlage →
- *                         Ausschussfassung
+ *   Im Ausschuss          Bericht, Abänderungsanträge, Abstimmung, the
+ *                         comparison Vorlage → Ausschussfassung
  *   Im Nationalrat        Abänderungsanträge, Dritte Lesung (a treaty's
  *                         Genehmigung, a refused motion's Abstimmung, the
  *                         reading that refused a bill), the comparison
@@ -34,8 +34,9 @@
  */
 import type { EnactmentInfo, LawStationId, PlenaryDecision } from '#shared/types'
 import { type LawDiffScope, lawDiffSteps } from '#shared/utils/lawStations'
-import { type ParliamentFacts, type ParliamentItem, type RowPart, bundesratDecisionRowDe, bundesratRowDe, parliamentRailStep, plenaryAmendmentsRowDe, voteLineDe } from './spine'
+import { type ParliamentFacts, type ParliamentItem, type RowPart, bundesratDecisionRowDe, bundesratRowDe, parliamentRailStep, voteLineDe } from './spine'
 import { todayIso } from '#shared/utils/format'
+import { type AmendmentsRow, committeeAmendmentsRow, plenaryAmendmentsRow } from './amendmentVotes'
 import { type RowGap, type VoteRow, committeeVoteRow, plenaryDecisionRow } from './committeeVote'
 import { type ParliamentStepKey, type RowRecord, recordByPart } from './parliamentRecord'
 import { SECTION_ID } from './detailPage'
@@ -53,7 +54,7 @@ export const PARLIAMENT_PARTS_DE = {
   report: 'Bericht',
   /** The committee's vote on the item (`committeeVoteRow`). Under „Im Ausschuss", so the title need not say whose. */
   committeeVote: 'Abstimmung',
-  /** The adopted Abänderungsanträge (`plenaryAmendmentsRowDe`): „Im Plenum" until 08.12.2026. */
+  /** What was moved to change the text at a step, and the vote on it (`amendmentVotes.ts`). */
   amendments: 'Abänderungsanträge',
   thirdReading: 'Dritte Lesung',
   /** Only where it refused the bill (27.12.2026). */
@@ -87,6 +88,8 @@ const voteFact = (row: VoteRow): Pick<PartFact, 'text' | 'gaps'> => ({
   ...('text' in row ? { text: row.text } : {}),
   ...(row.gap ? { gaps: [row.gap] } : {}),
 })
+const amendmentsFact = (row: AmendmentsRow | null): PartFact[] =>
+  row ? [{ key: 'abaenderungsantraege', title: PARLIAMENT_PARTS_DE.amendments, ...row }] : []
 
 export interface ParliamentPart {
   key: ParliamentStepKey
@@ -103,7 +106,7 @@ export interface ParliamentPart {
   changedAfterObjection: boolean
 }
 
-export type ParliamentPartsInput = Pick<EnactmentInfo, 'committeeReport' | 'committeeVote' | 'plenaryAmendments' | 'vote' | 'plenaryDecision' | 'bundesratObjection' | 'bundesratDecisions' | 'debates' | 'articles'>
+export type ParliamentPartsInput = Pick<EnactmentInfo, 'committeeReport' | 'committeeVote' | 'committeeAmendments' | 'plenaryAmendments' | 'vote' | 'plenaryDecision' | 'bundesratObjection' | 'bundesratDecisions' | 'debates' | 'articles'>
 
 export interface ParliamentPartsView {
   parts: ParliamentPart[]
@@ -139,7 +142,6 @@ export function parliamentParts(
   const objectionChanged = e.bundesratObjection?.outcome === 'new-decision'
 
   const committeeVote = committeeVoteRow(e.committeeVote, options.item)
-  const amendments = plenaryAmendmentsRowDe(e.plenaryAmendments)
   const plenaryDecision = plenaryDecisionRow(e.plenaryDecision, options.item)
   const refused = e.plenaryDecision?.kind === 'ablehnung' ? e.plenaryDecision : null
   // A refused third reading keeps its record's vote as well: said once, by the row that says what „dafür" was for.
@@ -152,12 +154,13 @@ export function parliamentParts(
     'erste-lesung': [],
     ausschuss: [
       ...(e.committeeReport ? [{ key: 'bericht' as const, title: PARLIAMENT_PARTS_DE.report }] : []),
+      ...amendmentsFact(committeeAmendmentsRow(e.committeeAmendments)),
       ...(committeeVote ? [{ key: 'abstimmung' as const, title: PARLIAMENT_PARTS_DE.committeeVote, ...voteFact(committeeVote) }] : []),
     ],
     nationalrat: [
-      // In procedural order: the motions adopted, then the vote on the whole.
+      // In procedural order: the motions voted on, then the vote on the whole.
       // A row is missing where the Verlauf names nothing — never „keine".
-      ...(amendments ? [{ key: 'abaenderungsantraege' as const, title: PARLIAMENT_PARTS_DE.amendments, text: amendments.text, lines: [amendments.parts] }] : []),
+      ...amendmentsFact(plenaryAmendmentsRow(e.plenaryAmendments)),
       ...(vote ? [{ key: 'dritte-lesung' as const, title: PARLIAMENT_PARTS_DE.thirdReading, text: `${vote}.` }] : []),
       ...(plenaryDecision
         ? [{ key: 'entscheidung' as const, title: decisionTitle(e.plenaryDecision!), ...voteFact(plenaryDecision) }]

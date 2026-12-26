@@ -382,6 +382,12 @@ eines ablehnenden Ausschussberichts") „Dafür" is a vote for the refusal. A
 committee's own motion (`BUA`) carries the stage in its own Verlauf, at times
 without the committee's name.
 
+**The committee's vote on an Abänderungsantrag** is a stage beside it: „…:
+Abänderungsantrag angenommen/abgelehnt Dafür: …, dagegen: …". Since 15.09.2025
+the stage links the motion (`/gegenstand/<GP>/AAA/<nr>`, „18/AAA"); before that
+nothing says which one it was, and one motion may be entered twice (350 d.B.
+XXVIII). The sides are turned round in 112 d.B. XXVII.
+
 **The movers of an Abänderungsantrag** stand in the motion's own record,
 `/gegenstand/<GP>/AA/<nr>?json=True`, with their `frak_code`. The Vorlage's
 Verlauf links the motion and names persons only.
@@ -428,8 +434,9 @@ the same in the columns 31 to 35.
 - **It belongs to the Vorlage.** Reports and the `BNR` items have none. Among
   Anträge only those voted on directly in plenary have one. On a treaty and on
   a refused motion the field is empty; the vote stands in a stage („37. Sitzung
-  des Nationalrates: Genehmigung Dafür: …"). The vote on an Abänderungsantrag and
-  a refusal in the second reading are stages too.
+  des Nationalrates: Genehmigung Dafür: …"). The vote on an Abänderungsantrag is
+  a stage too, with the motion's number and link, and so is a refusal in the
+  second reading.
 - **A reading that voted in parts has two stages,** „angenommen" and
   „abgelehnt", in either order (403 d.B. XXVIII, 2455 d.B. XXVII): „in zweiter
   Lesung abgelehnt" alone does not say the bill failed.

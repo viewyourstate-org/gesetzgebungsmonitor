@@ -135,6 +135,7 @@ const placed = computed(() => placedByMonitor(allArticles.value))
 const hearingShown = computed(() => Boolean(props.enactment.committeeReport) && committeeHearingShown(props.enactment.committeeHearing))
 /* How the committee voted (26.12.2026), or why it is not known: wherever its row stands. */
 const committeeVoteShown = computed(() => view.value.parts.some((part) => part.facts.some((f) => f.key === 'abstimmung')))
+const amendmentsShown = computed(() => view.value.parts.some((part) => part.facts.some((f) => f.key === 'abaenderungsantraege')))
 const committeeRefused = computed(() => {
   const vote = props.enactment.committeeVote
   return Boolean(vote?.votes && vote.refused)
@@ -236,11 +237,11 @@ const documents = computed(() =>
                  report (08.12.2026): the sentence, or why it is not known. -->
             <CommitteeHearingNote v-if="enactment.committeeHearing" :hearing="enactment.committeeHearing" gap />
           </template>
-          <!-- Each Abänderungsantrag by number and its movers by Klub, the
-               Klubs' shared act (docs/decisions/legal.md, „A holder of
-               public office is named …"); the Bundesrat's Einspruch with
-               its own item linked. Under what is known, what is not, and
-               why. -->
+          <!-- Each Abänderungsantrag on a line of its own, by number and its
+               movers by Klub, the Klubs' shared act (docs/decisions/legal.md,
+               „A holder of public office is named …"); the Bundesrat's
+               Einspruch with its own item linked. Under what is known, what
+               is not, and why. -->
           <template v-for="fact in slottedFacts(part)" :key="fact.key" #[`value-${fact.key}`]>
             <div class="space-y-1.5">
               <p v-for="(line, n) in linesOf(fact)" :key="n">
@@ -306,7 +307,7 @@ const documents = computed(() =>
     <SectionCredits :sources="creditSources" :marked="false" :own="placed ? PARLIAMENT_RECORD_DE.creditPlacement : undefined">
       <ExternalLink :href="enactment.rvUrl" class="link-muted">Verlauf</ExternalLink>
       <span v-for="source in recordCredits" :key="source.what">{{ source.what }}</span>
-      <template v-if="allArticles.length || allDebates.length || hearingShown || committeeVoteShown" #method>
+      <template v-if="allArticles.length || allDebates.length || hearingShown || committeeVoteShown || amendmentsShown" #method>
         <MethodParlamentsbericht
           :articles="allArticles.length > 0"
           :placed="placed"
@@ -315,6 +316,7 @@ const documents = computed(() =>
           :committee-vote="committeeVoteShown"
           :own-motion="item === 'ausschussantrag'"
           :committee-refused="committeeRefused"
+          :amendments="amendmentsShown"
           :arrival-at="PARLIAMENT_RECORD_DE.arrivalAt.parlament"
         />
       </template>

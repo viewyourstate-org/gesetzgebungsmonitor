@@ -16,6 +16,7 @@ import type {
   HouseVote,
   LawStationId,
   NoPromulgation,
+  PlenaryAmendment,
   PlenaryAmendments,
   RecordedVote,
   TextVersion,
@@ -27,7 +28,7 @@ import { gpEndedOn, gpHasEnded, romanToInt } from '../../../shared/utils/gp'
 import { lawStationOf } from '../../../shared/utils/lawStations'
 import { parliamentPathname, safeExternalUrl } from '../../../shared/utils/safeExternalUrl'
 import { SECOND_ROUND_FROM } from '../../../shared/utils/secondRound'
-import { clubName, readClubVote } from './clubVote'
+import { clubName, clubVoteOf, readClubVote } from './clubVote'
 import { parseGermanDate, parseIsoDate } from './dates'
 import { absolutizeUrl, extractLinks, stripHtmlToText } from './htmlText'
 
@@ -272,21 +273,31 @@ export function findCommitteeDates(phases: RawPhase[] | null | undefined): { ass
 export const NR_PLENARY_PHASE = /^Plenarberatungen NR$/i
 const NR_SESSION_LINK = /^\/gegenstand\/[IVXLC]+\/NRSITZ\/\d+(?:\/|$)/
 const AMENDMENT_LINK = /^\/gegenstand\/[IVXLC]+\/AA\/\d+(?:\/|$)/
-const OUTCOME = /\b(angenommen|abgelehnt)\b/
+/** What a motion's stage says after its number: the outcome, then the vote. */
+const OUTCOME = /\b(angenommen|abgelehnt)\b\s*(.*)$/s
 const THIRD_READING = /\bdritter Lesung\b/
 
 /**
- * The Abänderungsanträge the Nationalrat adopted on a Vorlage in plenary,
- * and the session that adopted them, read from its Verlauf — or null when
- * the Verlauf has no plenary phase.
+ * The Abänderungsanträge the Nationalrat voted on for a Vorlage in plenary,
+ * adopted and refused, with the Klubs' vote on each, and the session, read
+ * from its Verlauf — or null when the Verlauf has no plenary phase.
  *
  * Each motion is a stage of its own in „Plenarberatungen NR", „35. Sitzung
  * des Nationalrates: Abänderungsantrag der Abgeordneten … (<a
- * href="/gegenstand/XXVIII/AA/19">AA-19</a>)<br><b>angenommen</b>"; the
- * session is linked from the stage that put the Vorlage on its agenda. Same
- * shape in GP XXVII and XXVIII (02.10.2026). Where a Vorlage was debated in
- * more than one session, the one that adopted the last motion — or, without
- * one, held the third reading — is the session behind the Plenarfassung.
+ * href="/gegenstand/XXVIII/AA/19">AA-19</a>)<br><b>angenommen</b><br>Dafür:
+ * ÖVP, …, dagegen: FPÖ"; the session is linked from the stage that put the
+ * Vorlage on its agenda. Same shape in GP XXVII and XXVIII (02.10.2026).
+ * Where a Vorlage was debated in more than one session, the one that adopted
+ * the last motion is the session behind the Plenarfassung; without one, the
+ * session is the one that refused the last (2509/A XXVII: the third reading
+ * was held in another), or held the third reading.
+ *
+ * THE VOTE STANDS BESIDE THE NUMBER (27.12.2026): one stage links one
+ * motion, so no vote has to be matched to it, and in 40 of 40 motions read
+ * by hand the motion's own record states the same one. It is on the motion,
+ * whether adopted or refused; a wording the closed grammar does not know is
+ * null (`clubVoteOf`).
+ *
  * The Verlauf names the movers by person, and none of that is read: the
  * motion's number travels, and its movers' Klubs come from its own record
  * (`plenaryAmendmentsWithMovers`, 05.12.2026) — by Klub, never a deputy by
@@ -295,7 +306,7 @@ const THIRD_READING = /\bdritter Lesung\b/
 export function findPlenaryAmendments(phases: RawPhase[] | null | undefined): PlenaryAmendments | null {
   if (!Array.isArray(phases)) return null
   const sessions: TraceLink[] = []
-  const adopted: { session: string; motion: TraceLink }[] = []
+  const voted: { session: string; adopted: boolean; motion: PlenaryAmendment }[] = []
   let thirdReadingIn: string | null = null
   let seen = false
   for (const phase of phases) {
@@ -314,15 +325,17 @@ export function findPlenaryAmendments(phases: RawPhase[] | null | undefined): Pl
       const motion = links.find((link) => isParliamentPath(link.url, AMENDMENT_LINK))
       if (!motion || !sessionName) continue
       // The outcome follows the motion's own number; the names before it are not read.
-      const after = text.slice(text.indexOf(motion.label) + motion.label.length)
-      if (OUTCOME.exec(after)?.[1] === 'angenommen') adopted.push({ session: sessionName, motion })
+      const outcome = OUTCOME.exec(text.slice(text.indexOf(motion.label) + motion.label.length))
+      if (outcome) voted.push({ session: sessionName, adopted: outcome[1] === 'angenommen', motion: { ...motion, vote: clubVoteOf(outcome[2]!) } })
     }
   }
   if (!seen) return null
-  const decidedIn = adopted.at(-1)?.session ?? thirdReadingIn
+  const decidedIn = voted.filter((v) => v.adopted).at(-1)?.session ?? voted.at(-1)?.session ?? thirdReadingIn
+  const inSession = voted.filter((v) => v.session === decidedIn)
   return {
     session: sessions.find((s) => s.label === decidedIn) ?? sessions.at(-1) ?? null,
-    amendments: adopted.filter((a) => a.session === decidedIn).map((a) => a.motion),
+    amendments: inSession.filter((v) => v.adopted).map((v) => v.motion),
+    rejected: inSession.filter((v) => !v.adopted).map((v) => v.motion),
   }
 }
 

@@ -190,7 +190,9 @@ holds, and the other areas: `docs/decisions.md`.
     Klub changed its mind between two of them.
   - Beside a refusal „dafür" names what it is for („Für den Antrag: …"):
     alone it turns a Klub's vote into its opposite.
-  - An adopted Abänderungsantrag names its movers' Klubs, not its vote.
+  - An Abänderungsantrag, adopted or refused, names its movers' Klubs and the
+    vote on it, at the step that held it. A vote the record does not tie to one
+    motion is left out, and the page says so (`committeeAmendmentsOf`).
   - The Bundesrat's „OF" is written „Mitglieder ohne Klub", never as a Klub
     (maintainer).
 - **The length of a Frist is marked against the Regelfall in three levels, for

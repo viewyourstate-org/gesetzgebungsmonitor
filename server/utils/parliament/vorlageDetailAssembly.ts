@@ -265,13 +265,13 @@ export function amendmentOfUrl(url: string): { gp: string; inr: number } | null 
 }
 
 /**
- * The Klubs of an adopted Abänderungsantrag's movers, from the motion's own
+ * The Klubs of an Abänderungsantrag's movers, from the motion's own
  * record (`GET /gegenstand/<GP>/AA/<nr>`, `names[]` „Eingebracht von" with
  * `frak_code`; XXVIII/AA/19: V, S, N, read 05.12.2026) — or null.
  *
  * The same rule as an Antrag's (`moverClubsOf`): once each, upstream order,
- * null where any code cannot be named. A motion's record carries no vote of
- * its own to take names from, so `CLUB_NAMES` names them. Null too where
+ * null where any code cannot be named. A motion's record has an empty `vote`,
+ * so no names to take from it, and `CLUB_NAMES` names them. Null too where
  * the record is another item than the one asked for: the endpoint has
  * answered with one of the same number before (`docs/api-exploration.md`,
  * „The record of an item").
