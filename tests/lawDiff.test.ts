@@ -1033,6 +1033,17 @@ describe('diffAtSamePlace — an instruction reworded at the same place', () => 
     expect(units.map((u) => u.change).sort()).toEqual(['inserted', 'removed'])
   })
 
+  it('holds a swapped word against the one in its own §, not against another §\'s (74/ME XXVIII, 27.12.2026)', () => {
+    const swap = (n: number, place: string, a: string, b: string) => z(n, `In ${place} wird das Wort "${a}" durch das Wort "${b}" ersetzt.`, `In ${place} wird das Wort "${a}" durch das Wort "${b}" ersetzt.`)
+    const units = diffAtSamePlace(
+      [swap(278, '§ 26 Abs. 1', 'inländischem', 'österreichischem'), swap(285, '§ 28', 'österreichischem', 'inländischem')],
+      [swap(19, '§ 28 Abs. 1', 'österreichischem', 'inländischem oder ausländischem')],
+    )
+    expect(units.map((u) => [u.fromId, u.change])).toEqual([['Z278', 'removed'], ['Z285', 'changed']])
+    // Where the law swaps nothing in the draft's §, the two are apart, however alike the sentence.
+    expect(diffAtSamePlace([swap(1, '§ 24a Abs. 5', 'Hauptverband', 'Dachverband')], [swap(1, '§ 84 Abs. 1', 'Verschwiegenheitspflicht', 'Geheimhaltungspflicht')]).map((u) => u.change)).toEqual(['inserted', 'removed'])
+  })
+
   it('keeps two places of one Absatz apart', () => {
     const units = diffAtSamePlace(
       [z(1, 'In § 22 Abs. 5 Z 1 wird das Wort "Gemeinde" ersetzt.', 'In § 22 Abs. 5 Z 1 wird das Wort "Gemeinde" durch das Wort "Behörde" ersetzt.')],

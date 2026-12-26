@@ -471,7 +471,29 @@ function isInstruction(u: LawUnit): boolean {
  */
 function addressOnlyPair(a: LawUnit, b: LawUnit): boolean {
   if (!isInstruction(a) || !isInstruction(b)) return false
-  return isAddressOnlyDifference(diffTokens(a.text, b.text).segments)
+  return isAddressOnlyDifference(diffTokens(a.text, b.text).segments) || bareInOtherParagraphs(a, b)
+}
+
+/**
+ * Two instructions that only strike or swap words, in different §§ (27.12.2026).
+ *
+ * „In § 24a Abs. 5 Z 3 wird das Wort „Hauptverband" durch das Wort
+ * „Dachverband" ersetzt" and „In § 84 Abs. 1 Z 10 wird das Wort
+ * „Verschwiegenheitspflicht" durch das Wort „Geheimhaltungspflicht" ersetzt"
+ * are 0.72 alike by their template alone (Burgenland, LGBl. Nr. 81/2025), and
+ * the page showed the one as the other, reworded. 74/ME XXVIII (FPG) held
+ * another §'s swap against the Vorlage's in § 28, and the draft's own change
+ * of § 28 stood as gone. Only without announced text, which would tell an
+ * instruction whose § moved; and only where neither names the other's §
+ * anywhere.
+ */
+function bareInOtherParagraphs(a: LawUnit, b: LawUnit): boolean {
+  if (/:(?:\s|$)/.test(a.text) || /:(?:\s|$)/.test(b.text)) return false
+  const x = placeOf(a.heading)?.para
+  const y = placeOf(b.heading)?.para
+  if (!x || !y) return false
+  const numbers = (u: LawUnit) => new Set(u.text.match(new RegExp(PARAGRAPH_NUMBER, 'g')))
+  return !numbers(b).has(x) && !numbers(a).has(y)
 }
 
 /**

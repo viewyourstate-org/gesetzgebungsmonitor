@@ -353,6 +353,13 @@ describe('diffLandDraft — the draft against the Landesgesetzblatt', () => {
     expect(changes(novelle(line('9a')), novelle(line('9')))).toEqual(['Z1→Z1 changed'])
   })
 
+  it('does not take one swapped word for another in a different § (LGBl. Nr. 81/2025, § 24a and § 84)', () => {
+    expect(changes(
+      novelle('1. In § 24a Abs. 5 Z 3 wird das Wort „Hauptverband“ durch das Wort „Dachverband“ ersetzt.'),
+      novelle('1. In § 84 Abs. 1 Z 10 wird das Wort „Verschwiegenheitspflicht“ durch das Wort „Geheimhaltungspflicht“ ersetzt.'),
+    )).toEqual(['–→Z1 inserted', 'Z1→– removed'])
+  })
+
   it('keeps two instructions apart whose places exclude each other', () => {
     expect(changes(
       novelle('1. In § 30 Abs. 5 wird die Zahl „4“ durch die Zahl „3“ und das Wort „Verschwiegenheitspflicht“ durch das Wort „Geheimhaltungspflicht“ ersetzt.'),
