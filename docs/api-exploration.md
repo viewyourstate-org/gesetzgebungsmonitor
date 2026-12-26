@@ -388,6 +388,12 @@ the stage links the motion (`/gegenstand/<GP>/AAA/<nr>`, „18/AAA"); before tha
 nothing says which one it was, and one motion may be entered twice (350 d.B.
 XXVIII). The sides are turned round in 112 d.B. XXVII.
 
+**Whether the committee changed the text** is in the word „veränderten" or
+„unveränderten" of that motion. The text list can lack the committee's text all
+the same: it names none for 67 and 68 d.B. XXVIII, and 44 changed Vorlagen of GP
+XXVII have no list at all. Where such a Vorlage came from a Ministerialentwurf,
+the draft's record lists the texts (32 of the 44, eight looked at).
+
 **The movers of an Abänderungsantrag** stand in the motion's own record,
 `/gegenstand/<GP>/AA/<nr>?json=True`, with their `frak_code`. The Vorlage's
 Verlauf links the motion and names persons only.

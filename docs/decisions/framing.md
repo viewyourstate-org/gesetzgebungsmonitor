@@ -157,7 +157,9 @@ holds, and the other areas: `docs/decisions.md`.
   unchecked is the most expensive lie the product can tell.
 - **„Text unverändert beschlossen" needs a text list that says so.** No list
   is unknown, never „unverändert": the page then says „beschlossen" and
-  nothing about the text (`amendedStations`). Where the record lists no
+  nothing about the text (`amendedStations`). Nor does a list prove it against
+  the committee's own report, which says whether it changed the text
+  (`committeeChangedTextOf`). Where the record lists no
   versions at all, „Im Parlament" says „Nicht veröffentlicht", never „keine
   geänderte Fassung" (maintainer). On a draft's page that sentence stands only
   where the draft's own list names no later text either, never for a draft

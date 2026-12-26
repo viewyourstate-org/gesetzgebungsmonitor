@@ -99,7 +99,7 @@ const standFacts = computed<Fact[]>(() => [
 const unlistedNote = computed(() => {
   if (!props.versionsUnlisted) return null
   const outcome = parliamentOutcome(props.draft)
-  return outcome === 'decided' || outcome === 'amended' ? unlistedVersionsDe(props.versionsUnlisted) : null
+  return outcome === 'decided' || outcome === 'amended' ? unlistedVersionsDe(props.versionsUnlisted, props.enactment.committeeChangedText) : null
 })
 
 /* One sub-section per step that happened and has something to say

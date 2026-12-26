@@ -221,6 +221,14 @@ describe('missingStationReason', () => {
     for (const kind of ['ausschussantrag', 'bundesratsantrag', 'staatsvertrag'] as const) expect(unlistedSubjectDe(kind)).toBeNull()
   })
 
+  // Where the report was read (27.12.2026), the gap gives its answer instead of sending the reader there.
+  it('says whether the committee changed the text where its report was read', () => {
+    const lead = 'Nicht veröffentlicht: Die Fassungen des Gesetzestexts nach Ausschuss und Nationalrat führt das Parlament zu dieser Regierungsvorlage nicht.'
+    expect(unlistedVersionsDe('zu dieser Regierungsvorlage', true)).toBe(`${lead} Der Ausschuss hat den Text geändert; das sagt sein Bericht.`)
+    expect(unlistedVersionsDe('zu dieser Regierungsvorlage', false)).toBe(`${lead} Der Ausschuss hat den Text nicht geändert; das sagt sein Bericht.`)
+    expect(unlistedVersionsDe('zu dieser Regierungsvorlage', null)).toBe(`${lead} Ob der Ausschuss den Text geändert hat, steht in seinem Bericht.`)
+  })
+
   it('names the gap on a page only with the evidence: no list, the record read, a committee report (19./20.12.2026)', () => {
     const report = { label: '450 d.B.', url: 'https://www.parlament.gv.at/gegenstand/XXVII/I/450' }
     const e = { amendedIn: null, rvRecordUnread: false, committeeReport: report, furtherRv: [] }
@@ -230,6 +238,11 @@ describe('missingStationReason', () => {
     expect(itemVersionsUnlisted({ ...e, rvRecordUnread: true }, 'initiativantrag')).toBeNull()
     expect(itemVersionsUnlisted({ ...e, committeeReport: null }, 'initiativantrag')).toBeNull()
     expect(itemVersionsUnlisted(null, 'initiativantrag')).toBeNull()
+    // 67 d.B. XXVIII: a list is there and names no committee's text, though the committee changed it.
+    expect(itemVersionsUnlisted({ ...e, amendedIn: [], committeeChangedText: true }, 'regierungsvorlage')).toBe('zu dieser Regierungsvorlage')
+    expect(itemVersionsUnlisted({ ...e, amendedIn: [], committeeChangedText: false }, 'regierungsvorlage')).toBeNull()
+    expect(itemVersionsUnlisted({ ...e, amendedIn: ['ausschuss'], committeeChangedText: true }, 'regierungsvorlage')).toBeNull()
+    expect(draftVersionsUnlisted({ ...e, amendedIn: [], committeeChangedText: true }, [])).toBe('zur Regierungsvorlage')
     // A draft's page (10/ME XXVII → 409 d.B.): only where its own list names no later text either.
     expect(draftVersionsUnlisted(e, [])).toBe('zur Regierungsvorlage')
     expect(draftVersionsUnlisted(e, ['ausschuss'])).toBeNull()

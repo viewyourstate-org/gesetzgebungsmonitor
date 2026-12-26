@@ -422,6 +422,7 @@ export async function enactmentOfItem(
     // A committee's own motion is its report: the vote stands in its Verlauf (27.12.2026).
     enactment.committeeVote = rv.content?.doktyp === 'BUA' ? ownMotionVoteOf(phase) : report.vote
     enactment.committeeAmendments = report.amendments
+    enactment.committeeChangedText = report.changedText
     // The Abänderungsanträge voted on in plenary, from the Verlauf, each with
     // its movers' Klubs from its own record (05.12.2026, `plenaryAmendmentsWithMovers`).
     enactment.plenaryAmendments = await amendments

@@ -523,9 +523,15 @@ export type UnlistedSubject = 'zu diesem Antrag' | 'zu dieser Regierungsvorlage'
  * 19.12.2026, maintainer's wording): the source's gap, with where the
  * answer stands. One sentence for the comparison's committee and plenary
  * station and for „Im Parlament" on the item's page and on its draft's.
+ *
+ * `committeeChanged` is that answer where the page read the report
+ * (27.12.2026, `committeeChangedTextOf`): then the sentence gives it.
  */
-export function unlistedVersionsDe(subject: UnlistedSubject): string {
-  return gapDe('notPublished', `Die Fassungen des Gesetzestexts nach Ausschuss und Nationalrat führt das Parlament ${subject} nicht. Ob der Ausschuss den Text geändert hat, steht in seinem Bericht.`)
+export function unlistedVersionsDe(subject: UnlistedSubject, committeeChanged?: boolean | null): string {
+  const answer = committeeChanged == null
+    ? 'Ob der Ausschuss den Text geändert hat, steht in seinem Bericht.'
+    : `Der Ausschuss hat den Text ${committeeChanged ? '' : 'nicht '}geändert; das sagt sein Bericht.`
+  return gapDe('notPublished', `Die Fassungen des Gesetzestexts nach Ausschuss und Nationalrat führt das Parlament ${subject} nicht. ${answer}`)
 }
 
 /**
@@ -541,15 +547,25 @@ export function unlistedSubjectDe(kind: ProcedureItemKind | null | undefined): U
 }
 
 /** What the page reads of its Vorlage's record for the gap. */
-type UnlistedEvidence = Pick<EnactmentInfo, 'amendedIn' | 'rvRecordUnread' | 'committeeReport'>
+type UnlistedEvidence = Pick<EnactmentInfo, 'amendedIn' | 'rvRecordUnread' | 'committeeReport' | 'committeeChangedText'>
+
+/**
+ * The record was read, a committee report exists to point to, and the
+ * versions are missing: no list at all, or one that names neither text though
+ * the report says the committee changed it (67 and 68 d.B. XXVIII, 27.12.2026).
+ */
+function lacksVersions(e: UnlistedEvidence): boolean {
+  if (e.rvRecordUnread || !e.committeeReport) return false
+  return e.amendedIn === null || (e.amendedIn.length === 0 && Boolean(e.committeeChangedText))
+}
 
 /**
  * „Im Parlament" on a Vorlage's or an Antrag's page names the gap where
- * the record was read, carries no list (`amendedIn` null) and a committee
- * report exists to point to, for the measured kinds (19.12.2026).
+ * the record lacks the versions (`lacksVersions`), for the measured kinds
+ * (19.12.2026).
  */
 export function itemVersionsUnlisted(e: UnlistedEvidence | null | undefined, kind: ProcedureItemKind | null | undefined): UnlistedSubject | null {
-  return e && e.amendedIn === null && !e.rvRecordUnread && e.committeeReport ? unlistedSubjectDe(kind) : null
+  return e && lacksVersions(e) ? unlistedSubjectDe(kind) : null
 }
 
 /**
@@ -572,5 +588,5 @@ export function draftVersionsUnlisted(
   parliamentTexts: readonly LawStationId[],
 ): UnlistedSubject | null {
   if (!e || e.treaty || e.furtherRv.length || parliamentTexts.length) return null
-  return e.amendedIn === null && !e.rvRecordUnread && e.committeeReport ? 'zur Regierungsvorlage' : null
+  return lacksVersions(e) ? 'zur Regierungsvorlage' : null
 }

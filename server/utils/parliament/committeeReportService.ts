@@ -1,8 +1,8 @@
 /**
  * What the page of an item takes from the report of a committee of the
  * Nationalrat: whether the committee heard Auskunftspersonen (08.12.2026),
- * how it voted on the item (26.12.2026) and on the Abänderungsanträge to it
- * (27.12.2026). The rules are
+ * how it voted on the item (26.12.2026) and on the Abänderungsanträge to it,
+ * and whether it changed the text (27.12.2026). The rules are
  * `committeeHearing.ts`, `committeeVote.ts` and `committeeAmendments.ts`;
  * this file is the one cached reading around them.
  *
@@ -54,7 +54,7 @@ import { withinBudget } from '../http/budget'
 import { decodeHtml } from '../upstream/decodeHtml'
 import { upstreamBytes, type UpstreamPolicy } from '../upstream/fetch'
 import { fetchGegenstand } from '../upstream/parliament'
-import { committeeAmendmentsOf } from './committeeAmendments'
+import { committeeAmendmentsOf, committeeChangedTextOf } from './committeeAmendments'
 import { reportDocumentOf, reportHearingOf, reportItemOf, reportParagraphs, sammelberichtItemKey, type ReportHearing, type SammelberichtItem } from './committeeHearing'
 import { committeeVoteOf, namesItem, voteOnItem, type ItemRef } from './committeeVote'
 import { mapDocuments, type RawDocumentGroup, type RawStage } from './detailJson'
@@ -93,6 +93,8 @@ interface ReportReading {
   vote: CommitteeVote | null
   /** Null where the record states no vote on one. */
   amendments: CommitteeAmendments | null
+  /** `committeeChangedTextOf`. */
+  changedText: boolean | null
   /** The items the report is on (`mainItemsOfReport`), by number. */
   items: ItemRef[]
 }
@@ -116,12 +118,14 @@ const readReport = defineCachedFunction(
       hearing: why ? { read: false, why } : { read: true, ...reportHearingOf(text) },
       vote: committeeVoteOf(content?.stages, texts),
       amendments: committeeAmendmentsOf(content?.stages, texts),
+      changedText: committeeChangedTextOf(content?.stages),
       items: mainItemsOfReport(content?.reference).map(({ gp, ityp, inr }) => ({ gp, ityp, inr })),
     }
   },
   {
-    // v2 since 27.12.2026: the Abänderungsanträge beside the vote;
-    // `committee-hearing-v2` until 26.12.2026, which held the hearing alone.
+    // v2 since 27.12.2026: the Abänderungsanträge and whether the text was
+    // changed beside the vote; `committee-hearing-v2` until 26.12.2026,
+    // which held the hearing alone.
     name: 'committee-report-v2',
     base: DERIVED_CACHE,
     getKey: (gp: string, inr: number) => `${gp}-${inr}`,
@@ -186,6 +190,8 @@ export interface CommitteeReportAnswer {
   vote: CommitteeVote | null
   /** Null where the report states no vote on one, was not read, or is on another item. */
   amendments: CommitteeAmendments | null
+  /** Null where not known, for the same reasons. */
+  changedText: boolean | null
 }
 
 /**
@@ -200,11 +206,12 @@ export async function committeeReportOf(
   budgetMs = REPORT_BUDGET_MS,
 ): Promise<CommitteeReportAnswer> {
   const reading = await readingOf(reportUrl, budgetMs)
-  if (reading === undefined || !reportUrl) return { hearing: null, vote: null, amendments: null }
+  if (reading === undefined || !reportUrl) return { hearing: null, vote: null, amendments: null, changedText: null }
   const onItem = reading && namesItem(reading.items, item) ? reading : null
   return {
     hearing: { reportUrl, ...hearingAnswer(reading) },
     vote: voteAnswer(reading, item),
     amendments: onItem?.amendments ?? null,
+    changedText: onItem?.changedText ?? null,
   }
 }

@@ -1,8 +1,8 @@
 /**
  * How a committee of the Nationalrat voted on the Abänderungsanträge to its
- * item, from the committee's report (27.12.2026). The page reads them through
- * `committeeReportService.ts`; the measuring script is
- * `scripts/harness/committeeVote.ts`.
+ * item, from the committee's report (27.12.2026), and whether it changed the
+ * item's text. The page reads both through `committeeReportService.ts`; the
+ * measuring script is `scripts/harness/committeeVote.ts`.
  *
  * Each is a stage of the report's record, beside the vote on the item
  * (`committeeVote.ts`):
@@ -31,7 +31,7 @@
 import type { CommitteeAmendment, CommitteeAmendments, RecordedVote, TraceLink } from '../../../shared/types'
 import { parliamentPathname } from '../../../shared/utils/safeExternalUrl'
 import { clubVoteOf, clubVotesOf, letterVotesOf } from './clubVote'
-import { COMMITTEE, reportText, sameVotes, tidyLetters } from './committeeVote'
+import { COMMITTEE, reportText, sameVotes, tidyLetters, voteStagesOf } from './committeeVote'
 import type { RawStage } from './detailJson'
 import { extractLinks, stripHtmlToText } from './htmlText'
 
@@ -92,4 +92,19 @@ export function committeeAmendmentsOf(stages: readonly RawStage[] | null | undef
     }),
     untold: named.length < found.length,
   }
+}
+
+/**
+ * Whether the committee changed the item's text: its report recommends the
+ * „veränderten" or the „unveränderten Gesetzesvorschlag". Null where it says
+ * neither — a treaty, a refusing report.
+ *
+ * On every Vorlage and Antrag of GP XXVII and XXVIII whose record lists the
+ * text's versions, „veränderten" and a listed Ausschussfassung go together,
+ * but for two budget laws (67 and 68 d.B. XXVIII), whose committee's text the
+ * list leaves out (27.12.2026).
+ */
+export function committeeChangedTextOf(stages: readonly RawStage[] | null | undefined): boolean | null {
+  const words = voteStagesOf(stages).flatMap((s) => /des ((?:un)?veränderten) Gesetzesvorschlags/.exec(s.text)?.[1] ?? [])
+  return words.length ? words.includes('veränderten') : null
 }

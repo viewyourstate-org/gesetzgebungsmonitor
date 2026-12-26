@@ -973,6 +973,13 @@ export interface EnactmentInfo {
    */
   committeeAmendments?: CommitteeAmendments | null
   /**
+   * Whether the committee changed the text, in the report's own words
+   * (27.12.2026, `committeeChangedTextOf`): the second witness beside
+   * `amendedIn`, for the records that list no versions of the text. Absent
+   * or null where it is not known.
+   */
+  committeeChangedText?: boolean | null
+  /**
    * How the Nationalrat voted where no third reading adopted the item: a
    * treaty, a motion whose committee's report refuses it, a bill refused in a
    * reading (27.12.2026; `vote` stands too where that was the third)

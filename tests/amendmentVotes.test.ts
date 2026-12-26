@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { committeeAmendmentsRow, plenaryAmendmentsRow, type AmendmentsRow } from '../app/utils/amendmentVotes'
-import { committeeAmendmentsOf } from '../server/utils/parliament/committeeAmendments'
+import { committeeAmendmentsOf, committeeChangedTextOf } from '../server/utils/parliament/committeeAmendments'
 import { findPlenaryAmendments } from '../server/utils/parliament/detailJson'
 import severalUnnumbered from './fixtures/vorlage/XXVIII-I-100.json'
 import numbered from './fixtures/vorlage/XXVIII-I-319.json'
@@ -94,6 +94,19 @@ describe('the committee\'s votes on Abänderungsanträge', () => {
     expect(committeeAmendmentsOf([{ text: 'Abänderungsantrag enthält Verfassungsbestimmungen' }], [])).toBeNull()
     expect(committeeAmendmentsOf(null, [])).toBeNull()
     expect(committeeAmendmentsRow(null)).toBeNull()
+  })
+})
+
+describe('whether the committee changed the text', () => {
+  const motion = (what: string) => ({ text: `Budgetausschuss: Antrag auf ${what}<br>Dafür: ÖVP, dagegen: SPÖ` })
+  it('is in the words of the report\'s motion', () => {
+    expect(committeeChangedTextOf(severalUnnumbered.content.stages)).toBe(true)
+    expect(committeeChangedTextOf(numbered.content.stages)).toBe(false)
+    expect(committeeChangedTextOf([motion('Annahme des unveränderten Gesetzesvorschlags'), motion('Annahme des veränderten Gesetzesvorschlags - Verfassungsbestimmungen')])).toBe(true)
+    // A treaty, a refusing report, no stage: not known.
+    expect(committeeChangedTextOf([motion('Genehmigung des Abschlusses')])).toBeNull()
+    expect(committeeChangedTextOf([motion('Kenntnisnahme eines ablehnenden Ausschussberichts')])).toBeNull()
+    expect(committeeChangedTextOf(null)).toBeNull()
   })
 })
 

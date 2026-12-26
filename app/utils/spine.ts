@@ -474,6 +474,17 @@ const carries = (d: Pick<DraftDetail, 'textEvolution'>, prefix: string) =>
  * (`lastParliamentStation`); the fact may rest on the Verlauf. It holds in
  * the unknown case too (267 of 267 where both witnesses exist, 12 of 12 read
  * where only the Verlauf does); it says nothing about the committee.
+ *
+ * AND ONE FOR THE COMMITTEE (27.12.2026): its report recommends the
+ * „veränderten Gesetzesvorschlag" (`committeeChangedText`). It answers for
+ * the Vorlagen whose record carries no list, 44 of those a committee changed
+ * in GP XXVII (32 have a draft, whose own list names the texts), and corrects
+ * the list where it leaves the committee's text out: 67 and 68 d.B. XXVIII,
+ * the budget laws of 2025, stood as „unverändert beschlossen" though the
+ * committee had changed both. All 46 reports were read; where the list names
+ * an Ausschussfassung the two witnesses agree throughout. „unveränderten" is
+ * no proof for the whole: the plenary comes after, so without a list the
+ * outcome stays „beschlossen".
  */
 interface TextChanges {
   /** The bodies that changed the text, in procedural order. */
@@ -491,6 +502,7 @@ function amendedStations(d: ParliamentFacts): TextChanges {
     if (carries(d, PLENUM)) stations.push('plenum')
   }
   const listed = Boolean(fromRv) || stations.length > 0
+  if (!stations.includes('ausschuss') && d.enactment?.committeeChangedText) stations.unshift('ausschuss')
   if (!stations.includes('plenum') && (d.enactment?.plenaryAmendments?.amendments.length ?? 0) > 0) stations.push('plenum')
   return { stations, listed }
 }

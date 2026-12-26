@@ -50,7 +50,9 @@
  *     read, and every refused reading with its stage beside its row;
  *  8. the votes on Abänderungsanträge, in plenary (`findPlenaryAmendments`)
  *     and in committee (`committeeAmendmentsOf`): shown, not read, not
- *     attributable; with `--sample`, that many of each beside their stage.
+ *     attributable; with `--sample`, that many of each beside their stage;
+ *  9. whether the committee changed the text, by its report
+ *     (`committeeChangedTextOf`) against the versions the record lists.
  * MEASURED on 26.12.2026, GP XXVII and XXVIII: a vote is shown on 470 of 477
  * Vorlagen; stage and sentence disagree in 4; in 69 of 444 at least one Klub
  * stood otherwise at the third reading, so the row says something new.
@@ -77,7 +79,7 @@ import { CLUB_NAMES } from '../../shared/utils/clubs'
 import { type AmendmentsRow, committeeAmendmentsRow, plenaryAmendmentsRow } from '../../app/utils/amendmentVotes'
 import { type VoteRow, committeeVoteRow, plenaryDecisionRow } from '../../app/utils/committeeVote'
 import { voteLineDe } from '../../app/utils/spine'
-import { committeeAmendmentsOf } from '../../server/utils/parliament/committeeAmendments'
+import { committeeAmendmentsOf, committeeChangedTextOf } from '../../server/utils/parliament/committeeAmendments'
 import { reportItemOf, reportParagraphs } from '../../server/utils/parliament/committeeHearing'
 import { committeeVoteOf, namesItem, ownMotionVoteOf, sameVotes, sentenceVotesOf, voteOnItem, voteSentenceOf, voteStagesOf, type ItemRef } from '../../server/utils/parliament/committeeVote'
 import { amendedStationsOf, findCommitteeReport, findPlenaryAmendments, parseVote, type RawDocumentGroup, type RawPhase, type RawStage, type RawVote } from '../../server/utils/parliament/detailJson'
@@ -342,7 +344,7 @@ for (const item of records.values()) {
 }
 for (const [name, outcomes] of kinds) table(`   ${name}`, outcomes)
 
-/** Every item a page is made for, with its name: what sections 7 and 8 go through. */
+/** Every item a page is made for, with its name: what sections 7 to 9 go through. */
 const ITEM_DE: Readonly<Record<string, string>> = { ...KIND_DE, RV: 'Regierungsvorlage', BUA: 'Ausschussantrag' }
 const items = [...records.values()].flatMap((item) => (ITEM_DE[item.doktyp ?? ''] ? [{ item, kind: ITEM_DE[item.doktyp!]!, id: `${item.inr}/${item.ityp} ${item.gp_code}` }] : []))
 /** The stages of the plenary that match, as one line each and without the movers. */
@@ -405,8 +407,22 @@ for (const { item, id } of items) {
 table('   im Nationalrat', inPlenary)
 table('   im Ausschuss', inCommittee)
 
+console.log('\n9. Hat der Ausschuss den Text geändert, laut Bericht und laut Fassungsliste?')
+const texts = new Map<string, Map<string, number>>()
+for (const { item, kind, id } of items) {
+  const report = reportOn(item)
+  if (!report || (kind !== 'Regierungsvorlage' && kind !== 'Initiativantrag')) continue
+  const changed = committeeChangedTextOf(report.stages)
+  const listed = amendedStationsOf(item.statements?.documents)
+  if (changed === null) continue
+  const outcomes = texts.get(kind) ?? texts.set(kind, new Map()).get(kind)!
+  count(outcomes, `${changed ? 'geändert' : 'nicht geändert'}, ${!listed ? 'keine Liste' : listed.includes('ausschuss') ? 'Ausschussfassung gelistet' : 'keine Ausschussfassung gelistet'}`)
+  if (listed && changed !== listed.includes('ausschuss')) console.log(`   Bericht und Liste verschieden: ${id}`)
+}
+for (const [name, outcomes] of texts) table(`   ${name}`, outcomes)
+
 if (sampleSize > 0) {
-  console.log(`\n9. Stichprobe (${sampleSize}, seed ${seed})`)
+  console.log(`\n10. Stichprobe (${sampleSize}, seed ${seed})`)
   // mulberry32: the same seed draws the same reports.
   let state = seed >>> 0
   const random = () => {

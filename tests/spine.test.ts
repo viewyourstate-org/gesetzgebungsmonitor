@@ -321,6 +321,22 @@ describe('stations — what parliament did with the Vorlage', () => {
       }
     })
 
+    // The second witness for the committee: its report recommends the „veränderten Gesetzesvorschlag" (27.12.2026).
+    it('says the committee changed the text where its report does, whatever the list leaves out', () => {
+      // 55 d.B. XXVII has no list; 67 d.B. XXVIII has one without the committee's text and read „unverändert".
+      for (const amendedIn of [null, []]) {
+        const d = enacted({ amendedIn, committeeChangedText: true })
+        expect(parliamentOutcome(d)).toBe('amended')
+        expect(parlament(d).factLines).toEqual([['im Ausschuss', 'Text geändert'], ['im Nationalrat beschlossen']])
+        expect(parliamentStandDe(d, '2026-11-14', 'rv')).toBe('Der Text wurde im Parlament weiter geändert.')
+      }
+      // „unveränderten" says nothing about the plenary: without a list, still no „unverändert".
+      expect(parliamentOutcome(enacted({ amendedIn: null, committeeChangedText: false }))).toBe('decided')
+      expect(parliamentOutcome(enacted({ amendedIn: [], committeeChangedText: false }))).toBe('unchanged')
+      // Said once where both witnesses stand.
+      expect(parlament(enacted({ amendedIn: ['ausschuss'], committeeChangedText: true })).factLines?.[0]).toEqual(['im Ausschuss', 'Text geändert'])
+    })
+
     it('keeps „Text unverändert" where the record has a list that names no change', () => {
       const d = enacted({ amendedIn: [] })
       expect(parliamentOutcome(d)).toBe('unchanged')
