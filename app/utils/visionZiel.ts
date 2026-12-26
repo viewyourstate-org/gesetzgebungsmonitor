@@ -55,7 +55,7 @@ export const VISION_NUTZEN_DE = {
       zeilen: [
         { wer: 'Ministerien und Landesregierungen', text: 'sehen, was die anderen gerade vorbereiten, und lernen von ihren Entwürfen, ohne etwas übernehmen zu müssen.' },
         { wer: 'Nationalrat und Landtage', text: 'sehen, was die Regierung nach der Begutachtung geändert hat und was andere zum selben Thema beschlossen haben.' },
-        { wer: 'Die Verwaltung', text: 'erfasst jede Angabe nur einmal. Sie wandert vom Entwurf bis ins Gesetzblatt mit, und was veröffentlicht ist, muss niemand auf Anfrage heraussuchen.' },
+        { wer: 'Die Verwaltung', text: 'erfasst jede Angabe nur einmal, auch wenn sie an mehreren Orten erscheint. Was veröffentlicht ist, muss niemand auf Anfrage heraussuchen.' },
         { wer: 'Österreich in der EU', text: 'kann für jede Richtlinie zeigen, wer sie schon umgesetzt hat, und sieht, wo noch etwas fehlt, bevor eine Frist versäumt ist.' },
       ],
     },

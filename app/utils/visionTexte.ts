@@ -100,7 +100,7 @@ export const VISION_TEILE_DE = {
     // For who comes here first, by a link sent to a ministry or a Landtag: the aim, what it spares the one who enters it, who can do what, and that nobody gives anything up.
     // It promises no less work on the whole: the answers to the Stellungnahmen are new work for most.
     lead: [
-      'Vom Entwurf bis zum Gesetzblatt sollte man den Weg jedes Gesetzes verfolgen können. Wer sieht, was die anderen vorbereiten, kann sich mit ihnen abstimmen, bevor etwas beschlossen ist. Dafür müssten Bund und Länder dieselben Angaben in derselben Ordnung veröffentlichen, in einer gemeinsamen Datenstruktur. Jede Angabe wäre dann nur einmal einzutragen und ginge vom Entwurf bis ins Gesetzblatt mit.',
+      'Vom Entwurf bis zum Gesetzblatt sollte man den Weg jedes Gesetzes verfolgen können. Wer sieht, was die anderen vorbereiten, kann sich mit ihnen abstimmen, bevor etwas beschlossen ist. Dafür müssten Bund und Länder dieselben Angaben in derselben Ordnung veröffentlichen, in einer gemeinsamen Datenstruktur. Jede Angabe müsste man dann nur einmal eintragen, auch wenn sie an mehreren Orten erscheint.',
       'Bund und Länder müssten gemeinsam festlegen, welche Angaben dazugehören. Und jedes Gesetz sollte vom ersten Entwurf oder Antrag an im RIS stehen, dem Rechtsinformationssystem des Bundes, nicht erst, wenn es fertig ist. Anstoßen kann das jede Stelle, und vieles andere kann sie sofort bei sich ergänzen. Verantwortung gibt dabei niemand ab: Jede entscheidet und veröffentlicht weiter selbst.',
     ],
   },
@@ -233,8 +233,8 @@ const VISION_FUNDE: readonly { heading: string; funde: readonly VisionFund[] }[]
         zahl: String(visionLuecken('vorlage', 'zusammenhang')),
         von: `von ${VISION_STELLEN.length}`,
         text: 'Regierungen verweisen in ihren Vorlagen nicht oder nicht immer auf den Entwurf und die Stellungnahmen dazu.',
-        // The two who do it by name, each that does and no other: who works in one of the seven reads that it can be done, and where to look.
-        mehr: 'In Oberösterreich und Vorarlberg stehen Entwurf und Vorlage auf derselben Seite. Wer wissen will, was aus den Stellungnahmen wurde, sucht die Vorlage sonst selbst, meist über den Titel, im Register des Parlaments oder des Landtags. Bei einer der zehn Regierungen dürfen Programme nicht nachsehen, ob es einen Verweis gibt.',
+        // Those who do it by name, every one and no other: who works in one of the seven reads that it can be done, and where to look. Tirol's register was read before the Landtag closed it to programs (`datenlage.ts`).
+        mehr: 'In Oberösterreich und Vorarlberg stehen Entwurf und Vorlage auf derselben Seite, in Tirol im Register des Landtags, das Programme nicht lesen dürfen. Wer wissen will, was aus den Stellungnahmen wurde, sucht die Vorlage sonst selbst, meist über den Titel, im Register des Parlaments oder des Landtags.',
         ziel: 'Jede Regierungsvorlage verweist auf ihren Entwurf und die Stellungnahmen dazu. Und der Entwurf bleibt auffindbar, auch wenn die Frist vorbei ist.',
       },
       {
