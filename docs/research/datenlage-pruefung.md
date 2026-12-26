@@ -337,7 +337,19 @@ Liste.
 | 4. Session, Nr. 543 | 34550 | Gemeindebeamtengesetz 1968 und Gemeinde-Vertragsbedienstetengesetz 2001 |
 
 Mit dieser Adresse ließe sich eine Vorlage schon vor der Kundmachung ihrem
-Entwurf zuordnen; gebaut ist das nicht.
+Entwurf zuordnen. Dafür müsste der Monitor die Vorlagen im Register des
+Landtags lesen (LPI), das er nicht liest (`antraege-sbg` in
+`shared/utils/closedSources.ts`).
+
+**Seit 27.12.2026** liest er die Adresse nach der Kundmachung, wenn das RIS die
+Vorlage verlinkt (`salzburgDraftsNamed`). Unter den 291 gespeicherten
+Vorlagen, zu denen das RIS ein Landesgesetzblatt nennt, führen zwölf mit der
+Nummer eines Entwurfs zu seinen Stellungnahmen. Bei zehn hatte der Text schon
+dasselbe Landesgesetzblatt entschieden. Beim Naturschutzgesetz (28633) konnte er
+es nicht, weil die Vorlage ein Jahr später stark geändert kam; dort entscheidet
+nun die Adresse. Beim Wettunternehmergesetz von 2019 (19719) findet die
+Titelsuche kein Landesgesetzblatt, also auch keine Vorlage, die sie lesen
+könnte.
 
 ## Offen
 

@@ -794,14 +794,15 @@ export type LandDraftUncheckedReason = 'unassigned' | 'wording' | 'long' | 'draf
 
 /**
  * How a Kundmachung became certain: named by the Land; the Regierungsvorlage
- * RIS links it to holds the draft's text; the Landesgesetzblatt itself holds
- * it (a Verordnung); both texts name the same last amendment of the law; the
+ * RIS links it to holds the draft's text; that Vorlage links the draft's
+ * Stellungnahmen (`verweis`, Salzburg); the Landesgesetzblatt itself holds
+ * the text (a Verordnung); both texts name the same last amendment of the law; the
  * search's single candidate, with nothing in the texts against it;
  * or — Kärnten, 23.10.2026 — the one Landesgesetzblatt whose
  * title carries the date of the Landtag's Beschluss the Land records for the
  * draft, and the draft's words (`ktnKundmachung`).
  */
-export type LandKundmachungCertainty = 'land' | 'vorlage' | 'wortlaut' | 'kette' | 'treffer' | 'beschluss'
+export type LandKundmachungCertainty = 'land' | 'vorlage' | 'verweis' | 'wortlaut' | 'kette' | 'treffer' | 'beschluss'
 
 export interface LandTextDocument {
   label: string

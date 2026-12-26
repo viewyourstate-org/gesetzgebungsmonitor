@@ -52,6 +52,21 @@ export function salzburgStatementsUrl(number: string): string {
   return `${BASE}get/attachments/${number}`
 }
 
+const STATEMENTS_ADDRESS_RE = /\/pub\/get\/attachments\/\s*(\d+)/g
+
+/**
+ * The drafts a Regierungsvorlage names by the address of their
+ * Stellungnahmen (`salzburgStatementsUrl`), printed in its chapter on the
+ * Begutachtung or only linked there (27.12.2026): the draft's own number.
+ * Only that address counts. A Vorlage also links documents of other drafts
+ * as `/pub/get/<n>` (LGBl. Nr. 118/2024: two Verordnungen it cites). Of the
+ * 291 Vorlagen on disk twelve name a draft so, each its own: ten the text
+ * had tied to the same Landesgesetzblatt, two it could not (sbg-28633, -19719).
+ */
+export function salzburgDraftsNamed(text: string, links: readonly string[]): Set<string> {
+  return new Set([text, ...links].flatMap((s) => [...s.matchAll(STATEMENTS_ADDRESS_RE)].map((m) => m[1]!)))
+}
+
 /**
  * The register's floor. Measured 22.10.2026 at 836 and 1.539 rows and only
  * ever growing; a page with fewer is not the register.

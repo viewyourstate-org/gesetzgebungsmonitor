@@ -6,8 +6,9 @@
  *  - A Gesetz: the candidates are the title search's find and every
  *    Landesgesetzblatt after the draft that names the same last amendment of
  *    the law; the one whose Regierungsvorlage — linked in RIS's metadata —
- *    holds the draft's text wins. Where no candidate came from a
- *    Regierungsvorlage (a law the Landtag moved itself), the title find is
+ *    holds the draft's text wins; where none holds enough of it, the one
+ *    whose Vorlage names the draft (`salzburgDraftsNamed`, 27.12.2026).
+ *    Where no candidate came from a Regierungsvorlage (a law the Landtag moved itself), the title find is
  *    held to `followsOn`.
  *  - A Verordnung has no Regierungsvorlage; its Landesgesetzblatt IS its
  *    text. The candidates are those of the same kind within two years whose
@@ -26,7 +27,8 @@ import { amendmentChain, followsOn, lastAmendments } from '../amendmentChain'
 import { fetchLgblIndex, lgblFullText, lgblRecord, type LgblRecord } from '../lgblIndex'
 import { lgblWords } from '../lgblSearch'
 import { containedIn, MIN_SHINGLES, pickByVorlage, SAME_TITLE_JACCARD, shingles, titleJaccard, VORLAGE_CONTAINED } from '../vorlageMatch'
-import { draftSource, pdfPages, readLgbl, TEXT_POLICY, type ReadText } from './read'
+import { salzburgDraftsNamed } from '../salzburg'
+import { draftSource, landPdfBytes, pagesOfBytes, pdfLinks, readLgbl, TEXT_POLICY, type ReadText } from './read'
 import { salzburgLandtag } from './salzburgLandtag'
 
 /** At most this many documents are read to decide one draft. */
@@ -131,6 +133,14 @@ export async function gesetzCandidates(land: LandCode, startedAt: string, titleN
   return { title, withVorlage: [...candidates.values()].filter((r) => r.vorlageUrl).slice(0, MAX_CANDIDATES) }
 }
 
+/** A Vorlage's text and the drafts it names, from one fetch. */
+async function readVorlage(url: string): Promise<{ text: string; names: Set<string> }> {
+  const bytes = await landPdfBytes(url)
+  const links = await pdfLinks(bytes)
+  const text = (await pagesOfBytes(bytes)).join(' ')
+  return { text, names: salzburgDraftsNamed(text, links) }
+}
+
 /**
  * The Landesgesetzblatt of a Gesetz, by its candidates' Vorlagen. Each is
  * scored by its whole PDF, not by its law text alone: the one Vorlage whose
@@ -138,19 +148,26 @@ export async function gesetzCandidates(land: LandCode, startedAt: string, titleN
  * so and 0.38 in the law text, below the threshold, and its law would no
  * longer be found. The other 44 drafts measured are decided alike either way
  * (22.12.2026, `pnpm harness:sbg-vorlage`).
+ *
+ * A Vorlage rewritten further holds too little of its draft, and can still
+ * name it by the address of its Stellungnahmen (`salzburgDraftsNamed`). The
+ * name decides only where the shares do not, and only where one candidate
+ * carries it: sbg-28633, whose Vorlage of a year later is Nr. 531 of the
+ * 2nd session (LGBl. Nr. 85/2024).
  */
-async function resolveGesetz(land: LandCode, startedAt: string, titleNr: string, unique: boolean, draft: ReadText, reads: Reads): Promise<Decision | 'widerlegt' | null> {
+async function resolveGesetz(land: LandCode, number: string, startedAt: string, titleNr: string, unique: boolean, draft: ReadText, reads: Reads): Promise<Decision | 'widerlegt' | null> {
   const found = await gesetzCandidates(land, startedAt, titleNr, draft.text, reads)
   if (!found) return null
   const { title, withVorlage } = found
   const own = shingles(lawText(draft))
+  const vorlagen = await Promise.all(withVorlage.map(async (record) => ({ record, ...await soft(reads, readVorlage(record.vorlageUrl!), { text: '', names: new Set<string>() }) })))
+  const naming = vorlagen.filter((v) => v.names.has(number))
+  const named: Decision | null = naming.length === 1 ? { record: naming[0]!.record, certainBy: 'verweis' } : null
   if (withVorlage.length && own.size >= MIN_SHINGLES) {
-    const scored = await Promise.all(withVorlage.map(async (record) => {
-      const pages = await soft(reads, pdfPages(record.vorlageUrl!), [])
-      return { candidate: record, share: containedIn(own, shingles(pages.join(' '))) }
-    }))
+    const scored = vorlagen.map((v) => ({ candidate: v.record, share: containedIn(own, shingles(v.text)) }))
     const winner = pickByVorlage(scored)
     if (winner) return { record: winner, certainBy: 'vorlage' }
+    if (named) return named
     // A title find with a Regierungsvorlage that does not hold the draft is
     // no find — refuted where it holds next to nothing of a draft read as
     // law text; one without falls through to the texts' own rule.
@@ -159,6 +176,7 @@ async function resolveGesetz(land: LandCode, startedAt: string, titleNr: string,
       return reads.complete && draft.units?.length && titleShare < REFUTED_BELOW ? 'widerlegt' : null
     }
   }
+  if (named) return named
   const chain = amendmentChain(draft.text, (await readLgbl(title.xmlUrl)).text)
   return followsOn(chain, unique) ? { record: title, certainBy: chain === 'same' ? 'kette' : 'treffer' } : null
 }
@@ -171,7 +189,7 @@ async function resolve(land: LandCode, draft: LandConsultation, reads: Reads): P
   const text = await source.read()
   const found = draft.kind === 'verordnung'
     ? await resolveVerordnung(land, draft.startedAt, stage.detail, text, reads)
-    : await resolveGesetz(land, draft.startedAt, stage.detail, stage.unique === true, text, reads)
+    : await resolveGesetz(land, draft.id.slice(land.length + 1), draft.startedAt, stage.detail, stage.unique === true, text, reads)
   if (!found || found === 'widerlegt') return found
   return {
     ...found,

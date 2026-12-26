@@ -324,6 +324,24 @@ export function repairMacRoman(pages: string[]): string[] {
 /** „ß" alone before a number (`repairMacRoman`). */
 const LOST_PARAGRAPH_SIGN_RE = /(?<![\p{L}])ß(?=\s*\d)/gu
 
+/**
+ * The addresses a PDF links, page by page, as its annotations carry them
+ * (27.12.2026): a sentence can link a page it does not print the address of.
+ * Reads a copy, since pdf.js takes the bytes it is handed.
+ */
+export async function pdfLinks(bytes: Uint8Array): Promise<string[]> {
+  return withPdf(bytes.slice(), async (doc) => {
+    const out: string[] = []
+    for (let n = 1; n <= doc.numPages; n++) {
+      for (const a of await (await doc.getPage(n)).getAnnotations() as { url?: unknown; unsafeUrl?: unknown }[]) {
+        const url = a.url ?? a.unsafeUrl
+        if (typeof url === 'string') out.push(url)
+      }
+    }
+    return out
+  })
+}
+
 /** `pdfPages`, with the weight of each line (`styledPages`) — for the headings of the Erläuterungen. */
 export async function pdfStyledPages(url: string): Promise<StyledPages> {
   return styledPages(await landPdfBytes(url))

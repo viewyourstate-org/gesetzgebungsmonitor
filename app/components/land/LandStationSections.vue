@@ -471,12 +471,20 @@ function withheldLinkDe(to: 'zur Regierungsvorlage' | 'zum Initiativantrag'): st
           dieser Entwurf aber als {{ kundmachung.detail }}:
           <template v-if="kundmachung.certainBy === 'vorlage'">Die Regierungsvorlage, die das
             Rechtsinformationssystem mit diesem Landesgesetzblatt verknüpft, enthält
-            den Text des Entwurfs.</template><template v-else>Dieses Landesgesetzblatt enthält den Text des Entwurfs.</template>
+            den Text des Entwurfs.</template><template v-else-if="kundmachung.certainBy === 'verweis'">Die Regierungsvorlage, die das
+            Rechtsinformationssystem mit diesem Landesgesetzblatt verknüpft, verweist
+            auf die Stellungnahmen zu diesem Entwurf.</template><template v-else>Dieses Landesgesetzblatt enthält den Text des Entwurfs.</template>
         </p>
         <p v-else-if="kundmachung.certainBy === 'vorlage'" class="mt-3 text-sm text-ink-secondary">
           Vom Monitor über den Titel im Rechtsinformationssystem gefunden und bestätigt:
           Die Regierungsvorlage, die das Rechtsinformationssystem mit diesem
           Landesgesetzblatt verknüpft, enthält den Text des Entwurfs.
+        </p>
+        <p v-else-if="kundmachung.certainBy === 'verweis'" class="mt-3 text-sm text-ink-secondary">
+          Vom Monitor über den Titel im Rechtsinformationssystem gefunden und bestätigt:
+          Die Regierungsvorlage, die das Rechtsinformationssystem mit diesem
+          Landesgesetzblatt verknüpft, verweist auf die Stellungnahmen zu diesem
+          Entwurf.
         </p>
         <p v-else-if="kundmachung.certainBy === 'wortlaut'" class="mt-3 text-sm text-ink-secondary">
           Vom Monitor über den Titel im Rechtsinformationssystem gefunden und bestätigt:

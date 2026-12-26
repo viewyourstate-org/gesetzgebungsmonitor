@@ -258,13 +258,13 @@ const LAND_STATE: Record<LandCode, Record<CoverageRow, StateAndText>> = {
     // „Teilweise" since 23.12.2026: a few Vorlagen name the address of the draft's
     // Stellungnahmen (`salzburg.ts`, `…/pub/get/attachments/<the draft's number>`) in their
     // chapter on the Begutachtung, before the Kundmachung: in the XVII. GP six of the Vorlagen
-    // held in the cache (datenlage-pruefung.md, „Nachprüfung 23.12.2026"). The monitor does not
-    // read it and finds the Vorlage itself, so `derived` stands beside it as at Burgenland's
-    // Kundmachung.
-    way: ['partialNone', 'nur einzelne Regierungsvorlagen nennen die Adresse der Stellungnahmen zum Entwurf; der Monitor findet die Vorlage erst nach der Kundmachung, über das RIS', 'derived'],
+    // held in the cache (datenlage-pruefung.md, „Nachprüfung 23.12.2026"). Read since
+    // 27.12.2026 (`salzburgDraftsNamed`), once RIS links the Vorlage; the rest the monitor
+    // finds itself, so `derived` stands beside it as at Burgenland's Kundmachung.
+    way: ['partial', 'nur einzelne Regierungsvorlagen nennen die Adresse der Stellungnahmen zum Entwurf; der Monitor findet die Vorlage erst nach der Kundmachung, über das RIS', 'derived'],
     // Read 14.12.2026: no link to a Kundmachung in lists or register; decided from the text
-    // (`resolveGesetz`, `resolveVerordnung`).
-    kundmachung: ['derived', 'Suche im Landesgesetzblatt, aus dem Text entschieden'],
+    // or the Vorlage's link to the draft (`resolveGesetz`, `resolveVerordnung`).
+    kundmachung: ['derived', 'Suche im Landesgesetzblatt, aus Text und Verweisen der Dokumente entschieden'],
     // 93 of 239 Gesetzesentwürfe carry one; 35442 enacts the Energieeffizienzgesetz and amends
     // the S.EU-Rechtsvorschriften-Begleitgesetz without one, in its PDF either (14.12.2026).
     tgu: ['partial', 'nicht jedem ändernden Gesetzesentwurf beigelegt'],
