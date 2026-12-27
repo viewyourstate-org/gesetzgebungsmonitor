@@ -27,6 +27,7 @@ import {
   anliegenTopicUnknownDe,
   filterAnliegenByTopic,
   anliegenView,
+  committeeAfterArticleDe,
   factText,
   gapText,
   voteFacts,
@@ -338,6 +339,20 @@ describe('anliegenHeadline — each branch', () => {
     expect(anliegenRail(before).find((r) => r.marked)?.id).toBe('ausschuss')
     expect(anliegenHeadline(d).text).toBe('Bericht des Ausschusses vom Nationalrat zur Kenntnis genommen')
     expect(anliegenRail(d).find((r) => r.marked)?.id).toBe('nationalrat')
+  })
+
+  // Parliament writes the name in the nominative; behind „An den" its adjective declines.
+  it('declines a committee’s name behind its article', () => {
+    expect(committeeAfterArticleDe('Außenpolitischer Ausschuss')).toBe('Außenpolitischen Ausschuss')
+    expect(committeeAfterArticleDe('Ständiger gemeinsamer Ausschuss')).toBe('Ständigen gemeinsamen Ausschuss')
+    for (const name of ['Bildungsausschuss', 'Ausschuss für Arbeit und Soziales', 'Ausschuss für innere Angelegenheiten', 'Unterrichtsausschuss']) {
+      expect(committeeAfterArticleDe(name)).toBe(name)
+    }
+    const d = detail('XXVIII-BI-1')
+    const forwarded = { ...d, course: { ...d.course, subjectCommittee: { ...d.course.subjectCommittee!, name: 'Außenpolitischer Ausschuss' } } }
+    expect(anliegenHeadline(forwarded).text).toBe('An den Außenpolitischen Ausschuss weitergeleitet')
+    // The station keeps the committee's name as Parliament writes it.
+    expect(anliegenRail(forwarded).find((r) => r.id === 'fachausschuss')!.name).toBe('Außenpolitischer Ausschuss')
   })
 
   // An open item in a period that has ended; the same item in the running one.
