@@ -31,7 +31,8 @@ describe('filterZaehlSchluessel', () => {
       'bund|eu=umsetzung',
       'bund|gp=XXVII',
       'bund|ministry=BMJ',
-      'bund|nachher=neu',
+      // The address's old value `neu` is read as `geaendert` (`parseAfterMoving`).
+      'bund|nachher=geaendert',
       'bund|norm=gesetz',
       'bund|q=gesetzt',
       'bund|station=rv',
@@ -196,6 +197,18 @@ describe('fasseZusammen by filter value', () => {
       { liste: 'laender', param: 'q', wert: 'gesetzt', ministerium: null, aufrufe: 0, bots: 2 },
     ])
     expect(JSON.stringify(s.nachFilter)).not.toMatch(/ÖVP|SPÖ|GRÜNE/)
+  })
+
+  it('sums the old value `nachher=neu` into `geaendert`, the class it belongs to since 27.12.2026', () => {
+    const days = [
+      day('2026-12-21', {}),
+      day('2026-12-22', { 'bund|nachher=neu': { aufrufe: 3, bots: 1 }, 'bund|nachher=geaendert': { aufrufe: 2, bots: 0 }, 'bund|nachher=unveraendert': { aufrufe: 1, bots: 0 } }),
+      day('2026-12-23', { 'bund|nachher=geaendert': { aufrufe: 4, bots: 2 } }),
+    ]
+    expect(fasseZusammen(days, new Date('2026-12-23T15:00:00Z'), null).nachFilter.zeilen).toEqual([
+      { liste: 'bund', param: 'nachher', wert: 'geaendert', ministerium: null, aufrufe: 9, bots: 3 },
+      { liste: 'bund', param: 'nachher', wert: 'unveraendert', ministerium: null, aufrufe: 1, bots: 0 },
+    ])
   })
 
   it('says nothing was split before a day held the map', () => {

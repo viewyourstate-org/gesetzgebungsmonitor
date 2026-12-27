@@ -138,7 +138,11 @@ export function nachFilter(
   for (const d of split) for (const [key, z] of Object.entries(d.filter!)) {
     const teile = filterSchluesselTeile(key)
     if (!teile) continue
-    const wert = teile.param === 'eingebracht' ? GESETZT : teile.wert
+    /* `nachher=neu`, counted before the merge (27.12.2026): `geaendert` is
+     * the union of the two old values, and a row of its own would stand as
+     * raw `nachher=neu` on `/zugriffe`, which has no name for it. */
+    const merged = teile.param === 'nachher' && teile.wert === 'neu' ? 'geaendert' : teile.wert
+    const wert = teile.param === 'eingebracht' ? GESETZT : merged
     const id = `${teile.liste}|${teile.param}=${wert}`
     let r = rows.get(id)
     if (!r) {

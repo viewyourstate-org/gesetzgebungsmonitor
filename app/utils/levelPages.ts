@@ -533,16 +533,16 @@ export const BUND_BLOCKS_DE = {
       noun: `Anträge unter „${draftStationLabel('parlament', 'bund')}“`,
       /**
        * A second way out under the rows (maintainer, 20.12.2026): the list
-       * under „Gesetzestext seit der Einbringung: mit neuen Bestimmungen",
-       * every Antrag of the period whose law text gained units after it was
-       * moved, decided or promulgated. A set of its own, wider than the
-       * block's, so a link under the rows and not the heading's
-       * (`ListHeader`: one link, the block's own list), and no number. The
-       * select's words, never „Trägerrakete" (`lists.md`).
+       * under „Gesetzestext seit der Einbringung: geändert", every Antrag
+       * of the period whose law text changed after it was moved, decided or
+       * promulgated. A set of its own, wider than the block's, so a link
+       * under the rows and not the heading's (`ListHeader`: one link, the
+       * block's own list), and no number. The select's words, never
+       * „Trägerrakete" (`lists.md`).
        */
-      newProvisions: {
-        to: `${BUND_DRAFTS_PATH}?${VON_KIND_PARAM}=klubs&${VON_KIND_PARAM}=ausschuesse&${AFTER_MOVING_PARAM}=neu`,
-        label: 'Anträge, deren Gesetzestext seit der Einbringung neue Bestimmungen bekam',
+      changedText: {
+        to: `${BUND_DRAFTS_PATH}?${VON_KIND_PARAM}=klubs&${VON_KIND_PARAM}=ausschuesse&${AFTER_MOVING_PARAM}=geaendert`,
+        label: 'Anträge, deren Gesetzestext seit der Einbringung geändert wurde',
       },
     },
   },

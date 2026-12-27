@@ -1045,7 +1045,7 @@ const leadColumn = computed(() =>
                  decision): after „Eingebracht von", whose Initiativanträge
                  it asks; flush with „Zeitraum", as wide as its longest
                  option says itself („Gesetzestext seit der Einbringung: unverändert"), never cut:
-                 the fixed column of „Zeitraum" cut it to „mit neu…". Only
+                 the fixed column of „Zeitraum" cut the value off. Only
                  where Antrag rows can stand (`standing.afterMoving`); a
                  value leaves every other row out. -->
             <div v-if="standing.afterMoving" class="min-w-0 md:w-auto md:max-w-full md:shrink-0">

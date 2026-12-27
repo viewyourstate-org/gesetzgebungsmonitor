@@ -283,7 +283,7 @@ export interface EntryView {
   /**
    * A line under zone 2, on an Initiativantrag's or a committee's motion's
    * row only: what became of its text after it was moved, in the
-   * comparison's words („Änderungsanweisungen seit der Einbringung: 3 → 123, 121 neu",
+   * comparison's words („Änderungsanweisungen seit der Einbringung: 3 → 123, geändert",
    * `afterMovingLineDe`, 18.12.2026, short since 22.12.2026). Absent or null on every other row and
    * where no comparison was counted.
    */

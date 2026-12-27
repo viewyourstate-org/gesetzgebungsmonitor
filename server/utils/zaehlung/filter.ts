@@ -67,7 +67,7 @@ export interface FilterVokabular {
 const STATUS = new Set(['open', 'closed'])
 const NORM = new Set(['gesetz', 'verordnung', 'staatsvertrag', 'andere'])
 const BEGUTACHTUNG = new Set(['mit', 'ohne', 'unzugeordnet'])
-const NACHHER = new Set(['neu', 'geaendert', 'unveraendert'])
+const NACHHER = new Set(['geaendert', 'unveraendert'])
 const STATIONS = new Set<string>(DRAFT_STATION_ORDER)
 const WEGE = new Set<string>(ROUTES)
 /* The newest period the calendar has a row for; one past it is the highest a list answers (`parseGp`). */

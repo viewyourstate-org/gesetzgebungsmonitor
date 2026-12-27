@@ -174,17 +174,19 @@ and the search answer. How a list loads and words its notes:
   Plenarfassung, else Ausschussfassung) by `getRootLawDiff`, the function
   behind the comparison on the motion's page, never a copy. An Antrag decided
   without a changed text and not yet promulgated says nothing about its text
-  (`framing.md`, „Text unverändert beschlossen"). New units are counted apart,
-  since units in and out cancel. „Trägerrakete" is never our label: the
-  „Methode" quotes it as Parliament's word, with its source.
+  (`framing.md`, „Text unverändert beschlossen"). Every change is one class,
+  „geändert" (maintainer): the count cannot tell an inserted rule from an
+  inserted technicality, and a class of its own for inserted units read as if
+  it could. The row keeps the word beside its two numbers, since units in and
+  out cancel. „Trägerrakete" is never our label: the „Methode" quotes it as
+  Parliament's word, with its source.
 - **The select sets no threshold, and nothing is ordered by these counts**
-  (maintainer; `shared/utils/draftList/afterMoving.ts`). „Mit neuen
-  Bestimmungen" is one new unit or more: no official body set a yardstick, and
-  the count cannot tell a rule from a technicality (`antragAfterMoving.ts`).
-  „Unverändert" stands beside it, so that standstill is as findable as change.
-  Motions no value can place are counted, each with its lead word. `/bund`
-  links the one value „mit neuen Bestimmungen" (maintainer): the list behind
-  it offers the others in the same select.
+  (maintainer; `shared/utils/draftList/afterMoving.ts`). „Geändert" is any
+  change, one word or a hundred units: no official body set a yardstick
+  (`antragAfterMoving.ts`). „Unverändert" stands beside it, so that standstill
+  is as findable as change. Motions no value can place are counted, each with
+  its lead word. `/bund` links the value „geändert" (maintainer): the list
+  behind it offers the other in the same select.
 - **The past stands in a committed file, what was decided since is counted
   live** (maintainer; `pnpm corpus:antrag-fuellung -- --gp <GP> --write`,
   `shared/data/antrag-nach-einbringung.json`, `antragAfterMovingLive.ts`). A

@@ -170,18 +170,21 @@ export function afterMovingOf(
 }
 
 /** The values of the list's select „Gesetzestext seit der Einbringung" (`?nachher=`). */
-export type AfterMovingFilter = '' | 'neu' | 'geaendert' | 'unveraendert'
+export type AfterMovingFilter = '' | 'geaendert' | 'unveraendert'
 
 /**
  * Which value an Antrag's fact answers, or null where it answers none:
- * no later text yet, a gap, no entry. „neu" where a unit was inserted;
- * „geaendert" where none was and the text changed otherwise (a word, an
- * editorial change, a unit or a law dropped); „unveraendert" where the
- * later text carries every unit as moved, word for word, and nothing more.
+ * no later text yet, a gap, no entry. „geaendert" where the later text
+ * differs in anything (a unit inserted, changed, editorially changed or
+ * dropped, a law dropped or added); „unveraendert" where the later text
+ * carries every unit as moved, word for word, and nothing more.
+ *
+ * Every change is one class (maintainer, 27.12.2026): the count cannot
+ * tell an inserted rule from an inserted technicality, and a class of its
+ * own for inserted units read as if it could. The fact keeps `inserted`
+ * apart, as the comparison's pills do.
  */
 export function afterMovingClassOf(f: AfterMoving | null | undefined): Exclude<AfterMovingFilter, ''> | null {
   if (!f || f.kind !== 'compared') return null
-  if (f.inserted > 0) return 'neu'
-  if (f.changed + f.editorial + f.removed + f.lawsDropped + f.lawsAdded > 0) return 'geaendert'
-  return 'unveraendert'
+  return f.inserted + f.changed + f.editorial + f.removed + f.lawsDropped + f.lawsAdded > 0 ? 'geaendert' : 'unveraendert'
 }

@@ -64,8 +64,9 @@ describe('afterMovingOf', () => {
 
 describe('afterMovingClassOf', () => {
   const base = { kind: 'compared' as const, to: 'bgbl' as const, unitsMoved: 3, unitsNow: 3, inserted: 0, changed: 0, editorial: 0, removed: 0, lawsDropped: 0, lawsAdded: 0, insertedBy: { ausschuss: 0, plenum: 0 }, unit: 'anweisung' as const }
-  it('sorts by what changed, a new unit first', () => {
-    expect(afterMovingClassOf({ ...base, inserted: 1, changed: 4 })).toBe('neu')
+  it('knows one class for every change', () => {
+    expect(afterMovingClassOf({ ...base, inserted: 1, changed: 4 })).toBe('geaendert')
+    expect(afterMovingClassOf({ ...base, inserted: 1 })).toBe('geaendert')
     expect(afterMovingClassOf({ ...base, editorial: 1 })).toBe('geaendert')
     expect(afterMovingClassOf({ ...base, lawsDropped: 1 })).toBe('geaendert')
     expect(afterMovingClassOf(base)).toBe('unveraendert')
@@ -80,12 +81,13 @@ describe('afterMovingClassOf', () => {
 describe('the row line', () => {
   const base = { kind: 'compared' as const, to: 'bgbl' as const, unitsMoved: 3, unitsNow: 123, inserted: 121, changed: 2, editorial: 0, removed: 1, lawsDropped: 0, lawsAdded: 0, insertedBy: { ausschuss: 120, plenum: 1 }, unit: 'anweisung' as const }
   const unchanged = { ...base, unitsMoved: 4, unitsNow: 4, inserted: 0, changed: 0, removed: 0, insertedBy: { ausschuss: 0, plenum: 0 } }
-  it('says the count and the new units, in the comparison\'s noun', () => {
-    expect(afterMovingLineDe(base)).toBe('Änderungsanweisungen seit der Einbringung: 3\u00A0→\u00A0123, 121\u00A0neu')
-    expect(afterMovingLineDe({ ...base, unit: 'paragraph' })).toBe('Paragraphen seit der Einbringung: 3\u00A0→\u00A0123, 121\u00A0neu')
+  it('says the count before and after and the class, in the comparison\'s noun, and no count of new units', () => {
+    expect(afterMovingLineDe(base)).toBe('Änderungsanweisungen seit der Einbringung: 3\u00A0→\u00A0123, geändert')
+    expect(afterMovingLineDe({ ...base, unit: 'paragraph' })).toBe('Paragraphen seit der Einbringung: 3\u00A0→\u00A0123, geändert')
+    expect(afterMovingLineDe(base)).not.toMatch(/\bneu\b/)
   })
-  it('names new units the arrow hides (units in and out cancel)', () => {
-    expect(afterMovingLineDe({ ...base, unitsMoved: 6, unitsNow: 6, inserted: 6, changed: 0, removed: 4 })).toBe('Änderungsanweisungen seit der Einbringung: 6\u00A0→\u00A06, 6\u00A0neu')
+  it('keeps the word where units in and out cancel', () => {
+    expect(afterMovingLineDe({ ...base, unitsMoved: 6, unitsNow: 6, inserted: 6, changed: 0, removed: 4 })).toBe('Änderungsanweisungen seit der Einbringung: 6\u00A0→\u00A06, geändert')
   })
   it('says the select\'s class: „geändert" apart from „unverändert", whatever changed', () => {
     expect(afterMovingLineDe({ ...unchanged, unitsMoved: 28, unitsNow: 27, editorial: 1, removed: 1 })).toBe('Änderungsanweisungen seit der Einbringung: 28\u00A0→\u00A027, geändert')
@@ -96,7 +98,7 @@ describe('the row line', () => {
   })
   it('names a law only the later text carries, whose units the second number leaves out (537/A XXVII)', () => {
     expect(afterMovingLineDe({ ...unchanged, unitsMoved: 10, unitsNow: 4, removed: 6, lawsAdded: 1 })).toBe('Änderungsanweisungen seit der Einbringung: 10\u00A0→\u00A04, geändert, 1 Gesetz hinzugekommen')
-    expect(afterMovingLineDe({ ...base, unitsMoved: 5, unitsNow: 17, inserted: 12, lawsAdded: 2 })).toBe('Änderungsanweisungen seit der Einbringung: 5\u00A0→\u00A017, 12\u00A0neu, 2 Gesetze hinzugekommen')
+    expect(afterMovingLineDe({ ...base, unitsMoved: 5, unitsNow: 17, inserted: 12, lawsAdded: 2 })).toBe('Änderungsanweisungen seit der Einbringung: 5\u00A0→\u00A017, geändert, 2 Gesetze hinzugekommen')
   })
   it('says nothing about the text where there is no later one', () => {
     expect(afterMovingLineDe({ kind: 'noLaterText' })).toBeNull()

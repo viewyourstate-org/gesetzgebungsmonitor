@@ -181,13 +181,19 @@ export function viewOfOldAddress(artParam: unknown, begutachtungParam: unknown):
   return OLD_VIEW[option]
 }
 
-/** The address's parameter of „Gesetzestext seit der Einbringung": `?nachher=neu`. */
+/** The address's parameter of „Gesetzestext seit der Einbringung": `?nachher=geaendert`. */
 export const AFTER_MOVING_PARAM = 'nachher'
 
-/** `?nachher=`: one of the three values, anything else none. */
+/**
+ * `?nachher=`: one of the two values, anything else none. `neu`, the value
+ * of the texts with inserted units until 27.12.2026, is read as
+ * `geaendert`, so an address or a feed written then keeps leading to those
+ * motions, among the changed ones.
+ */
 export function parseAfterMoving(v: unknown): AfterMovingFilter {
   const s = firstQueryValue(v)
-  return s === 'neu' || s === 'geaendert' || s === 'unveraendert' ? s : ''
+  if (s === 'neu') return 'geaendert'
+  return s === 'geaendert' || s === 'unveraendert' ? s : ''
 }
 
 /**
