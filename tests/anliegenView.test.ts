@@ -100,7 +100,8 @@ describe('anliegenRail — recorded items', () => {
     expect(sections.map((s) => s.noteAfter)).toEqual([null, null, 'beschluss'])
     expect(sections[0]!.rows[0]!.facts[0]!.link).toEqual({ href: '/bund/buergerinitiativen/XXVII/53', label: '53/BI', external: false })
     expect(sections[2]!.rows[0]!.facts[0]!.link).toEqual({ href: 'https://www.parlament.gv.at/gegenstand/XXVIII/I/159', label: '159 d.B.', external: true })
-    expect(anliegenHeadline(d).text).toBe('Im Ausschuss zur Kenntnis genommen')
+    // The headline names the step the rail marks.
+    expect(anliegenHeadline(d).text).toBe('Bericht des Ausschusses vom Nationalrat zur Kenntnis genommen')
   })
 
   // XXVIII/BI/1: forwarded to the Bildungsausschuss; the plenary took note of
@@ -326,11 +327,17 @@ describe('anliegenHeadline — each branch', () => {
       .toBe('An den Bildungsausschuss weitergeleitet, dort Bericht 300 d.B.')
   })
 
-  // Kenntnisnahme im Ausschuss, before the plenary took note of the report too.
-  it('says „Im Ausschuss zur Kenntnis genommen" with or without the plenary', () => {
+  // A Kenntnisnahme im Ausschuss is the state until the plenary has taken
+  // note of the Sammelbericht that reports it. Then the headline names that
+  // step, the one the rail marks: „Im Ausschuss …" over a mark on the
+  // Nationalrat read as a contradiction.
+  it('says „Im Ausschuss zur Kenntnis genommen" only until the plenary took note of the report', () => {
     const d = detail('XXVIII-BI-5')
-    expect(anliegenHeadline({ ...d, course: { ...d.course, plenary: null, end: 'kenntnisnahme-ausschuss' } }).text)
-      .toBe('Im Ausschuss zur Kenntnis genommen')
+    const before = { ...d, course: { ...d.course, plenary: null, end: 'kenntnisnahme-ausschuss' as const } }
+    expect(anliegenHeadline(before).text).toBe('Im Ausschuss zur Kenntnis genommen')
+    expect(anliegenRail(before).find((r) => r.marked)?.id).toBe('ausschuss')
+    expect(anliegenHeadline(d).text).toBe('Bericht des Ausschusses vom Nationalrat zur Kenntnis genommen')
+    expect(anliegenRail(d).find((r) => r.marked)?.id).toBe('nationalrat')
   })
 
   // An open item in a period that has ended; the same item in the running one.

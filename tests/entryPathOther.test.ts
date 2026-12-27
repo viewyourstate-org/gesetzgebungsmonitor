@@ -16,8 +16,8 @@
  */
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import type { AnliegenKind, AnliegenRow, AnliegenRowStep, EuActHead, EuActResponse, EuAdoptedBy, EuInitiative, EuWindow, SearchVorlage } from '../shared/types'
-import { anliegenStepsOf } from '../shared/utils/anliegen'
+import type { AnliegenKind, AnliegenRow, AnliegenRowStep, AnliegenState, EuActHead, EuActResponse, EuAdoptedBy, EuInitiative, EuWindow, SearchVorlage } from '../shared/types'
+import { anliegenStateOf, anliegenStepsOf } from '../shared/utils/anliegen'
 import { euActAdopter } from '../shared/utils/eu'
 import { parseEciDetails, parseEciList } from '../server/utils/eu/eciRegister'
 import { parseOpenWindows } from '../server/utils/eu/haveYourSay'
@@ -80,6 +80,7 @@ function item(name: string) {
   return {
     path: pathOfAnliegen({ root: d.root, steps: anliegenStepsOf(d.root.kind, d.course) }),
     unread: pathOfAnliegen({ root: d.root }),
+    state: anliegenStateOf(d.root, d.course, d.periodEnded),
     rail,
     page: rail.map((r): OnPage => ({ id: r.id, name: r.name, reached: r.state !== 'open' })),
   }
@@ -104,6 +105,28 @@ describe('an Anliegen', () => {
     expect(unread.filter((d) => d.marked)).toEqual([said.at(-1)])
     // No station of the page is missing from the strip.
     expect(page.map((s) => s.id).filter((id) => !unread.some((d) => d.id === id))).toEqual([])
+  })
+
+  // The row prints the marked station's name over the state. A state that
+  // names a place has to name that station, or the two lines contradict
+  // each other („Nationalrat" over „Im Ausschuss zur Kenntnis genommen").
+  it('marks the station its state names, where the state names one', () => {
+    const PLACE: Partial<Record<AnliegenState['kind'], string>> = {
+      'kenntnisnahme-ausschuss': 'ausschuss',
+      abstandnahme: 'ausschuss',
+      'bericht-zur-kenntnis': 'nationalrat',
+      'volksbegehren-kenntnisnahme': 'nationalrat',
+      'bundesrat-bericht-zur-kenntnis': 'bundesrat',
+    }
+    const seen = new Set<string>()
+    for (const name of RECORDED) {
+      const { path, state } = item(name)
+      const place = PLACE[state.kind]
+      if (!place) continue
+      seen.add(state.kind)
+      expect(path.find((d) => d.marked)?.id, `${name}: ${state.kind}`).toBe(place)
+    }
+    expect([...seen].sort()).toEqual(['bericht-zur-kenntnis', 'bundesrat-bericht-zur-kenntnis', 'volksbegehren-kenntnisnahme'])
   })
 
   it('names the stations as the page does, the committees by the row\'s shorter word', () => {

@@ -373,11 +373,22 @@ export function anliegenStepsOf(
  * Where an item stands, in the order of the evidence: carried into the next
  * period; forwarded to a subject committee (with its report, where one
  * stands — what the plenary did with it is not read); taken note of in the
- * committee; to be passed to the Volksanwaltschaft (agreed by the plenary,
- * or the committee's motion alone); the committee's Abstandnahme where no
- * plenary step follows it; a Volksbegehren taken note of by the Nationalrat; the plenary
- * took note of a report with no disposal read; open in a period that has
+ * committee, until the plenary has taken note of the report on it; to be
+ * passed to the Volksanwaltschaft (agreed by the plenary, or the
+ * committee's motion alone); the committee's Abstandnahme where no plenary
+ * step follows it; a Volksbegehren taken note of by the Nationalrat; the
+ * plenary took note of the committee's report; open in a period that has
  * ended (`periodEnded`, never without it); otherwise in deliberation.
+ *
+ * A STATE THAT NAMES A PLACE NAMES THE LAST STATION REACHED (27.12.2026).
+ * The page marks that station under the headline, and the list's row prints
+ * its name over the state (`pathOfAnliegen`). A Kenntnisnahme im Ausschuss
+ * whose Sammelbericht the plenary had taken note of stayed „Im Ausschuss
+ * zur Kenntnis genommen", under a mark on the Nationalrat: 125 of 383
+ * records read. Now the plenary's step decides there as after an
+ * Abstandnahme, in the words that name the report, since the plenary votes
+ * on the report and never on the item; what the committee did stays at its
+ * station (`tests/entryPathOther.test.ts`).
  *
  * `end` „plenum" does not mean finished for a forwarded item — the plenary
  * took note of the Sammelbericht that reports the forwarding, and the item
@@ -408,7 +419,9 @@ export function anliegenStateOf(
   if (disposal) {
     switch (disposal.kind) {
       case 'kenntnisnahme':
-        return { kind: 'kenntnisnahme-ausschuss', date: disposal.date }
+        // Until the plenary has taken note of the Sammelbericht that reports it.
+        if (course.plenary?.kind !== 'bericht-zur-kenntnis') return { kind: 'kenntnisnahme-ausschuss', date: disposal.date }
+        break
       case 'volksanwaltschaft': {
         // Agreed only where the plenary's step is the vote on the Übermittlung.
         const agreed = course.plenary?.kind === 'uebermittlung-zugestimmt'
