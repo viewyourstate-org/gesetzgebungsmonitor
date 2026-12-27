@@ -391,6 +391,20 @@ export type AnliegenState =
   | { kind: 'bundesrat-bericht-zur-kenntnis'; date: string }
   | { kind: 'zurueckgezogen'; date: string }
 
+/**
+ * One step of an item's way, as the rail of its page has it (`anliegenRail`).
+ * The committee's ending is an event inside the committee's step, not a
+ * step of its own (as the Bundesrat's objection is an event inside a
+ * draft's station), so there is no „Erledigung".
+ */
+export type AnliegenStepId = 'eintragung' | 'eingebracht' | 'ausschuss' | 'nationalrat' | 'fachausschuss' | 'erste-lesung' | 'bundesrat'
+
+/** A step of a row's item, and whether its course got there (`anliegenStepsOf`). */
+export interface AnliegenRowStep {
+  id: AnliegenStepId
+  reached: boolean
+}
+
 /** One row of the list of Anliegen. */
 export interface AnliegenRow {
   root: AnliegenRoot
@@ -402,6 +416,13 @@ export interface AnliegenRow {
   lastStepAt: string | null
   /** Where it stands, from the same record read; null where the record did not arrive within the budget — never a guess. */
   state: AnliegenState | null
+  /**
+   * The steps of the item's page in its rail's order, each reached or not,
+   * from the same record as `state`, so that the row's strip marks the
+   * station its page marks (`pathOfAnliegen`; `state` alone does not say
+   * which one that is). Absent where the record did not arrive.
+   */
+  steps?: AnliegenRowStep[]
   /** List 143's `AKTIV`; null where that list did not answer. It may narrow a list and never opens a door: only the item's own flags do (`AnliegenParticipation`). */
   open: boolean | null
   counts: AnliegenCounts

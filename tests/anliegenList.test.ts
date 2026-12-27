@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { AnliegenDetail, AnliegenKind, AnliegenRow, AnliegenState } from '../shared/types'
-import { anliegenStateOf } from '../shared/utils/anliegen'
+import { anliegenStateOf, anliegenStepsOf } from '../shared/utils/anliegen'
 import { assembleAnliegenDetail, lastStageDate, rowCarriedFromOf, type AnliegenContent } from '../server/utils/parliament/anliegen'
 import {
   ANLIEGEN_SPAN_MIN_DAY,
@@ -61,6 +61,7 @@ function rowOf(name: string, extra: Partial<AnliegenRow> = {}): AnliegenRow {
     arrivedAt: d.course.arrivedAt,
     lastStepAt: lastStageDate(content(name).phase),
     state: anliegenStateOf(d.root, d.course, d.periodEnded),
+    steps: anliegenStepsOf(d.root.kind, d.course),
     open: d.participation.statements === 'open',
     counts: d.counts,
     carriedFrom: rowCarriedFromOf(content(name).reference, d.root.kind),

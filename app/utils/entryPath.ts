@@ -33,7 +33,7 @@
  */
 import type {
   AnliegenRow,
-  AnliegenState,
+  AnliegenStepId,
   AntragRow,
   ClosedOutcome,
   DraftChain,
@@ -57,7 +57,6 @@ import { draftStationLabel } from '#shared/utils/draftStations'
 import { euActAdopter } from '#shared/utils/eu'
 import { gpHasEnded } from '#shared/utils/gp'
 import { vorlageOfParliamentUrl } from '#shared/utils/secondRound'
-import type { AnliegenStepId } from './anliegenView'
 import type { EuInitiativeTrack } from './euInitiative'
 import type { EuRailStationId } from './euRail'
 import { itemCopyDe } from './itemKind'
@@ -421,7 +420,7 @@ export function entryPathDe(path: EntryPath): string {
 /**
  * Neither rail is built of `Station`s, so these ways are written dot by dot,
  * by one rule: the page's dot where the row proves it, else unknown. A
- * station the page draws only on some items (a Fachausschuss, an Erste
+ * station the page draws only on some items (a Konsultation, an Erste
  * Lesung) stands here as unknown while the row cannot rule it out, and is
  * left out once it can. The names are the rails' own, as literals: their
  * modules carry a page's whole copy, and every list would load it for five
@@ -449,62 +448,47 @@ const markedOnLast = (dots: OtherDot[], standsThere = false): EntryPath => {
   return dots.map((d, i) => ({ ...d, ...(standsThere && i === last ? { state: 'current' as const } : {}), marked: i === last }))
 }
 
-/**
- * What an Anliegen's state proves of the committee and of the house (the
- * Nationalrat, or the Bundesrat): reached, not reached, or neither. `null`:
- * the page draws no such station (`bundesratSteps`).
- *
- * `in-behandlung` proves the house untouched and nothing of the committee.
- * That the item's last step is younger than its arrival proves neither: a
- * new Petition carries „Vorgesehen für den Ausschuss …" up to four months
- * before the Zuweisung (6 of 24 records read, 27.12.2026). An ending in the
- * committee says nothing of the plenary's step on its Sammelbericht, which
- * the page then marks.
- */
-const ANLIEGEN_AFTER: Record<AnliegenState['kind'] | 'unread', readonly [committee: 'reached' | 'unknown', house: 'reached' | 'never' | 'unknown' | null]> = {
-  unread: ['unknown', 'unknown'],
-  'in-behandlung': ['unknown', 'never'],
-  'ohne-erledigung-periode-beendet': ['unknown', 'never'],
-  uebernommen: ['unknown', 'unknown'],
-  'kenntnisnahme-ausschuss': ['reached', 'unknown'],
-  weitergeleitet: ['reached', 'unknown'],
-  'weitergeleitet-bericht': ['reached', 'unknown'],
-  volksanwaltschaft: ['reached', 'unknown'],
-  // Only where no plenary step follows it (`anliegenStateOf`).
-  abstandnahme: ['reached', 'never'],
-  'bericht-zur-kenntnis': ['reached', 'reached'],
-  'volksbegehren-kenntnisnahme': ['reached', 'reached'],
-  'bundesrat-bericht-zur-kenntnis': ['reached', 'reached'],
-  uebermittelt: ['reached', null],
-  zurueckgezogen: ['reached', null],
+/** An Anliegen's steps in a row's words. The committees by their kind, not their name: a full name fills three lines of the box. */
+const ANLIEGEN_STEP_DE: Record<AnliegenStepId, string> = {
+  eintragung: 'Eintragung',
+  eingebracht: 'Eingebracht',
+  'erste-lesung': 'Erste Lesung',
+  ausschuss: 'Ausschuss',
+  nationalrat: 'Nationalrat',
+  bundesrat: 'Bundesrat',
+  fachausschuss: 'Fachausschuss',
 }
 
 /**
- * An Anliegen, against `anliegenRail`. A forwarded one is in its
- * Fachausschuss, as the row says in words beside the strip („Im
- * Fachausschuss"); the page marks that station on all 46 forwarded items
- * read (27.12.2026). The committees are called what the row's own state
- * calls them (`anliegenRowStateWordsDe`), „Ausschuss" and „Fachausschuss":
- * which one it is, only the page knows for a Volksbegehren and a Petition an
- * den Bundesrat, and a full name fills three lines of the box.
+ * An Anliegen: its page's rail in small (`anliegenRail`). The row carries
+ * the page's steps and which of them the item reached (`AnliegenRow.steps`),
+ * read by the server from the record the page is built from, so the strip
+ * has the page's stations, in its order, and its mark. A step not reached
+ * is „nicht erreicht", the rail's own word for it.
+ *
+ * The row's `state` cannot stand in for the steps: a Petition „im Ausschuss
+ * zur Kenntnis genommen" has its Sammelbericht in the Nationalrat, and the
+ * state does not say so. A strip drawn from the state alone marked another
+ * station than the page on most items.
+ *
+ * WHERE THE RECORD DID NOT ARRIVE (no `steps`), the arrival alone is proven.
+ * What a page of the kind can have stands as unknown: an Erste Lesung and a
+ * Fachausschuss are steps of some items only, and the row cannot rule them
+ * out.
  */
-export function pathOfAnliegen({ root, state }: Pick<AnliegenRow, 'root' | 'state'>): EntryPath {
-  const kind = state?.kind ?? 'unread'
-  const [committee, plenary] = ANLIEGEN_AFTER[kind]
-  // Agreed only where the plenary voted on the Übermittlung (`anliegenStateOf`).
-  const agreed = state?.kind === 'volksanwaltschaft' && state.agreed
-  const [house, houseName] = root.kind === 'petition-bundesrat' ? ['bundesrat', 'Bundesrat'] as const : ['nationalrat', 'Nationalrat'] as const
-  const forwarded = kind === 'weitergeleitet' || kind === 'weitergeleitet-bericht'
-  const mayBeForwarded = forwarded || ((kind === 'unread' || kind === 'uebernommen') && (root.kind === 'petition' || root.kind === 'buergerinitiative'))
+export function pathOfAnliegen({ root, steps }: Pick<AnliegenRow, 'root' | 'steps'>): EntryPath {
   const vb = root.kind === 'volksbegehren'
+  const name = (id: AnliegenStepId): string => (vb && id === 'eingebracht' ? 'Eingelangt' : ANLIEGEN_STEP_DE[id])
+  if (steps) return markedOnLast(steps.map(({ id, reached }): OtherDot => ({ id, name: name(id), state: reached ? 'done' : 'never' })))
+  const unknown = (id: AnliegenStepId) => unknownDot(id, name(id))
   return markedOnLast([
     // Every Volksbegehren that arrived had its Eintragung (`registrationStep`).
-    ...(vb ? [reachedDot('eintragung', 'Eintragung')] : []),
-    reachedDot('eingebracht', vb ? 'Eingelangt' : 'Eingebracht'),
-    ...(vb ? [unknownDot('erste-lesung', 'Erste Lesung')] : []),
-    dotWhere(committee === 'reached', 'ausschuss', 'Ausschuss'),
-    ...(plenary === null ? [] : [plenary === 'never' ? { id: house, name: houseName, state: plenary } : dotWhere(agreed || plenary === 'reached', house, houseName)]),
-    ...(mayBeForwarded ? [dotWhere(forwarded, 'fachausschuss', 'Fachausschuss')] : []),
+    ...(vb ? [reachedDot('eintragung', name('eintragung'))] : []),
+    reachedDot('eingebracht', name('eingebracht')),
+    ...(vb ? [unknown('erste-lesung')] : []),
+    unknown('ausschuss'),
+    unknown(root.kind === 'petition-bundesrat' ? 'bundesrat' : 'nationalrat'),
+    ...(root.kind === 'petition' || root.kind === 'buergerinitiative' ? [unknown('fachausschuss')] : []),
   ])
 }
 

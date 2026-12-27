@@ -134,6 +134,8 @@ describe('the list answers within one budget for lists and records together', ()
     expect(value!.unread.kinds).toEqual(['buergerinitiative'])
     expect(value!.rows.map((r) => r.root.inr)).toEqual([1])
     expect(value!.rows[0]!.state).not.toBeNull()
+    // The page's steps come out of the same record as the state.
+    expect(value!.rows[0]!.steps?.[0]).toEqual({ id: 'eingebracht', reached: true })
   })
 
   it('answers 502 at the deadline where no kind\'s list answered', async () => {
@@ -148,12 +150,13 @@ describe('the list answers within one budget for lists and records together', ()
     const { ms, value } = await timed(getAnliegenRows('XXVIII', 'XXVIII'))
     expect(ms).toBeLessThanOrEqual(LIST_BUDGET_MS)
     expect(value!.rows.map((r) => [r.state, r.lastStepAt])).toEqual([[null, null], [null, null]])
+    expect(value!.rows.some((r) => 'steps' in r)).toBe(false)
     // The counts came from list 143 meanwhile; a late record takes nothing else with it.
     expect(value!.rows[0]!.counts).toEqual({ statements: 4, support: 997 })
     await vi.advanceTimersByTimeAsync(10_000)
     const next = await timed(getAnliegenRows('XXVIII', 'XXVIII'))
     expect(next.ms).toBe(0)
-    expect(next.value!.rows.every((r) => r.state !== null)).toBe(true)
+    expect(next.value!.rows.every((r) => r.state !== null && r.steps !== undefined)).toBe(true)
   })
 
   // From the record already read for the state (07.12.2026): carried, not
