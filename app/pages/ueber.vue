@@ -242,7 +242,8 @@ const contact = useContact()
         solchen Abschnitt steht, was vom Monitor stammt, und „Methode“ öffnet
         dort, wie es entsteht. Eine fehlende
         Zuordnung heißt, dass der Monitor keine gefunden hat, nicht, dass es
-        keine gibt. Wo etwas fehlt, steht dabei, warum. Wie die Textvergleiche
+        keine gibt. Wo in einer Liste oder auf der Seite eines Entwurfs etwas
+        fehlt, steht dabei, warum. Wie die Textvergleiche
         geprüft sind, was dabei herauskommt und was nicht gemessen ist, steht unter
         <NuxtLink to="/genauigkeit" class="link-inline">Genauigkeit</NuxtLink>.
       </p>
