@@ -171,6 +171,7 @@ const TRUE_PAIRS: Record<string, string> = {
   'Regierungsvorlage → Landtag': 'the day is the Vorlage\'s arrival in the Landtag; a refused one\'s is the Landtag\'s Beschluss on it, which the line below names',
   'Initiativantrag → Landtag': 'a motion is in the Landtag from the day it is brought in',
   'Landesgesetzblatt → Landesgesetzblatt': 'the day is the Kundmachung\'s issue day',
+  'Landtag → Landtag': 'the Landtag passed it this week and the row cannot say what came after (our own join ends at the Beschluss, or the search for the Landesgesetzblatt did not answer): the dot stays on the Landtag, the last station proven',
 }
 
 /** „Neu" would be false of the marked name, so the chip says its own word. */

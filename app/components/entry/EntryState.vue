@@ -9,8 +9,9 @@ import type { EntryState } from '~/utils/entryView'
  * down; one more line where a citation carries its day (18.12.2026). Above
  * them the way to it: a strip of dots (`path`, `EntryPathStrip`) and beside
  * it the name of the station its yellow dot marks (27.12.2026, maintainer),
- * where the row's own data settles the way. Without it, and without news,
- * the box starts with the state.
+ * on every row whose page has a station bar; what the row cannot prove is
+ * drawn as unknown. Without a way, and without news, the box starts with
+ * the state.
  *
  * „NEU" STANDS HERE, BESIDE THE STATION IT IS ABOUT (27.12.2026, maintainer),
  * on a row whose current station was reached inside the last week. Until

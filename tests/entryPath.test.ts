@@ -1,14 +1,16 @@
 /**
  * The strip of a list's row against the rail of the page the row links to:
- * the same stations, in the same order, in the same state. The row side is
- * the row as the list delivers it, the page side the detail of the same item
- * through the page's own rail function, so a change to either alone fails
- * here. Ids, states, trail and the marked station only: the facts are the
- * rail's and the strip has none.
+ * the same stations, in the same order, each in the page's state or unknown
+ * (27.12.2026; until then a row that could not settle every dot had no
+ * strip). The row side is the row as the list delivers it, the page side the
+ * detail of the same item through the page's own rail function, so a change
+ * to either alone fails here. Ids, names, states, trail and the marked
+ * station only: the facts are the rail's and the strip has none.
  *
- * And the row kinds that get no strip, because their data leaves a station
- * open; the sentence a screen reader hears; the contrast of every mark on
- * every ground, read from the component and the stylesheet.
+ * Where the row cannot settle a station, it is held against every page that
+ * can stand behind it. And the few rows that get no strip; the sentence a
+ * screen reader hears; the contrast of every mark on every ground, read from
+ * the component and the stylesheet.
  */
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
@@ -20,7 +22,9 @@ import type {
   EnactmentInfo,
   FederalLaw,
   LandAntrag,
+  LandAntragJoin,
   LandConsultation,
+  LandEnacted,
   LandLaw,
   LandStage,
   OpenVorlage,
@@ -46,16 +50,49 @@ import {
   unknownAfter,
 } from '../app/utils/entryPath'
 import { landAntragStations } from '../app/utils/landAntraege'
-import { landLawStations, landStations, markedStation, regulationStations, type Station, stations, vorlageStations } from '../app/utils/spine'
+import { landLawStations, landStations, markedStation, regulationStations, type Station, type StationId, stations, vorlageStations } from '../app/utils/spine'
 import { viewOfDraft, viewOfLaw, viewOfRow } from '../app/utils/entryView'
 import { hitOfEntry } from '../app/utils/siteSearch'
+import { viewAdmitsOpenVorlage } from '../shared/utils/draftList/view'
+import { joinLandAntraege } from '../shared/utils/landAntraege'
 import { draftSummary, risConsultation } from './helpers/builders'
 
-/** The strip says what the rail says. `null` from the row fails: these rows have a way. */
-function expectSame(path: EntryPath | null, rail: Station[]) {
-  const marked = markedStation(rail)
-  expect(path?.map(({ id, state, trail, marked: on }) => ({ id, state, trail: trail ?? null, marked: on })))
-    .toEqual(rail.map((s) => ({ id: s.id, state: s.state, trail: s.trail ?? null, marked: s.id === marked })))
+const isUnknown = (d: EntryPath[number]) => d.state === 'unknown' || d.trail === 'unknown'
+
+/**
+ * The strip claims nothing the rail does not: each dot is the rail's or
+ * unknown, in the rail's order, none left out, and a station only the row
+ * draws is one it calls unknown. The mark is the rail's unless the row does
+ * not know that station, and nothing unknown has it. `null` from the row
+ * fails: these rows have a way.
+ *
+ * `reached` names the stations at which the row says „Erreicht" where this
+ * page knows the text is still there: the weaker word, allowed case by case.
+ */
+function expectSame(path: EntryPath | null, rail: Station[], { reached = [] }: { reached?: StationId[] } = {}) {
+  if (!path) throw new Error('the row has no strip')
+  const onPage = (d: EntryPath[number]) => rail.find((s) => s.id === d.id)
+  expect(path.filter(onPage).map((d) => d.id)).toEqual(rail.map((s) => s.id))
+  for (const d of path) {
+    const s = onPage(d)
+    if (isUnknown(d)) continue
+    if (reached.includes(d.id)) {
+      expect({ id: d.id, state: d.state, page: s?.state }).toEqual({ id: d.id, state: 'done', page: 'current' })
+      continue
+    }
+    expect({ id: d.id, name: d.name, state: d.state, trail: d.trail ?? null }).toEqual(s && { id: s.id, name: s.name, state: s.state, trail: s.trail ?? null })
+  }
+  const marked = path.filter((d) => d.marked)
+  expect(marked).toHaveLength(path.some((d) => d.state === 'done' || d.state === 'current') ? 1 : 0)
+  expect(marked.some(isUnknown)).toBe(false)
+  const there = path.find((d) => d.id === markedStation(rail))
+  if (there && !isUnknown(there)) expect(there.marked).toBe(true)
+}
+
+/** A row that settles every station: the strip is the rail, unknown only what the rail itself draws so. */
+function expectWhole(path: EntryPath | null, rail: Station[]) {
+  expectSame(path, rail)
+  expect(path!.map((d) => [d.id, isUnknown(d)])).toEqual(rail.map((s) => [s.id, s.trail === 'unknown']))
 }
 
 /** The strip as one line: `X` reached, `*` marked, `o` hollow; `-` ink, ` ` pale, `?` unknown between them. */
@@ -115,46 +152,46 @@ const BGBL = 'Bundesgesetzblatt I Nr. 69/2026'
 describe('a Ministerialentwurf', () => {
   it('in Begutachtung: the Begutachtung marked, everything after it ahead', () => {
     const path = pathOfDraft(row({ active: true, chain: NO_VORLAGE }))
-    expectSame(path, page({ active: true }))
+    expectWhole(path, page({ active: true }))
     expect(drawn(path)).toBe('X-* o o o')
   })
 
   it('in Begutachtung with its Vorlage already in the house', () => {
     const path = pathOfDraft(row({ active: true, chain: chain() }))
-    expectSame(path, page({ active: true, enactment: enactment() }))
+    expectWhole(path, page({ active: true, enactment: enactment() }))
     expect(drawn(path)).toBe('X-*-X-o o')
   })
 
   it('after its Frist without a Vorlage: awaited, not reached', () => {
     const path = pathOfDraft(row({ chain: NO_VORLAGE }))
-    expectSame(path, page())
+    expectWhole(path, page())
     // The rail's facts say „bisher keine Regierungsvorlage"; here the pale line says it.
     expect(drawn(path)).toBe('X-X * o o')
   })
 
   it('without a Vorlage when its period ended', () => {
     const path = pathOfDraft(row({ gp: 'XXVII', chain: NO_VORLAGE }))
-    expectSame(path, page({ gpEnded: true }))
+    expectWhole(path, page({ gpEnded: true }))
     expect(drawn(path)).toBe('X-* o o o')
   })
 
   it('with a Vorlage before the house, and one the period took with it', () => {
-    expectSame(pathOfDraft(row({ chain: chain() })), page({ enactment: enactment() }))
-    expectSame(pathOfDraft(row({ gp: 'XXVII', chain: chain({ rvGpEnded: true }) })), page({ gpEnded: true, enactment: enactment({ rvGpEnded: true }) }))
+    expectWhole(pathOfDraft(row({ chain: chain() })), page({ enactment: enactment() }))
+    expectWhole(pathOfDraft(row({ gp: 'XXVII', chain: chain({ rvGpEnded: true }) })), page({ gpEnded: true, enactment: enactment({ rvGpEnded: true }) }))
   })
 
   it('decided, and not promulgated by Parliament\'s own record', () => {
     const decided = enactment({ houseStatus: '5', houseStatusText: 'Beschlossen im Bundesrat', decidedAt: '2026-10-14' })
-    expectSame(pathOfDraft(row({ chain: chain({ station: 'parlament', decidedAt: '2026-10-14' }) })), page({ enactment: decided }))
+    expectWhole(pathOfDraft(row({ chain: chain({ station: 'parlament', decidedAt: '2026-10-14' }) })), page({ enactment: decided }))
     const notPromulgated = { date: '2025-07-10', reason: 'formfehler', successorAntrag: null } as unknown as NonNullable<EnactmentInfo['notPromulgated']>
     const path = pathOfDraft(row({ chain: chain({ station: 'parlament', decidedAt: '2025-07-10', notPromulgated } as Partial<DraftChain>) }))
-    expectSame(path, page({ enactment: enactment({ houseStatus: '5', houseStatusText: 'Beschlossen im Bundesrat', notPromulgated }) }))
+    expectWhole(path, page({ enactment: enactment({ houseStatus: '5', houseStatusText: 'Beschlossen im Bundesrat', notPromulgated }) }))
     expect(drawn(path)).toBe('X-X-X-* o')
   })
 
   it('that became law', () => {
     const path = pathOfDraft(row({ chain: chain({ station: 'bgbl', bgblNumber: BGBL }) }))
-    expectSame(path, page({ enactment: enactment({ bgblNumber: BGBL, houseStatus: '5', houseStatusText: 'Beschlossen im Bundesrat' }) }))
+    expectWhole(path, page({ enactment: enactment({ bgblNumber: BGBL, houseStatus: '5', houseStatusText: 'Beschlossen im Bundesrat' }) }))
     expect(drawn(path)).toBe('X-X-X-X-*')
   })
 
@@ -168,22 +205,89 @@ describe('a Ministerialentwurf', () => {
     const path = pathOfDraft(row({ chain: chain({ station: 'bgbl', rvCitation: null, rvDate: null, bgblNumber: BGBL, motionCitation: '1065/A' }) }))
     const rail = page({ motionPath })
     expect(rail.map((s) => s.state)).toEqual(['done', 'done', 'never', 'done', 'done'])
-    expectSame(path, rail)
+    expectWhole(path, rail)
   })
 
-  it('gets no strip where no list looked for its Vorlage, or the row does not say what the house did', () => {
-    expect(pathOfDraft(row())).toBeNull()
-    expect(pathOfDraft(row({ active: true }))).toBeNull()
-    // Rejected, withdrawn, sent back and decided are one station in the row.
-    expect(pathOfDraft(row({ chain: chain({ station: 'parlament' }) }))).toBeNull()
-    // The Vorlage's row was not read: the house's part is unknown.
-    expect(pathOfDraft(row({ chain: chain({ rvDate: null }) }))).toBeNull()
+  const DECIDED_IN_BUNDESRAT = { houseStatus: '5', houseStatusText: 'Beschlossen im Bundesrat' } as const
+  const LAW = enactment({ ...DECIDED_IN_BUNDESRAT, bgblNumber: BGBL })
+  /** The pages that can stand behind a Vorlage the row knows and nothing more. */
+  const vorlagePages = [
+    page({ enactment: enactment() }),
+    page({ enactment: enactment({ houseStatus: '5', houseStatusText: 'Gesetzesvorschlag in zweiter Lesung abgelehnt' }) }),
+    page({ enactment: enactment({ ...DECIDED_IN_BUNDESRAT, decidedAt: '2026-10-14' }) }),
+    page({ enactment: LAW }),
+  ]
+
+  it('nobody looked for its Vorlage: nothing is known after the Begutachtung', () => {
+    // The station map cold, a period whose drafts are not linked, a draft carried over from the last one.
+    const path = pathOfDraft(row())
+    for (const rail of [page(), page({ gpEnded: true }), ...vorlagePages]) expectSame(path, rail)
+    expect(drawn(path)).toBe('X-*?o?o?o')
+    expect(entryPathDe(path)).toBe('Erreicht: Entwurf, Begutachtung. Unbekannt: Regierungsvorlage, Parlament, Bundesgesetzblatt.')
   })
 
-  it('from the homepage\'s outcome: a law, and nothing where only the Vorlage is known', () => {
+  it('nor while the Frist runs: a Vorlage can be in the house before it ends', () => {
+    const path = pathOfDraft(row({ active: true }))
+    for (const rail of [page({ active: true }), page({ active: true, enactment: enactment() })]) expectSame(path, rail)
+    expect(drawn(path)).toBe('X-*?o?o?o')
+    expect(entryPathDe(path)).toBe('Erreicht: Entwurf. Derzeit: Begutachtung. Unbekannt: Regierungsvorlage, Parlament, Bundesgesetzblatt.')
+  })
+
+  it('its Vorlage named and not read: what the house did is unknown', () => {
+    const path = pathOfDraft(row({ chain: chain({ rvDate: null }) }))
+    for (const rail of vorlagePages) expectSame(path, rail)
+    expect(drawn(path)).toBe('X-X-*?o?o')
+    expect(entryPathDe(path)).toBe('Erreicht: Entwurf, Begutachtung, Regierungsvorlage. Unbekannt: Parlament, Bundesgesetzblatt.')
+  })
+
+  it('past the Vorlage\'s first reading without a Beschluss: Parlament reached, and how it ended unknown', () => {
+    const path = pathOfDraft(row({ chain: chain({ station: 'parlament' }) }))
+    // Rejected, withdrawn, dealt with elsewhere and decided are one station in the row …
+    for (const houseStatusText of ['Gesetzesvorschlag in zweiter Lesung abgelehnt', 'Zurückgezogen', 'Miterledigt mit Bericht 1637 d.B.', 'Beschlossen im Bundesrat']) {
+      expectSame(path, page({ enactment: enactment({ houseStatus: '5', houseStatusText }) }))
+    }
+    // … and so is one sent back to the committee, which still has it.
+    const recommitted = page({ enactment: enactment({ houseStatus: '3', houseStatusText: 'Rückverweisung an den Finanzausschuss' }) })
+    expect(recommitted[3]).toMatchObject({ id: 'parlament', state: 'current' })
+    expectSame(path, recommitted, { reached: ['parlament'] })
+    expect(drawn(path)).toBe('X-X-X-*?o')
+    expect(entryPathDe(path)).toBe('Erreicht: Entwurf, Begutachtung, Regierungsvorlage, Parlament. Unbekannt: Bundesgesetzblatt.')
+  })
+
+  it('the same in a period that ended: the page may draw Parlament as not reached, so the row claims the Vorlage alone', () => {
+    const path = pathOfDraft(row({ gp: 'XXVII', chain: chain({ station: 'parlament', rvGpEnded: true }) }))
+    // 2049 d.B. (GP XXVII), back in committee when the period ended.
+    const taken = page({ gpEnded: true, enactment: enactment({ houseStatus: '3', houseStatusText: 'Rückverweisung an den Finanzausschuss', rvGpEnded: true }) })
+    expect(taken[3]).toMatchObject({ id: 'parlament', state: 'never' })
+    expectSame(path, taken)
+    expectSame(path, page({ gpEnded: true, enactment: enactment({ houseStatus: '5', houseStatusText: 'Zurückgezogen', rvGpEnded: true }) }))
+    expect(drawn(path)).toBe('X-X-*?o?o')
+  })
+
+  it('after an Einspruch of the Bundesrat: ahead while undecided, over once it lapsed, else unknown', () => {
+    const objected = (outcome: NonNullable<DraftChain['bundesratObjection']>['outcome'], over: Partial<EnactmentInfo> = {}) => {
+      const bundesratObjection = { date: '2026-11-05', ebr: null, outcome } as NonNullable<DraftChain['bundesratObjection']>
+      return [
+        pathOfDraft(row({ chain: chain({ station: 'parlament', bundesratObjection }) })),
+        page({ enactment: enactment({ houseStatus: '4', houseStatusText: 'Einspruch des Bundesrates', bundesratObjection, ...over }) }),
+      ] as const
+    }
+    expectWhole(...objected('pending'))
+    expectWhole(...objected('lapsed', { rvGpEnded: true }))
+    for (const outcome of ['beharrung', 'new-decision', 'unknown'] as const) {
+      const [path, rail] = objected(outcome)
+      expectSame(path, rail)
+      expect(drawn(path)).toBe('X-X-X-*?o')
+    }
+  })
+
+  it('from the homepage\'s outcome: a law, and the Vorlage alone where nothing more is known', () => {
     const outcome = { rvCitation: '594 d.B.', bgblNumber: BGBL }
-    expectSame(pathOfDraft(row(), outcome), page({ enactment: enactment({ bgblNumber: BGBL, houseStatus: '5', houseStatusText: 'Beschlossen im Bundesrat' }) }))
-    expect(pathOfDraft(row(), { ...outcome, bgblNumber: null })).toBeNull()
+    expectWhole(pathOfDraft(row(), outcome), page({ enactment: LAW }))
+    const path = pathOfDraft(row(), { ...outcome, bgblNumber: null })
+    for (const rail of vorlagePages) expectSame(path, rail)
+    expect(drawn(path)).toBe('X-X-*?o?o')
+    expect(entryPathDe(path)).toBe('Erreicht: Entwurf, Begutachtung, Regierungsvorlage. Unbekannt: Parlament, Bundesgesetzblatt.')
   })
 })
 
@@ -243,22 +347,34 @@ describe('an open Vorlage or motion', () => {
   })
 
   it('without a Begutachtung, and where nobody can tell', () => {
-    expectSame(pathOfVorlage(open()), itemPage('I', 589, {}, { withoutBegutachtung: true }))
+    expectWhole(pathOfVorlage(open()), itemPage('I', 589, {}, { withoutBegutachtung: true }))
     expect(drawn(pathOfVorlage(open()))).toBe('o X-* o')
-    expectSame(pathOfVorlage(open({ consultation: { kind: 'unknown' } })), itemPage('I', 589, {}))
+    expectWhole(pathOfVorlage(open({ consultation: { kind: 'unknown' } })), itemPage('I', 589, {}))
     expect(drawn(pathOfVorlage(open({ consultation: { kind: 'unknown' } })))).toBe('o?X-* o')
   })
 
   it('a committee\'s motion enters in Parliament', () => {
     const motion = open({ kind: 'ausschussantrag', citation: '14 d.B.', parliamentUrl: `${PARLIAMENT}/XXVIII/I/14`, consultation: { kind: 'unknown' } })
-    expectSame(pathOfVorlage(motion), itemPage('I', 14, {}))
+    expectWhole(pathOfVorlage(motion), itemPage('I', 14, {}))
     expect(drawn(pathOfVorlage(motion))).toBe('o?o * o')
   })
 
-  it('gets no strip where it names a draft or the house has acted on it', () => {
-    expect(pathOfVorlage(open({ consultation: { kind: 'draft', citation: '97/ME', path: '/bund/entwuerfe/XXVIII/97' } as unknown as OpenVorlage['consultation'] }))).toBeNull()
-    expect(pathOfVorlage(open({ station: 'parlament' }))).toBeNull()
-    expect(pathOfVorlage(open({ station: undefined }))).toBeNull()
+  it('decided, before the Bundesrat or sent back to the committee: in the house, its Bundesgesetzblatt ahead', () => {
+    const decided = { houseStatus: '4', houseStatusText: 'Beschlossen im Nationalrat', decidedAt: '2026-10-14' }
+    const sentBack = { houseStatus: '3', houseStatusText: 'Rückverweisung an den Finanzausschuss' }
+    // A row without the field was filed at the Vorlage until 16.11.2026; that it is in the house holds for it too.
+    for (const station of ['parlament', undefined] as const) {
+      const path = pathOfVorlage(open({ station }))
+      expectWhole(path, itemPage('I', 589, decided, { withoutBegutachtung: true }))
+      expectSame(path, itemPage('I', 589, sentBack, { withoutBegutachtung: true }), { reached: ['parlament'] })
+      expect(drawn(path)).toBe('o X-* o')
+      expect(entryPathDe(path!)).toBe('Erreicht: Regierungsvorlage, Parlament. Ausstehend: Bundesgesetzblatt. Nicht erreicht: Begutachtung.')
+    }
+  })
+
+  it('gets no strip where it names a draft: the row leads to the draft\'s page, and no list draws it', () => {
+    expect(pathOfVorlage(open({ consultation: { kind: 'draft', gp: 'XXVIII', inr: 97 } }))).toBeNull()
+    for (const begutachtung of ['', 'ohne'] as const) expect(viewAdmitsOpenVorlage({ norm: '', begutachtung, weg: [] }, 'draft')).toBe(false)
   })
 })
 
@@ -276,19 +392,19 @@ const PROMULGATED = { ...DECIDED, bgblNumber: 'Bundesgesetzblatt I Nr. 56/2025' 
 
 describe('a law without a draft', () => {
   it('from a Vorlage and from a motion', () => {
-    expectSame(pathOfLaw(law('rv', 589)), itemPage('I', 589, PROMULGATED, { withoutBegutachtung: true }))
+    expectWhole(pathOfLaw(law('rv', 589)), itemPage('I', 589, PROMULGATED, { withoutBegutachtung: true }))
     expect(drawn(pathOfLaw(law('rv', 589)))).toBe('o X-X-*')
-    expectSame(pathOfLaw(law('antrag', 408)), itemPage('A', 408, PROMULGATED, { withoutBegutachtung: true }))
+    expectWhole(pathOfLaw(law('antrag', 408)), itemPage('A', 408, PROMULGATED, { withoutBegutachtung: true }))
     expect(drawn(pathOfLaw(law('antrag', 408)))).toBe('o o X-*')
   })
 
   it('of the budget procedure, and of a class nobody could settle', () => {
-    expectSame(pathOfLaw(law('rv', 589, { consultation: 'exempt' })), itemPage('I', 589, PROMULGATED, { budgetProcedure: true }))
-    expectSame(pathOfLaw(law('rv', 589, { consultation: 'unknown' })), itemPage('I', 589, PROMULGATED))
+    expectWhole(pathOfLaw(law('rv', 589, { consultation: 'exempt' })), itemPage('I', 589, PROMULGATED, { budgetProcedure: true }))
+    expectWhole(pathOfLaw(law('rv', 589, { consultation: 'unknown' })), itemPage('I', 589, PROMULGATED))
   })
 
   it('with the committee\'s own Begutachtung (372/A)', () => {
-    expectSame(pathOfLaw(law('antrag', 372, { consultation: 'committee' })), itemPage('A', 372, PROMULGATED))
+    expectWhole(pathOfLaw(law('antrag', 372, { consultation: 'committee' })), itemPage('A', 372, PROMULGATED))
   })
 })
 
@@ -300,36 +416,49 @@ describe('a motion of the period\'s list', () => {
 
   it('before the house, rejected, withdrawn, miterledigt, and lapsed with its period', () => {
     const before = itemPage('A', 408, {})
-    for (const state of ['open', 'pending', 'pending-unverified'] as const) expectSame(pathOfAntrag(antrag(state)), before)
+    for (const state of ['open', 'pending', 'pending-unverified'] as const) expectWhole(pathOfAntrag(antrag(state)), before)
     const ends = [
       ['rejected', 'Gesetzesvorschlag in zweiter Lesung abgelehnt'],
       ['withdrawn', 'Zurückgezogen'],
       ['merged', 'Miterledigt mit Bericht 1637 d.B.'],
     ] as const
-    for (const [state, houseStatusText] of ends) expectSame(pathOfAntrag(antrag(state)), itemPage('A', 408, { houseStatus: '5', houseStatusText }))
-    expectSame(pathOfAntrag(antrag('lapsed')), itemPage('A', 408, { rvGpEnded: true }, { currentGp: 'XXIX' }))
+    for (const [state, houseStatusText] of ends) expectWhole(pathOfAntrag(antrag(state)), itemPage('A', 408, { houseStatus: '5', houseStatusText }))
+    expectWhole(pathOfAntrag(antrag('lapsed')), itemPage('A', 408, { rvGpEnded: true }, { currentGp: 'XXIX' }))
     // Standstill and rejection are drawn alike: no mark says how it ended.
     expect(drawn(pathOfAntrag(antrag('lapsed')))).toBe(drawn(pathOfAntrag(antrag('rejected'))))
   })
 
-  /* THE KNOWN DIFFERENCE. The committee's own Begutachtung stands in the
-     item's record, and the row of a motion before the house has not read
-     it: the strip then says „unbekannt" where the page says it took place.
-     The weaker word at that one station, never a claim the page denies. */
-  it('says „unbekannt" where only the page has read the committee\'s Begutachtung', () => {
-    const path = pathOfAntrag(antrag('pending'))!
+  /* The committee's own Begutachtung stands in the item's record, and the
+     row of a motion before the house has not read it: the strip says
+     „Unbekannt" where the page says it took place. */
+  it('says „Unbekannt" where only the page has read the committee\'s Begutachtung', () => {
+    const path = pathOfAntrag(antrag('pending'))
     const rail = itemPage('A', 372, {})
     expect(rail[0]).toMatchObject({ id: 'begutachtung', state: 'done' })
     expect(path[0]).toMatchObject({ id: 'begutachtung', state: 'never', trail: 'unknown' })
-    expect(path.slice(1).map((d) => d.state)).toEqual(rail.slice(1).map((s) => s.state))
+    expectSame(path, rail)
   })
 
   it('as the law it became, by the law\'s class', () => {
     expect(pathOfAntrag(antrag('promulgated'), law('antrag', 408))).toEqual(pathOfLaw(law('antrag', 408)))
   })
 
-  it('gets no strip where its end was not read', () => {
-    for (const state of ['decided', 'ended', 'promulgated'] as const) expect(pathOfAntrag(antrag(state))).toBeNull()
+  it('decided, or dealt with and nobody read how: Parlament reached, the Bundesgesetzblatt unknown', () => {
+    for (const state of ['decided', 'ended'] as const) {
+      const path = pathOfAntrag(antrag(state))
+      // `decided` is also what a promulgated motion says while the Bundesgesetzblatt cannot be read, `ended` a rejected one.
+      for (const e of [DECIDED, PROMULGATED, { houseStatus: '5', houseStatusText: 'Zurückgezogen' }]) expectSame(path, itemPage('A', 408, e))
+      expect(drawn(path)).toBe('o?o *?o')
+      expect(entryPathDe(path)).toBe('Erreicht: Parlament. Nicht erreicht: Regierungsvorlage. Unbekannt: Begutachtung, Bundesgesetzblatt.')
+    }
+  })
+
+  it('promulgated without its law\'s class: whether a draft of it was in Begutachtung is unknown', () => {
+    const path = pathOfAntrag(antrag('promulgated'))
+    for (const inr of [408, 372]) expectSame(path, itemPage('A', inr, PROMULGATED))
+    expectSame(path, itemPage('A', 408, PROMULGATED, { withoutBegutachtung: true }))
+    expect(drawn(path)).toBe('o?o X-*')
+    expect(entryPathDe(path)).toBe('Erreicht: Parlament, Bundesgesetzblatt. Nicht erreicht: Regierungsvorlage. Unbekannt: Begutachtung.')
   })
 })
 
@@ -341,14 +470,17 @@ describe('a treaty', () => {
 
   it('stands where its page says', () => {
     const e = { treaty: 'staatsvertrag' } as const
-    expectSame(pathOfTreaty(treaty('pending')), itemPage('I', 119, e))
-    expectSame(pathOfTreaty(treaty('approved')), itemPage('I', 119, { ...e, ...DECIDED }))
-    expectSame(pathOfTreaty(treaty('promulgated')), itemPage('I', 119, { ...e, ...DECIDED, bgblNumber: 'BGBl. III Nr. 66/2026' }))
-    expectSame(pathOfTreaty(treaty('lapsed')), itemPage('I', 119, { ...e, rvGpEnded: true }, { currentGp: 'XXIX' }))
+    expectWhole(pathOfTreaty(treaty('pending')), itemPage('I', 119, e))
+    expectWhole(pathOfTreaty(treaty('approved')), itemPage('I', 119, { ...e, ...DECIDED }))
+    expectWhole(pathOfTreaty(treaty('promulgated')), itemPage('I', 119, { ...e, ...DECIDED, bgblNumber: 'BGBl. III Nr. 66/2026' }))
+    expectWhole(pathOfTreaty(treaty('lapsed')), itemPage('I', 119, { ...e, rvGpEnded: true }, { currentGp: 'XXIX' }))
   })
 
-  it('gets no strip for what only our search did not find', () => {
-    expect(pathOfTreaty(treaty('unlisted'))).toBeNull()
+  it('dealt with, and its Kundmachung not found by our search: unknown, not awaited', () => {
+    const path = pathOfTreaty(treaty('unlisted'))
+    for (const e of [DECIDED, { ...DECIDED, bgblNumber: 'BGBl. III Nr. 66/2026' }]) expectSame(path, itemPage('I', 119, { treaty: 'staatsvertrag', ...e }))
+    expect(drawn(path)).toBe('o?X-*?o')
+    expect(entryPathDe(path)).toBe('Erreicht: Staatsvertrag, Parlament. Unbekannt: Begutachtung, Bundesgesetzblatt.')
   })
 })
 
@@ -368,50 +500,121 @@ describe('a Land\'s draft', () => {
 
   it('in Begutachtung, with the Land\'s own record and without', () => {
     const followed = land({ active: true, stage: null })
-    expectSame(pathOfLand(followed), landStations(followed, 4))
+    expectWhole(pathOfLand(followed), landStations(followed, 4))
     expect(drawn(pathOfLand(followed))).toBe('X-* o o o')
     const three = land({ land: 'w', active: true })
-    expectSame(pathOfLand(three), landStations(three, 0))
+    expectWhole(pathOfLand(three), landStations(three, 0))
     expect(drawn(pathOfLand(three))).toBe('X-* o')
   })
 
   it('through the Landtag, by the Land\'s record, the page with its steps', () => {
     const waiting = land({ stage: null })
-    expectSame(pathOfLand(waiting), landStations(waiting, null, []))
+    expectWhole(pathOfLand(waiting), landStations(waiting, null, []))
     const inLandtag = land({ stage: stage() })
-    expectSame(pathOfLand(inLandtag), landStations(inLandtag, null, STEPS.slice(0, 1)))
+    expectWhole(pathOfLand(inLandtag), landStations(inLandtag, null, STEPS.slice(0, 1)))
     const decided = land({ stage: stage({ station: 'parlament', date: '2026-04-09' }) })
-    expectSame(pathOfLand(decided), landStations(decided, null, STEPS))
+    expectWhole(pathOfLand(decided), landStations(decided, null, STEPS))
     const promulgated = land({ stage: stage({ station: 'bgbl', detail: 'LGBl. Nr. 41/2026', date: '2026-05-04' }) })
-    expectSame(pathOfLand(promulgated), landStations(promulgated, null, STEPS))
+    expectWhole(pathOfLand(promulgated), landStations(promulgated, null, STEPS))
     expect(drawn(pathOfLand(promulgated))).toBe('X-X-X-X-*')
   })
 
   it('a Verordnung found in the Landesgesetzblatt, and one Burgenland names itself', () => {
     const found = land({ land: 'sbg', kind: 'verordnung', stage: stage({ station: 'bgbl', detail: 'LGBl. Nr. 129/2026', via: 'suche' }) })
-    expectSame(pathOfLand(found), landStations(found))
+    expectWhole(pathOfLand(found), landStations(found))
     expect(drawn(pathOfLand(found))).toBe('X-X-*')
     const named = land({ land: 'bgld', kind: 'verordnung', stage: stage({ station: 'bgbl', detail: 'LGBl. Nr. 19/2025', date: null }) })
-    expectSame(pathOfLand(named), landStations(named, null, null, [], 0, null, { from: 'ris', by: 'landesregierung', decidedAt: '2025-04-24', route: null }))
+    expectWhole(pathOfLand(named), landStations(named, null, null, [], 0, null, { from: 'ris', by: 'landesregierung', decidedAt: '2025-04-24', route: null }))
   })
 
   it('a Gesetz whose Landesgesetzblatt was made certain by its Vorlage', () => {
     const certain = land({ land: 'sbg', stage: stage({ station: 'bgbl', detail: 'LGBl. Nr. 143/2026', via: 'suche', certainBy: 'vorlage' }) })
-    expectSame(pathOfLand(certain), landStations(certain, null, STEPS))
+    expectWhole(pathOfLand(certain), landStations(certain, null, STEPS))
     expect(pathOfLand(certain)).toHaveLength(5)
   })
 
-  it('gets no strip where the row does not know the way', () => {
-    // Its stage unknown, or the search did not answer.
-    expect(pathOfLand(land({ stage: 'unknown' }))).toBeNull()
-    expect(pathOfLand(land({ land: 'w', lgblSearch: 'nicht-abrufbar' }))).toBeNull()
-    // Found by nobody is not „ausstehend".
-    expect(pathOfLand(land({ land: 'w', lgblSearch: 'nicht-gefunden' }))).toBeNull()
-    // A station our own join found: what follows is not found, never pending.
-    expect(pathOfLand(land({ land: 'ktn', stage: stage({ joined: true } as Partial<LandStage>) }))).toBeNull()
-    // The page may add the Vorlage and the Landtag, which the row does not have.
-    expect(pathOfLand(land({ land: 'bgld', stage: stage({ station: 'bgbl', detail: 'LGBl. Nr. 19/2025' }) }))).toBeNull()
-    expect(pathOfLand(land({ land: 'sbg', stage: stage({ station: 'bgbl', detail: 'LGBl. Nr. 143/2026', via: 'suche' }) }))).toBeNull()
+  /** The page of a Gesetz whose Landesgesetzblatt RIS leads back to the Landtag (Burgenland, `LandEnacted`). */
+  const enactedPage = (c: LandConsultation, route: LandEnacted['route'], steps = STEPS) =>
+    landStations(c, null, steps, [], 0, null, { from: 'ris', by: 'landtag', decidedAt: '2026-04-09', route })
+  const BGBL_STAGE = stage({ station: 'bgbl', detail: 'LGBl. Nr. 19/2025', date: '2026-05-04' })
+
+  it('no Kundmachung found, or the search did not answer: unknown, never awaited', () => {
+    for (const lgblSearch of ['nicht-gefunden', 'widerlegt', 'vor-ris', 'nicht-abrufbar', undefined] as const) {
+      const c = land({ land: 'w', lgblSearch })
+      const path = pathOfLand(c)
+      expectSame(path, landStations(c))
+      expect(drawn(path)).toBe('X-*?o')
+      expect(entryPathDe(path)).toBe('Erreicht: Entwurf, Begutachtung. Unbekannt: Landesgesetzblatt.')
+    }
+  })
+
+  it('without a Frist the draft stands in Begutachtung, as on its page', () => {
+    const c = land({ land: 't', kind: 'verordnung', deadline: undefined, fristUnknown: 'notPublished', lgblSearch: 'nicht-gefunden' } as unknown as Partial<LandConsultation>)
+    const path = pathOfLand(c)
+    expectSame(path, landStations(c))
+    expect(entryPathDe(path)).toBe('Erreicht: Entwurf. Derzeit: Begutachtung. Unbekannt: Landesgesetzblatt.')
+  })
+
+  it('a Gesetz whose Landtag only another reading would know: the Vorlage and the Landtag unknown too', () => {
+    // Oberösterreich and Vorarlberg without their own record; Burgenland and Steiermark, whose page looks the Landtag up.
+    for (const c of [
+      land({ stage: 'unknown' }),
+      land({ land: 'vbg', stage: undefined }),
+      land({ land: 'vbg', stage: undefined, active: true }),
+      land({ land: 'bgld', lgblSearch: 'nicht-gefunden' }),
+      land({ land: 'stmk', lgblSearch: 'nicht-abrufbar' }),
+    ]) {
+      const path = pathOfLand(c)
+      expectSame(path, landStations(c))
+      expectSame(path, landStations({ ...c, stage: null }))
+      expectSame(path, landStations({ ...c, stage: stage() }, null, STEPS.slice(0, 1)))
+      expect(drawn(path)).toBe('X-*?o?o?o')
+    }
+    expect(entryPathDe(pathOfLand(land({ stage: 'unknown' })))).toBe('Erreicht: Entwurf, Begutachtung. Unbekannt: Regierungsvorlage, Landtag, Landesgesetzblatt.')
+    // Their Verordnungen do not go through the Landtag.
+    expect(drawn(pathOfLand(land({ land: 'bgld', kind: 'verordnung', lgblSearch: 'nicht-gefunden' })))).toBe('X-*?o')
+  })
+
+  it('after a station of our own join: not found is unknown, never pending', () => {
+    const vorlage = land({ land: 'ktn', stage: stage({ joined: true }), lgblSearch: 'nicht-gefunden' })
+    expectSame(pathOfLand(vorlage), landStations(vorlage, null, STEPS.slice(0, 1)))
+    expect(drawn(pathOfLand(vorlage))).toBe('X-X-*?o?o')
+    expect(entryPathDe(pathOfLand(vorlage))).toBe('Erreicht: Entwurf, Begutachtung, Regierungsvorlage. Unbekannt: Landtag, Landesgesetzblatt.')
+    const decided = land({ land: 'ktn', stage: stage({ station: 'parlament', date: '2026-04-09', joined: true }), lgblSearch: 'nicht-gefunden' })
+    expectSame(pathOfLand(decided), landStations(decided, null, STEPS))
+    expect(drawn(pathOfLand(decided))).toBe('X-X-X-*?o')
+    expect(entryPathDe(pathOfLand(decided))).toBe('Erreicht: Entwurf, Begutachtung, Regierungsvorlage, Landtag. Unbekannt: Landesgesetzblatt.')
+  })
+
+  it('decided while the search for its Kundmachung did not answer: unknown, too', () => {
+    const c = land({ stage: stage({ station: 'parlament', date: '2026-04-09' }), lgblSearch: 'nicht-abrufbar' })
+    expectSame(pathOfLand(c), landStations(c, null, STEPS))
+    expect(drawn(pathOfLand(c))).toBe('X-X-X-*?o')
+  })
+
+  it('voted down in the Landtag: there and no further, as the page\'s bar ends there', () => {
+    const c = land({ land: 'bgld', stage: stage({ label: 'Im Landtag abgelehnt', date: '2026-04-09', refused: true }) })
+    const rail = landStations(c, null, STEPS.slice(0, 1))
+    expect(rail[3]).toMatchObject({ id: 'parlament', state: 'current', joinEnd: true })
+    expectSame(pathOfLand(c), rail, { reached: ['parlament'] })
+    expect(drawn(pathOfLand(c))).toBe('X-X-X-*?o')
+    expect(entryPathDe(pathOfLand(c))).toBe('Erreicht: Entwurf, Begutachtung, Regierungsvorlage, Landtag. Unbekannt: Landesgesetzblatt.')
+  })
+
+  it('a Gesetz in the Landesgesetzblatt whose page may add the way there: unknown between the two', () => {
+    const named = land({ land: 'bgld', stage: BGBL_STAGE })
+    const path = pathOfLand(named)
+    for (const route of [{ kind: 'vorlage', number: '22-1', url: null }, { kind: 'antrag', number: '22-2', url: null }, null] as const) expectSame(path, enactedPage(named, route))
+    expectSame(path, landStations(named, null, STEPS))
+    expect(drawn(path)).toBe('X-X?o?o?*')
+    expect(entryPathDe(path)).toBe('Erreicht: Entwurf, Begutachtung, Landesgesetzblatt. Unbekannt: Regierungsvorlage, Landtag.')
+    // Found by the title search; the page draws the two once the texts decided it.
+    for (const code of ['bgld', 'sbg', 'stmk'] as const) {
+      const found = land({ land: code, stage: { ...BGBL_STAGE, via: 'suche' } })
+      expectSame(pathOfLand(found), landStations(found))
+      expectSame(pathOfLand(found), landStations({ ...found, stage: { ...BGBL_STAGE, via: 'suche', certainBy: 'vorlage' } }, null, STEPS))
+      expect(drawn(pathOfLand(found))).toBe('X-X?o?o?*')
+    }
   })
 })
 
@@ -428,12 +631,19 @@ describe('a Land\'s law without a draft', () => {
       landLaw({ begutachtung: { kind: 'consulted', by: 'heading' } }),
       landLaw({ route: { kind: 'antrag', number: '80', url: null } }),
       landLaw({ route: null, begutachtung: { kind: 'silent', reason: 'unsupported' } }),
-    ]) expectSame(pathOfLandLaw(l), landLawStations(l, steps, []))
+    ]) expectWhole(pathOfLandLaw(l), landLawStations(l, steps, []))
     expect(drawn(pathOfLandLaw(landLaw()))).toBe('o X-X-*')
   })
 
-  it('gets no strip until the documents that decide its Begutachtung are read', () => {
-    for (const reason of ['pending', 'unread'] as const) expect(pathOfLandLaw(landLaw({ begutachtung: { kind: 'silent', reason } }))).toBeNull()
+  it('says „Unbekannt" at its Begutachtung until the documents that decide it are read', () => {
+    for (const reason of ['pending', 'unread'] as const) {
+      const path = pathOfLandLaw(landLaw({ begutachtung: { kind: 'silent', reason } }))
+      for (const begutachtung of [{ kind: 'consulted', by: 'heading' }, { kind: 'none' }, { kind: 'silent', reason: 'unread' }] as const) {
+        expectSame(path, landLawStations(landLaw({ begutachtung })))
+      }
+      expect(drawn(path)).toBe('o?X-X-*')
+      expect(entryPathDe(path)).toBe('Erreicht: Regierungsvorlage, Landtag, Landesgesetzblatt. Unbekannt: Begutachtung.')
+    }
   })
 })
 
@@ -443,12 +653,51 @@ describe('a Landtag\'s motion', () => {
     state, stateLabel: 'Zuweisung an Ausschuss', stateDate: '2026-03-12', committee: null, url: 'https://example.invalid', lgbl: null,
   } as LandAntrag)
 
-  it('stands as on its page, and gets no strip once it is joined, decided or unknown', () => {
+  /** The page a joined motion moves to: the law's, as RIS has it. */
+  const lawPage = (route: LandLaw['route']) => landLawStations({
+    land: 'stmk', nr: 'LGBl. Nr. 57/2026', date: '2026-07-01', decidedAt: '2026-06-09', route, begutachtung: { kind: 'silent', reason: 'unsupported' }, registerCovers: null,
+  })
+  const OWN_ROUTE = { kind: 'antrag', number: 'EZ 1784/1', url: null } as const
+  const joined = (by: LandAntragJoin['by'], draftId: string | null = null): LandAntragJoin => ({ law: { year: 2026, number: 57 }, draftId, by })
+
+  it('stands as on its page', () => {
     for (const state of ['open', 'committee', 'rejected', 'withdrawn', 'ended', 'promulgated'] as const) {
-      expectSame(pathOfLandAntrag(motion(state)), landAntragStations(motion(state), null))
+      expectWhole(pathOfLandAntrag(motion(state)), landAntragStations(motion(state), null))
     }
-    for (const state of ['decided', 'unknown'] as const) expect(pathOfLandAntrag(motion(state))).toBeNull()
-    expect(pathOfLandAntrag(motion('promulgated'), { law: { year: 2026, number: 57 }, draftId: null, by: 'route' })).toBeNull()
+  })
+
+  it('decided: it may be a law already, so the Landesgesetzblatt is unknown', () => {
+    const path = pathOfLandAntrag(motion('decided'))
+    expectSame(path, landAntragStations(motion('decided'), null), { reached: ['parlament'] })
+    expect(drawn(path)).toBe('o?o *?o')
+    expect(entryPathDe(path!)).toBe('Erreicht: Landtag. Nicht erreicht: Regierungsvorlage. Unbekannt: Begutachtung, Landesgesetzblatt.')
+  })
+
+  it('in a state the reader does not know: it does not look like one that ended in the Landtag', () => {
+    const path = pathOfLandAntrag(motion('unknown'))
+    expectSame(path, landAntragStations(motion('unknown'), null), { reached: ['parlament'] })
+    expect(drawn(path)).toBe('o?o *?o')
+    expect(drawn(pathOfLandAntrag(motion('ended')))).toBe('o?o *')
+  })
+
+  it('joined to a law, whose page it leads to: the law\'s way', () => {
+    for (const by of ['route', 'key'] as const) {
+      const path = pathOfLandAntrag(motion('promulgated'), joined(by))
+      expectWhole(path, lawPage(OWN_ROUTE))
+      expect(drawn(path)).toBe('o?X-X-*')
+      expect(entryPathDe(path!)).toBe('Erreicht: Initiativantrag, Landtag, Landesgesetzblatt. Unbekannt: Begutachtung.')
+    }
+    // The register's own tie: RIS may name another way for the law, or none.
+    const path = pathOfLandAntrag(motion('decided'), joined('register'))
+    for (const route of [OWN_ROUTE, { kind: 'vorlage', number: 'EZ 1700/1', url: null } as const, null]) expectSame(path, lawPage(route))
+    expect(drawn(path)).toBe('o?o?X-*')
+    expect(entryPathDe(path!)).toBe('Erreicht: Landtag, Landesgesetzblatt. Unbekannt: Begutachtung, Regierungsvorlage.')
+  })
+
+  it('gets no strip where its law came of a draft: the page is the draft\'s, and no list draws the row', () => {
+    const join = joined('route', 'stmk-1')
+    expect(pathOfLandAntrag(motion('promulgated'), join)).toBeNull()
+    expect(joinLandAntraege([motion('promulgated')], { stmk: { '1784-1': join } }, null)).toEqual({ antragOfLaw: new Map(), own: [] })
   })
 })
 
