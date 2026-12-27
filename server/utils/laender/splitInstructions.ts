@@ -21,11 +21,18 @@
  * texts say differently. The same for the §§ of a new law, whose number is no
  * part of what they say: two that became one (LGBl. Nr. 13/2016, § 10), one
  * that became two (LGBl. Nr. 86/2022, §§ 11 and 12).
+ *
+ * And what an instruction says of several places at once it says of each:
+ * „In § 2 Abs. 3, 4 Z 1 und § 16 Abs. 3 wird jeweils das Wort …" holds „In
+ * § 16 Abs. 3 wird das Wort …" (LGBl. Nr. 43/2018, Z 4). Its partner says
+ * the same words of another place, so what is marked is no help there; the
+ * place is (`saidOfPlace`).
  */
 import type { LawDiffUnit } from '../../../shared/types'
 import { PARAGRAPH_NUMBER } from '../../../shared/utils/paragraphNumber'
 import { SAME_PLACE_CONTAINED } from '../diff/lawDiff'
 import { compareWords, diffTokens, isEditorialChange, tokenSimilarity } from '../diff/wordDiff'
+import { placesNamed } from './instructionPlaces'
 
 /** Fewer words than this say too little about where they came from. */
 const MIN_WORDS = 8
@@ -37,11 +44,16 @@ const numbersIn = (text: string): string[] => text.match(new RegExp(PARAGRAPH_NU
 /** „§ 11b", „§§ 11b und 11c", „§§ 3, 4 und 6a". */
 const PARAGRAPHS_RE = new RegExp(String.raw`§§?\s*${PARAGRAPH_NUMBER}(?:(?:\s*,\s*|\s+und\s+|\s+bis\s+)${PARAGRAPH_NUMBER}(?![\w.]*\s*\.))*`, 'g')
 
+/** What an instruction says before it quotes. */
+const lineOf = (text: string): string => text.split(/:\s/)[0]!
+
+/** The §§ an instruction inserts: „wird folgender § 24a eingefügt", „werden folgende Bestimmungen als §§ 24 und 25 eingefügt". */
+const createdBy = (line: string): string | undefined => /\bfolgende[rn]?\s+(?:Bestimmung(?:en)?\s+als\s+)?(§§?.*)/.exec(line)?.[1]
+
 /** The §§ an instruction is about: those it creates, or else those it names. */
-function paragraphsOf(line: string | null): Set<string> {
-  const text = (line ?? '').split(/:\s/)[0]!
-  const created = /\bfolgende[rn]?\s+(§§?.*)/.exec(text)?.[1]
-  return new Set([...(created ?? text).matchAll(PARAGRAPHS_RE)].flatMap((m) => numbersIn(m[0])))
+function paragraphsOf(text: string): Set<string> {
+  const line = lineOf(text)
+  return new Set([...(createdBy(line) ?? line).matchAll(PARAGRAPHS_RE)].flatMap((m) => numbersIn(m[0])))
 }
 
 /** What an instruction announces; what it does, behind its address, where it announces nothing. */
@@ -82,12 +94,53 @@ const markedWords = (unit: LawDiffUnit, side: Side): string[] =>
 /** So much of it a changed unit has to mark: words it holds against its partner's are the partner's. */
 const MARKED_SHARE = 0.5
 
-/** Whether both can be about one place: two §§ of one new law, or two instructions about a § they share. */
-function atOnePlace(left: LawDiffUnit, own: Side, host: LawDiffUnit): boolean {
-  if ((host.article ?? '') !== (left.article ?? '') || isInstruction(host.id) !== isInstruction(left.id)) return false
-  if (!isInstruction(left.id)) return true
-  const paragraphs = paragraphsOf(textOf(left, own))
-  return [...paragraphsOf(textOf(host, otherSide(own)))].some((p) => paragraphs.has(p))
+/** Two §§ of one new law, or two instructions to one law. */
+const inOneLaw = (left: LawDiffUnit, host: LawDiffUnit): boolean =>
+  (host.article ?? '') === (left.article ?? '') && isInstruction(host.id) === isInstruction(left.id)
+
+/**
+ * Whether both can be about one place: two §§ of one new law, whose number
+ * says nothing about them, as little as that of a § an instruction inserts
+ * (LGBl. Nr. 29/2018, Z 10), or two instructions about a § they share.
+ */
+function atOnePlace(left: string, host: string): boolean {
+  if (createdBy(lineOf(left)) && createdBy(lineOf(host))) return true
+  const paragraphs = paragraphsOf(left)
+  return [...paragraphsOf(host)].some((p) => paragraphs.has(p))
+}
+
+/** What an instruction does, whether to one place or to several, and wherever in its sentence. */
+const ofOnePlace = (text: string): string[] =>
+  compareWords(text.replace(/\bjeweils\s/g, '').replace(/\bwerden\b/g, 'wird').replace(/\bentfallen\b/g, 'entfällt').replace(/\blauten\b/g, 'lautet'))
+    .map((word) => word.replace(/[.,;:]+$/, '')).filter(Boolean)
+
+/**
+ * Whether the host says of several places what the instruction left over says
+ * of its own: it names that place, its partner does not, and the words are the
+ * same without the places. Few words have to be all there is on both sides,
+ * but for „§ 3 Abs. 3 bis 9 entfallen", which the host has to strike whole
+ * („In § 3 entfallen die Abs. 3 bis 9 und lautet Abs. 2", LGBl. Nr. 53/2016).
+ */
+function saidOfPlace(left: string, holds: string, partner: string): boolean {
+  const address = placesNamed(/^.*?(?=\s(?:wird|werden|entfällt|entfallen|lautet|lauten)(?![\p{L}\d]))/u.exec(lineOf(left))?.[0] ?? '').places
+  const [among, partners] = [holds, partner].map((text) => placesNamed(lineOf(text)))
+  if (!address.size || ![...address].every((place) => among!.places.has(place) && !partners!.places.has(place))) return false
+  const words = ofOnePlace(placesNamed(lineOf(left)).rest + left.slice(lineOf(left).length))
+  if (words.join() === 'entfällt') return [...address].every((place) => among!.struck.has(place))
+  const whole = ofOnePlace(among!.rest + holds.slice(lineOf(holds).length))
+  return words.length < MIN_WORDS ? words.join(' ') === whole.join(' ') : heldIn(whole, words) >= SAME_PLACE_CONTAINED
+}
+
+/**
+ * Whether a § of a new law went into the host beside its partner, though the
+ * two read nearly alike: „Diese Verordnung gilt für Pflegeheime" and „… für
+ * Hospizeinrichtungen" as „… für Pflegeheime sowie für Hospizeinrichtungen"
+ * (LGBl. Nr. 24/2024, § 1). What it says beyond the partner is what the host
+ * marks.
+ */
+function saidBeyondPartner(left: string, partner: string, marked: readonly string[]): boolean {
+  const beyond = compareWords((diffTokens(partner, left).segments ?? []).filter((s) => s.type === 'inserted').map((s) => s.text).join(' '))
+  return beyond.length > 1 && heldIn(marked, beyond) >= SAME_PLACE_CONTAINED
 }
 
 /** „Z 12" before „Z 12a" before „Z 13". */
@@ -110,18 +163,25 @@ export function joinSplitInstructions(units: readonly LawDiffUnit[]): LawDiffUni
       const words = isInstruction(left.id) ? saidBy(text) : compareWords(text)
       // What the other text has to hold word for word, where that is all there is to know it by.
       const verbatim = heading ? compareWords(`${heading[1]} ${heading[2]}`) : words.length < MIN_WORDS ? words : null
-      if (!heading && words.length < (isInstruction(left.id) ? MIN_WORDS : MIN_WORDS_VERBATIM)) continue
+      const isHeld = (host: LawDiffUnit, holds: string, whole: readonly string[], share: number): boolean => {
+        const partner = textOf(host, own)
+        if (isInstruction(left.id) && saidOfPlace(text, holds, partner)) return true
+        if (!heading && words.length < (isInstruction(left.id) ? MIN_WORDS : MIN_WORDS_VERBATIM)) return false
+        if (share < SAME_PLACE_CONTAINED || (isInstruction(left.id) && !atOnePlace(text, holds))) return false
+        if (verbatim && !` ${whole.join(' ')} `.includes(` ${verbatim.join(' ')} `)) return false
+        if (host.change !== 'changed') return true
+        const marked = markedWords(host, otherSide(own))
+        return heldIn(marked, words) >= MARKED_SHARE || (!isInstruction(left.id) && saidBeyondPartner(text, partner, marked))
+      }
       let best: { host: LawDiffUnit; share: number } | null = null
       for (const host of hosts) {
-        if (host.change === left.change || gone.has(host) || !atOnePlace(left, own, host)) continue
-        const whole = compareWords(textOf(host, otherSide(own)))
+        if (host.change === left.change || gone.has(host) || !inOneLaw(left, host)) continue
+        const holds = textOf(host, otherSide(own))
+        const whole = compareWords(holds)
         // Of two left over, the longer one holds the other.
         if (host.change !== 'changed' && whole.length <= words.length) continue
-        if (verbatim && !` ${whole.join(' ')} `.includes(` ${verbatim.join(' ')} `)) continue
         const share = heldIn(whole, words)
-        if (share < SAME_PLACE_CONTAINED || share <= (best?.share ?? 0)) continue
-        if (host.change === 'changed' && heldIn(markedWords(host, otherSide(own)), words) < MARKED_SHARE) continue
-        best = { host, share }
+        if (share > (best?.share ?? 0) && isHeld(host, holds, whole, share)) best = { host, share }
       }
       if (!best) continue
       joined.set(best.host, [...(joined.get(best.host) ?? []), left])

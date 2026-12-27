@@ -73,6 +73,42 @@ describe('one instruction in one text, two in the other', () => {
     expect(marks(units[0]!).join(' ')).not.toMatch(/40\/2014|25\/2019/)
   })
 
+  /* What an instruction says of several places at once it says of each. */
+  it.each([
+    ['the places of a word swap (LGBl. Nr. 43/2018, Z 4)',
+      ['1. In § 2 Abs. 3 wird das Wort „Gemeinschaftsrecht“ durch das Wort „Unionsrecht“ ersetzt.', '2. § 9 entfällt.', '3. In § 12 Abs. 1 Z 5 wird das Wort „Gemeinschaftsrecht“ durch das Wort „Unionsrecht“ ersetzt.'],
+      ['1. In § 2 Abs. 3, 4 Z 1, § 12 Abs. 1 Z 1, 2, 3, 5 und § 16 Abs. 3 wird jeweils das Wort „Gemeinschaftsrecht“ durch das Wort „Unionsrecht“ ersetzt.', '2. § 9 entfällt.'],
+      [['Z 1 und Z 3', 'Z 1', 'changed'], [null, 'Z 2', 'unchanged']]],
+    ['the Anlagen it replaces (LGBl. Nr. 90/2021, Z 11)',
+      ['1. Die Anlage 1 in der Fassung des Gesetzes LGBl. Nr. 40/2018 wird durch die neue Anlage 1 ersetzt.', '2. Die Anlage 3 in der Fassung des Gesetzes LGBl. Nr. 40/2018 wird durch die neue Anlage 3 ersetzt.', '3. § 9 entfällt.'],
+      ['1. Die Anlagen 1 und 3 in der Fassung des Gesetzes LGBl. Nr. 40/2018 werden durch die Anlagen 1 und 3 zum vorliegenden Gesetz ersetzt.', '2. § 9 entfällt.'],
+      [['Z 1 und Z 2', 'Z 1', 'changed'], ['Z 3', 'Z 2', 'unchanged']]],
+    ['the Ziffern of one Absatz (LGBl. Nr. 64/2019, Z 10 to 12)',
+      ['1. In § 6 Abs. 1 werden in Z 4 das Wort „und“ durch einen Strichpunkt und in Z 5 der Punkt durch das Wort „und“ ersetzt; nach Z 5 wird folgende Z 6 angefügt:', '„6. Förderung der Betreuung von pflegebedürftigen Personen durch Angehörige (§ 14).“', '2. § 9 entfällt.'],
+      ['1. In § 6 Abs. 1 Z 4 wird das Wort „und“ durch einen Strichpunkt ersetzt.', '2. In § 6 Abs. 1 Z 5 wird der Satzpunkt durch das Wort „und“ ersetzt.', '3. Dem § 6 Abs. 1 wird folgende Z 6 angefügt:', '„6. Förderung der Betreuung von pflegebedürftigen Personen durch Angehörige (§ 14).“', '4. § 9 entfällt.'],
+      [['Z 1', 'Z 1, Z 2 und Z 3', 'changed'], ['Z 2', 'Z 4', 'unchanged']]],
+    ['the Absätze it strikes (LGBl. Nr. 53/2016, Z 3)',
+      ['1. In § 3 entfallen die Abs. 3 bis 9 und lautet Abs. 2:', '„(2) Ausländische Zeugnisse sind als Nachweis nur zuzulassen, wenn sie österreichischen Zeugnissen gleichwertig sind.“', '2. § 9 entfällt.'],
+      ['1. § 3 Abs. 2 lautet:', '„(2) Ausländische Zeugnisse sind als Nachweis nur zuzulassen, wenn sie österreichischen Zeugnissen gleichwertig sind.“', '2. § 3 Abs. 3 bis 9 entfallen.', '3. § 9 entfällt.'],
+      [['Z 1', 'Z 1 und Z 2', 'changed'], ['Z 2', 'Z 3', 'unchanged']]],
+    ['the sentences of one Absatz (LGBl. Nr. 29/2019, Z 26 and 27)',
+      ['1. In § 17 Abs. 2 erster Satz wird die Wortfolge „schriftliche Bauanzeige zu erstatten“ durch die Wortfolge „schriftliches Ansuchen einzubringen“ ersetzt und im zweiten Satz wird nach der Wortfolge „entfernt sind (§ 21 Abs. 1 Z 3),“ die Wortfolge „ein ausgefülltes Datenblatt“ eingefügt.', '2. § 9 entfällt.'],
+      ['1. In § 17 Abs. 2 erster Satz wird die Wortfolge „schriftliche Bauanzeige zu erstatten“ durch die Wortfolge „schriftliches Ansuchen einzubringen“ ersetzt.', '2. In § 17 Abs. 2 zweiter Satz wird nach der Wortfolge „entfernt sind“ die Wortfolge „ein ausgefülltes Datenblatt“ eingefügt.', '3. § 9 entfällt.'],
+      [['Z 1', 'Z 1 und Z 2', 'changed'], ['Z 2', 'Z 3', 'unchanged']]],
+  ])('stands as one with the instruction that says it of several places: %s', (_what, before, after, units) => {
+    expect(compared(before, after).map((u) => [unitMovedFrom(u), unitDesignation(u), u.change])).toEqual(units)
+  })
+
+  it('stays gone where the several places do not hold its own, or something else is said of them', () => {
+    const swap = (place: string, word = 'Unionsrecht') => `In ${place} wird das Wort „Gemeinschaftsrecht“ durch das Wort „${word}“ ersetzt.`
+    const against = (...before: string[]) => compared([`1. ${swap('§ 2 Abs. 3')}`, ...before, '3. § 9 entfällt.'],
+      [`1. ${swap('§ 2 Abs. 3, § 12 Abs. 1 Z 1 bis 3 und § 16')}`, '2. § 9 entfällt.']).map((u) => u.change)
+    expect(against(`2. ${swap('§ 12 Abs. 1 Z 2')}`)).toEqual(['changed', 'unchanged'])
+    expect(against(`2. ${swap('§ 30 Abs. 4')}`)).toContain('removed')
+    expect(against(`2. ${swap('§ 12 Abs. 4')}`)).toContain('removed')
+    expect(against('2. § 16 entfällt.')).toContain('removed')
+  })
+
   const law = (...lines: string[]) => {
     const pages = [['Der Landtag hat beschlossen:', '§ 1', 'Ziele', '(1) Dieses Gesetz regelt die Vergütung für Dienstwohnungen.', ...lines].join('\n')]
     return { units: landDraftUnits(pages)!, pages, text: pages.join('\n') } as never
@@ -90,6 +126,24 @@ describe('one instruction in one text, two in the other', () => {
     const units = compareReadTexts('entwurf', 'lgbl', [law('§ 11', 'Schlussbestimmungen', `(1) ${inKraft}`, `(2) ${organe}`), law('§ 11', 'Übergangsbestimmungen', organe, '§ 12', 'Inkrafttreten', inKraft)], [document, document]).units
     expect(units.map((u) => [unitMovedFrom(u), unitDesignation(u), u.change])).toEqual([[null, '§ 1', 'unchanged'], ['§ 11', '§ 11 und § 12', 'changed']])
     expect(units[1]!.toText).toContain('Funktionsdauer')
+  })
+
+  it('stands as one § where the later text took two together that read nearly alike (LGBl. Nr. 24/2024, § 1)', () => {
+    const geltung = (heime: string, teil = 'dieses Hauptstückes ') => `Die Bestimmungen ${teil}dieser Verordnung gelten für ${heime} im Burgenland.`
+    const units = compareReadTexts('entwurf', 'lgbl', [law('§ 2', 'Geltungsbereich', geltung('Altenwohn- und Pflegeheime'), '§ 27', 'Geltungsbereich', geltung('stationäre Hospizeinrichtungen für Erwachsene')),
+      law('§ 2', 'Geltungsbereich', geltung('Altenwohn- und Pflegeheime sowie für stationäre Hospizeinrichtungen für Erwachsene', ''))], [document, document]).units
+    expect(units.map((u) => [unitMovedFrom(u), unitDesignation(u), u.change])).toEqual([[null, '§ 1', 'unchanged'], ['§ 2 und § 27', '§ 2', 'changed']])
+    // One that is about something else is gone.
+    expect(compareReadTexts('entwurf', 'lgbl', [law('§ 2', 'Geltungsbereich', geltung('Rehabilitationskliniken'), '§ 27', 'Geltungsbereich', geltung('stationäre Hospizeinrichtungen für Erwachsene')),
+      law('§ 2', 'Geltungsbereich', geltung('Altenwohn- und Pflegeheime sowie für stationäre Hospizeinrichtungen für Erwachsene', ''))], [document, document]).units.map((u) => u.change)).toContain('removed')
+  })
+
+  it('knows a § an instruction inserts by what it says, whatever its number (LGBl. Nr. 29/2018, Z 10)', () => {
+    const wien = '(1) Wirtschaftliche Eigentümer der diesem Gesetz unterliegenden Stiftungen und Fonds sind die in dem Register genannten Personen.'
+    const eu = 'Mit diesem Gesetz wird die Richtlinie 2015/849/EU des Europäischen Parlaments und des Rates zur Verhinderung der Geldwäsche umgesetzt.'
+    expect(compared(['1. Nach § 23 werden folgende Bestimmungen als §§ 24 und 25 eingefügt:', '„§ 24', 'Wirtschaftliche Eigentümer', wien, '§ 25', 'Umsetzung', `${eu}“`, '2. § 9 entfällt.'],
+      ['1. Nach § 23 wird folgender § 24 eingefügt:', '„§ 24', 'Wirtschaftliche Eigentümer', `${wien}“`, '2. Nach § 24 wird folgender § 24a eingefügt:', '„§ 24a', 'Umsetzung', `${eu}“`, '3. § 9 entfällt.'])
+      .map((u) => [unitMovedFrom(u), unitDesignation(u), u.change])).toEqual([['Z 1', 'Z 1 und Z 2', 'changed'], ['Z 2', 'Z 3', 'unchanged']])
   })
 
   it('knows a § of a few words where the later text holds them word for word (LGBl. Nr. 56/2023, § 2)', () => {
