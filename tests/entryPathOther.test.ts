@@ -114,6 +114,7 @@ describe('an Anliegen', () => {
     const PLACE: Partial<Record<AnliegenState['kind'], string>> = {
       'kenntnisnahme-ausschuss': 'ausschuss',
       abstandnahme: 'ausschuss',
+      'sammelbericht-zur-kenntnis': 'nationalrat',
       'bericht-zur-kenntnis': 'nationalrat',
       'volksbegehren-kenntnisnahme': 'nationalrat',
       'bundesrat-bericht-zur-kenntnis': 'bundesrat',
@@ -126,7 +127,7 @@ describe('an Anliegen', () => {
       seen.add(state.kind)
       expect(path.find((d) => d.marked)?.id, `${name}: ${state.kind}`).toBe(place)
     }
-    expect([...seen].sort()).toEqual(['bericht-zur-kenntnis', 'bundesrat-bericht-zur-kenntnis', 'volksbegehren-kenntnisnahme'])
+    expect([...seen].sort()).toEqual(['bundesrat-bericht-zur-kenntnis', 'sammelbericht-zur-kenntnis', 'volksbegehren-kenntnisnahme'])
   })
 
   it('names the stations as the page does, the committees by the row\'s shorter word', () => {

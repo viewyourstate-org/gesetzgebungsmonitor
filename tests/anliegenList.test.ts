@@ -98,7 +98,7 @@ describe('anliegenStateOf — one decision for the headline and the row', () => 
   it('decides the recorded items’ states', () => {
     const state = (name: string) => { const d = detail(name); return anliegenStateOf(d.root, d.course, d.periodEnded) }
     // The plenary took note of the Sammelbericht that reports the committee's Kenntnisnahme; before that, the committee's day.
-    expect(state('XXVIII-BI-5')).toEqual({ kind: 'bericht-zur-kenntnis', date: '2025-09-24' })
+    expect(state('XXVIII-BI-5')).toEqual({ kind: 'sammelbericht-zur-kenntnis', date: '2025-09-24' })
     const bi5 = detail('XXVIII-BI-5')
     expect(anliegenStateOf(bi5.root, { ...bi5.course, plenary: null }, false)).toEqual({ kind: 'kenntnisnahme-ausschuss', date: '2025-06-26' })
     expect(state('XXVIII-BI-1')).toEqual({ kind: 'weitergeleitet', committee: 'Bildungsausschuss', date: '2025-04-03' })
@@ -125,6 +125,7 @@ describe('the row’s words', () => {
     expect(at({ kind: 'weitergeleitet-bericht', committee: 'Bildungsausschuss', report: '300 d.B.' })).toBe('Im Fachausschuss · zuletzt 22.10.2026')
     expect(at({ kind: 'volksbegehren-kenntnisnahme', date: '2025-09-24' })).toBe('Zur Kenntnis genommen · 24.09.2025')
     expect(at({ kind: 'bericht-zur-kenntnis', date: '2014-07-09' })).toBe('Bericht zur Kenntnis genommen · 09.07.2014')
+    expect(at({ kind: 'sammelbericht-zur-kenntnis', date: '2026-12-09' })).toBe('Sammelbericht zur Kenntnis genommen · 09.12.2026')
     expect(at({ kind: 'ohne-erledigung-periode-beendet' })).toBe('Ohne Erledigung – GP beendet · zuletzt 22.10.2026')
     expect(at({ kind: 'uebernommen', successor: { gp: 'XXIX', kind: 'petition', inr: 3 } })).toBe('In die XXIX. GP übernommen · zuletzt 22.10.2026')
     expect(at({ kind: 'in-behandlung' }, null)).toBe('In Behandlung')
@@ -134,6 +135,7 @@ describe('the row’s words', () => {
   it('words a closed row’s state', () => {
     const closed = (state: AnliegenState) => anliegenRowStateParts({ state, lastStepAt: '2026-10-22' })
     expect(closed({ kind: 'bericht-zur-kenntnis', date: '2014-07-09' })).toEqual({ text: 'Bericht vom Nationalrat zur Kenntnis genommen', date: '09.07.2014' })
+    expect(closed({ kind: 'sammelbericht-zur-kenntnis', date: '2026-12-09' })).toEqual({ text: 'Sammelbericht vom Nationalrat zur Kenntnis genommen', date: '09.12.2026' })
     expect(closed({ kind: 'weitergeleitet-bericht', committee: 'Bildungsausschuss', report: '300 d.B.' }))
       .toEqual({ text: 'An einen Fachausschuss weitergeleitet', date: 'dort Bericht 300 d.B.' })
     expect(closed({ kind: 'ohne-erledigung-periode-beendet' })).toEqual({ text: 'Ohne Erledigung – GP beendet', date: 'zuletzt 22.10.2026' })

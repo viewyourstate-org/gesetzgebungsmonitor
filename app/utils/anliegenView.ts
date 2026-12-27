@@ -341,7 +341,8 @@ const CITE_SUBJECT_DE: Readonly<Record<AnliegenKind, string>> = {
 }
 
 const PB_COMMITTEE = 'Ausschuss für Petitionen und Bürgerinitiativen'
-const PLENARY_REPORT_NOTE = 'Der Nationalrat stimmt über den Bericht des Ausschusses ab, nicht über das einzelne Anliegen.'
+/** Under the Nationalrat's „Beschluss" on a Petition or a Bürgerinitiative. The report by the word of the row above it: the Sammelbericht where the record names it. */
+const plenaryReportNote = (sammelbericht: boolean): string => `Der Nationalrat stimmt über den ${sammelbericht ? 'Sammelbericht' : 'Bericht'} des Ausschusses ab, nicht über das einzelne Anliegen.`
 /* Parliament's words: „Antrag auf Übermittlung an Volksanwaltschaft", „Antrag, der Übermittlung an die Volksanwaltschaft zuzustimmen". */
 const VOLKSANWALTSCHAFT_AGREED = 'An die Volksanwaltschaft übermittelt'
 const VOLKSANWALTSCHAFT_MOVED = 'Übermittlung an die Volksanwaltschaft beantragt'
@@ -742,7 +743,7 @@ function petitionSteps(d: AnliegenDetail): KindSteps {
       ...row('beschluss', 'Beschluss', [...sectionFacts(decision), ...(pl?.kind === 'uebermittlung-zugestimmt' ? voteFacts(pl.vote, pl.majorityOnly) : [])]),
       ...resolutionRow(course.resolutions.filter((r) => !withSubject(r)), true),
     ],
-    note: pl && pl.kind !== 'uebermittlung-zugestimmt' ? PLENARY_REPORT_NOTE : undefined,
+    note: pl && pl.kind !== 'uebermittlung-zugestimmt' ? plenaryReportNote(pl.report !== null) : undefined,
     noteAfter: 'beschluss',
     section: true,
   }
@@ -1085,6 +1086,7 @@ export function anliegenStateDe(state: AnliegenState): string {
     case 'volksanwaltschaft': return state.agreed ? VOLKSANWALTSCHAFT_AGREED : VOLKSANWALTSCHAFT_MOVED
     case 'abstandnahme': return `Im Ausschuss: ${ABSTANDNAHME}`
     case 'volksbegehren-kenntnisnahme': return 'Vom Nationalrat zur Kenntnis genommen'
+    case 'sammelbericht-zur-kenntnis': return 'Sammelbericht vom Nationalrat zur Kenntnis genommen'
     case 'bericht-zur-kenntnis': return 'Bericht des Ausschusses vom Nationalrat zur Kenntnis genommen'
     case 'ohne-erledigung-periode-beendet': return 'Ohne Erledigung – Gesetzgebungsperiode beendet'
     case 'in-behandlung': return 'In Behandlung'
@@ -2306,6 +2308,8 @@ export function anliegenRowStateWordsDe(state: AnliegenState): { short: string; 
       return { short: 'Im Ausschuss Abstand genommen', label: ABSTANDNAHME }
     case 'volksbegehren-kenntnisnahme':
       return { short: 'Zur Kenntnis genommen', label: 'Vom Nationalrat zur Kenntnis genommen' }
+    case 'sammelbericht-zur-kenntnis':
+      return { short: 'Sammelbericht zur Kenntnis genommen', label: 'Sammelbericht vom Nationalrat zur Kenntnis genommen' }
     case 'bericht-zur-kenntnis':
       return { short: 'Bericht zur Kenntnis genommen', label: 'Bericht vom Nationalrat zur Kenntnis genommen' }
     case 'ohne-erledigung-periode-beendet':

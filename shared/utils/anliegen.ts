@@ -388,7 +388,8 @@ export function anliegenStepsOf(
  * records read. Now the plenary's step decides there as after an
  * Abstandnahme, in the words that name the report, since the plenary votes
  * on the report and never on the item; what the committee did stays at its
- * station (`tests/entryPathOther.test.ts`).
+ * station (`tests/entryPathOther.test.ts`). The report is called what the
+ * rail calls it, „Sammelbericht" where the record names one.
  *
  * `end` „plenum" does not mean finished for a forwarded item — the plenary
  * took note of the Sammelbericht that reports the forwarding, and the item
@@ -438,9 +439,10 @@ export function anliegenStateOf(
     }
   }
   if (course.plenary) {
-    return root.kind === 'volksbegehren' && course.plenary.kind === 'kenntnisnahme'
-      ? { kind: 'volksbegehren-kenntnisnahme', date: course.plenary.date }
-      : { kind: 'bericht-zur-kenntnis', date: course.plenary.date }
+    const { date, report } = course.plenary
+    if (root.kind === 'volksbegehren') return { kind: course.plenary.kind === 'kenntnisnahme' ? 'volksbegehren-kenntnisnahme' : 'bericht-zur-kenntnis', date }
+    // A Petition's or Bürgerinitiative's report is the Sammelbericht where the record names it: the word of the rail's own line.
+    return { kind: report ? 'sammelbericht-zur-kenntnis' : 'bericht-zur-kenntnis', date }
   }
   if (course.end === 'offen' && periodEnded) return { kind: 'ohne-erledigung-periode-beendet' }
   return { kind: 'in-behandlung' }
