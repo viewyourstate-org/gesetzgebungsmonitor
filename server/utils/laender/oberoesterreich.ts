@@ -26,6 +26,7 @@ import type { LandConsultation, LandDocument, LandLandtag, LandProcedureStep, La
 import { safeExternalUrl } from '#shared/utils/safeExternalUrl'
 import { lgblEliUrl } from '#shared/utils/citations'
 import { decodeEntities } from '../parliament/htmlText'
+import { landDocumentName } from './documentName'
 import { LandSourceError } from './gate'
 import { landStatement } from './statements'
 
@@ -177,7 +178,7 @@ export function parseOoeDetail(html: string, pageUrl: string): OoeDetail | null 
       for (const l of e.links) if (l.url) documents.push({ title: l.label || 'Dokument', url: l.url, date: e.date })
     }
   }
-  const steps: LandProcedureStep[] = entries('verfahren').map((e) => {
+  const steps = entries('verfahren').map((e) => {
     const label = e.body.replace(/\s*\((?:PDF|DOC|DOCX)-Dokument[^)]*\)/gi, '').trim()
       // „Antrag angenommen - Antrag angenommen - Art VII …" (16113, 1 of 8
       // votes on 22.10.2026): the phrase typed again into the vote the
@@ -190,8 +191,10 @@ export function parseOoeDetail(html: string, pageUrl: string): OoeDetail | null 
     return { date: e.date, label, url: link?.url ?? null, ...(linkText ? { linkText } : {}) }
   }).filter((s) => s.label)
   const stationAt = ooeStationSteps(steps)
-  const procedure = steps.map((s, i) => {
+  const procedure = steps.map((s, i): LandProcedureStep => {
     const station = (Object.keys(stationAt) as LandStage['station'][]).find((k) => stationAt[k] === i)
+    // „Einlangen Regierungsvorlage Beilage 1454/2026 [Subbeilage …]" is what happened; the document is the first Beilage.
+    if (station === 'rv') return { ...s, station, documentName: landDocumentName('Regierungsvorlage', beilageOf(s.label), true) }
     return station ? { ...s, station } : s
   })
 
@@ -204,6 +207,12 @@ export function parseOoeDetail(html: string, pageUrl: string): OoeDetail | null 
     procedure,
     formOpen: /value="Stellungnahme einbringen"/.test(html),
   }
+}
+
+/** The Beilage a step of the record names, the Landtag's number for a document: „Beilage 1420/2026". */
+function beilageOf(step: string): string | null {
+  const nr = /Beilage\s+(\d+\/\d{4})/.exec(step)?.[1]
+  return nr ? `Beilage ${nr}` : null
 }
 
 /**
@@ -252,11 +261,13 @@ export function ooeLandtagOf(procedure: readonly LandProcedureStep[]): LandLandt
   const last = (re: RegExp) => procedure.findLast((s) => re.test(s.label)) ?? null
   const committee = /^Zuweisung an (.+)$/.exec(last(/^Zuweisung an /)?.label ?? '')?.[1]?.trim() ?? null
   const decided = last(/^Antrag angenommen\b/)
+  const report = last(/^Ausschussbericht\b/)
   const vote = decided ? decided.label.replace(/^Antrag angenommen\s*[-–]?\s*/, '').trim() || null : null
   return {
     committee,
     subcommittee: procedure.some((s) => /^Einsetzung eines Unterausschusses\b/.test(s.label)),
-    report: last(/^Ausschussbericht\b/),
+    // „Ausschussbericht Beilage 1420/2026": the record's step is the document's name as it stands.
+    report: report && { ...report, documentName: { ...landDocumentName('Ausschussbericht', beilageOf(report.label), true), label: report.label } },
     motions: procedure.filter((s) => /^(?:Abänderungsantrag|Zusatzantrag)\b/.test(s.label)),
     decision: decided ? { date: decided.date, vote } : null,
   }

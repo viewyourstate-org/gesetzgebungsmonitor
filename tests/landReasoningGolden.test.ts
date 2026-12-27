@@ -32,7 +32,7 @@ const pagesOf = async (url: string) => pages[url]!
 
 const detail = {
   draft: { title: 'Gesetz, über die Transparenz von Förderungen im Land Salzburg (Salzburger Fördertransparenzgesetz – S.FTG)', documents: [{ title: 'Entwurf', url: DRAFT }] },
-  procedure: [{ date: null, label: 'Regierungsvorlage, Nr 543 der Beilagen (3. Session der 17. GP)', url: RV, station: 'rv' }],
+  procedure: [{ date: null, label: 'Regierungsvorlage, Nr 543 der Beilagen (3. Session der 17. GP)', documentName: { label: 'Regierungsvorlage, Nr 543 der Beilagen (3. Session der 17. GP)' }, url: RV, station: 'rv' }],
   comparisons: [['entwurf', 'rv']],
 } as unknown as LandDraftDetail
 

@@ -11,6 +11,7 @@
 import type { LandAnnexRef, LandChainGap, LandConsultation, LandDraftDetail, LandLandtag, LandProcedureStep, LandStage } from '#shared/types'
 import { formatDateDe } from '#shared/utils/format'
 import { gapDe } from '#shared/utils/gaps'
+import { landDocumentName } from './documentName'
 import { LandEntryError, LandSourceError } from './gate'
 import { BGLD_KLUBS, BGLD_PERIODS, bgldItemUrl, bgldSteps, bgldViewPages, isBgldOldPageForm, VORLAGE_KIND, type BgldRow, type BgldStep } from './antraege/burgenland'
 import type { AntragFetch } from './antraege/common'
@@ -454,11 +455,11 @@ export function bgldChainOf(v: BgldVorlage, law: LgblEntry | null, stage: LandSt
   const d = v.decision
   const running = v.period === BGLD_PERIODS.at(-1)!.name
   const procedure: LandProcedureStep[] = v.steps.map((s) => {
-    if (s.label === 'Einbringung') return { date: s.date, label: `Regierungsvorlage, Zahl ${v.number}, eingebracht`, url: v.text?.url ?? null, station: 'rv', ...(v.annexes.length ? { annexes: v.annexes } : {}) }
+    if (s.label === 'Einbringung') return { date: s.date, label: `Regierungsvorlage, Zahl ${v.number}, eingebracht`, documentName: landDocumentName('Regierungsvorlage', `Zahl ${v.number}`), url: v.text?.url ?? null, station: 'rv', ...(v.annexes.length ? { annexes: v.annexes } : {}) }
     if (d && /^Beschluss\b/.test(s.label) && s.date === d.date) {
       const label = beschlussLabel(d.vote)
       // A Vorlage voted down passes no station, and its text is none the Landtag passed.
-      return d.accepted ? { date: s.date, label, documentName: `Beschluss vom ${formatDateDe(d.date)}`, url: d.text?.url ?? null, station: 'parlament', ...(d.annexes.length ? { annexes: d.annexes } : {}) } : { date: s.date, label, url: null }
+      return d.accepted ? { date: s.date, label, documentName: { label: `Beschluss vom ${formatDateDe(d.date)}` }, url: d.text?.url ?? null, station: 'parlament', ...(d.annexes.length ? { annexes: d.annexes } : {}) } : { date: s.date, label, url: null }
     }
     return { date: s.date, label: s.label, url: s.url }
   })
@@ -482,7 +483,7 @@ export function bgldChainOf(v: BgldVorlage, law: LgblEntry | null, stage: LandSt
     landtag: {
       committee: v.committee,
       subcommittee: false,
-      report: v.report ? { date: v.report.date, label: `Ausschussbericht, Beilage ${v.report.nr}`, url: v.report.url, linkText: `Beilage ${v.report.nr}` } : null,
+      report: v.report ? { date: v.report.date, label: `Ausschussbericht, Beilage ${v.report.nr}`, documentName: landDocumentName('Ausschussbericht', `Beilage ${v.report.nr}`), url: v.report.url, linkText: `Beilage ${v.report.nr}` } : null,
       motions: v.motions.map((m) => ({ date: m.date, label: motionLabel('Abänderungsantrag', m.club, 'landtag', m.outcome), url: m.url })),
       decision: d ? { date: d.date, vote: d.vote, ...(d.accepted ? {} : { refused: true as const }) } : lawDay ? { date: lawDay, vote: null } : null,
       ...(d ? {} : lawDay ? { decisionFrom: 'ris' as const } : {}),

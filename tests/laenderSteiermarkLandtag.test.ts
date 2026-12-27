@@ -451,8 +451,8 @@ describe('the chain on the draft\'s page', () => {
   it('links Vorlage and Beschluss by their law text, and dates the Landesgesetzblatt by the Beschluss', () => {
     const chain = stmkChainOf(found(), rows(), beschluss1409(), INDEX, STMK_PERIODS, lawDecidedAt)
     expect(chain.procedure).toEqual([
-      { date: '2026-05-21', label: 'Regierungsvorlage, EZ 1409/1', url: `${page('e2df5292-7cf4-4f06-8c0c-a159fcd3126b')}#dok=Gesetzestext`, station: 'rv', explanations: { label: 'Erläuterungen', url: `${page('e2df5292-7cf4-4f06-8c0c-a159fcd3126b')}#dok=Erl%C3%A4uterungen` } },
-      { date: '2026-07-07', label: 'Landtagsbeschluss Nr. 477, 20. Landtagssitzung', url: `${page('71c566ef-fe79-4317-aa39-96c6d5d291c4')}#dok=Gesetzestext`, station: 'parlament' },
+      { date: '2026-05-21', label: 'Regierungsvorlage, EZ 1409/1', documentName: { label: 'Regierungsvorlage, EZ 1409/1', number: 'EZ 1409/1' }, url: `${page('e2df5292-7cf4-4f06-8c0c-a159fcd3126b')}#dok=Gesetzestext`, station: 'rv', explanations: { label: 'Erläuterungen', url: `${page('e2df5292-7cf4-4f06-8c0c-a159fcd3126b')}#dok=Erl%C3%A4uterungen` } },
+      { date: '2026-07-07', label: 'Landtagsbeschluss Nr. 477, 20. Landtagssitzung', documentName: { label: 'Landtagsbeschluss Nr. 477, 20. Landtagssitzung' }, url: `${page('71c566ef-fe79-4317-aa39-96c6d5d291c4')}#dok=Gesetzestext`, station: 'parlament' },
     ])
     expect(chain.stage).toEqual({ station: 'bgbl', label: 'Kundgemacht', detail: 'LGBl. Nr. 70/2026', date: '2026-08-01', url: INDEX[0]!.url, via: 'suche', unique: true, certainBy: 'beschluss' })
     // The vote as the Beschluss's head gives it, by Klub (17.12.2026; until then null and „Nicht im Monitor").

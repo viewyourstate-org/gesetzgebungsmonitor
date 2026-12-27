@@ -30,8 +30,9 @@
  * Initiativanträge (10.11.2026).
  */
 import type { LandCode, LandConsultation, LandLandtag, LandLaw, LandLawBegutachtung, LandLawLinkedDoc, LandLawRoute, LandProcedureStep } from '#shared/types'
-import { lgblParts, stageLgbl } from '#shared/utils/laender'
+import { landRouteNumberDe, lgblParts, stageLgbl } from '#shared/utils/laender'
 import { isSafeLinkHref, safeExternalUrl } from '#shared/utils/safeExternalUrl'
+import { landDocumentName } from './documentName'
 import { lawDecidedAt, lgblWords, type LgblEntry } from './lgblSearch'
 
 /** The two RIS types that are laws; Verordnungen and Kundmachungen have no Landtag. */
@@ -161,13 +162,14 @@ export function risLawRecord(
   meta: LgblLawMeta | null,
 ): { procedure: LandProcedureStep[]; landtag: LandLandtag | null } {
   const nr = meta?.ausschuss ?? null
-  const report: LandProcedureStep | null = nr || meta?.ausschussUrl
-    ? { date: null, label: nr ? `Ausschussbericht, Nr. ${nr}` : 'Ausschussbericht', url: meta?.ausschussUrl ?? null, linkText: nr ? `Nr. ${nr}` : 'Ausschussbericht' }
+  const numbered = (kind: string, number: string | null) => landDocumentName(kind, number ? landRouteNumberDe(number) : null)
+  const report: LandLandtag['report'] = nr || meta?.ausschussUrl
+    ? { date: null, label: nr ? `Ausschussbericht, Nr. ${nr}` : 'Ausschussbericht', documentName: numbered('Ausschussbericht', nr), url: meta?.ausschussUrl ?? null, linkText: nr ? `Nr. ${nr}` : 'Ausschussbericht' }
     : null
   const procedure: LandProcedureStep[] = []
   const r = law.route
-  if (r?.kind === 'vorlage') procedure.push({ date: null, label: r.number ? `Regierungsvorlage, Nr. ${r.number}` : 'Regierungsvorlage', url: r.url, station: 'rv' })
-  if (r?.kind === 'antrag') procedure.push({ date: null, label: r.number ? `Initiativantrag, Nr. ${r.number}` : 'Initiativantrag', url: r.url, kind: 'antrag' })
+  if (r?.kind === 'vorlage') procedure.push({ date: null, label: r.number ? `Regierungsvorlage, Nr. ${r.number}` : 'Regierungsvorlage', documentName: numbered('Regierungsvorlage', r.number), url: r.url, station: 'rv' })
+  if (r?.kind === 'antrag') procedure.push({ date: null, label: r.number ? `Initiativantrag, Nr. ${r.number}` : 'Initiativantrag', documentName: numbered('Initiativantrag', r.number), url: r.url, kind: 'antrag' })
   if (report) procedure.push(report)
   if (law.decidedAt) procedure.push({ date: law.decidedAt, label: 'Beschluss des Landtags', url: null, station: 'parlament' })
   procedure.push({ date: law.date, label: `Kundmachung, ${law.nr}`, url: law.url, station: 'bgbl' })

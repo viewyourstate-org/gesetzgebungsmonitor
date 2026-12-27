@@ -146,6 +146,7 @@ import { DERIVED_CACHE } from '../../server/utils/cache/base'
 import { UpstreamError } from '../../server/utils/upstream/fetch'
 import { landPdfBytes, pagesOfBytes, type PagesReader } from '../../server/utils/laender/texts/read'
 import { baselineMoves, landPairChecks, lgblNoneUnchanged, numbersOnly, pairsPerLand, recurringRuns, type PairState } from '../lib/landStationChecks'
+import { savedLandDetail } from '../lib/savedLandDetail'
 import { residuesOf, type Breach, type Residue } from '../lib/stationChecks'
 import { comparedText, diffLandDraft } from '../../server/utils/laender/landLawDiff'
 import type { LawUnit } from '../../server/utils/lawtext/lawUnits'
@@ -368,7 +369,7 @@ for (const item of [...items, ...lawItems]) {
     draftsRun.push({ land: item.land, cached: false, pairs: 0 })
     continue
   }
-  const detail = lawDetail ?? JSON.parse(readFileSync(file, 'utf8')) as LandDraftDetail
+  const detail = lawDetail ?? savedLandDetail(file)
   const pairs = (detail.comparisons ?? []).filter(([a]) => a !== 'geltend' && a !== 'vorher')
   if (!lawDetail) draftsRun.push({ land: item.land, cached: true, pairs: pairs.length })
   if (!pairs.length) continue

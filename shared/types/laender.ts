@@ -383,14 +383,26 @@ export type LandFiling =
  */
 export interface LandAnnexRef { label: string; name: string; url: string }
 
+/**
+ * What a document of the Landtag is called. The reader that knows the
+ * document sets it, and the page, the rail and the comparisons print it: a
+ * step's `label` says what happened, in words that change, and no name is
+ * read back out of it.
+ */
+export interface LandDocumentName {
+  /** The whole name: „Regierungsvorlage, Beilage 980/2024", „Beschluss vom 26.01.2023". */
+  label: string
+  /** The number alone, where the Landtag gives one: „Beilage 980/2024", „EZ 1409/1", „Zahl 22 - 1992"; Salzburg's without the session it adds in `label`. */
+  number?: string
+  /** The name finds this one document, so „Zitieren" prints it (`landTextCiteDe`): a Beilage of Oberösterreich's or Salzburg's Landtag. */
+  citable?: true
+}
+
 /** One step after the Begutachtung, as the Land lists it (OÖ: „Im Landtag"). */
-export interface LandProcedureStep {
+interface LandStepBase {
   date: string | null
   label: string
   url: string | null
-  /** The station this step is the record of, on the one step that counts
-   *  for it (`ooeStationSteps`): where the bar's row lands. */
-  station?: LandStage['station']
   /**
    * The part of `label` the link covers, where it covers only its end:
    * „Eingang in der 45. Sitzung … XXIX. GP" + „Wortprotokolle des Oö.
@@ -398,14 +410,6 @@ export interface LandProcedureStep {
    * reads.
    */
   linkText?: string
-  /** What the step's document is called where `label` says more than its name: „Beschluss vom 26.01.2023" beside „Beschluss, angenommen (dafür: …)" (Burgenland). */
-  documentName?: string
-  /**
-   * The step that is an Initiativantrag: its text is the law's
-   * first text where no Regierungsvorlage is (`texts/stations.ts`,
-   * `antrag → lgbl`). No station of the bar: the Landtag's steps hold it.
-   */
-  kind?: 'antrag'
   /**
    * The Anlagen of the step's text that the record files as documents of
    * their own (Tirol, 12.12.2026: „Regierungsvorlage/Anlage 1", „Gesetz nach
@@ -423,6 +427,25 @@ export interface LandProcedureStep {
    */
   explanations?: { label: string; url: string }
 }
+
+/**
+ * `station`: the station this step is the record of, on the one step that
+ * counts for it (`ooeStationSteps`): where the bar's row lands. `kind`: the
+ * step that is an Initiativantrag; its text is the law's first text where no
+ * Regierungsvorlage is (`texts/stations.ts`, `antrag → lgbl`). No station of
+ * the bar: the Landtag's steps hold it.
+ *
+ * Both are documents, so neither comes without its name. The Beschluss has
+ * one where the reader knows the text the Landtag passed.
+ */
+export type LandProcedureStep = LandStepBase & (
+  | { station: 'rv'; kind?: undefined; documentName: LandDocumentName }
+  | { station?: undefined; kind: 'antrag'; documentName: LandDocumentName }
+  | { station?: Exclude<LandStage['station'], 'rv'>; kind?: undefined; documentName?: LandDocumentName }
+)
+
+/** The step that is the Regierungsvorlage. */
+export type LandVorlageStep = Extract<LandProcedureStep, { station: 'rv' }>
 
 /** A place a motion is about: the §§ and Anlagen it names, and the Artikel of a package they stand in. */
 export interface LandAmendedPlace {
@@ -468,7 +491,7 @@ export interface LandLandtag {
   /** The committee set up a Unterausschuss. */
   subcommittee: boolean
   /** „Ausschussbericht Beilage 1420/2026", with its link. */
-  report: LandProcedureStep | null
+  report: (LandProcedureStep & { documentName: LandDocumentName }) | null
   /** Abänderungs- and Zusatzanträge, each with its vote, in the record's words. */
   motions: LandProcedureStep[]
   /** The same where they were read one by one (Salzburg); `motions` is then empty. */
@@ -854,6 +877,8 @@ export type LandKundmachungCertainty = 'land' | 'vorlage' | 'verweis' | 'wortlau
 
 export interface LandTextDocument {
   label: string
+  /** As `LandDocumentName.citable`. */
+  citable?: true
   url: string | null
   /**
    * „Land Oberösterreich", „Oö. Landtag", „RIS": the publisher's name and
@@ -1040,7 +1065,7 @@ export interface LandLawDetail {
    * link: Oberösterreich's RIS link is the Beilage's page, whose PDF is
    * read off it (`ooeBeilagePdf`). Null where there is none to read.
    */
-  firstText: { station: 'rv' | 'antrag'; label: string; url: string } | null
+  firstText: { station: 'rv' | 'antrag'; documentName: LandDocumentName; url: string } | null
   /**
    * The law text as promulgated, grouped by Artikel where it has them: its
    * §§ and instructions, and an Artikel without either as one entry without

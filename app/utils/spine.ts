@@ -50,7 +50,7 @@ import { finalDecisionOf, objectionUnresolved, promulgationState } from '#shared
 import { STATUS_AT_BUNDESRAT } from '#shared/utils/draftStations'
 import { PARLIAMENT_COMPARISON_QUESTION, UPSTREAM_AUSSCHUSS_TITLE, UPSTREAM_PLENUM_TITLE, landStationPairQuestion, lawStationPairQuestion } from '#shared/utils/lawStations'
 import type { SourceEntry } from '#shared/utils/provenance'
-import { LAND_NAME, furtherLawsDe, landShortTitle, landStageGapKind, landtagPairOf, severalLgbl, stageLawsDe } from '#shared/utils/laender'
+import { LAND_NAME, furtherLawsDe, landRouteNumberDe, landShortTitle, landStageGapKind, landtagPairOf, severalLgbl, stageLawsDe } from '#shared/utils/laender'
 import { WEGE_PATH } from '#shared/utils/levelPaths'
 import { SECOND_ROUND_CLAUSE, SECOND_ROUND_FROM } from '#shared/utils/secondRound'
 import { draftFristStart } from '#shared/utils/fristStart'
@@ -2039,7 +2039,7 @@ function landRows(
   const s = d.stage
   if (enacted && s && s !== 'unknown' && s.detail) {
     const lgbl = { route: enacted.route, decidedAt: enacted.decidedAt, nr: s.detail, date: s.date }
-    return [...head, ...(enacted.by === 'landtag' ? wayToLgbl(lgbl, steps ?? [], comparisons) : [lgblRow(lgbl)])]
+    return [...head, ...(enacted.by === 'landtag' ? wayToLgbl(lgbl, comparisons) : [lgblRow(lgbl)])]
   }
   const linkedByRis = !!s && s !== 'unknown' && s.via === 'suche' && s.certainBy !== undefined && (steps?.some((st) => st.station === 'rv') ?? false)
   const order: StationId[] = ['rv', 'parlament', 'bgbl']
@@ -2061,8 +2061,7 @@ function landRows(
     if (id === 'rv') {
       const span = afterFristDe(d.deadline, date, d.startedAt)
       // Salzburg's Vorlage is known by its Beilage, Vorarlberg's by its number, not by the day of arrival.
-      const beilage = /\bNr\s+\d+ der Beilagen\b|\bNr\. \d+\/\d{4}\b/.exec(step?.label ?? '')?.[0] ?? null
-      return kept(date ? (span ? `${formatDateDe(date)}, ${span}` : formatDateDe(date)) : beilage)
+      return kept(date ? (span ? `${formatDateDe(date)}, ${span}` : formatDateDe(date)) : step?.documentName?.number ?? null)
     }
     // A Beschluss the Land records without its day (Vorarlberg) is still said.
     if (id === 'parlament' && step && !date) return ['beschlossen']
@@ -2207,11 +2206,6 @@ export function markedStation(list: Station[]): StationId | null {
  * for a line of card height. If it ever comes back, it belongs ON the
  * marked row, not above or below the list. */
 
-/** How a Land law's route number is cited (RIS's field): „EZ 1409/1" as it stands, a bare number as „Nr. 36". */
-export function landRouteNumberDe(number: string): string {
-  return /^EZ\b/.test(number) ? number : `Nr. ${number}`
-}
-
 /**
  * The first text compared with the Kundmachung, where the page offers that
  * comparison: the Regierungsvorlage, or on a law's page an Initiativantrag
@@ -2234,23 +2228,22 @@ const lgblRow = (law: Pick<EnactedLaw, 'nr' | 'date'>): Station =>
  * stands in it: how it came to the Landtag, where RIS states it (no row
  * where it does not; „Im Landtag" says so), the Beschluss, the
  * Kundmachung. For the page of a law without a draft and for a draft whose
- * Land names its Landesgesetzblatt (`LandEnacted`).
+ * Land names its Landesgesetzblatt (`LandEnacted`). `vorlage`: the Vorlage's
+ * number where the Landtag's own record names it; else the row has RIS's.
  */
 function wayToLgbl(
   law: EnactedLaw,
-  steps: readonly LandProcedureStep[],
   comparisons: readonly (readonly [LandTextStation, LandTextStation])[],
+  vorlage: string | null = null,
 ): Station[] {
   const out: Station[] = []
   const r = law.route
   if (r) {
-    const step = steps.find((s) => s.station === 'rv')
-    const beilage = /\bNr\s+\d+ der Beilagen\b/.exec(step?.label ?? '')?.[0] ?? (r.number ? landRouteNumberDe(r.number) : null)
     out.push({
       id: 'rv',
       name: r.kind === 'vorlage' ? 'Regierungsvorlage' : 'Initiativantrag',
       state: 'done',
-      facts: kept(beilage),
+      facts: kept(vorlage ?? (r.number ? landRouteNumberDe(r.number) : null)),
       comparison: null,
     })
   }
@@ -2288,6 +2281,6 @@ export function landLawStations(
       ...begutachtungStation(b.facts, !b.pale ? 'walked' : law.begutachtung.kind === 'none' ? 'not-walked' : 'unknown'),
       ...(draft ? { followUp: { before: 'zum Entwurf ', links: [{ href: draft.path, label: `„${landShortTitle(draft.title) ?? draft.title}“` }], after: '' } } : {}),
     },
-    ...wayToLgbl(law, steps, comparisons),
+    ...wayToLgbl(law, comparisons, steps.find((s) => s.station === 'rv')?.documentName?.number),
   ]
 }

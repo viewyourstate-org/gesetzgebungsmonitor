@@ -16,7 +16,7 @@
  *
  * PURE except `salzburgLandtag`, which fetches the report.
  */
-import type { LandAmendment, LandLandtag, LandProcedureStep } from '#shared/types'
+import type { LandAmendment, LandDocumentName, LandLandtag, LandProcedureStep } from '#shared/types'
 import { LAND_AMENDMENT_OUTCOME_DE, amendedPlacesDe } from '#shared/utils/landAmendments'
 import type { LgblRecord } from '../lgblIndex'
 import { motionLabel } from '../motionLabel'
@@ -102,6 +102,11 @@ function beilage(nr: string | null, record: LgblRecord, url: string | null): str
   return nr ? `Nr ${nr} der Beilagen${where}` : ''
 }
 
+/** The Beilage by its name, which cites the session; its number alone does not. */
+function beilageName(kind: string, nr: string | null, record: LgblRecord, url: string | null): LandDocumentName {
+  return nr ? { label: `${kind}, ${beilage(nr, record, url)}`, number: `Nr ${nr} der Beilagen`, citable: true } : { label: kind }
+}
+
 /**
  * The procedure and the Landtag's facts, where the Landesgesetzblatt names a
  * Regierungsvorlage. A report that cannot be read leaves its facts out and
@@ -119,14 +124,16 @@ export async function salzburgLandtag(record: LgblRecord, reads?: { complete: bo
       })
     : []
   const facts = record.ausschussUrl ? reportFacts(pages.join(' ')) : null
-  const report: LandProcedureStep | null = record.ausschussUrl
-    ? { date: facts?.sitting ?? null, label: `Ausschussbericht, ${beilage(record.ausschussNr, record, record.ausschussUrl)}`, url: record.ausschussUrl, linkText: beilage(record.ausschussNr, record, record.ausschussUrl) }
+  const reportName = beilageName('Ausschussbericht', record.ausschussNr, record, record.ausschussUrl)
+  const report: LandLandtag['report'] = record.ausschussUrl
+    ? { date: facts?.sitting ?? null, label: reportName.label, documentName: reportName, url: record.ausschussUrl, linkText: beilage(record.ausschussNr, record, record.ausschussUrl) }
     : null
   const decided = facts?.decided ?? record.beschluss
   // The committee's motions in its sitting, the plenary's on the day of the Beschluss.
   const amendments = facts?.motions ?? []
+  const vorlageName = beilageName('Regierungsvorlage', record.vorlageNr, record, record.vorlageUrl)
   const procedure: LandProcedureStep[] = [
-    { date: null, label: `Regierungsvorlage, ${beilage(record.vorlageNr, record, record.vorlageUrl)}`, url: record.vorlageUrl, station: 'rv' },
+    { date: null, label: vorlageName.label, documentName: vorlageName, url: record.vorlageUrl, station: 'rv' },
     ...(report ? [report] : []),
     ...amendments.map((m) => motionStep(m, m.where === 'ausschuss' ? facts!.sitting : decided)),
     // The Beschluss is the station „Parlament", as in Oberösterreich's record (`ooeStationSteps`).

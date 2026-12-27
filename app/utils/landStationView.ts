@@ -1,4 +1,4 @@
-import type { LandEnacted, LandProcedureStep, LandStage, LandStageGap } from '#shared/types'
+import type { LandEnacted, LandProcedureStep, LandStage, LandStageGap, LandVorlageStep } from '#shared/types'
 import { LAND_STAGE_GAP_DE } from '#shared/utils/laender'
 import type { StationId } from './spine'
 import { SECTION_ID } from './detailPage'
@@ -65,7 +65,7 @@ export interface LandStationView {
    * the record names none — then the chapter says so (the gap sentence
    * under „Die Regierungsvorlage" in `LandStationSections`).
    */
-  rv: { step: LandProcedureStep | null } | null
+  rv: { step: LandVorlageStep | null } | null
   /** „Im Landtag". */
   landtag: boolean
   /**

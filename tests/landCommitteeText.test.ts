@@ -27,8 +27,8 @@ const WITH_VORLAGE_TEXT: readonly LandCode[] = ['ktn', 'ooe', 'sbg', 'stmk', 't'
  *  the allowlist admits (`safeExternalUrl`). */
 const record = {
   draft: { documents: [], stage: null },
-  procedure: [{ date: null, label: 'Regierungsvorlage', url: 'https://www.salzburg.gv.at/rv.pdf', station: 'rv' }],
-  landtag: { committee: null, subcommittee: false, report: { date: null, label: 'Ausschussbericht', url: 'https://www.salzburg.gv.at/ab.pdf' }, motions: [], decision: null },
+  procedure: [{ date: null, label: 'Regierungsvorlage', documentName: { label: 'Regierungsvorlage' }, url: 'https://www.salzburg.gv.at/rv.pdf', station: 'rv' }],
+  landtag: { committee: null, subcommittee: false, report: { date: null, label: 'Ausschussbericht', documentName: { label: 'Ausschussbericht' }, url: 'https://www.salzburg.gv.at/ab.pdf' }, motions: [], decision: null },
 } as unknown as LandDraftRecord
 
 describe('LAND_COMMITTEE_TEXT', () => {
@@ -83,7 +83,7 @@ describe('a Landtag\'s vote the monitor does not have', async () => {
   const { landVoteGapDe, LAND_LANDTAG_DE } = await import('../shared/utils/laender')
   const { splitGap } = await import('../shared/utils/gaps')
   const none = { report: null, decision: { date: '2026-10-01', vote: null } }
-  const report = { report: { date: null, label: 'Ausschussbericht', url: 'https://www.salzburg.gv.at/00201lpi/x.pdf' }, decision: { date: '2026-10-01', vote: null } }
+  const report = { report: { date: null, label: 'Ausschussbericht', documentName: { label: 'Ausschussbericht' }, url: 'https://www.salzburg.gv.at/00201lpi/x.pdf' }, decision: { date: '2026-10-01', vote: null } }
 
   it('names the Land\'s body and whose gap it is', () => {
     expect(landVoteGapDe('ktn', none, false)).toBe('Nicht im Monitor: Wie der Kärntner Landtag abgestimmt hat, liest der Monitor nicht. Die Seiten des Landes, aus denen er den Beschluss kennt, nennen ihn ohne Abstimmung.')

@@ -182,6 +182,7 @@ describe('Tirol — the Landtag\'s record of one Gegenstand', () => {
     expect(r.landtag?.report).toEqual({
       date: '2026-06-19',
       label: 'Bericht und Antrag, GZ 396/2026',
+      documentName: { label: 'Bericht und Antrag, GZ 396/2026', number: 'GZ 396/2026' },
       linkText: 'und Antrag, GZ 396/2026',
       url: tirolDocumentUrl(tirolRecordUrl('2026', '396'), 'Bericht und Antrag'),
     })

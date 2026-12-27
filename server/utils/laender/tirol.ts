@@ -77,6 +77,7 @@ import type { LandConsultation, LandDocument, LandEntryWithoutNumber, LandLandta
 import { lgblEliUrl } from '#shared/utils/citations'
 import { safeExternalUrl } from '#shared/utils/safeExternalUrl'
 import { decodeEntities } from '../parliament/htmlText'
+import { landDocumentName } from './documentName'
 import { LandEntryError, LandSourceError } from './gate'
 import { STATEMENT_WORD_RE, landStatement, submitterOfLabel } from './statements'
 
@@ -407,7 +408,7 @@ export function parseTirolRecord(html: string, recordUrl: string): TirolRecord {
   // No document listed (573 on 23.10.2026), no link: the step's address is
   // the Vorlage's text (`texts/stations.ts`), and the record page read as its
   // PDF could only fail. The draft's own link opens the record.
-  if (isVorlage) procedure.push({ date: filedAt, label: `Regierungsvorlage, GZ ${gz}, eingebracht`, url: vorlage ? docUrl(vorlage) : null, station: 'rv', ...(vorlage && rvAnnexes.length ? { annexes: rvAnnexes } : {}) })
+  if (isVorlage) procedure.push({ date: filedAt, label: `Regierungsvorlage, GZ ${gz}, eingebracht`, documentName: landDocumentName('Regierungsvorlage', `GZ ${gz}`), url: vorlage ? docUrl(vorlage) : null, station: 'rv', ...(vorlage && rvAnnexes.length ? { annexes: rvAnnexes } : {}) })
   const erledigungen = (t.get('Erledigungen') ?? []).map(([date, art, sitting]) => ({ date: dottedDate(date), art: art ?? '', sitting: sitting ?? '' }))
   const plenary = erledigungen.findLast((e) => /^Annahme Landtag$/.test(e.art))
   const committee = erledigungen.findLast((e) => /^Annahme Ausschuss$/.test(e.art))
@@ -429,10 +430,10 @@ export function parseTirolRecord(html: string, recordUrl: string): TirolRecord {
   // never compared. Its day is the committee's Annahme. Its number is the Vorlage's GZ.
   // The label ends with what the link covers (`linkText`): the row reads „Bericht und Antrag, GZ …".
   const reportLabel = labels.find((l) => /^Bericht und Antrag$/.test(l))
-  const report: LandProcedureStep | null = isVorlage && reportLabel
-    ? { date: committee?.date ?? null, label: `Bericht und Antrag, GZ ${gz}`, linkText: `und Antrag, GZ ${gz}`, url: docUrl(reportLabel) }
+  const report: LandLandtag['report'] = isVorlage && reportLabel
+    ? { date: committee?.date ?? null, label: `Bericht und Antrag, GZ ${gz}`, documentName: landDocumentName('Bericht und Antrag', `GZ ${gz}`), linkText: `und Antrag, GZ ${gz}`, url: docUrl(reportLabel) }
     : null
-  if (plenary) procedure.push({ date: plenary.date, label: `Annahme im Landtag, ${plenary.sitting}`, url: beschluss ? docUrl(beschluss) : null, station: 'parlament', ...(beschluss && beschlussAnnexes.length ? { annexes: beschlussAnnexes } : {}) })
+  if (plenary) procedure.push({ date: plenary.date, label: `Annahme im Landtag, ${plenary.sitting}`, url: beschluss ? docUrl(beschluss) : null, station: 'parlament', ...(beschluss ? { documentName: { label: beschluss } } : {}), ...(beschluss && beschlussAnnexes.length ? { annexes: beschlussAnnexes } : {}) })
   if (lgbl) procedure.push({ date: kundmachungAt, label: `Kundmachung im Landesgesetzblatt ${lgbl}`, url: lgblEliUrl('TI', lgbl), station: 'bgbl' })
   procedure.sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''))
 

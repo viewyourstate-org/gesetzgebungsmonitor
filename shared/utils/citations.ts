@@ -14,7 +14,7 @@
  *
  * Pure module so vitest can import it relatively.
  */
-import type { AnliegenKind, LandTextStation, LawStationId, TraceLink } from '../types'
+import type { AnliegenKind, LandTextDocument, LandTextStation, LawStationId, TraceLink } from '../types'
 import type { EuOjReference } from '../types/eu'
 import { ANLIEGEN_KIND_LABEL } from './anliegen'
 import { euActTitle } from './eu'
@@ -214,33 +214,28 @@ export function annexParagraphCiteDe(
 /**
  * The document a version of a Land's law text stands in, as the Land's
  * pages cite it (11.11.2026): the draft as `LandDraftPage` cites it
- * (`citeAs`), the Landtag's Beilagen in the record's own words
+ * (`citeAs`), the Landtag's Beilagen by the name their reader gives
  * („Regierungsvorlage, Beilage 898/2024", „Nr 148 der Beilagen …",
  * „Ausschussbericht Beilage 951/2024"), the Kundmachung by its number, and
  * the Land's Textgegenüberstellung — which prints both columns of the
  * comparison against the law in force — as `DocumentList` names a document
- * of the draft. Null for a label that carries no such number, and for a
- * document without an address.
+ * of the draft. Null for a Landtag document whose name does not find it
+ * (`LandDocumentName.citable`: a bare „Nr. 547" repeats every session), for
+ * a Landesgesetzblatt without its number, and for a document without an
+ * address.
  */
 export function landTextCiteDe(
   station: LandTextStation,
-  document: { label: string; url: string | null } | null | undefined,
+  document: Pick<LandTextDocument, 'label' | 'url' | 'citable'> | null | undefined,
   citeAs: string | null | undefined,
 ): { cited: string; url: string } | null {
   const url = document?.url
   if (!document || !url) return null
   const label = document.label.trim()
-  const BEILAGE = /Beilage\s+\d+\/\d{4}/
   let cited: string | null
   if (station === 'geltend') cited = citeAs ? `${label} zu ${citeAs}` : null
   else if (station === 'entwurf') cited = citeAs || null
-  else if (station === 'rv') cited = BEILAGE.test(label) || /Nr\.?\s+\d+ der Beilagen/.test(label) ? label : null
-  // An Initiativantrag (a Landesgesetz's page): only with a number that
-  // names one Beilage — Oberösterreich's „Beilage 703/2023", Salzburg's
-  // „Nr 547 der Beilagen (4. Session der 17. GP)"; a bare „Nr. 547" repeats
-  // every session.
-  else if (station === 'antrag') cited = BEILAGE.test(label) || /Nr\.?\s+\d+ der Beilagen \(\d+\. Session der \d+\. GP\)/.test(label) ? label : null
-  else if (station === 'ausschuss') cited = BEILAGE.test(label) ? label : null
+  else if (station === 'rv' || station === 'antrag' || station === 'ausschuss') cited = document.citable ? label : null
   // A Landesgesetz's page (12.11.2026): the § after the change, as „Salzburger … idF LGBl. Nr. 31/2026" —
   // only where the Landesgesetzblatt changed one law; the wording before it has no single citation.
   else if (station === 'nachher') cited = /\sidF LGBl\.?\s*Nr\.\s*\d+\/\d{4}$/.test(label) ? label : null

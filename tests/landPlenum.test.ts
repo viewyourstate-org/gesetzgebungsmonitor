@@ -105,21 +105,21 @@ describe('the Landtag\'s certification is not law text (withoutCertification)', 
 
   it('reads the decided text with the pages it cut said', async () => {
     const pagesOf: PagesReader = async () => ['§ 1\nText.\nDas verfassungsmäßige Zustandekommen wird beurkundet.\n', 'Anlage 1\n']
-    const read = await plenumSource(tirolDocumentUrl(RECORD, DECIDED), 'Tiroler Landtag', pagesOf).read()
+    const read = await plenumSource({ label: DECIDED }, tirolDocumentUrl(RECORD, DECIDED), 'Tiroler Landtag', pagesOf).read()
     expect(read.pages).toEqual(['§ 1\nText.\n'])
     expect(read.droppedPages).toBe(1)
     const clean: PagesReader = async () => ['§ 1\nText.\nDas verfassungsmäßige Zustandekommen wird beurkundet.\n']
-    expect((await plenumSource(tirolDocumentUrl(RECORD, DECIDED), 'Tiroler Landtag', clean).read()).droppedPages).toBeUndefined()
+    expect((await plenumSource({ label: DECIDED }, tirolDocumentUrl(RECORD, DECIDED), 'Tiroler Landtag', clean).read()).droppedPages).toBeUndefined()
   })
 
   // Maintainer, 12.12.2026: a scanned decided text keeps its gap, and the gap names the scan.
   it('marks a scan: nothing visible to read, text only in its text recognition', async () => {
     const scan: PagesReader = async (_url, options) => (options?.withoutOcr ? ['', ''] : ['§ 1 Wettuntemehmer', 'LGB1.'])
-    const read = await plenumSource(tirolDocumentUrl(RECORD, DECIDED), 'Tiroler Landtag', scan).read()
+    const read = await plenumSource({ label: DECIDED }, tirolDocumentUrl(RECORD, DECIDED), 'Tiroler Landtag', scan).read()
     expect(read).toMatchObject({ units: null, scanned: true })
     // An empty document is no scan: the generic reason stays.
     const empty: PagesReader = async () => ['', '']
-    expect((await plenumSource(tirolDocumentUrl(RECORD, DECIDED), 'Tiroler Landtag', empty).read()).scanned).toBeUndefined()
+    expect((await plenumSource({ label: DECIDED }, tirolDocumentUrl(RECORD, DECIDED), 'Tiroler Landtag', empty).read()).scanned).toBeUndefined()
   })
 })
 
@@ -171,8 +171,8 @@ describe('the Vorlage against the text the Landtag passed (textSources, comparis
   const record = (land: 'sbg' | 't', plenary: string | null): LandDraftRecord => ({
     draft: { documents: [{ title: 'Entwurf', url: tirolDocumentUrl(RECORD, 'Begutachtungsentwurf') }], stage },
     procedure: [
-      { date: '2026-06-03', label: 'Regierungsvorlage, GZ 396/2026, eingebracht', url: rvUrl, station: 'rv' },
-      { date: '2026-07-01', label: 'Annahme im Landtag, 30. Sitzung', url: plenary, station: 'parlament' },
+      { date: '2026-06-03', label: 'Regierungsvorlage, GZ 396/2026, eingebracht', documentName: { label: 'Regierungsvorlage, GZ 396/2026' }, url: rvUrl, station: 'rv' },
+      { date: '2026-07-01', label: 'Annahme im Landtag, 30. Sitzung', documentName: { label: DECIDED }, url: plenary, station: 'parlament' },
     ] satisfies LandProcedureStep[],
     landtag: null,
   }) as unknown as LandDraftRecord
@@ -204,7 +204,7 @@ describe('the Plenarfassung on the page', () => {
     const s = { station: 'bgbl', label: 'Kundgemacht', detail: 'LGBl. Nr. 64/2026', date: '2026-08-14' } as const
     const land = { id: 't-2026-396', land: 't', kind: 'gesetz', title: 'Gesetz', startedAt: '2026-03-01', deadline: '2026-04-01', url: RECORD, documents: [], active: false, stage: s } as never
     const steps: LandProcedureStep[] = [
-      { label: 'Regierungsvorlage, GZ 396/2026, eingebracht', date: '2026-06-03', url: null, station: 'rv' },
+      { label: 'Regierungsvorlage, GZ 396/2026, eingebracht', documentName: { label: 'Regierungsvorlage, GZ 396/2026' }, date: '2026-06-03', url: null, station: 'rv' },
       { label: 'Annahme im Landtag', date: '2026-07-01', url: null, station: 'parlament' },
     ]
     const rail = landStations(land, 2, steps, [['entwurf', 'rv'], ['rv', 'plenum'], ['entwurf', 'lgbl']])
