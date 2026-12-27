@@ -384,7 +384,15 @@ export type AnliegenState =
    */
   | { kind: 'abstandnahme'; date: string }
   | { kind: 'volksbegehren-kenntnisnahme'; date: string }
-  /** The plenary took note of the committee's report on the item, whatever the committee's own ending was; `date` is the plenary's day. */
+  /**
+   * The plenary took note of the committee's report on the item, whatever
+   * the committee's own ending was; `date` is the plenary's day. Two kinds
+   * for one step, so that the state calls the report what the rail under
+   * it does: a Petition's or Bürgerinitiative's is the „Sammelbericht"
+   * where the record names it (`AnliegenPlenary.report`), else, and for a
+   * Volksbegehren, the „Bericht des Ausschusses".
+   */
+  | { kind: 'sammelbericht-zur-kenntnis'; date: string }
   | { kind: 'bericht-zur-kenntnis'; date: string }
   | { kind: 'ohne-erledigung-periode-beendet' }
   | { kind: 'in-behandlung' }

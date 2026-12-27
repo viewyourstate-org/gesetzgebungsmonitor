@@ -66,7 +66,7 @@ function section(s: AnliegenStationSection): string[] {
   return [`## ${s.heading}`, ...s.rows.map((r) => `${r.title}: ${r.facts.map(factText).join(' · ')}`), ...(s.note ? [`¶ ${s.note}`] : [])]
 }
 
-const NR_NOTE = '¶ Der Nationalrat stimmt über den Bericht des Ausschusses ab, nicht über das einzelne Anliegen.'
+const NR_NOTE = '¶ Der Nationalrat stimmt über den Sammelbericht des Ausschusses ab, nicht über das einzelne Anliegen.'
 
 describe('anliegenRail — recorded items', () => {
   // XXVIII/BI/5: carried over from XXVII, Kenntnisnahme im Ausschuss, the
@@ -101,8 +101,8 @@ describe('anliegenRail — recorded items', () => {
     expect(sections.map((s) => s.noteAfter)).toEqual([null, null, 'beschluss'])
     expect(sections[0]!.rows[0]!.facts[0]!.link).toEqual({ href: '/bund/buergerinitiativen/XXVII/53', label: '53/BI', external: false })
     expect(sections[2]!.rows[0]!.facts[0]!.link).toEqual({ href: 'https://www.parlament.gv.at/gegenstand/XXVIII/I/159', label: '159 d.B.', external: true })
-    // The headline names the step the rail marks.
-    expect(anliegenHeadline(d).text).toBe('Bericht des Ausschusses vom Nationalrat zur Kenntnis genommen')
+    // The headline names the step the rail marks, and the report by the rail's word.
+    expect(anliegenHeadline(d).text).toBe('Sammelbericht vom Nationalrat zur Kenntnis genommen')
   })
 
   // XXVIII/BI/1: forwarded to the Bildungsausschuss; the plenary took note of
@@ -337,8 +337,30 @@ describe('anliegenHeadline — each branch', () => {
     const before = { ...d, course: { ...d.course, plenary: null, end: 'kenntnisnahme-ausschuss' as const } }
     expect(anliegenHeadline(before).text).toBe('Im Ausschuss zur Kenntnis genommen')
     expect(anliegenRail(before).find((r) => r.marked)?.id).toBe('ausschuss')
-    expect(anliegenHeadline(d).text).toBe('Bericht des Ausschusses vom Nationalrat zur Kenntnis genommen')
+    expect(anliegenHeadline(d).text).toBe('Sammelbericht vom Nationalrat zur Kenntnis genommen')
     expect(anliegenRail(d).find((r) => r.marked)?.id).toBe('nationalrat')
+  })
+
+  // One word for the report on a page: „Sammelbericht" where the record
+  // names it, in the headline, on the rail and in the note under the
+  // Beschluss; „Bericht des Ausschusses" in all three where it does not.
+  it('calls the report in the headline and in the note what the rail calls it', () => {
+    const d = detail('XXVIII-BI-5')
+    const said = (x: AnliegenDetail) => ({
+      headline: anliegenHeadline(x).text,
+      rail: anliegenRail(x).find((r) => r.marked)!.facts,
+      note: anliegenSections(x).find((s) => s.id === 'nationalrat')!.note,
+    })
+    expect(said(d)).toEqual({
+      headline: 'Sammelbericht vom Nationalrat zur Kenntnis genommen',
+      rail: ['Sammelbericht 159 d.B. zur Kenntnis genommen'],
+      note: 'Der Nationalrat stimmt über den Sammelbericht des Ausschusses ab, nicht über das einzelne Anliegen.',
+    })
+    expect(said({ ...d, course: { ...d.course, plenary: { ...d.course.plenary!, report: null } } })).toEqual({
+      headline: 'Bericht des Ausschusses vom Nationalrat zur Kenntnis genommen',
+      rail: ['Bericht des Ausschusses zur Kenntnis genommen'],
+      note: 'Der Nationalrat stimmt über den Bericht des Ausschusses ab, nicht über das einzelne Anliegen.',
+    })
   })
 
   // Parliament writes the name in the nominative; behind „An den" its adjective declines.
@@ -467,7 +489,7 @@ describe('an Abstandnahme von der weiteren Verhandlung (GP XIX–XXII, 12.12.202
     expect(section(anliegenSections(d).find((s) => s.id === 'ausschuss')!)).toContain(
       'Beschluss: Von der weiteren Verhandlung Abstand genommen am 19.03.1999 · dafür: SPÖ, ÖVP, Liberales Forum, GRÜNE · dagegen: FPÖ',
     )
-    expect(anliegenHeadline(d).text).toBe('Bericht des Ausschusses vom Nationalrat zur Kenntnis genommen')
+    expect(anliegenHeadline(d).text).toBe('Sammelbericht vom Nationalrat zur Kenntnis genommen')
     expect(anliegenView(d).sections.find((s) => s.id === 'ausschuss')!.gaps.map(gapText)).toContain(
       'Nicht im Monitor: der Verlauf nennt nur den Beschluss und die Abstimmung; im Sammelbericht des Ausschusses sucht der Monitor nicht danach.',
     )

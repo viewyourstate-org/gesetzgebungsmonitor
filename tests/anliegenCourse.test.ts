@@ -305,7 +305,7 @@ describe('readAnliegenCourse — the forms of GP XX and XXI (12.12.2026)', () =>
     expect(c.unreadStages).toBe(0)
     expect(c.disposal).toMatchObject({ kind: 'abstandnahme', report: { citation: '1700 d.B.' } })
     expect(c.end).toBe('plenum')
-    expect(anliegenStateOf({ gp: 'XX', kind: 'petition', inr: 32 }, c, true)).toEqual({ kind: 'bericht-zur-kenntnis', date: '1999-04-16' })
+    expect(anliegenStateOf({ gp: 'XX', kind: 'petition', inr: 32 }, c, true)).toEqual({ kind: 'sammelbericht-zur-kenntnis', date: '1999-04-16' })
   })
 
   // Only GP XIX's records stop after it: the committee's decision and no more —
