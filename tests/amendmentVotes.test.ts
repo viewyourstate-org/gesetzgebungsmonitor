@@ -36,7 +36,7 @@ describe('the committee\'s votes on Abänderungsanträge', () => {
     const read = committeeAmendmentsOf(severalUnnumbered.content.stages, [])
     expect(read).toEqual({ motions: [{ adopted: true, motion: null, votes: [{ infavor: ['ÖVP', 'SPÖ', 'NEOS'], against: ['FPÖ', 'GRÜNE'] }] }], untold: true })
     expect(text(committeeAmendmentsRow(read))).toEqual(['Angenommen: ein Abänderungsantrag. ÖVP, SPÖ und NEOS dafür, FPÖ und GRÜNE dagegen.'])
-    expect(gaps(committeeAmendmentsRow(read))).toEqual(['[notPublished] Über welche weiteren Abänderungsanträge der Ausschuss abgestimmt hat, nennt das Parlament nicht.'])
+    expect(gaps(committeeAmendmentsRow(read))).toEqual(['[unreadable] zu welchem Abänderungsantrag weitere Abstimmungen im Ausschuss gehören. Im Verlauf des Berichts stehen sie ohne Nummer.'])
   })
 
   // 350 d.B. XXVIII: a numbered one and an unnumbered one with the same vote, perhaps the same motion twice.

@@ -1,6 +1,13 @@
 {
   "changes": [
     {
+      "id": "abstimmungen-abaenderungsantraege",
+      "day": "2026-12-27",
+      "title": "Abstimmungen über Abänderungsanträge",
+      "text": "Auf den Seiten der Vorlagen und Anträge steht jetzt, wie im Ausschuss und im Nationalrat über Abänderungsanträge abgestimmt wurde. Wo der Nationalrat ein Gesetz abgelehnt hat, stehen die Klubs dabei. Berichtigt: Bei den Budgetgesetzen 2025 stand, der Nationalrat habe den Text der Regierungsvorlage unverändert beschlossen. Der Budgetausschuss hatte ihn geändert.",
+      "where": "/bund/entwuerfe"
+    },
+    {
       "id": "vorarlberg-gesetzesvorhaben",
       "day": "2026-12-26",
       "title": "Abgeschlossene Gesetzesvorhaben aus Vorarlberg",

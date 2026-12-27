@@ -34,8 +34,14 @@ export const AMENDMENT_VOTES_DE = {
     plenary: (motions: string) => `wie der Nationalrat über ${motions} abgestimmt hat. Im Verlauf des Parlaments steht es nicht in einer Form, die der Monitor liest.`,
     committee: (motions: string, why: 'form' | 'contradiction') => `wie der Ausschuss über ${motions} abgestimmt hat. ${COMMITTEE_VOTE_DE.gapWhy[why]}`,
     unnumbered: { adopted: 'den angenommenen Abänderungsantrag', refused: 'den abgelehnten Abänderungsantrag' },
-    /** Votes the report records without saying on which motion (`CommitteeAmendments.untold`). */
-    untold: (others: boolean) => `Über welche ${others ? 'weiteren ' : ''}Abänderungsanträge der Ausschuss abgestimmt hat, nennt das Parlament nicht.`,
+    /**
+     * Votes the report's record gives without saying on which motion
+     * (`CommitteeAmendments.untold`). Not „nicht veröffentlicht": the
+     * report's text can name the motions (151 d.B. XXVIII), and one vote can
+     * stand in the record twice (350 d.B. XXVIII), so nothing is said of how
+     * many motions there were.
+     */
+    untold: (others: boolean) => `zu welchem Abänderungsantrag ${others ? 'weitere' : 'die'} Abstimmungen im Ausschuss gehören. Im Verlauf des Berichts stehen sie ohne Nummer.`,
   },
 } as const
 
@@ -85,6 +91,6 @@ export function committeeAmendmentsRow(c: CommitteeAmendments | null | undefined
       .map((m) => m.motion?.label ?? (m.adopted ? D.unnumbered.adopted : D.unnumbered.refused))
     return unread.length ? [{ kind: 'unreadable', text: D.committee(klubsDe(unread), why) }] : []
   })
-  if (c.untold) gaps.push({ kind: 'notPublished', text: D.untold(motions.length > 0) })
+  if (c.untold) gaps.push({ kind: 'unreadable', text: D.untold(motions.length > 0) })
   return { lines: motions.map(lineOf), gaps }
 }
