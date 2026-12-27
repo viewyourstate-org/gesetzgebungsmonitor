@@ -490,11 +490,13 @@ describe('diffLandDraft — the draft against the Landesgesetzblatt', () => {
       novelle('1. In § 30 Abs. 3 wird die Wortfolge „Verpflichtung zur Verschwiegenheit“ durch das Wort „Geheimhaltungspflicht“ ersetzt.'),
     )).toEqual(['–→Z1 inserted', 'Z1→– removed'])
     expect(changes(novelle('1. § 13 Abs. 4 entfällt.'), novelle('1. § 14 entfällt.'))).toEqual(['–→Z1 inserted', 'Z1→– removed'])
-    // LGBl. Nr. 58/2015, § 11a: what is appended has a place of its own.
+  })
+
+  it('finds an Absatz the draft appends in the sentence the law puts into the same § instead (LGBl. Nr. 83/2016, § 38)', () => {
     expect(changes(
-      novelle('1. Dem § 11a wird folgender Abs. 8 angefügt:', '„(8) Erfolgt eine Ausbildung, hat die Ausbildungseinrichtung die zuständige Inspektion davon zu verständigen.“'),
-      novelle('1. Dem § 11a Abs. 1 wird folgender Satz angefügt:', '„Die Ausbildungsstelle hat die zuständige Inspektion von der Bewilligung zu informieren.“'),
-    )).toEqual(['–→Z1 inserted', 'Z1→– removed'])
+      novelle('1. Dem § 38 wird folgender Abs. 5 angefügt:', '„(5) Zudem kann jede Gemeinderatspartei mit Zustimmung aller Mitglieder der Gemeinderatspartei einen Tagesordnungspunkt je Sitzung beantragen.“'),
+      novelle('1. Dem § 38 Abs. 4 wird folgender Satz angefügt:', '„Zudem kann jede Gemeinderatspartei mit schriftlicher Zustimmung aller ihrer Mitglieder die Aufnahme eines Tagesordnungspunkts je Sitzung verlangen.“'),
+    )).toEqual(['Z1→Z1 changed'])
   })
 
   it('holds a § of a new law against the one of its number where one text says more than the other', () => {

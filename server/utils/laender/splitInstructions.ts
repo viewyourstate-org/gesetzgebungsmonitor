@@ -30,10 +30,10 @@
  */
 import type { LawDiffUnit } from '../../../shared/types'
 import { PARAGRAPH_NUMBER } from '../../../shared/utils/paragraphNumber'
+import { instructionLine, paragraphsOf, placesNamed, putsInParagraph } from '../diff/instructionPlace'
 import { SAME_PLACE_CONTAINED } from '../diff/lawDiff'
 import { compareWords, diffTokens, isEditorialChange, tokenSimilarity } from '../diff/wordDiff'
 import { articleNumberKey } from '../text/designation'
-import { placesNamed } from './instructionPlaces'
 
 /** Fewer words than this say too little about where they came from. */
 const MIN_WORDS = 8
@@ -41,22 +41,6 @@ const MIN_WORDS = 8
 const MIN_WORDS_VERBATIM = 5
 
 const isInstruction = (id: string) => /^Z\d/.test(id)
-const numbersIn = (text: string): string[] => text.match(new RegExp(PARAGRAPH_NUMBER, 'g')) ?? []
-/** „§ 11b", „§§ 11b und 11c", „§§ 3, 4 und 6a". */
-const PARAGRAPHS_RE = new RegExp(String.raw`§§?\s*${PARAGRAPH_NUMBER}(?:(?:\s*,\s*|\s+und\s+|\s+bis\s+)${PARAGRAPH_NUMBER}(?![\w.]*\s*\.))*`, 'g')
-
-/** What an instruction says before it quotes. */
-const lineOf = (text: string): string => text.split(/:\s/)[0]!
-
-/** The §§ an instruction inserts: „wird folgender § 24a eingefügt", „werden folgende Bestimmungen als §§ 24 und 25 eingefügt". */
-const createdBy = (line: string): string | undefined => /\bfolgende[rn]?\s+(?:Bestimmung(?:en)?\s+als\s+)?(§§?.*)/.exec(line)?.[1]
-
-/** The §§ an instruction is about: those it creates, or else those it names. */
-function paragraphsOf(text: string): Set<string> {
-  const line = lineOf(text)
-  return new Set([...(createdBy(line) ?? line).matchAll(PARAGRAPHS_RE)].flatMap((m) => numbersIn(m[0])))
-}
-
 /** What an instruction announces; what it does, behind its address, where it announces nothing. */
 const saidBy = (text: string): string[] =>
   compareWords(/:\s+(\S[\s\S]*)$/.exec(text)?.[1] ?? text.replace(/^.*?\s(?=(?:wird|werden|entfällt|entfallen|lautet|lauten)\s)/, ''))
@@ -105,7 +89,7 @@ const inOneLaw = (left: LawDiffUnit, host: LawDiffUnit): boolean =>
  * (LGBl. Nr. 29/2018, Z 10), or two instructions about a § they share.
  */
 function atOnePlace(left: string, host: string): boolean {
-  if (createdBy(lineOf(left)) && createdBy(lineOf(host))) return true
+  if (putsInParagraph(left) && putsInParagraph(host)) return true
   const paragraphs = paragraphsOf(left)
   return [...paragraphsOf(host)].some((p) => paragraphs.has(p))
 }
@@ -123,12 +107,12 @@ const ofOnePlace = (text: string): string[] =>
  * („In § 3 entfallen die Abs. 3 bis 9 und lautet Abs. 2", LGBl. Nr. 53/2016).
  */
 function saidOfPlace(left: string, holds: string, partner: string): boolean {
-  const address = placesNamed(/^.*?(?=\s(?:wird|werden|entfällt|entfallen|lautet|lauten)(?![\p{L}\d]))/u.exec(lineOf(left))?.[0] ?? '').places
-  const [among, partners] = [holds, partner].map((text) => placesNamed(lineOf(text)))
+  const address = placesNamed(/^.*?(?=\s(?:wird|werden|entfällt|entfallen|lautet|lauten)(?![\p{L}\d]))/u.exec(instructionLine(left))?.[0] ?? '').places
+  const [among, partners] = [holds, partner].map((text) => placesNamed(instructionLine(text)))
   if (!address.size || ![...address].every((place) => among!.places.has(place) && !partners!.places.has(place))) return false
-  const words = ofOnePlace(placesNamed(lineOf(left)).rest + left.slice(lineOf(left).length))
+  const words = ofOnePlace(placesNamed(instructionLine(left)).rest + left.slice(instructionLine(left).length))
   if (words.join() === 'entfällt') return [...address].every((place) => among!.struck.has(place))
-  const whole = ofOnePlace(among!.rest + holds.slice(lineOf(holds).length))
+  const whole = ofOnePlace(among!.rest + holds.slice(instructionLine(holds).length))
   return words.length < MIN_WORDS ? words.join(' ') === whole.join(' ') : heldIn(whole, words) >= SAME_PLACE_CONTAINED
 }
 
@@ -140,7 +124,7 @@ function saidOfPlace(left: string, holds: string, partner: string): boolean {
  * marks it.
  */
 function heldWithoutPlaces(left: string, holds: string): number {
-  const [words, whole] = [left, holds].map((text) => placesNamed(lineOf(text)).rest + text.slice(lineOf(text).length))
+  const [words, whole] = [left, holds].map((text) => placesNamed(instructionLine(text)).rest + text.slice(instructionLine(text).length))
   return heldIn(ofOnePlace(whole!), ofOnePlace(saidBy(words!).join(' ')))
 }
 

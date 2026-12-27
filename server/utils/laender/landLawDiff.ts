@@ -14,8 +14,9 @@
  * as changed.
  */
 import type { LawDiffUnit } from '#shared/types'
-import { articlePairs, diffAtSamePlace, namesNoLaw, pairAtAgreeingPlace } from '../diff/lawDiff'
+import { articlePairs, diffAtSamePlace, namesNoLaw } from '../diff/lawDiff'
 import { segmentUnits, type LawUnit } from '../lawtext/lawUnits'
+import { pairAtAgreeingPlace } from './agreeingPlace'
 import { lawBlocksFromPdfPages } from './draftPdfLaw'
 import { printedPowers } from './raisedPowers'
 

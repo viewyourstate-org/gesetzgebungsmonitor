@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { alignUnits, articlePairs, asChanges, diffAtSamePlace, diffLawPackage, diffLawUnits, isAboutContents, pairArticles, pairOtherTexts, pairSameInstruction, scopeToDraft, summarizeDiff } from '../server/utils/diff/lawDiff'
+import { alignUnits, articlePairs, asChanges, diffAtSamePlace, diffLawPackage, diffLawUnits, pairArticles, pairOtherTexts, pairSameInstruction, scopeToDraft, summarizeDiff } from '../server/utils/diff/lawDiff'
 import { normalizeGld, novaoHeading, parseLawUnits, parseLawUnitsFromRis, type LawUnit } from '../server/utils/lawtext/lawUnits'
 import { parseParliamentHtml } from '../server/utils/lawtext/parliamentHtml'
 import { parseRisXml } from '../server/utils/lawtext/risXml'
@@ -1122,16 +1122,6 @@ describe('pairSameInstruction — dieselbe Anordnung, neu adressiert', () => {
   })
 })
 
-describe('isAboutContents', () => {
-  it('knows the Inhaltsverzeichnis in every order of the words, and a § from its entry', () => {
-    expect(isAboutContents('Im Inhaltsverzeichnis lautet der Eintrag zu § 5:')).toBe(true)
-    expect(isAboutContents('Der Eintrag im Inhaltsverzeichnis zu § 28 lautet:')).toBe(true)
-    // Burgenland LGBl. Nr. 32/2017, Z 1 of the draft.
-    expect(isAboutContents('Nach dem Eintrag im Inhaltsverzeichnis zu § 157j werden die Einträge')).toBe(true)
-    expect(isAboutContents('In § 5 Abs. 1 wird nach dem Wort „Inhaltsverzeichnis“ das Wort')).toBe(false)
-  })
-})
-
 describe('pairOtherTexts — two other texts at one place (27.12.2026)', () => {
   const unit = (id: string, change: LawDiffUnit['change'], text: string, more: Partial<LawDiffUnit> = {}): LawDiffUnit => ({
     article: 'Gesetz', articleKey: null, fromArticleKey: null, id, fromId: change === 'inserted' ? null : id, heading: null, quotedHeading: null,
@@ -1155,6 +1145,15 @@ describe('pairOtherTexts — two other texts at one place (27.12.2026)', () => {
       [dropped, unit('Z8', 'inserted', '§ 40 Abs. 10 lautet: "(10) Neu."')],
       [dropped, unit('Z8', 'inserted', 'Der Titel lautet: "Neu"')],
     ]) expect(pairOtherTexts(other)).toEqual(other)
+  })
+
+  it('asks what an instruction puts in before its address (3/ME XXVIII, Kraftfahrliniengesetz Z 3)', () => {
+    const point = unit('Z4', 'removed', 'In § 42 Abs. 1 Z 3 und 4 wird der "." am Satzende durch einen ";" ersetzt.')
+    const putIn = unit('Z5', 'removed', 'Dem § 42 Abs. 1 wird folgende Z 5 angefügt: "5. die amtlichen Kennzeichen der Mietfahrzeuge."')
+    const both = unit('Z3', 'inserted', 'In § 42 Abs. 1 Z 3 und 4 wird der Punkt am Ende jeweils durch einen Strichpunkt ersetzt, folgende Z 5 wird angefügt: "5. die amtlichen Kennzeichen der Anhänger."')
+    expect(pairOtherTexts([point, putIn, both]).map((u) => [u.fromId, u.id, u.change])).toEqual([['Z4', 'Z4', 'removed'], ['Z5', 'Z3', 'changed']])
+    // Where nothing is put in alike, the address still pairs.
+    expect(pairOtherTexts([point, both]).map((u) => [u.fromId, u.id])).toEqual([['Z4', 'Z3']])
   })
 
   it('pairs a § of a new law with the one of its number, where the §§ beside it kept theirs', () => {

@@ -24,7 +24,7 @@ import type { LandCode, LandDraftDetail, LandExplanationsResponse } from '#share
 import { LAND_NAME } from '#shared/utils/laender'
 import { DOCUMENT_REPLACED_DE, landReplaced } from '#shared/utils/landReplaced'
 import { safeExternalUrl } from '#shared/utils/safeExternalUrl'
-import { addressOf } from '../diff/lawDiff'
+import { paragraphAddressed } from '../diff/instructionPlace'
 import { landDraftUnits } from './landLawDiff'
 import { headingZiffern, parseLandExplanations, type LandExplanationsParse } from './landExplanations'
 import type { LawUnit } from '../lawtext/lawUnits'
@@ -70,7 +70,7 @@ export function explainedParagraphs(parse: LandExplanationsParse, units: readonl
   for (const u of units ?? []) {
     // „Z11a" under „11a", never under „11": a lettered instruction is its own (`segmentUnits`, 19.11.2026).
     const n = /^Z(\d+[a-z]*)$/.exec(u.id)?.[1]
-    const para = /^§(\d+[a-z]*)/.exec(addressOf(u.heading) ?? '')?.[1]
+    const para = paragraphAddressed(u.heading)
     // „Artikel II" or — in the Land's own PDFs — „Artikel 2".
     const article = articleValue(/Artikel\s+([IVXL]+|\d+)/.exec(u.articleNumber ?? '')?.[1] ?? 'I')
     if (n && para) byZiffer.set(`${article}|${n}`, para)
