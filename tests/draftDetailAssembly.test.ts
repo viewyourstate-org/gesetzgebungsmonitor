@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
   assembleDraftDetail,
+  coverageWitnessOf,
   motionReadOf,
+  risRowsOf,
   type DraftDetailInputs,
 } from '../server/utils/parliament/draftDetailAssembly'
-import type { EnactmentInfo, RisMapRow, StatementMeta } from '../shared/types'
+import type { DraftChain, EnactmentInfo, RisMapRow, StatementMeta } from '../shared/types'
 import { draftSummary } from './helpers/builders'
 
 /**
@@ -177,6 +179,19 @@ describe('assembleDraftDetail — what the page may claim about the chain', () =
     expect(assembleDraftDetail(inputs({ ...GP_XXVII_ENDED, stationMap: one })).chainCoverage).toBe('linked')
   })
 
+  it('says the same from the one chain a waiting page keeps of the map', () => {
+    const at = (station: 'begutachtung' | 'rv') => ({ station, rvCitation: null, rvDate: null, bgblNumber: null, filingOpen: false })
+    const maps: Record<number, DraftChain>[] = [{}, { 1: at('begutachtung'), 2: at('begutachtung') }, { 1: at('begutachtung'), 2: at('begutachtung'), 3: at('rv') }]
+    for (const stationMap of maps) {
+      const kept = coverageWitnessOf(stationMap)
+      expect(Object.keys(kept).length).toBe(Math.min(1, Object.keys(stationMap).length))
+      for (const period of [{}, GP_XXVII_ENDED]) {
+        expect(assembleDraftDetail(inputs({ ...period, stationMap: kept })).chainCoverage)
+          .toBe(assembleDraftDetail(inputs({ ...period, stationMap })).chainCoverage)
+      }
+    }
+  })
+
   it('marks a draft of a finished period as such', () => {
     expect(assembleDraftDetail(inputs(GP_XXVII_ENDED)).gpEnded).toBe(true)
     expect(assembleDraftDetail(inputs()).gpEnded).toBe(false)
@@ -282,6 +297,14 @@ describe('assembleDraftDetail — the enrichments that may simply be absent', ()
     // No row for this draft, or a row without a start.
     expect('fristStart' in assembleDraftDetail(inputs({ risMap: { rows: [rows[0]!] } }))).toBe(false)
     expect('fristStart' in assembleDraftDetail(inputs({ risMap: { rows: [{ ...rows[1]!, risBeginn: null }] } }))).toBe(false)
+  })
+
+  it('reads the same from the rows a waiting page keeps of the map', () => {
+    const rows = [{ inr: 1, citation: '1/ME', risBeginn: '2025-01-01' }, { inr: 88, citation: '88/ME', risBeginn: '2025-06-18' }] as RisMapRow[]
+    const kept = risRowsOf({ rows }, 88)
+    expect(kept.rows).toEqual([rows[1]])
+    expect(assembleDraftDetail(inputs({ risMap: kept }))).toEqual(assembleDraftDetail(inputs({ risMap: { rows } })))
+    expect(risRowsOf({ rows }, 2).rows).toEqual([])
   })
 
   it('keeps the list row it was handed', () => {

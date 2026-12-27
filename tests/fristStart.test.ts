@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { draftFristStart, fristStartOf } from '../shared/utils/fristStart'
-import { attachFristStart } from '../server/utils/ris/fristStart'
+import { attachFristStart, fristStartsOf } from '../server/utils/ris/fristStart'
 import { fristLevelDe } from '../app/utils/deadlines'
 import { spanInDays } from '../shared/utils/format'
 import { draftSummary } from './helpers/builders'
@@ -86,6 +86,17 @@ describe('attachFristStart — the server step', () => {
   it('leaves the field absent without a map row or without `risBeginn`', () => {
     const out = attachFristStart([row('XXVIII', 60), row('XXVIII', 61)], [map('XXVIII', [{ inr: 61, risBeginn: null }])])
     expect(out.every((d) => !('fristStart' in d))).toBe(true)
+  })
+
+  it('says the same from as much of the map as a waiting list keeps', () => {
+    const map = { gp: 'XXVIII', rows: [
+      { inr: 88, risBeginn: '2025-06-18', citation: '88/ME', explanations: { pdf: 'x' } },
+      { inr: 89, risBeginn: null, citation: '89/ME', explanations: null },
+    ] }
+    const kept = fristStartsOf(map)
+    expect(kept).toEqual({ gp: 'XXVIII', rows: [{ inr: 88, risBeginn: '2025-06-18' }] })
+    const rows = [draftSummary({ inr: 88 }), draftSummary({ inr: 89 })]
+    expect(attachFristStart(rows, [kept])).toEqual(attachFristStart(rows, [map]))
   })
 
   it('changes nothing and never throws without a map (failed, or past its budget)', () => {

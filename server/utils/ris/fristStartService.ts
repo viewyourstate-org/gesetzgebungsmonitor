@@ -12,7 +12,7 @@
  */
 import type { DraftSummary } from '#shared/types'
 import { RIS_JOIN_BUDGET_MS, withinBudget } from '../http/budget'
-import { attachFristStart, type FristStartMap } from './fristStart'
+import { attachFristStart, fristStartsOf, type FristStartMap } from './fristStart'
 
 /** A period's map read under the budget, started before the rows are at hand. */
 export interface PendingFristStartMap {
@@ -30,7 +30,7 @@ export function readFristStartMap(gp: string): PendingFristStartMap {
    * explicit import: that module is Nitro-only, and the route tests load the
    * lists with their globals stubbed (`tests/jointDrafts.test.ts`). Called
    * inside `then`, so even a synchronous throw folds into `null`. */
-  return { gp, map: withinBudget(Promise.resolve(gp).then((g) => getRisMapForGp(g)), RIS_JOIN_BUDGET_MS) }
+  return { gp, map: withinBudget(Promise.resolve(gp).then((g) => getRisMapForGp(g)).then(fristStartsOf), RIS_JOIN_BUDGET_MS) }
 }
 
 /**

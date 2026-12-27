@@ -21,6 +21,14 @@ export interface FristStartMap {
 }
 
 /**
+ * As much of the period's map as the starts need, so that a list waiting for
+ * list 81 does not hold the rest of it (`risRowsOf`, `draftDetailAssembly.ts`).
+ */
+export function fristStartsOf(map: FristStartMap): FristStartMap {
+  return { gp: map.gp, rows: map.rows.filter((r) => r.risBeginn).map(({ inr, risBeginn }) => ({ inr, risBeginn })) }
+}
+
+/**
  * `rows` with `fristStart` set wherever a map of the row's own period pairs
  * it with a RIS record that carries a start. Rows without one come back
  * unchanged (no `fristStart` key), and a missing map (`null`) changes

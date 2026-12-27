@@ -35,7 +35,7 @@ import {
   type RawPhase,
   type RvLink,
 } from './detailJson'
-import { assembleDraftDetail, motionReadOf, type DraftDetailContent, type MotionRead } from './draftDetailAssembly'
+import { assembleDraftDetail, coverageWitnessOf, motionReadOf, risRowsOf, type DraftDetailContent, type MotionRead } from './draftDetailAssembly'
 import { itypOfItemKind, parliamentItemUrl, rootCitation } from '#shared/utils/procedureRoot'
 import {
   getCurrentGp,
@@ -531,12 +531,12 @@ export async function getDraftDetail(
     // RIS is a second upstream; neither its outage nor its latency must
     // cost the page. (Nitro auto-import from ./ris — an explicit import
     // would be a cycle.)
-    withinBudget(getRisMapForGp(gp), RIS_JOIN_BUDGET_MS),
+    withinBudget(getRisMapForGp(gp).then((map) => risRowsOf(map, inr)), RIS_JOIN_BUDGET_MS),
     // Whether the period links its drafts to Vorlagen at all — the gate on
     // every "no Regierungsvorlage" sentence below. Auto-imported
     // from ./stationMap for the same reason as the RIS map above: an
     // explicit import would be a cycle.
-    withinBudget(getStationMapForGp(gp), STATION_MAP_BUDGET_MS),
+    withinBudget(getStationMapForGp(gp).then(coverageWitnessOf), STATION_MAP_BUDGET_MS),
     // Whether this draft's GP is over is decided against the running one
     // (24 h leaf cache; the fallback value can only err towards "läuft").
     getCurrentGp(),

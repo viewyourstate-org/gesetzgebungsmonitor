@@ -85,9 +85,9 @@ export interface DraftDetailInputs {
    * Above the cap `items` are the institutions and `unlisted` the rest.
    */
   statements: { items: StatementMeta[]; unlisted: number; staleAsOf: string | null } | null
-  /** The RIS join for this period; `null` when it failed or ran past its budget. */
+  /** The RIS join for this period, or this draft's rows of it (`risRowsOf`); `null` when it failed or ran past its budget. */
   risMap: { rows: RisMapRow[] } | null
-  /** The period's ME→RV links; `null` when it failed or ran past its budget. */
+  /** The period's ME→RV links, or the one that decides its coverage (`coverageWitnessOf`); `null` when it failed or ran past its budget. */
   stationMap: Record<number, DraftChain> | null
   /** The Vorlage's half of the outcome; `null` while there is no Vorlage. */
   enactment: EnactmentInfo | null
@@ -174,6 +174,25 @@ export function motionRecordOf(
   const only = soleCarriedDraft(paths, draft.gp, read.kind, path.motion.inr)
   const sole = only?.inr === draft.inr ? read.own ?? null : null
   return { kind: read.kind, enactment, textEvolution: itemTextEvolution(read.content), sole }
+}
+
+/**
+ * What one draft's page needs of its period's two maps, taken out the moment
+ * a map is there (27.12.2026). `getDraftDetail` waits for its slowest read,
+ * and until then every page held a whole parsed copy of both maps, over a
+ * megabyte. While a source is slow and bots ask on, two hundred pages wait at
+ * once: with the copies the process dies at its limit of 384 MB, without them
+ * it holds 285 (`pnpm harness:memory:bots`).
+ */
+export function risRowsOf(map: { rows: RisMapRow[] }, inr: number): { rows: RisMapRow[] } {
+  return { rows: map.rows.filter((r) => r.inr === inr) }
+}
+
+/** The one chain that answers `chainCoverageOf` for the whole period: one past the Begutachtung, else any. */
+export function coverageWitnessOf(chains: Record<number, DraftChain>): Record<number, DraftChain> {
+  const all = Object.entries(chains)
+  const witness = all.find(([, chain]) => chain.station !== 'begutachtung') ?? all[0]
+  return witness ? { [witness[0]]: witness[1] } : {}
 }
 
 export function assembleDraftDetail(input: DraftDetailInputs): DraftDetail {

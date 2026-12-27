@@ -207,14 +207,18 @@ Land is read from: the head of its file in `server/utils/laender/`.
   a hard-coded list in `tests/cacheLayers.test.ts`, so that a new cache has
   to be placed on purpose.
 - **What fills the heap is copies of an entry, not the entries.** The app
-  died at its heap limit five times in November and eight times in December
-  2026. Three rules came out of it:
+  died at its heap limit five times in November and nine times in December
+  2026. Four rules came out of it:
   - The RIS corpus is parsed once and shared, held weakly, and no reader
     changes it (`getRisBegutCorpus`).
   - A caller at an expired entry leaves no copy of it behind. Nitro keeps
     each caller's copy until the refresh ends, long after the page went out,
     so `staleWithin` takes the value out of the entry
     (`tests/staleRelease.test.ts`).
+  - A page that waits for a slow read holds no whole map beside it: what it
+    needs of a period's map is taken out as the map arrives (`risRowsOf`,
+    `fristStartsOf`). Bots ask on while a source is slow, and a hundred
+    waiting pages each held a copy.
   - A fan-out over large pages runs in batches under one deadline
     (Oberösterreich's Landtag pages, 24 at a time), and what is kept for bad
     days lies on disk alone (the last good Stellungnahmen).
