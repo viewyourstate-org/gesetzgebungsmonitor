@@ -185,8 +185,8 @@ function submitSearch() {
          row of a list a bare name in blue read as a door, as a name over a
          sheet it no longer did. From `md` the
          tiles share their rows (`subgrid`), so the three counts stand on
-         one line whatever the sentences' length; a note stands under its
-         count. -->
+         one line whatever the sentences' length. A number stands alone; a
+         note stands only where there is none (`app/utils/home.ts`). -->
     <ul role="list" class="mt-10 grid gap-3 md:grid-cols-3 md:gap-y-0">
       <li
         v-for="tile in tiles"

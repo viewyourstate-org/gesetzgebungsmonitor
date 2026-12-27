@@ -19,10 +19,18 @@
  * the same function (`fensterPreview`, `bundOpenTotal`,
  * `laenderOpenCountOf`/`laenderOpenTotal`), so the two cannot drift; only
  * once its source answered. On its way: the door's loading words. After a
- * failure: the door's gap sentence (`doorFailedDe`). A part missing
- * beside a number that still stands (the RIS half, a Land) is said in the
- * tile's notes, as the level's page says it in its box's head or under
- * its choice. Never a zero for something unread.
+ * failure: the door's gap sentence (`doorFailedDe`). Never a zero for
+ * something unread.
+ *
+ * NO GAP BESIDE A NUMBER (maintainer, 27.12.2026; `countedStatus`). What the
+ * number leaves out (a Land, the RIS half, the portal's cut) stands one
+ * click away, at the list itself: the tile is a signpost, and two Länder with
+ * their reasons took more of it than what is open there. The short form
+ * without the reasons was rejected: it, too, would leave out what
+ * `/laender` alone says („Nicht vollständig gezählt: …"), and grow with
+ * every outage. Where no number stands the gap does, because „In den
+ * übrigen Ländern ist derzeit keine Begutachtung offen." names no Land and
+ * a tile without either would be silent.
  *
  * Words and addresses of the tiles come from the header's registry
  * (`SITE_NAV`), those of `/zahlen` from the Daten registry (`DATEN_PAGES`),
@@ -138,47 +146,50 @@ export const HOME_MORE_LINKS: readonly HomeLink[] = [
   { label: ZAHLEN_PAGE.title, href: ZAHLEN_PAGE.path },
 ]
 
+/** A tile with a number: the number alone, whatever it leaves out („NO GAP BESIDE A NUMBER" above). */
+const countedStatus = (text: string): DoorStatus => ({ kind: 'answered', text, notes: [], open: true })
+
 /** What the levels' tiles count: the subject of their loading and gap sentences, the level's page's. */
 const EU_WINDOWS = euBlockDe('eu-vorhaben')
 
 /**
  * The EU's tile: the Commission's open windows, „39 offene Fristen", the
  * number „Vorhaben der EU" states on `/eu` (`fensterPreview`, kept without
- * its rows, `levelCountOf`), with the list's note where the portal's page
- * cap cut what was read.
+ * its rows, `levelCountOf`). With none open, the list's note where the
+ * portal's page cap cut what was read.
  */
 export function homeEuStatus(state: HalfState, count: LevelCount | null | undefined): DoorStatus {
   if (state === 'failed' || count === 'unread') return { kind: 'failed', text: doorFailedDe(EU_WINDOWS) }
   if (state !== 'ready' || !count) return doorStatus(EU_WINDOWS, 'loading', null)
-  if (count.total) return { kind: 'answered', text: EU_FENSTER_DE.count(count.total), notes: count.notes, open: true }
+  if (count.total) return countedStatus(EU_FENSTER_DE.count(count.total))
   return { kind: 'answered', text: count.empty, notes: count.notes, open: false }
 }
 
 /**
  * The Bund's tile: „16 Entwürfe in Begutachtung", the number of „Alle 16
  * offenen Entwürfe" on `/bund` (`bundOpenTotal`). The Ministerialentwürfe
- * carry it: their failure is the tile's. The RIS half failed beside it: the
- * number of the Ministerialentwürfe stands, the gap in the notes, and no
- * „keine offen" while it is so.
+ * carry it: their failure is the tile's. The RIS half failed: the number of
+ * the Ministerialentwürfe stands; with none of them open the gap stands
+ * instead, and no „keine offen".
  */
 export function homeBundStatus(ministerial: HalfState, ris: HalfState, ministerialOpen: number, risOpen: number): DoorStatus {
   const DRAFTS = BUND_BLOCKS_DE.drafts
   if (ministerial === 'failed') return { kind: 'failed', text: doorFailedDe(DRAFTS) }
   const total = bundOpenTotal(ministerial, ris, ministerialOpen, risOpen)
   if (total === undefined) return doorStatus(DRAFTS, 'loading', null)
+  if (total) return countedStatus(openDraftsDe(total))
   const notes = ris === 'failed' ? [BUND_RIS_GAP_DE] : []
-  if (total) return { kind: 'answered', text: openDraftsDe(total), notes, open: true }
   return { kind: 'answered', text: notes.length ? null : DRAFTS.empty, notes, open: false }
 }
 
 /**
  * The Länder's tile: „25 Entwürfe in Begutachtung", the number of „Alle 25
  * offenen Entwürfe" on `/laender` (`laenderOpenCountOf`,
- * `laenderOpenTotal`), the Länder that could not be read in the notes, as
- * the page names it under its choice „Land", and so the running entries a
- * Land's list names without the Landtag's number, which the total leaves
- * out (23.12.2026). No Land read at all and none open: a
- * failure, as the page's box says it.
+ * `laenderOpenTotal`). With none open, the notes name the Länder that could
+ * not be read, as the page does under its choice „Land", and the running
+ * entries a Land's list names without the Landtag's number, which the total
+ * leaves out (23.12.2026). No Land read at all and none open: a failure, as
+ * the page's box says it.
  */
 export function homeLaenderStatus(state: HalfState, count: LaenderOpenCount | null | undefined): DoorStatus {
   const DRAFTS = LAENDER_BLOCKS_DE.drafts
@@ -186,8 +197,8 @@ export function homeLaenderStatus(state: HalfState, count: LaenderOpenCount | nu
   if (state === 'failed' || (count && !count.open && count.unread.length >= LAND_CODES.length)) return { kind: 'failed', text: doorFailedDe(DRAFTS) }
   const total = count ? laenderOpenTotal(state, count.open) : undefined
   if (total === undefined || !count) return doorStatus(DRAFTS, 'loading', null)
+  if (total) return countedStatus(openDraftsDe(total))
   const notes = [...unreadLaenderDe(count.unread), ...count.withoutNumber.map((w) => withoutNumberHomeDe(w.land, w.n))]
-  if (total) return { kind: 'answered', text: openDraftsDe(total), notes, open: true }
   return { kind: 'answered', text: empty, notes, open: false }
 }
 

@@ -77,9 +77,10 @@ describe('the EU\'s tile', () => {
     expect(homeEuStatus('ready', 'unread').kind).toBe('failed')
   })
 
-  it('says none in words, and carries the list\'s note beside the number', () => {
+  it('says none in words with the list\'s note, and a number without it (27.12.2026)', () => {
     expect(homeEuStatus('ready', count(0))).toEqual({ kind: 'answered', text: 'Derzeit keine offene Frist', notes: [], open: false })
-    expect(homeEuStatus('ready', count(3, ['n']))).toMatchObject({ notes: ['n'] })
+    expect(homeEuStatus('ready', count(0, ['n']))).toMatchObject({ notes: ['n'] })
+    expect(homeEuStatus('ready', count(3, ['n']))).toEqual({ kind: 'answered', text: '3 offene Fristen', notes: [], open: true })
   })
 })
 
@@ -96,8 +97,8 @@ describe('the Bund\'s tile', () => {
     expect(homeBundStatus('failed', 'ready', 0, 6)).toEqual({ kind: 'failed', text: `${GAP_LEAD_DE.unavailable}: die offenen Entwürfe.` })
   })
 
-  it('keeps the Ministerialentwürfe\'s number where the RIS half failed, and says the gap beside it, never a zero', () => {
-    expect(homeBundStatus('ready', 'failed', 10, 0)).toEqual({ kind: 'answered', text: '10 Entwürfe in Begutachtung', notes: [BUND_RIS_GAP_DE], open: true })
+  it('keeps the Ministerialentwürfe\'s number where the RIS half failed, and with none of them open says the gap, never a zero', () => {
+    expect(homeBundStatus('ready', 'failed', 10, 0)).toEqual({ kind: 'answered', text: '10 Entwürfe in Begutachtung', notes: [], open: true })
     expect(homeBundStatus('ready', 'failed', 0, 0)).toEqual({ kind: 'answered', text: null, notes: [BUND_RIS_GAP_DE], open: false })
   })
 
@@ -116,19 +117,20 @@ describe('the Länder\'s tile', () => {
     expect(homeLaenderStatus('failed', null)).toEqual({ kind: 'failed', text: `${GAP_LEAD_DE.unavailable}: die offenen Entwürfe der Länder.` })
   })
 
-  it('names each Land that could not be read beside the number', () => {
-    const s = homeLaenderStatus('ready', ok(20, [{ land: 'sbg', state: 'unavailable', listUrl: '' }, { land: 'ktn', state: 'unreadable', listUrl: '' }]))
-    expect(s).toEqual({
+  it('names each Land that could not be read where none is open, and none beside a number (27.12.2026)', () => {
+    const unread: LaenderOpenCount['unread'] = [{ land: 'sbg', state: 'unavailable', listUrl: '' }, { land: 'ktn', state: 'unreadable', listUrl: '' }]
+    expect(homeLaenderStatus('ready', ok(0, unread))).toEqual({
       kind: 'answered',
-      text: '20 Entwürfe in Begutachtung',
+      text: 'In den übrigen Ländern ist derzeit keine Begutachtung offen.',
       notes: [`${GAP_LEAD_DE.unavailable}: Salzburg.`, `${GAP_LEAD_DE.unreadable}: Kärnten.`],
-      open: true,
+      open: false,
     })
+    expect(homeLaenderStatus('ready', ok(20, unread))).toEqual({ kind: 'answered', text: '20 Entwürfe in Begutachtung', notes: [], open: true })
   })
 
-  it('names the running entries a Land\'s list gives without their number, which the number leaves out (23.12.2026)', () => {
-    expect(homeLaenderStatus('ready', ok(20, [], [{ land: 't', n: 1 }]))).toMatchObject({ text: '20 Entwürfe in Begutachtung', notes: [`${GAP_LEAD_DE.outOfScope}: ein Entwurf in Tirol, für den die Liste des Landes noch keine Geschäftszahl des Landtags nennt.`] })
-    expect(homeLaenderStatus('ready', ok(20, [], [{ land: 't', n: 2 }]))).toMatchObject({ notes: [`${GAP_LEAD_DE.outOfScope}: 2 Entwürfe in Tirol, für die die Liste des Landes noch keine Geschäftszahl des Landtags nennt.`] })
+  it('names the running entries a Land\'s list gives without their number where none is open, and none beside a number (23.12.2026)', () => {
+    expect(homeLaenderStatus('ready', ok(20, [], [{ land: 't', n: 1 }]))).toEqual({ kind: 'answered', text: '20 Entwürfe in Begutachtung', notes: [], open: true })
+    expect(homeLaenderStatus('ready', ok(0, [], [{ land: 't', n: 2 }]))).toMatchObject({ notes: [`${GAP_LEAD_DE.outOfScope}: 2 Entwürfe in Tirol, für die die Liste des Landes noch keine Geschäftszahl des Landtags nennt.`] })
     const entry = { kind: 'gesetz' as const, title: 'Gesetz', startedAt: '2026-12-22', deadline: '2027-01-25', active: true }
     const count = laenderOpenCountOf({ items: [], sources: [{ land: 't', state: 'ok', listUrl: '', withoutNumber: [entry] }, { land: 'w', state: 'ok', listUrl: '' }] })
     expect(count.withoutNumber).toEqual([{ land: 't', n: 1 }])

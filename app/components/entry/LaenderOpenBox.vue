@@ -10,9 +10,8 @@
  * loading line stands in the rows' place; where no Land is left to say
  * „keine offen" of, the failure does (`laenderOpenBoxWithoutRows`). Which
  * Länder are not held in full and which could not be read is said by the
- * caller, once (under the choice „Land" on `/laender`, in the tile's notes
- * on the homepage), and not repeated here; the words for none are true for
- * what was read.
+ * caller, once (under the choice „Land" on `/laender`), and not repeated
+ * here; the words for none are true for what was read.
  */
 import { LAND_CODES } from '#shared/utils/laender'
 import type { HalfState } from '~/utils/draftFilters'

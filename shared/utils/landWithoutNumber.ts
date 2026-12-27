@@ -4,9 +4,10 @@
  * 23.12.2026: Tirol's list gave a running draft without its link into the
  * Landtagsevidenz). Such an entry has no row and no page, so each place that
  * shows the Land's rows or counts them names it: a list and its feed by
- * title and Frist, the choice „Land" and the homepage in short, the
- * calendar in an event at its Frist, and no sentence there says that none is
- * open. Decided and worded with the maintainer.
+ * title and Frist, the choice „Land" in short, the calendar in an event at
+ * its Frist, and no sentence there says that none is open. The homepage's
+ * tile names it only where it has no number to show (27.12.2026,
+ * `app/utils/home.ts`). Decided and worded with the maintainer.
  *
  * „Nicht im Monitor", not „Nicht veröffentlicht": that the monitor carries a
  * Tirol draft under its Landtag number is a rule of ours, for every such
@@ -25,7 +26,7 @@ import { landLookUpParts, type ListGapPart, oneLandGenitiveDe } from './draftLis
 /** The number a Tirol draft is carried under, as the site calls a Land's file number elsewhere („Geschäftszahl des Entwurfs"; maintainer, 23.12.2026). */
 const NUMBER_DE = 'Geschäftszahl des Landtags'
 
-/** Per Land that read, how many entries its list names without a number: what the choice „Land" and the homepage say. */
+/** Per Land that read, how many entries its list names without a number: what the choice „Land" says, and the homepage where no draft is open. */
 export function withoutNumberCounts(sources: readonly LandSourceState[]): { land: LandCode; n: number }[] {
   return sources.flatMap((s) => (s.state === 'ok' && s.withoutNumber?.length ? [{ land: s.land, n: s.withoutNumber.length }] : []))
 }
@@ -89,9 +90,9 @@ export function withoutNumberChoiceDe(land: LandCode, n: number): string {
 }
 
 /**
- * In the homepage's notes under the Länder's total: what the list does not
- * name, never that the draft has no number, which the Landtag may well
- * have given (maintainer, 23.12.2026).
+ * In the notes of the homepage's Länder tile, where no draft is open: what
+ * the list does not name, never that the draft has no number, which the
+ * Landtag may well have given (maintainer, 23.12.2026).
  */
 export function withoutNumberHomeDe(land: LandCode, n: number): string {
   const one = n === 1
