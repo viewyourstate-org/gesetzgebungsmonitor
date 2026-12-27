@@ -461,6 +461,14 @@ describe('diffLandDraft — the draft against the Landesgesetzblatt', () => {
     expect(changes(novelle(line('9a')), novelle(line('9')))).toEqual(['Z1→Z1 changed'])
   })
 
+  it('holds against itself an instruction that leaves out its §, as far as the Absatz agrees (LGBl. Nr. 22/2021, Z 6)', () => {
+    const line = (place: string, zahl = '6') => `1. ${place} wird am Ende der Z 5 der Punkt durch einen Strichpunkt ersetzt und folgende Z ${zahl} angefügt: „Richtlinie 2010/31/EU über die Gesamtenergieeffizienz von Gebäuden.“`
+    expect(changes(novelle(line('Im Abs. 1')), novelle(line('Im § 42 Abs. 1')))).toEqual(['Z1→Z1 changed'])
+    expect(changes(novelle(line('Im Abs. 2')), novelle(line('Im § 42 Abs. 1')))).toEqual(['–→Z1 inserted', 'Z1→– removed'])
+    // Half the words are not enough where no § is named.
+    expect(changes(novelle('1. Im Abs. 1 wird am Ende der Z 5 der Punkt durch einen Beistrich ersetzt.'), novelle(line('Im § 42 Abs. 1')))).toEqual(['–→Z1 inserted', 'Z1→– removed'])
+  })
+
   it('does not take one swapped word for another in a different § (LGBl. Nr. 81/2025, § 24a and § 84)', () => {
     expect(changes(
       novelle('1. In § 24a Abs. 5 Z 3 wird das Wort „Hauptverband“ durch das Wort „Dachverband“ ersetzt.'),

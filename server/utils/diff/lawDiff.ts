@@ -1087,6 +1087,12 @@ const DIVISION_PLACE_RE = /(?<![\p{L}\d])(\d+[a-z]?|[IVX]+)\.\s*(Unterabschnitt|
 const NEW_ABSATZ_RE = /\bfolgender?n?\s+Abs\.\s*(\d+[a-z]*)/
 const NEW_PARAGRAPH_RE = new RegExp(String.raw`\bfolgender?\s+§\s*(${PARAGRAPH_NUMBER})(?!\p{L})`, 'u')
 
+/** Whether an instruction is about the Inhaltsverzeichnis, whatever § its entry names: „Im Inhaltsverzeichnis lautet der Eintrag zu § 5", „Der Eintrag im Inhaltsverzeichnis zu § 28". */
+export const isAboutContents = (heading: string | null): boolean => /^(?:\S+\s+){0,3}Inhaltsverzeichnis(?:ses)?\b/.test(heading ?? '')
+
+/** The Absatz of an instruction that leaves out its §: „Im Abs. 1 wird …" (Burgenland LGBl. Nr. 22/2021, Z 6). */
+const ABSATZ_ALONE_RE = /^(?:(?:In|Im|Dem|Der|Nach)\s+)?Abs\.\s*(\d+[a-z]*)/
+
 /** The place of an instruction about no §, an Anlage or a division, as far as it names one. */
 function placeBesideTheLaw(heading: string): Place[] {
   const annex = ANNEX_PLACE_RE.exec(heading.replace(BEHIND_ANNEX_RE, ''))
@@ -1104,8 +1110,9 @@ function unitPlaces(u: LawDiffUnit): Place[] {
   const id = u.change === 'removed' ? u.fromId ?? u.id : u.id
   if (!/^Z\d/.test(id)) return [{ para: id }]
   const heading = u.heading ?? ''
-  // Whatever § its entry is about: „Im Inhaltsverzeichnis lautet der Eintrag zu § 5".
-  if (/^(?:\S+\s+){0,2}Inhaltsverzeichnis(?:ses)?\b/.test(heading)) return [{ para: 'Inhaltsverzeichnis' }]
+  if (isAboutContents(heading)) return [{ para: 'Inhaltsverzeichnis' }]
+  const alone = ABSATZ_ALONE_RE.exec(heading)
+  if (alone) return [{ para: SOME_PARAGRAPH, abs: alone[1]! }]
   const place = placeOf(heading)
   if (!place) return placeBesideTheLaw(heading)
   const absatz = place.abs ? null : NEW_ABSATZ_RE.exec(heading)
@@ -1113,9 +1120,15 @@ function unitPlaces(u: LawDiffUnit): Place[] {
   return [absatz ? { ...place, abs: absatz[1]! } : place, ...(paragraph ? [{ para: paragraph[1]! }] : [])]
 }
 
+/** The § of an instruction that names none. */
+const SOME_PARAGRAPH = ''
+/** Whether two places can be in one §: an unnamed one in any, where the Absatz is the same. */
+const inOneParagraph = (a: Place, b: Place): boolean =>
+  a.para === SOME_PARAGRAPH || b.para === SOME_PARAGRAPH ? a.abs !== undefined && a.abs === b.abs : a.para === b.para
+
 /** Within one §: one of the two may name its place less closely; what both name must agree. */
 function placesAgree(a: Place, b: Place): boolean {
-  return a.para === b.para && (!a.abs || !b.abs || a.abs === b.abs) && (!a.fine || !b.fine || a.fine === b.fine)
+  return a.para === b.para && a.para !== SOME_PARAGRAPH && (!a.abs || !b.abs || a.abs === b.abs) && (!a.fine || !b.fine || a.fine === b.fine)
 }
 
 /**
@@ -1130,11 +1143,11 @@ function placesAgree(a: Place, b: Place): boolean {
  *
  * As alike as `diffAtSamePlace` asks (`SAME_PLACE_SIMILARITY`), a § also by
  * containment, and each the other's most alike; a tie pairs nothing. Two
- * places that exclude each other, „§ 20 Abs. 9a" and „§ 20 Abs. 9", ask for
- * the likeness of a readdressed instruction (`SAME_INSTRUCTION_SIMILARITY`):
- * `pairSameInstruction` reads the §§ through a grammar that needs the quotes
- * the Länder's comparison has dropped. A § whose number now holds another
- * provision pairs with nothing.
+ * places that exclude each other, „§ 20 Abs. 9a" and „§ 20 Abs. 9", or of
+ * which one leaves out its §, ask for the likeness of a readdressed
+ * instruction (`SAME_INSTRUCTION_SIMILARITY`): `pairSameInstruction` reads
+ * the §§ through a grammar that needs the quotes the Länder's comparison has
+ * dropped. A § whose number now holds another provision pairs with nothing.
  *
  * The Länder's comparison only: read there over Burgenland's, Salzburg's and
  * Oberösterreich's pairs, not over the Bund's.
@@ -1150,7 +1163,7 @@ export function pairAtAgreeingPlace(units: readonly LawDiffUnit[], words: DiffOp
   const candidates: { r: LawDiffUnit; i: LawDiffUnit; s: number }[] = []
   for (const r of removed) {
     for (const i of inserted) {
-      if ((r.unit.article ?? '') !== (i.unit.article ?? '') || !r.places.some((p) => i.places.some((q) => p.para === q.para))) continue
+      if ((r.unit.article ?? '') !== (i.unit.article ?? '') || !r.places.some((p) => i.places.some((q) => inOneParagraph(p, q)))) continue
       const s = tokenSimilarity(r.words, i.words)
       const isParagraph = !/^Z\d/.test(i.unit.id)
       const same = r.places.some((p) => i.places.some((q) => placesAgree(p, q)))

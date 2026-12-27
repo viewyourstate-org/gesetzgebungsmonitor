@@ -132,6 +132,18 @@ function saidOfPlace(left: string, holds: string, partner: string): boolean {
 }
 
 /**
+ * How much of what an instruction does stands in the host, whatever place
+ * either names for it: „In § 47 Abs. 4 entfällt im dritten Satz die Wortfolge
+ * …" in „Im § 47 Abs. 4 letzter Satz entfällt die Wortfolge … und …" (LGBl.
+ * Nr. 45/2016). Where the two disagree about the sentence, the word diff
+ * marks it.
+ */
+function heldWithoutPlaces(left: string, holds: string): number {
+  const [words, whole] = [left, holds].map((text) => placesNamed(lineOf(text)).rest + text.slice(lineOf(text).length))
+  return heldIn(ofOnePlace(whole!), ofOnePlace(saidBy(words!).join(' ')))
+}
+
+/**
  * Whether a § of a new law went into the host beside its partner, though the
  * two read nearly alike: „Diese Verordnung gilt für Pflegeheime" and „… für
  * Hospizeinrichtungen" as „… für Pflegeheime sowie für Hospizeinrichtungen"
@@ -149,8 +161,17 @@ function byNumber(a: string, b: string): number {
   return Number(x![1]) - Number(y![1]) || x![2]!.localeCompare(y![2]!)
 }
 
-/** The comparison with every instruction left over joined to the unit that holds it. */
+/**
+ * The comparison with every instruction left over joined to the unit that
+ * holds it. Again while something joins: what is left of the draft can stand
+ * in the half of an instruction that only just came to its other half.
+ */
 export function joinSplitInstructions(units: readonly LawDiffUnit[]): LawDiffUnit[] {
+  const joined = joinOnce(units)
+  return joined.length < units.length ? joinSplitInstructions(joined) : joined
+}
+
+function joinOnce(units: readonly LawDiffUnit[]): LawDiffUnit[] {
   const joined = new Map<LawDiffUnit, LawDiffUnit[]>()
   const gone = new Set<LawDiffUnit>()
   const join = (hosts: readonly LawDiffUnit[]) => {
@@ -180,7 +201,7 @@ export function joinSplitInstructions(units: readonly LawDiffUnit[]): LawDiffUni
         const whole = compareWords(holds)
         // Of two left over, the longer one holds the other.
         if (host.change !== 'changed' && whole.length <= words.length) continue
-        const share = heldIn(whole, words)
+        const share = Math.max(heldIn(whole, words), isInstruction(left.id) ? heldWithoutPlaces(text, holds) : 0)
         if (share > (best?.share ?? 0) && isHeld(host, holds, whole, share)) best = { host, share }
       }
       if (!best) continue
@@ -203,7 +224,8 @@ export function joinSplitInstructions(units: readonly LawDiffUnit[]): LawDiffUni
 function together(host: LawDiffUnit, others: readonly LawDiffUnit[]): LawDiffUnit {
   const all = [host, ...others]
   const side = (s: Side, without: LawDiffUnit['change']) =>
-    all.filter((u) => u.change !== without).map((u) => ({ id: idOf(u, s), text: textOf(u, s) })).sort((a, b) => byNumber(a.id, b.id))
+    all.filter((u) => u.change !== without).map((u) => ({ ids: (s === 'from' ? u.fromIds : u.ids) ?? [idOf(u, s)], text: textOf(u, s) })).sort((a, b) => byNumber(a.ids[0]!, b.ids[0]!))
+  const idsOf = (parts: ReturnType<typeof side>) => parts.flatMap((p) => p.ids).sort(byNumber)
   const from = side('from', 'inserted')
   const to = side('to', 'removed')
   const fromText = from.map((p) => p.text).join(' ')
@@ -222,7 +244,7 @@ function together(host: LawDiffUnit, others: readonly LawDiffUnit[]): LawDiffUni
     toText,
     segments,
     editorial: isEditorialChange(segments),
-    ...(from.length > 1 ? { fromIds: from.map((p) => p.id) } : {}),
-    ...(to.length > 1 ? { ids: to.map((p) => p.id) } : {}),
+    ...(from.length > 1 ? { fromIds: idsOf(from) } : {}),
+    ...(to.length > 1 ? { ids: idsOf(to) } : {}),
   }
 }

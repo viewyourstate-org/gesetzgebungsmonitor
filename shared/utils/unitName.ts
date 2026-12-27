@@ -83,7 +83,8 @@ export function unitDesignation(u: Pick<LawDiffUnit, 'id' | 'ids'>): string {
 /** `renumberedFrom` for a unit that may hold several instructions of either text: „Z 12 und Z 13" → „Z 13". */
 export function unitMovedFrom(u: Pick<LawDiffUnit, 'id' | 'ids' | 'fromId' | 'fromIds'>): string | null {
   if (!u.ids && !u.fromIds) return renumberedFrom(u.fromId, u.id)
-  return u.fromId === null ? null : inWords(u.fromIds ?? [u.fromId])
+  const from = u.fromId === null ? null : inWords(u.fromIds ?? [u.fromId])
+  return from === unitDesignation(u) ? null : from
 }
 
 /**

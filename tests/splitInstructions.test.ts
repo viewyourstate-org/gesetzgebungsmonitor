@@ -170,6 +170,22 @@ describe('one instruction in one text, two in the other', () => {
     expect(units.map((u) => [unitMovedFrom(u), unitDesignation(u), u.change])).toEqual([[null, '§ 1', 'unchanged'], ['§ 4 und § 5', '§ 4', 'changed']])
   })
 
+  it('knows what is struck where the two texts name the sentence otherwise (LGBl. Nr. 45/2016, § 47)', () => {
+    const satz = '„Die Standortgemeinde der Expositurklassen ist zusätzlich zu hören, bevor eine solche Klasse errichtet oder aufgelassen wird.“'
+    const before = (struck: string) => [`1. In § 47 Abs. 4 entfällt im dritten Satz die Wortfolge „${struck}“.`, '2. Dem § 47 Abs. 4 wird Folgendes angefügt:', satz, '3. § 9 entfällt.']
+    const after = ['1. Im § 47 Abs. 4 letzter Satz entfällt die Wortfolge „und Zustimmung des Schulerhalters“ und dem § 47 Abs. 4 wird folgender Satz angefügt:', satz, '2. § 9 entfällt.']
+    expect(compared(before('und Zustimmung des Schulerhalters'), after).map((u) => [unitMovedFrom(u), unitDesignation(u), u.change])).toEqual([['Z 1 und Z 2', 'Z 1', 'changed'], ['Z 3', 'Z 2', 'unchanged']])
+    expect(compared(before('nach Anhörung der Lehrerschaft'), after).map((u) => u.change)).toContain('removed')
+    // The one that says it can itself be half of what became of another.
+    const erhaltung = '(4a) Die Erhaltung von Expositurklassen obliegt der Standortgemeinde, in welcher sich die jeweiligen Expositurklassen befinden, und dem Land.'
+    const units = compared(
+      ['1. In § 47 Abs. 4 entfällt im dritten Satz die Wortfolge „und Zustimmung des Schulerhalters“.', '2. Dem § 47 Abs. 4 wird Folgendes angefügt:', `${satz.slice(0, -1)} ${erhaltung.slice(5)}“`, '3. § 9 entfällt.'],
+      [...after.slice(0, 2), '2. Im § 47 wird nach Abs. 4 folgender Abs. 4a eingefügt:', `„${erhaltung}“`, '3. § 9 entfällt.'],
+    )
+    expect(units.map((u) => [unitMovedFrom(u), unitDesignation(u), u.change])).toEqual([[null, 'Z 1 und Z 2', 'changed'], [null, 'Z 3', 'unchanged']])
+    expect(units[0]!.fromText).toContain('im dritten Satz')
+  })
+
   it('does not find an instruction in words that lie scattered over a long text', () => {
     const scattered = Array.from({ length: 12 }, (_, i) => `(${i + 1}) Die Behörde ${['kann', 'hat', 'darf', 'soll'][i % 4]} bei Bedarf ${['nähere', 'weitere', 'andere', 'eigene'][i % 4]} Vorgaben zum Betrieb der Anlage Nummer ${i} treffen und ${['Ausnahmen', 'Auflagen', 'Fristen', 'Pläne'][i % 4]} festlegen.`).join(' ')
     expect(compared(['1. § 1 Abs. 2 lautet:', '„(2) Die Behörde hat nähere Vorgaben und andere Fristen und eigene Pläne und weitere Auflagen und Ausnahmen zum Betrieb festlegen.“', '2. § 9 entfällt.'],
