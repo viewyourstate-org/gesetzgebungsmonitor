@@ -67,7 +67,7 @@ const rows = computed(() => props.hits.map((hit) => {
           <slot name="evidence" :hit="row.hit" />
         </div>
         <div class="flex sm:entry-col-state sm:justify-end">
-          <EntryState :state="row.hit.state" />
+          <EntryState :state="row.hit.state" :path="row.hit.path" />
         </div>
       </component>
     </li>

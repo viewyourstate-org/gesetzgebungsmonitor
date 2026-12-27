@@ -326,7 +326,7 @@ const externalHost = computed(() => {
            Stellungnahmen line below it on the card, as wide as the 14 rem
            column in the dense row, and a state became a grey bar. -->
       <div class="md:entry-col-state md:order-2 md:flex md:justify-end">
-        <EntryState :state="entry.state" />
+        <EntryState :state="entry.state" :path="entry.path" />
       </div>
 
       <!-- ZONE 3a — a second count, only where the row brings one
