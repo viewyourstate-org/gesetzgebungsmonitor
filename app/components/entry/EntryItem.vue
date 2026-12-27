@@ -41,7 +41,7 @@ import { keepDashWithPrecedingWord } from '~/utils/typography'
  *
  * NOT IN THIS ROW ANY MORE: the start date („in Begutachtung seit
  * 27.08.2026"). It supported no decision a list makes — „ist das neu" is the
- * „Neu" mark, how long a Frist ran is a detail-page fact, and how old a
+ * „Neu" mark (in zone 4 since 27.12.2026, `EntryState`), how long a Frist ran is a detail-page fact, and how old a
  * closed Verfahren is stands in zone 4. It was also the asymmetry Manu
  * measured: the dense ME row had dropped it long ago while the RIS row kept
  * it. The rule that replaces it is worth more than the token: **dates live
@@ -242,40 +242,6 @@ const externalHost = computed(() => {
              them („A“ · „B“): the search reads all of them, so the row prints
              all of them (12.11.2026; it printed only the first). -->
         <span v-for="alias in entry.aliases" :key="alias"><span aria-hidden="true" :class="SEP">·</span><span class="text-ink">„<HighlightedText :text="alias" :query="query" />“</span></span>
-        <!-- „Neu" on a row whose current station was reached inside the last
-             week. Until 03.10.2026 only a Begutachtung that began in it
-             (`isNewArrival`, `app/utils/deadlines.ts`); since then every
-             station, because what arrived as a Vorlage or became law this
-             week is the same question — a win as visible as a shelving
-             (framing rule).
-
-             The text comes in, it is not decided here (`EntryView.newLabel`),
-             and it always names the station reached — „Neu: Begutachtung",
-             „Neu: Regierungsvorlage", „Neu: Parlament", „Neu:
-             Bundesgesetzblatt" — in the words the list's tabs use
-             (`DRAFT_STATION_LABEL`). No bare „Neu", not even where the row is
-             the event itself: the chip names the station and the kind label
-             the document, one rule without an exception.
-
-             WHY A MARKER AND NOT A LIST: the question "was ist seit
-             meinem letzten Besuch dazugekommen" is a real one, but its rows
-             are the same rows the open list already holds — a second list
-             would show them twice. The marker travels with the row instead,
-             so it works in every list that renders one.
-
-             Wordless colour would break the design rule and the date alone is
-             not scannable; the chip carries the words, and with the station
-             in them a screen reader hears what is new, not a loose „Neu".
-
-             The highlighter, because „Neu" says "look at this" — the marker's
-             one meaning (main.css). Ink on it, not the blue it once carried:
-             blue means "you can do something here", and the chip is not a
-             target. A component of its own (`NewBadge`) until 03.10.2026,
-             with this row as its one caller. -->
-        <span
-          v-if="entry.newLabel"
-          class="ms-0.5 inline-flex items-center rounded-md bg-mark-wash px-1.5 py-0.5 text-xs font-medium text-ink"
-        >{{ entry.newLabel }}</span>
       </p>
 
       <!-- What became of an Initiativantrag's text after it was moved
@@ -312,7 +278,7 @@ const externalHost = computed(() => {
          the row and line up with the column header. -->
     <div
       v-if="entry.state"
-      class="mt-auto flex flex-col items-start gap-1.5 text-left sm:mt-0 sm:shrink-0 sm:items-end sm:text-right md:contents"
+      class="mt-auto flex flex-col items-start gap-1.5 text-left sm:mt-0 sm:shrink-0 sm:items-end sm:stand-right md:contents"
     >
       <!-- ZONE 4 — Stand. In the DOM it stands before the number, so a
            screen reader reads it first; `order` reverses that VISIBLY in the
@@ -326,7 +292,7 @@ const externalHost = computed(() => {
            Stellungnahmen line below it on the card, as wide as the 14 rem
            column in the dense row, and a state became a grey bar. -->
       <div class="md:entry-col-state md:order-2 md:flex md:justify-end">
-        <EntryState :state="entry.state" :path="entry.path" />
+        <EntryState :state="entry.state" :path="entry.path" :new-mark="entry.newMark" />
       </div>
 
       <!-- ZONE 3a — a second count, only where the row brings one

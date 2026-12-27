@@ -195,7 +195,11 @@
  * an alignment that does not exist.
  *
  * `lg:` widens both, because the title has the room to spare there; the order
- * (number left, Stand right) is made by the row itself.
+ * (number left, Stand right) is made by the row itself. The Stand column is
+ * 15 rem there since 27.12.2026 (14 before): the box's first line holds the
+ * chip „Neu", the station's name and five dots, and with „Bundesgesetzblatt"
+ * that is 8 px more than 14 rem leaves inside the box, so exactly the new
+ * laws wrapped.
  */
 @utility entry-col-count {
   @apply w-28 shrink-0 text-right lg:w-32;
@@ -213,7 +217,28 @@
 }
 
 @utility entry-col-state {
-  @apply w-44 shrink-0 text-right lg:w-56;
+  @apply w-44 shrink-0 stand-right lg:w-60;
+}
+
+/*
+ * Which edge the Stand box hangs on (`EntryState`), said by the caller and
+ * inherited (27.12.2026). `text-align` alone did it while the box held only
+ * lines of text; its first line now has parts, the strip of dots at the
+ * aligned edge and the station's name beside it, and their order turns with
+ * the edge. A flex row does not follow `text-align`, so the direction is a
+ * variable that is inherited with it: `stand-right` sets the two together,
+ * `stand-flow` reads it. Without a caller's word the box is left-aligned,
+ * the text's own default.
+ */
+@utility stand-right {
+  text-align: right;
+  --stand-flow: row;
+}
+
+@utility stand-flow {
+  display: flex;
+  flex-direction: var(--stand-flow, row-reverse);
+  justify-content: flex-end;
 }
 
 /*

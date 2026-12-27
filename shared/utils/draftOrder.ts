@@ -441,7 +441,7 @@ export function chainStationDate(chain: DraftChain): string | null | undefined {
   switch (chain.station) {
     case 'begutachtung':
       // A chain belongs to a closed draft, and a closed Begutachtung is
-      // never marked (`begutachtungNewLabel`).
+      // never marked (`begutachtungNewMark`).
       return null
     case 'rv':
       return chain.rvDate

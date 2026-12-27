@@ -20,7 +20,7 @@ function zahlenVorlageRow(key: string, v: { citation: string; path: string | nul
     ministry,
     coMinistries,
     note: v.note,
-    newLabel: null,
+    newMark: null,
     participation: { kind: 'unasked' },
     state: null,
   }

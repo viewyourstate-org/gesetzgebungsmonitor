@@ -79,6 +79,7 @@ import { mergedDe } from '#shared/utils/miterledigung'
 import { LAW_ROUTE_DE } from '#shared/utils/lawRoutes'
 import { lawMoversDe } from '#shared/utils/searchHaystack'
 import { antragMoversDe, committeeMoverDe } from './movers'
+import type { NewMark } from './entryNew'
 import { type EntryPath, pathOfAntrag, pathOfDraft, pathOfLand, pathOfLandAntrag, pathOfLandLaw, pathOfLaw, pathOfRis, pathOfTreaty, pathOfVorlage } from './entryPath'
 
 /**
@@ -274,11 +275,10 @@ export interface EntryView {
    */
   eu: string | null
   /**
-   * The „Neu" chip's text, null for no chip: „Neu: <Station>" for the
-   * station the row reached this week, from „Neu: Begutachtung" to „Neu:
-   * Bundesgesetzblatt" (`stationNewLabel`).
+   * What the row reached this week, null for nothing: the „Neu" chip in the
+   * Stand box, beside the station's name (`stationNewMark`, `standLineOf`).
    */
-  newLabel: string | null
+  newMark: NewMark | null
   participation: Participation
   /**
    * A line under zone 2, on an Initiativantrag's or a committee's motion's
@@ -516,32 +516,38 @@ function chainState(chain: DraftChain, deadline: string | null, today: string): 
  * ------------------------------------------------------------------ */
 
 /**
- * „Neu: <Station>" when a row's CURRENT station was reached inside the
- * window (`isWithinNewWindow`), else null — the one function every label
- * comes from.
+ * The mark of a row whose CURRENT station was reached inside the window
+ * (`isWithinNewWindow`), else null — the one function every station's mark
+ * comes from; a motion's arrival, which is no station, is `motionNewMark`.
  *
  * WHY EVERY STATION (03.10.2026): the weekly reader's question is not only
  * which Begutachtung began, but which Vorlage arrived and what became law
  * this week. A win on the list has to be as visible as a shelving (framing
  * rule), and a Kundmachung this week is one.
  *
- * ONE RULE, NO EXCEPTION: the chip names the station reached, the kind label
- * in zone 2 names the document. So the Begutachtung says „Neu: Begutachtung"
- * too, and a Vorlage row reads „Regierungsvorlage 625 d.B. · Neu:
- * Regierungsvorlage" — the repetition is the accepted price of a chip that
- * never means something different from one row to the next. A bare „Neu"
- * stood on the Begutachtung and the open Vorlage until the same day.
+ * ONE RULE, NO EXCEPTION: „Neu" never stands without its station, on the
+ * Begutachtung and on a Vorlage's own row too. From 03.10.2026 the chip
+ * said it in one string („Neu: Begutachtung"), in zone 2; since 27.12.2026
+ * it is the bare word beside the station's name in the Stand box
+ * (`EntryState`), and which name that is depends on the row's dot
+ * (`standLineOf`). So this carries the event, not a finished label. A bare
+ * „Neu" without a station stood on the Begutachtung and the open Vorlage
+ * until 03.10.2026.
  *
- * The chip only ever names the current station: a draft whose Vorlage
- * arrived on Monday and was promulgated on Friday says „Neu:
- * Bundesgesetzblatt", not both. The words are the tabs' of the row's own
- * level (`draftStationLabel`), so the chip and the tab that filters for it
- * say the same thing: a row knows its source, so it names the house and
- * the Gazette it is, „Landtag" and „Landesgesetzblatt" on a Land's row.
+ * The mark is only ever the current station's: a draft whose Vorlage
+ * arrived on Monday and was promulgated on Friday is new at the
+ * Bundesgesetzblatt, not at both. The words are the tabs' of the row's own
+ * level (`draftStationLabel`): a row knows its source, so it names the house
+ * and the Gazette it is, „Landtag" and „Landesgesetzblatt" on a Land's row.
  */
-function stationNewLabel(station: DraftStation | null, date: string | null | undefined, level: StationLevel = 'bund'): string | null {
+function stationNewMark(station: DraftStation | null, date: string | null | undefined, level: StationLevel = 'bund'): NewMark | null {
   if (!station || !isWithinNewWindow(date)) return null
-  return `Neu: ${draftStationLabel(station, level)}`
+  return { station, word: draftStationLabel(station, level) }
+}
+
+/** A motion that came in this week, by its kind's word: it enters the house the day it is brought in (`motionEntersParliament`). */
+function motionNewMark(word: string, date: string | null | undefined): NewMark | null {
+  return isWithinNewWindow(date) ? { station: 'parlament', word } : null
 }
 
 /**
@@ -549,8 +555,8 @@ function stationNewLabel(station: DraftStation | null, date: string | null | und
  * runs (`isNewArrival`): „neu" on a closed Verfahren would mark the one
  * thing nobody can act on any more.
  */
-function begutachtungNewLabel(startedAt: string | null | undefined, active: boolean): string | null {
-  return isNewArrival(startedAt, active) ? stationNewLabel('begutachtung', startedAt) : null
+function begutachtungNewMark(startedAt: string | null | undefined, active: boolean): NewMark | null {
+  return isNewArrival(startedAt, active) ? stationNewMark('begutachtung', startedAt) : null
 }
 
 /** What the homepage's outcome rows say about a draft — `ClosedOutcome`'s own half. */
@@ -562,13 +568,13 @@ type OutcomeFacts = Pick<ClosedOutcome, 'rvCitation' | 'bgblNumber' | 'rvDate' |
  * An outcome without dates — the ranked section reads none — carries no
  * mark, which is what absent means there: not read.
  */
-function draftNewLabel(draft: DraftSummary, outcome?: OutcomeFacts | null): string | null {
-  if (draft.active) return begutachtungNewLabel(draft.arrivedAt, true)
+function draftNewMark(draft: DraftSummary, outcome?: OutcomeFacts | null): NewMark | null {
+  if (draft.active) return begutachtungNewMark(draft.arrivedAt, true)
   if (outcome) {
-    if (outcome.bgblNumber) return stationNewLabel('bgbl', outcome.bgblDate)
-    return outcome.rvCitation ? stationNewLabel('rv', outcome.rvDate) : null
+    if (outcome.bgblNumber) return stationNewMark('bgbl', outcome.bgblDate)
+    return outcome.rvCitation ? stationNewMark('rv', outcome.rvDate) : null
   }
-  return draft.chain ? stationNewLabel(draft.chain.station, chainStationDate(draft.chain)) : null
+  return draft.chain ? stationNewMark(draft.chain.station, chainStationDate(draft.chain)) : null
 }
 
 /* ------------------------------------------------------------------ *
@@ -626,7 +632,7 @@ export function viewOfDraft(
     // the draft's own page; the „Neu" mark above keeps Einlangen.
     note: route ?? openFristNote(draftFristStart(draft), draft.deadline, draft.active),
     eu: euLeadOf(draft.eu),
-    newLabel: draftNewLabel(draft, outcome),
+    newMark: draftNewMark(draft, outcome),
     participation: { kind: 'count', count: draft.statementCount, whose: STATEMENTS_WHOSE_DE.begutachtung },
     state,
     path: pathOfDraft(draft, outcome),
@@ -672,10 +678,10 @@ export function viewOfRis(c: RisConsultation): EntryView {
     eu: euLeadOf(c.eu),
     // Its two events: the Begutachtung, and — the one later station such a
     // record can reach — the Kundmachung, dated by RIS's Ausgabedatum.
-    newLabel: c.active
-      ? begutachtungNewLabel(c.startedAt, true)
+    newMark: c.active
+      ? begutachtungNewMark(c.startedAt, true)
       : c.outcome?.state === 'kundgemacht' && c.outcome.nummer
-        ? stationNewLabel('bgbl', c.outcome.datum)
+        ? stationNewMark('bgbl', c.outcome.datum)
         : null,
     participation: { kind: 'unpublished' },
     /**
@@ -764,12 +770,7 @@ export function viewOfVorlage(v: OpenVorlage): EntryView {
     // A committee's motion names its committee (17.12.2026), never a Klub.
     movers: committeeMoverDe(v),
     note: c.kind === 'none' ? 'ohne Begutachtung' : c.kind === 'committee' ? 'Ausschussbegutachtung' : null,
-    // „Neu: Regierungsvorlage" although zone 2 already says
-    // „Regierungsvorlage": the chip names the station, the kind label the
-    // document, and the rule has no exception (`stationNewLabel`).
-    newLabel: kind !== 'regierungsvorlage'
-      ? (isWithinNewWindow(v.date || null) ? `Neu: ${word}` : null)
-      : stationNewLabel('rv', v.date || null),
+    newMark: kind !== 'regierungsvorlage' ? motionNewMark(word, v.date || null) : stationNewMark('rv', v.date || null),
     topics: v.topics ?? [],
     participation:
       v.statementCount === null ? { kind: 'unavailable' } : { kind: 'count', count: v.statementCount, whose: STATEMENTS_WHOSE_DE.nationalrat },
@@ -804,7 +805,7 @@ export function viewOfSearchVorlage(v: SearchVorlage): EntryView {
     topics: [],
     note: null,
     eu: null,
-    newLabel: null,
+    newMark: null,
     participation: { kind: 'unasked' },
     // Open by its own record: the state an open Vorlage's row says
     // (`openVorlageState`), so the hit reads as that row would.
@@ -845,9 +846,9 @@ export function viewOfLand(c: LandConsultation): EntryView {
     note: null,
     eu: euLeadOf(c.eu),
     // A station the Land recorded this week, else a Begutachtung that began this week.
-    newLabel: c.stage && c.stage !== 'unknown'
-      ? stationNewLabel(c.stage.station, c.stage.date, 'land')
-      : begutachtungNewLabel(c.startedAt, c.active),
+    newMark: c.stage && c.stage !== 'unknown'
+      ? stationNewMark(c.stage.station, c.stage.date, 'land')
+      : begutachtungNewMark(c.startedAt, c.active),
     // Filed with the Land, counted by nobody — the RIS rows' state.
     participation: { kind: 'unpublished' },
     /* Closed: the station the Land's record shows (OÖ), in its words —
@@ -928,7 +929,7 @@ const LAW_NOTE_DE: Record<FederalLaw['consultation'], string> = {
  *
  * Zone 4 states it the way a Ministerialentwurf at the station
  * Bundesgesetzblatt does (`outcomeState`): „Kundgemacht" over the
- * Fundstelle, and the „Neu" chip by the same rule, dated by the Kundmachung.
+ * Fundstelle, and the „Neu" mark by the same rule, dated by the Kundmachung.
  * Zone 3 stays empty (`unasked`).
  */
 export function viewOfLaw(law: FederalLaw): EntryView {
@@ -939,7 +940,7 @@ export function viewOfLaw(law: FederalLaw): EntryView {
     movers: lawMoversDe(law.item),
     // The row's class (10.11.2026): one note per row, never two.
     note: LAW_NOTE_DE[law.consultation],
-    newLabel: stationNewLabel('bgbl', law.bgblDate),
+    newMark: stationNewMark('bgbl', law.bgblDate),
     participation: { kind: 'unasked' },
     state: outcomeState({ rvCitation: null, bgblNumber: law.bgblNumber, bgblDate: law.bgblDate }, null),
     path: pathOfLaw(law),
@@ -980,7 +981,7 @@ export function viewOfLandLaw(law: LandLaw, antrag?: LandAntrag | null): EntryVi
       : antrag ? `${LAND_ANTRAG_DE.one} ${antrag.number}` : law.route?.kind === 'antrag' ? 'Initiativantrag' : null,
     ...(antrag ? { movers: moversNoteDe(antrag.clubs ?? []) } : {}),
     eu: null,
-    newLabel: stationNewLabel('bgbl', law.date, 'land'),
+    newMark: stationNewMark('bgbl', law.date, 'land'),
     participation: { kind: 'unasked' },
     state: promulgatedState(law.nr, law.date),
     path: pathOfLandLaw(law),
@@ -1045,9 +1046,9 @@ export function viewOfAntrag(a: AntragRow, law?: FederalLaw | null): EntryView {
      * what the law row said before the Antrag stood for it. */
     note: law ? LAW_NOTE_DE[law.consultation] : null,
     eu: null,
-    newLabel: a.state === 'promulgated' && a.bgbl
-      ? stationNewLabel('bgbl', a.bgbl.date)
-      : a.state === 'open' && isWithinNewWindow(a.date || null) ? `Neu: ${word}` : null,
+    newMark: a.state === 'promulgated' && a.bgbl
+      ? stationNewMark('bgbl', a.bgbl.date)
+      : a.state === 'open' ? motionNewMark(word, a.date || null) : null,
     participation: antragParticipation(a),
     state: a.state === 'promulgated' && a.bgbl
       ? outcomeState({ rvCitation: null, bgblNumber: a.bgbl.number, bgblDate: a.bgbl.date }, null)
@@ -1101,7 +1102,7 @@ export function viewOfTreaty(t: TreatyRow): EntryView {
     topics: [],
     note: null,
     eu: null,
-    newLabel: t.state === 'promulgated' && t.bgbl ? stationNewLabel('bgbl', t.bgbl.date) : null,
+    newMark: t.state === 'promulgated' && t.bgbl ? stationNewMark('bgbl', t.bgbl.date) : null,
     participation: { kind: 'unasked' },
     state: t.state === 'promulgated' && t.bgbl
       ? outcomeState({ rvCitation: null, bgblNumber: t.bgbl.number, bgblDate: t.bgbl.date }, null)
@@ -1139,9 +1140,9 @@ export function viewOfLandAntrag(a: LandAntrag, join?: LandAntragJoin | null): E
     topics: [],
     note: null,
     eu: null,
-    newLabel: a.state === 'open' && isWithinNewWindow(a.date || null)
-      ? `Neu: ${LAND_ANTRAG_DE.one}`
-      : a.state === 'promulgated' ? stationNewLabel('bgbl', a.stateDate || null, 'land') : null,
+    newMark: a.state === 'open'
+      ? motionNewMark(LAND_ANTRAG_DE.one, a.date || null)
+      : a.state === 'promulgated' ? stationNewMark('bgbl', a.stateDate || null, 'land') : null,
     participation: { kind: 'unasked' },
     state: { ...state, tone: 'inactive', actionable: false },
     path: pathOfLandAntrag(a, join),

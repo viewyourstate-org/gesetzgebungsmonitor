@@ -37,7 +37,7 @@ describe('the laws of „Wie viel Zeit blieb im Parlament?" as rows of the list'
     expect(row.participation).toEqual({ kind: 'count', count: 27, one: 'Tag', many: 'Tage' })
     expect(row.state).toEqual({ label: 'eingelangt 24.10.2024', detail: 'im Nationalrat beschlossen 20.11.2024', tone: 'inactive', actionable: false })
     // A count of a period marks nothing as new.
-    expect(row.newLabel).toBeNull()
+    expect(row.newMark).toBeNull()
   })
 
   it('keeps the chart\'s order, by the days', () => {
@@ -60,7 +60,7 @@ describe('the laws of „Anträge im Nationalrat, nach Klubs" as rows of the lis
     expect(row.note).toBeNull()
     expect(row.participation).toEqual({ kind: 'unasked' })
     expect(row.state).toEqual({ label: law.classLabel, detail: law.nummer, tone: 'inactive', actionable: false })
-    expect(row.newLabel).toBeNull()
+    expect(row.newMark).toBeNull()
   })
 
   /* 06.12.2026: the bare names read as who passed the law (`docs/decisions/framing.md`, „A Klub is named … for the act the source records it doing"). */
