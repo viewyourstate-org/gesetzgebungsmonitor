@@ -328,14 +328,14 @@ describe('stations — what parliament did with the Vorlage', () => {
       for (const amendedIn of [null, []]) {
         const d = enacted({ amendedIn, committeeChangedText: true })
         expect(parliamentOutcome(d)).toBe('amended')
-        expect(parlament(d).factLines).toEqual([['im Ausschuss', 'Text geändert'], ['im Nationalrat beschlossen']])
+        expect(lineTexts(parlament(d))).toEqual([['im Ausschuss', 'Text geändert'], ['im Nationalrat beschlossen']])
         expect(parliamentStandDe(d, '2026-11-14', 'rv')).toBe('Der Text wurde im Parlament weiter geändert.')
       }
       // „unveränderten" says nothing about the plenary: without a list, still no „unverändert".
       expect(parliamentOutcome(enacted({ amendedIn: null, committeeChangedText: false }))).toBe('decided')
       expect(parliamentOutcome(enacted({ amendedIn: [], committeeChangedText: false }))).toBe('unchanged')
       // Said once where both witnesses stand.
-      expect(parlament(enacted({ amendedIn: ['ausschuss'], committeeChangedText: true })).factLines?.[0]).toEqual(['im Ausschuss', 'Text geändert'])
+      expect(lineTexts(parlament(enacted({ amendedIn: ['ausschuss'], committeeChangedText: true })))[0]).toEqual(['im Ausschuss', 'Text geändert'])
     })
 
     // Its report vouches for a list that may leave the committee's text out (27.12.2026).
@@ -906,8 +906,8 @@ describe('landStations — a Land\'s draft', () => {
     const refused = land({ land: 'bgld', stage: stage({ station: 'rv', label: 'Im Landtag abgelehnt', date: '2026-07-03', refused: true }) })
     const steps = [{ date: '2026-05-20', label: 'Regierungsvorlage, Zahl 2100-0100, eingebracht', documentName: { label: 'Regierungsvorlage, Zahl 2100-0100', number: 'Zahl 2100-0100' }, url: null, station: 'rv' as const }]
     const list = landStations(refused, null, steps)
-    expect(list[2]!.facts[0]).toMatch(/^20\.05\.2026/)
-    expect(list[3]).toMatchObject({ state: 'current', facts: ['abgelehnt am 03.07.2026'] })
+    expect(list[2]!.day).toBe('20.05.2026')
+    expect(list[3]).toMatchObject({ state: 'current', day: '03.07.2026', facts: ['abgelehnt'] })
     expect(railSpeech(list)[4]).toEqual({ silent: true, lines: [], announce: null })
     expect(landStatusDe(refused)).toBe('Im Landtag abgelehnt')
     // Without the record's steps the Vorlage's day is not known; the Beschluss's is not it.
