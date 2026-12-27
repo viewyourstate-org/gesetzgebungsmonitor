@@ -133,10 +133,10 @@ export async function gesetzCandidates(land: LandCode, startedAt: string, titleN
   return { title, withVorlage: [...candidates.values()].filter((r) => r.vorlageUrl).slice(0, MAX_CANDIDATES) }
 }
 
-/** A Vorlage's text and the drafts it names, from one fetch. */
-async function readVorlage(url: string): Promise<{ text: string; names: Set<string> }> {
+/** A Vorlage's text and the drafts it names, from one fetch: the text decides, so links that cannot be read cost only the names. */
+async function readVorlage(url: string, reads: Reads): Promise<{ text: string; names: Set<string> }> {
   const bytes = await landPdfBytes(url)
-  const links = await pdfLinks(bytes)
+  const links = await soft(reads, pdfLinks(bytes), [])
   const text = (await pagesOfBytes(bytes)).join(' ')
   return { text, names: salzburgDraftsNamed(text, links) }
 }
@@ -160,7 +160,7 @@ async function resolveGesetz(land: LandCode, number: string, startedAt: string, 
   if (!found) return null
   const { title, withVorlage } = found
   const own = shingles(lawText(draft))
-  const vorlagen = await Promise.all(withVorlage.map(async (record) => ({ record, ...await soft(reads, readVorlage(record.vorlageUrl!), { text: '', names: new Set<string>() }) })))
+  const vorlagen = await Promise.all(withVorlage.map(async (record) => ({ record, ...await soft(reads, readVorlage(record.vorlageUrl!, reads), { text: '', names: new Set<string>() }) })))
   const naming = vorlagen.filter((v) => v.names.has(number))
   const named: Decision | null = naming.length === 1 ? { record: naming[0]!.record, certainBy: 'verweis' } : null
   if (withVorlage.length && own.size >= MIN_SHINGLES) {

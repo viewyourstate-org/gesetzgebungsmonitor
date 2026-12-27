@@ -32,6 +32,7 @@ import type { LawDiffUnit } from '../../../shared/types'
 import { PARAGRAPH_NUMBER } from '../../../shared/utils/paragraphNumber'
 import { SAME_PLACE_CONTAINED } from '../diff/lawDiff'
 import { compareWords, diffTokens, isEditorialChange, tokenSimilarity } from '../diff/wordDiff'
+import { articleNumberKey } from '../text/designation'
 import { placesNamed } from './instructionPlaces'
 
 /** Fewer words than this say too little about where they came from. */
@@ -155,10 +156,13 @@ function saidBeyondPartner(left: string, partner: string, marked: readonly strin
   return beyond.length > 1 && heldIn(marked, beyond) >= SAME_PLACE_CONTAINED
 }
 
-/** „Z 12" before „Z 12a" before „Z 13". */
+/** „Z 12" before „Z 12a" before „Z 13", „Art. II" before „Art. IX"; what has no number stands behind. */
 function byNumber(a: string, b: string): number {
-  const [x, y] = [a, b].map((id) => /^\D*(\d+)([a-z]*)/.exec(id)!)
-  return Number(x![1]) - Number(y![1]) || x![2]!.localeCompare(y![2]!)
+  const [x, y] = [a, b].map((id) => {
+    const [, arabic, letters = ''] = /(\d+)([a-z]*)/.exec(id) ?? []
+    return { number: Number(arabic ?? articleNumberKey(id.replace(/^Art\./, '')) ?? Infinity), letters }
+  })
+  return x!.number === y!.number ? x!.letters.localeCompare(y!.letters) : x!.number - y!.number
 }
 
 /**
@@ -184,25 +188,26 @@ function joinOnce(units: readonly LawDiffUnit[]): LawDiffUnit[] {
       const words = isInstruction(left.id) ? saidBy(text) : compareWords(text)
       // What the other text has to hold word for word, where that is all there is to know it by.
       const verbatim = heading ? compareWords(`${heading[1]} ${heading[2]}`) : words.length < MIN_WORDS ? words : null
-      const isHeld = (host: LawDiffUnit, holds: string, whole: readonly string[], share: number): boolean => {
-        const partner = textOf(host, own)
-        if (isInstruction(left.id) && saidOfPlace(text, holds, partner)) return true
+      const isHeld = (host: LawDiffUnit, whole: readonly string[], share: number): boolean => {
         if (!heading && words.length < (isInstruction(left.id) ? MIN_WORDS : MIN_WORDS_VERBATIM)) return false
-        if (share < SAME_PLACE_CONTAINED || (isInstruction(left.id) && !atOnePlace(text, holds))) return false
+        if (share < SAME_PLACE_CONTAINED) return false
         if (verbatim && !` ${whole.join(' ')} `.includes(` ${verbatim.join(' ')} `)) return false
         if (host.change !== 'changed') return true
         const marked = markedWords(host, otherSide(own))
-        return heldIn(marked, words) >= MARKED_SHARE || (!isInstruction(left.id) && saidBeyondPartner(text, partner, marked))
+        return heldIn(marked, words) >= MARKED_SHARE || (!isInstruction(left.id) && saidBeyondPartner(text, textOf(host, own), marked))
       }
       let best: { host: LawDiffUnit; share: number } | null = null
       for (const host of hosts) {
         if (host.change === left.change || gone.has(host) || !inOneLaw(left, host)) continue
         const holds = textOf(host, otherSide(own))
+        // The place first: it rules out nearly every host, and the likeness is what costs time.
+        const ofPlace = isInstruction(left.id) && saidOfPlace(text, holds, textOf(host, own))
+        if (isInstruction(left.id) && !ofPlace && !atOnePlace(text, holds)) continue
         const whole = compareWords(holds)
         // Of two left over, the longer one holds the other.
         if (host.change !== 'changed' && whole.length <= words.length) continue
         const share = Math.max(heldIn(whole, words), isInstruction(left.id) ? heldWithoutPlaces(text, holds) : 0)
-        if (share > (best?.share ?? 0) && isHeld(host, holds, whole, share)) best = { host, share }
+        if (share > (best?.share ?? 0) && (ofPlace || isHeld(host, whole, share))) best = { host, share }
       }
       if (!best) continue
       joined.set(best.host, [...(joined.get(best.host) ?? []), left])

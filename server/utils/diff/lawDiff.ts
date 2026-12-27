@@ -29,7 +29,7 @@ import type { LawDiffUnit, LawPackageEntry, LawUnitChange } from '../../../share
 import type { LawUnit } from '../lawtext/lawUnits'
 import { compareKey, normalizeText } from '../lawtext/normalize'
 import { articleNameTokens, jaccardSimilarity } from '../lawtext/lawNames'
-import { leadingArticleKey } from '../text/designation'
+import { articleNumberKey, leadingArticleKey } from '../text/designation'
 import { sameStammnormCited, type BgblCitation } from '../lawtext/bgblCitation'
 import { instructionParagraphs } from '../lawtext/instructionAddress'
 import { compareWords, diffTokens, isAddressOnlyDifference, isEditorialChange, renumberingOf, sameWording, tokenSimilarity, type DiffOptions, type TokenDiff } from './wordDiff'
@@ -1079,8 +1079,7 @@ function mergePairs(units: readonly LawDiffUnit[], pairs: readonly { r: LawDiffU
 /** An Anhang or Anlage an instruction addresses by its number: „Anhang I" and „Anhang 1" are one, and „Nach der Anlage 1 wird die Anlage 2 angefügt" is about the second. */
 const ANNEX_PLACE_RE = /\bAn(?:hang|lage)\s+(\d+|[IVX]+)\b/
 const BEHIND_ANNEX_RE = /^Nach\s+(?:de[mr]\s+)?An(?:hang|lage)\s+(?:\d+|[IVX]+)\s/
-const ROMAN_DIGITS: Record<string, number> = { I: 1, V: 5, X: 10 }
-const arabic = (n: string) => (/^\d/.test(n) ? n : String([...n].reduce((sum, d, i) => sum + (ROMAN_DIGITS[d]! < (ROMAN_DIGITS[n[i + 1] ?? ''] ?? 0) ? -ROMAN_DIGITS[d]! : ROMAN_DIGITS[d]!), 0)))
+const arabic = (n: string) => articleNumberKey(n) ?? n
 /** The divisions an instruction names, „1. Abschnitt des 2. Hauptstückes" and „2. Hauptstück … 1. Abschnitt" alike. */
 const DIVISION_PLACE_RE = /(?<![\p{L}\d])(\d+[a-z]?|[IVX]+)\.\s*(Unterabschnitt|Abschnitt|Hauptstück|Teil)/gu
 /** What an instruction appends or inserts has a place of its own: „Dem § 11a wird folgender Abs. 8 angefügt", „Nach § 2 wird folgender § 2a eingefügt". */
@@ -1090,8 +1089,8 @@ const NEW_PARAGRAPH_RE = new RegExp(String.raw`\bfolgender?\s+§\s*(${PARAGRAPH_
 /** Whether an instruction is about the Inhaltsverzeichnis, whatever § its entry names: „Im Inhaltsverzeichnis lautet der Eintrag zu § 5", „Der Eintrag im Inhaltsverzeichnis zu § 28". */
 export const isAboutContents = (heading: string | null): boolean => /^(?:\S+\s+){0,3}Inhaltsverzeichnis(?:ses)?\b/.test(heading ?? '')
 
-/** The Absatz of an instruction that leaves out its §: „Im Abs. 1 wird …" (Burgenland LGBl. Nr. 22/2021, Z 6). */
-const ABSATZ_ALONE_RE = /^(?:(?:In|Im|Dem|Der|Nach)\s+)?Abs\.\s*(\d+[a-z]*)/
+/** An instruction that opens with its Absatz: without a §, „Im Abs. 1 wird …" (Burgenland LGBl. Nr. 22/2021, Z 6), or with the § behind it, „In Abs. 2 Z 3 des § 5 wird …". */
+const ABSATZ_FIRST_RE = new RegExp(String.raw`^(?:(?:In|Im|Dem|Der|Nach)\s+)?Abs\.\s*(\d+[a-z]*)(?:(?:\s*(?:,|(?:und|bis|Abs\.|Z|lit\.|\p{L}+er\s+Satz|\d+[a-z]*|[a-z])(?![\p{L}\d])))*\s+des\s+§\s*(${PARAGRAPH_NUMBER})(?!\p{L}))?`, 'u')
 
 /** The place of an instruction about no §, an Anlage or a division, as far as it names one. */
 function placeBesideTheLaw(heading: string): Place[] {
@@ -1111,8 +1110,8 @@ function unitPlaces(u: LawDiffUnit): Place[] {
   if (!/^Z\d/.test(id)) return [{ para: id }]
   const heading = u.heading ?? ''
   if (isAboutContents(heading)) return [{ para: 'Inhaltsverzeichnis' }]
-  const alone = ABSATZ_ALONE_RE.exec(heading)
-  if (alone) return [{ para: SOME_PARAGRAPH, abs: alone[1]! }]
+  const absatzFirst = ABSATZ_FIRST_RE.exec(heading)
+  if (absatzFirst) return [{ para: absatzFirst[2] ?? SOME_PARAGRAPH, abs: absatzFirst[1]! }]
   const place = placeOf(heading)
   if (!place) return placeBesideTheLaw(heading)
   const absatz = place.abs ? null : NEW_ABSATZ_RE.exec(heading)

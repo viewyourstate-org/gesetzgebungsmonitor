@@ -53,6 +53,11 @@ describe('the heading of a § set as a paragraph', () => {
     expect(law(centred('§ 2', 'satz'), head('para', 'Begriffe'))).toEqual(whole)
   })
 
+  // A centred title directly above was read as the § without a number, and the § as the title below it.
+  it('is one below a centred title too', () => {
+    expect(law(centred('Allgemeines', 'erltext'), centred('§ 2', 'erltext'), centred('Begriffe', 'erltext')).map(([id, heading]) => [id, heading])).toEqual([['§1', 'Ziele'], ['§2', 'Begriffe'], ['§3', 'Schluss']])
+  })
+
   it('is none out of turn, nor in a table or a Novelle', () => {
     expect(law(centred('§ 7', 'satz')).map(([id]) => id)).toEqual(['§1', '§3'])
     expect(law(`<table><tr><td>${centred('§ 2', 'tabtext')}</td></tr></table>`).map(([id]) => id)).toEqual(['§1', '§3'])

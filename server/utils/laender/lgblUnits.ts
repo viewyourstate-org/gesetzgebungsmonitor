@@ -63,11 +63,12 @@ function paragraphHeadings(xml: string): string {
  * Both §§ ran into the one before them, and stood as „entfallen" against the
  * draft. Read as a heading only where nothing else stands in the paragraph
  * and the number is the next after the last § heading's; a table's cells
- * have types of their own.
+ * have types of their own. The paragraph opens with the sign itself: a
+ * centred title above the § is passed over, not taken for its number.
  */
 function mistypedParagraphs(xml: string): string {
   let last: number | null = null
-  return xml.replace(/<ueberschrift typ="[^"]+"[^>]*>([\s\S]*?)<\/ueberschrift>|<absatz typ="(?:satz|erltext)"[^>]*halign="c"[^>]*>([\s\S]*?)<\/absatz>(?:\s*<absatz typ="erltext"[^>]*halign="c"[^>]*>([\s\S]*?)<\/absatz>)?/g,
+  return xml.replace(/<ueberschrift typ="[^"]+"[^>]*>([\s\S]*?)<\/ueberschrift>|<absatz typ="(?:satz|erltext)"[^>]*halign="c"[^>]*>(?=(?:\s|<(?!\/absatz)[^>]*>)*§)([\s\S]*?)<\/absatz>(?:\s*<absatz typ="erltext"[^>]*halign="c"[^>]*>([\s\S]*?)<\/absatz>)?/g,
     (element: string, heading: string | undefined, paragraph: string | undefined, below: string | undefined) => {
       const number = /^§\s*(\d+)([a-z]*)\.?/.exec(risPlainText(heading ?? paragraph!))
       if (heading !== undefined) {

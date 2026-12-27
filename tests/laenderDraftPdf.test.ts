@@ -469,6 +469,14 @@ describe('diffLandDraft — the draft against the Landesgesetzblatt', () => {
     expect(changes(novelle('1. Im Abs. 1 wird am Ende der Z 5 der Punkt durch einen Beistrich ersetzt.'), novelle(line('Im § 42 Abs. 1')))).toEqual(['–→Z1 inserted', 'Z1→– removed'])
   })
 
+  it('reads the § behind the Absatz: „In Abs. 2 Z 3 des § 5" is no instruction without one', () => {
+    const line = (place: string, frist = 'zwei Wochen') => `1. ${place} wird die Wortfolge „binnen einer Woche“ durch die Wortfolge „binnen ${frist}“ ersetzt und der letzte Halbsatz entfällt.`
+    for (const place of ['In Abs. 2 des § 5', 'Im Abs. 2 Z 3 und 4 des § 5', 'In Abs. 2 erster Satz des § 5']) {
+      expect(changes(novelle(line(place)), novelle(line('In § 5 Abs. 2', 'drei Monaten')))).toEqual(['Z1→Z1 changed'])
+      expect(changes(novelle(line(place)), novelle(line('In § 9 Abs. 2', 'drei Monaten')))).toEqual(['–→Z1 inserted', 'Z1→– removed'])
+    }
+  })
+
   it('does not take one swapped word for another in a different § (LGBl. Nr. 81/2025, § 24a and § 84)', () => {
     expect(changes(
       novelle('1. In § 24a Abs. 5 Z 3 wird das Wort „Hauptverband“ durch das Wort „Dachverband“ ersetzt.'),

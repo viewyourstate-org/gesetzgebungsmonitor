@@ -30,6 +30,7 @@
  * second copy of it.
  */
 import type { LawDiffUnit } from '#shared/types'
+import { listDe } from './draftList/listDe'
 import { PARAGRAPH_NUMBER } from './paragraphNumber'
 
 /**
@@ -70,10 +71,7 @@ export function renumberedFrom(fromId: string | null | undefined, id: string): s
   return from === displayId(id) ? null : from
 }
 
-const inWords = (ids: readonly string[]): string => {
-  const names = ids.map(displayId)
-  return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} und ${names.at(-1)}`
-}
+const inWords = (ids: readonly string[]): string => listDe(ids.map(displayId))
 
 /** What a unit is called by its number: „Z 1", and „Z 1 und Z 2" where it holds two instructions of its text (`LawDiffUnit.ids`). */
 export function unitDesignation(u: Pick<LawDiffUnit, 'id' | 'ids'>): string {
@@ -86,6 +84,9 @@ export function unitMovedFrom(u: Pick<LawDiffUnit, 'id' | 'ids' | 'fromId' | 'fr
   const from = u.fromId === null ? null : inWords(u.fromIds ?? [u.fromId])
   return from === unitDesignation(u) ? null : from
 }
+
+/** What a screen reader hears for the arrow behind `unitMovedFrom`: „Z 12 und Z 13 werden zu Z 13". */
+export const movedWordDe = (u: Pick<LawDiffUnit, 'fromIds'>): string => ((u.fromIds?.length ?? 1) > 1 ? 'werden zu' : 'wird zu')
 
 /**
  * The heading, but only where it says something the block does not.

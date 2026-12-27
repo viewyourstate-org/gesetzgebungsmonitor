@@ -13,7 +13,7 @@ const OTHER = 'https://www.salzburg.gv.at/00201lpi/17Gesetzgebungsperiode/3Sessi
 const DRAFT_TEXT = 'Im § 5 wird nach der Ziffer 8 eingefügt: Eingriffe in geschützte Lebensräume dürfen nur bewilligt werden, wenn eine Ersatzleistung im selben politischen Bezirk erbracht wird und der Bestand der dort lebenden Arten erhalten bleibt.'
 const REWRITTEN = 'Im § 24 entfällt der Abs 2 und die Landesregierung hat jährlich bis zum Ende des ersten Quartals einen Bericht über die eingehobenen Beträge vorzulegen.'
 
-const vorlagen = vi.hoisted(() => new Map<string, { text: string; links: string[] }>())
+const vorlagen = vi.hoisted(() => new Map<string, { text: string; links: string[] | null }>())
 const records = vi.hoisted(() => new Map<string, unknown>())
 vi.mock('../server/utils/laender/lgblIndex', () => ({
   fetchLgblIndex: async () => [],
@@ -33,7 +33,11 @@ vi.mock('../server/utils/laender/texts/read', async (original) => ({
   draftSource: () => ({ read: async () => ({ units: [{ heading: null, text: DRAFT_TEXT }], text: DRAFT_TEXT }) }),
   landPdfBytes: async (url: string) => new TextEncoder().encode(url),
   pagesOfBytes: async (bytes: Uint8Array) => [vorlagen.get(new TextDecoder().decode(bytes))!.text],
-  pdfLinks: async (bytes: Uint8Array) => vorlagen.get(new TextDecoder().decode(bytes))!.links,
+  pdfLinks: async (bytes: Uint8Array) => {
+    const { links } = vorlagen.get(new TextDecoder().decode(bytes))!
+    if (!links) throw new Error('Annotationen nicht lesbar')
+    return links
+  },
 }))
 
 const { salzburgDraftsNamed } = await import('../server/utils/laender/salzburg')
@@ -44,8 +48,9 @@ const draft = {
   startedAt: '2023-08-03', deadline: null, url: '', documents: [], active: false,
   stage: { station: 'bgbl', label: 'Kundgemacht', detail: 'LGBl. Nr. 85/2024', via: 'suche', unique: false },
 } as unknown as LandConsultation
+const read = () => resolveKundmachung('sbg', draft)
 const decide = async () => {
-  const { value } = await resolveKundmachung('sbg', draft)
+  const { value } = await read()
   return value && value !== 'widerlegt' ? [value.record.nr, value.certainBy, value.searched] : value
 }
 
@@ -71,6 +76,15 @@ describe('a Regierungsvorlage that names its draft (Salzburg)', () => {
   it('lets the text decide first, and says so', async () => {
     vorlagen.set(VORLAGE, { text: DRAFT_TEXT, links: ['https://service.salzburg.gv.at/pub/get/attachments/28633'] })
     expect(await decide()).toEqual(['LGBl. Nr. 85/2024', 'vorlage', null])
+  })
+
+  it('keeps the text of a Vorlage whose links cannot be read, and holds the answer no week', async () => {
+    vorlagen.set(VORLAGE, { text: DRAFT_TEXT, links: null })
+    expect(await decide()).toEqual(['LGBl. Nr. 85/2024', 'vorlage', null])
+    expect((await read()).complete).toBe(false)
+    // Without its links nobody knows whom it names: it refutes nothing.
+    vorlagen.set(VORLAGE, { text: REWRITTEN, links: null })
+    expect(await decide()).toBeNull()
   })
 
   it('finds another Landesgesetzblatt than the title search did', async () => {

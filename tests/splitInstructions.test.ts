@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { landDraftUnits } from '../server/utils/laender/landLawDiff'
-import type { LandTextStation } from '../shared/types'
-import { unitDesignation, unitMovedFrom } from '../shared/utils/unitName'
+import type { LandTextStation, LawDiffUnit } from '../shared/types'
+import { joinSplitInstructions } from '../server/utils/laender/splitInstructions'
+import { movedWordDe, unitDesignation, unitMovedFrom } from '../shared/utils/unitName'
 import { nitroCachedFunction } from './helpers/nitroCache'
 
 vi.stubGlobal('defineCachedFunction', nitroCachedFunction)
@@ -42,6 +43,8 @@ describe('one instruction in one text, two in the other', () => {
       ['1. Nach § 11a werden folgende §§ 11b und 11c eingefügt:', '„§ 11b', 'Vertrauensrat', b, '§ 11c', 'Teilnahme', `${c}“`],
     )
     expect(units.map((u) => [unitMovedFrom(u), unitDesignation(u), u.change])).toEqual([['Z 1 und Z 2', 'Z 1', 'changed']])
+    // What a screen reader hears for the arrow between them.
+    expect(units.map(movedWordDe)).toEqual(['werden zu'])
     expect(marks(units[0]!).join(' ')).not.toContain('Lehrjahr')
   })
 
@@ -195,5 +198,20 @@ describe('one instruction in one text, two in the other', () => {
   it('keeps the two apart towards the Vorlage, whose Begründung is joined to each by its number', () => {
     expect(compared(['1. § 1 Abs. 2 und 3 lauten:', `„${FLAECHE}`, `${PLAN}“`],
       ['1. § 1 Abs. 2 lautet:', `„${FLAECHE}“`, '2. Dem § 1 wird folgender Abs. 3 angefügt:', `„${PLAN}“`], 'rv').map((u) => u.change)).toEqual(['changed', 'inserted'])
+  })
+
+  // An id without an arabic digit threw, and with it the whole comparison.
+  it('puts Artikel numbered in roman in their order', () => {
+    const inKraft = 'Dieses Landesverfassungsgesetz tritt mit dem der Kundmachung folgenden Monatsersten in Kraft.'
+    const organe = 'Die bei seinem Inkrafttreten bestellten Organe bleiben bis zum Ablauf ihrer Funktionsdauer im Amt.'
+    const unit = (id: string, change: LawDiffUnit['change'], fromText: string | null, toText: string | null) =>
+      ({ id, fromId: change === 'inserted' ? null : id, article: null, heading: null, quotedHeading: null, change, fromText, toText, segments: null, editorial: false }) as unknown as LawDiffUnit
+    const [joined, ...more] = joinSplitInstructions([
+      unit('Art.IX', 'inserted', null, inKraft),
+      unit('Art.X', 'inserted', null, organe),
+      unit('Art.II', 'removed', `${inKraft} ${organe}`, null),
+    ])
+    expect(more).toEqual([])
+    expect([unitMovedFrom(joined!), unitDesignation(joined!)]).toEqual(['Art. II', 'Art. IX und Art. X'])
   })
 })

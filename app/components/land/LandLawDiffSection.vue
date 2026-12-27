@@ -10,7 +10,7 @@ import { landStationPairQuestion } from '#shared/utils/lawStations'
 import { LAND_STATION_AS_LAW, LAND_TEXT_IN, LAND_TEXT_LABEL, landComparisonAnchor } from '#shared/utils/landTextStations'
 import { UNTITLED_TEXT_DE } from '#shared/utils/risConsultations'
 import { SITE_NAME } from '#shared/utils/siteName'
-import { extraHeading, unitDesignation, unitMovedFrom, unitName } from '#shared/utils/unitName'
+import { extraHeading, movedWordDe, unitDesignation, unitMovedFrom, unitName } from '#shared/utils/unitName'
 import { BADGE_CLASS, CHECK_PILL_DE, type DiffBadge, PILL_CLASS, UNCHECKED_PILL, badgeCounts, badgeLabels } from '~/utils/diffBadges'
 import { IN_FORCE_MARK, moveTargets, reachesGroups, renumberedNote, withheldGroups, withheldMatches, type Reach } from '~/utils/landWithheld'
 import { annexDroppedPagesNote } from '~/utils/annexNotes'
@@ -543,7 +543,7 @@ const hasUnits = computed(() => units.value.length > 0)
               </summary>
               <div class="space-y-3 px-4 pb-3 pl-10 text-sm leading-relaxed text-ink-secondary">
                 <p v-for="u in b.units" :key="diffUnitKey(u.unit)" class="hyphens-auto">
-                  <span class="font-medium text-ink"><template v-if="movedFrom(u.unit)">{{ movedFrom(u.unit) }}<span aria-hidden="true">&nbsp;→ </span><span class="sr-only"> wird zu </span></template>{{ unitDesignation(u.unit) }}</span>
+                  <span class="font-medium text-ink"><template v-if="movedFrom(u.unit)">{{ movedFrom(u.unit) }}<span aria-hidden="true">&nbsp;→ </span><span class="sr-only"> {{ movedWordDe(u.unit) }} </span></template>{{ unitDesignation(u.unit) }}</span>
                   <!-- &nbsp;, not a space: Vue drops a whitespace-only first text node, and the heading stood glued to the number („§ 10Geschäftsordnung"). -->
                   <span v-if="u.label" class="font-medium text-ink">&nbsp;{{ u.label }}</span>
                   <span> — {{ u.unit.toText }}</span>
@@ -565,7 +565,7 @@ const hasUnits = computed(() => units.value.length > 0)
                 <!-- A § the later text numbers otherwise says so where its number
                      stands, as the Bund's Beilage does: the arrow is for the eye,
                      a screen reader hears „wird zu". -->
-                <template v-if="movedFrom(b.unit)">{{ movedFrom(b.unit) }}<span aria-hidden="true">&nbsp;→ </span><span class="sr-only"> wird zu </span></template>{{ unitDesignation(b.unit) }}<template v-if="inForceNumber(b.unit)">&nbsp;{{ IN_FORCE_MARK }}</template>
+                <template v-if="movedFrom(b.unit)">{{ movedFrom(b.unit) }}<span aria-hidden="true">&nbsp;→ </span><span class="sr-only"> {{ movedWordDe(b.unit) }} </span></template>{{ unitDesignation(b.unit) }}<template v-if="inForceNumber(b.unit)">&nbsp;{{ IN_FORCE_MARK }}</template>
               </template>
               <template v-if="b.label" #name>{{ b.label }}</template>
               <!-- „Zitieren" at the row's right edge, as at the Bund's (`LawDiffSection`). -->
