@@ -247,12 +247,15 @@ const closedUpWords = (xml: string): string =>
 /**
  * A formula and a number RIS's markup cuts in two (27.12.2026): „CO2" with
  * its 2 raised where the formula lowers it (Burgenland LGBl. Nr. 70/2021),
- * and „BGBl. I Nr. 104/2018" with the link's end inside the year (LGBl. Nr.
- * 95/2019). Read as „CO 2" and „104/201 8", both stood as changed beside the
- * draft's.
+ * „BGBl. I Nr. 104/2018" with the link's end inside the year (LGBl. Nr.
+ * 95/2019), and a fraction set raised and lowered, „75/100" (LGBl. Nr.
+ * 61/2018). Read as „CO 2", „104/201 8" and „75 /100", each stood as changed
+ * beside the draft's.
  */
 const inOnePiece = (xml: string): string =>
-  xml.replace(/(?<=(?<![\p{L}\d])(?:CO|NO|SO|O|N|CH|NH))<super>(\d)<\/super>/gu, '$1').replace(/(?<=\d)<\/link>(\d+)/g, '$1</link>')
+  xml.replace(/(?<=(?<![\p{L}\d])(?:CO|NO|SO|O|N|CH|NH))<super>(\d)<\/super>/gu, '$1')
+    .replace(/(?<!\d)<super>(\d+)<\/super>\/<sub>(\d+)<\/sub>/g, '$1/$2')
+    .replace(/(?<=\d)<\/link>(\d+)/g, '$1</link>')
 
 /**
  * An instruction RIS types as a sentence, an explanation or a heading, told
@@ -298,6 +301,16 @@ function instructionsInTurn(xml: string): string {
 const statedHeadings = (xml: string): string =>
   xml.replace(/(\blautet\b[^<]*:\s*<\/absatz>\s*)<(ueberschrift|inhaltsvz) typ="(?:g1|g2|spalte)"[^>]*>(\s*„[^„“<]*“\s*)<\/\2>(?=\s*(?:<absatz typ="novao[12]"|<\/abschnitt>))/g, '$1<absatz typ="satz">$3</absatz>')
 
+/**
+ * A formula RIS types as a § heading: „… wird nach folgender Formel
+ * errechnet:" and „HOG(t) = 75/100 x Bemessungsgrundlage" (Burgenland LGBl.
+ * Nr. 61/2018, § 2; 27.12.2026). Dropped with the headings, it stood as gone
+ * against the draft. Only right behind a paragraph that ends in a colon, and
+ * only where it holds a „=".
+ */
+const formulasSetAsHeadings = (xml: string): string => mapHeadings(xml, ({ typ, attrs, inner, text, above }) =>
+  (typ === 'para' && text.includes('=') && /:\s*<\/absatz>\s*$/.test(above) ? `<absatz typ="satz"${attrs}>${inner}</absatz>` : null))
+
 /** „1. Im Inhaltsverzeichnis lautet der Eintrag zu § 118a:" */
 const INSTRUCTION_LINE_RE = /^\d+[a-z]?\.\s*(?:Im|In)\s.*\slaute[tn]\s[^:]*:$/
 
@@ -325,7 +338,7 @@ function mistypedInstructions(xml: string): string {
  * document).
  */
 export function lgblBlocks(xml: string): TextBlock[] {
-  const words = raisedPowers(inOnePiece(closedUpWords(statedHeadings(mistypedInstructions(instructionsInTurn(withoutSignature(xml)))))))
+  const words = raisedPowers(inOnePiece(closedUpWords(formulasSetAsHeadings(statedHeadings(mistypedInstructions(instructionsInTurn(withoutSignature(xml))))))))
   const headings = joinedTitles(restoreLostSigns(notesOnHeadings(otherArtHeadings(markOwnArticles(paragraphHeadings(mistypedParagraphs(words)))))))
   return parseRisXml(atArticles(headings).map((part) => {
     const from = amendsFrom(part)

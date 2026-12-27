@@ -184,6 +184,14 @@ describe('the words', () => {
     expect(read(enacting, head('para', '§ 1<br />Ziele'), abs('<link href="https://www.ris.bka.gv.at/" target="_blank">BGBl. I Nr. 104/201</link>8 gilt.'))[0]![3]).toBe('BGBl. I Nr. 104/2018 gilt.')
   })
 
+  it('keep a formula set as a heading behind the colon that announces it (Burgenland LGBl. Nr. 61/2018, § 2)', () => {
+    const formula = (typ: string) => head(typ, '<n>HOG(t) = </n><super>75</super>/<sub>100</sub> <n>x Bemessungsgrundlage</n>')
+    const text = (...xml: string[]) => read(enacting, head('para', '§ 1<br />Ziele'), ...xml, abs('Als Bemessungsgrundlage gelten die Einnahmen.', 'satz')).map(([, , , body]) => body)
+    expect(text(abs('(1) Die Grenze wird nach folgender Formel errechnet:'), formula('para'))).toEqual(['(1) Die Grenze wird nach folgender Formel errechnet: HOG(t) = 75/100 x Bemessungsgrundlage Als Bemessungsgrundlage gelten die Einnahmen.'])
+    // A heading that is none stays one.
+    expect(text(abs('(1) Erstens:'), head('para', 'Bemessung'))[0]).not.toContain('Bemessung Als')
+  })
+
   it('closes up a word broken over two lines of a table cell, and leaves „und" behind a hyphen', () => {
     // A cell's lines, set left or centred (`tabtextz`, LGBl. Nr. 92/2020 and 35/2025).
     for (const typ of ['tabtext', 'tabtextz']) {
