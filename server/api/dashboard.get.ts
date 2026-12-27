@@ -3,19 +3,18 @@
  * Source: list 81 of the current GP (leaf-cached) — plus list 81 of the one
  * before it in two independent places, both only around a Periodenwechsel:
  * the still-running Fristen it carries over into `open`, and, while
- * the new period is too young to be ranked, the volume ranking.
+ * the new period is too young to be ranked, the volume ranking. The open
+ * rows' topics and chains are the station map's, where it is at hand.
  */
 import type { DashboardPayload } from '#shared/types'
 import { rankByStatements } from '#shared/utils/draftOrder'
+import { gpHasEnded } from '#shared/utils/gp'
 import { getCarryOverDrafts } from '../utils/parliament/carryOver'
+import { readChains, speakableChains, STATION_MAP_BUDGET_MS, withChains } from '../utils/parliament/draftChains'
 import { dedupeDraftList } from '../utils/parliament/draftList'
 import { getRankedPeriod } from '../utils/parliament/rankedPeriod'
 import { readFristStartMap, withFristStart } from '../utils/ris/fristStartService'
 import { readTopicsMap, withTopics } from '../utils/parliament/topicsService'
-
-/** How long the open rows wait for their topics: the station map's brake in
- *  `/api/drafts`, whose build carries them — warm 8 ms, cold minutes. */
-const STATION_MAP_BUDGET_MS = 2_500
 
 export default defineEventHandler(async (): Promise<DashboardPayload> => {
   const gp = await getCurrentGp()
@@ -36,6 +35,11 @@ export default defineEventHandler(async (): Promise<DashboardPayload> => {
    * without it the rows carry none, the answer says so (`topicsAvailable`)
    * and a topic chosen there leaves the rows unfiltered. */
   const topicsMap = readTopicsMap(gp, STATION_MAP_BUDGET_MS)
+  /* The open rows' chains (27.12.2026), for the stations each row draws: the
+   * same build as the topics, under the same brake and beside them, so the
+   * two waits are one. Without the map the rows carry none, and their strips
+   * end in „Unbekannt" after the Begutachtung (`pathOfDraft`). */
+  const chainsRead = readChains(gp)
   const [{ items: rawItems }, carried, ranked] = await Promise.all([
     getDraftsForGp(gp),
     getCarryOverDrafts(gp),
@@ -65,14 +69,19 @@ export default defineEventHandler(async (): Promise<DashboardPayload> => {
   /* The ranking's rows carry their topics too: they are Ministerialentwürfe,
    * and every row of one prints them. From the same map, or the ranked
    * period's own around a Periodenwechsel. */
-  const [openWithStart, rankedItems] = await Promise.all([
+  const [openWithStart, rankedItems, chains] = await Promise.all([
     withFristStart(open, [fristStarts]).then((rows) => withTopics(rows, [topicsMap], STATION_MAP_BUDGET_MS)),
     withTopics(ranked.items, [topicsMap], STATION_MAP_BUDGET_MS),
+    chainsRead,
   ])
+  /* As the map has them. The list adds the Vorlage that names a draft and the
+   * Klubs and the committee of a motion its text came as; a row says none of
+   * these while its Frist runs (`namedChain`, `motionRouteCitation`). */
+  const openRows = withChains(openWithStart, gp, speakableChains(chains, gpHasEnded(gp, gp)).speakable)
 
   return {
     gp,
-    open: openWithStart,
+    open: openRows,
     topicsAvailable: (await topicsMap.map) !== null,
     ranked: {
       gp: ranked.gp,

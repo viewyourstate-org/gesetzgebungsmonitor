@@ -6,7 +6,12 @@ import type { LandConsultation, LandSourceState } from './laender'
 export interface DashboardPayload {
   /** The Gesetzgebungsperiode that is RUNNING — what `open` is a list of. */
   gp: string
-  /** Drafts whose Frist is still running, soonest deadline first */
+  /**
+   * Drafts whose Frist is still running, soonest deadline first. Each with
+   * its chain, as `/api/drafts` has it, for the stations its row draws
+   * (27.12.2026); without one where the station map was not at hand, and on
+   * a row carried over from the period before.
+   */
   open: DraftSummary[]
   /**
    * Whether the station map, which carries the topics, was at hand for this

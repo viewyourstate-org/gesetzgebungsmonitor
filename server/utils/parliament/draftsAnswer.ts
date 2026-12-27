@@ -10,10 +10,10 @@
  * other caller.
  */
 import type { DraftChain, DraftSummary, DraftsResponse, NamedInRv } from '#shared/types'
-import { chainCoverageOf, mayClaimOutcome } from '#shared/utils/draftStations'
 import { gpHasEnded } from '#shared/utils/gp'
 import { topicCounts } from '#shared/utils/topics'
 import { ministryFilterOptions, listQueryOf, requirePlausibleGp } from '../http/params'
+import { readChains, speakableChains, STATION_MAP_BUDGET_MS, withChains } from './draftChains'
 import { dedupeDraftList, filterDraftList, motionClubsByCitation, sortDraftList, withMotionClubs, withMotionCommittee } from './draftList'
 import { committeeOfDescription } from './vorlageDetailAssembly'
 import { getCarryOverDrafts } from './carryOver'
@@ -21,15 +21,9 @@ import { meKey } from '../eu/euMapStore'
 import { readFristStartMap, withFristStart } from '../ris/fristStartService'
 import { readTopicsMap, withTopics } from './topicsService'
 import type { ListAnswerOptions } from '../lists/listData'
-/* The period, the station map, the EU map, the „genannt" index, list 101
- * and the budget are Nitro auto-imports here, as they were in the handler:
- * `tests/draftsRoute.test.ts` stubs them as globals. */
-
-/** How long the list waits for the station map before answering without it.
- *  2,5 s: warm the map costs 8 ms, cold 35 s — there is nothing in between
- *  that a value in between would save, so this is an emergency brake and not
- *  a test of patience. */
-const STATION_MAP_BUDGET_MS = 2_500
+/* The period, the EU map, the „genannt" index, list 101 and the budget are
+ * Nitro auto-imports here, as they were in the handler, and so is the station
+ * map in `draftChains.ts`: `tests/draftsRoute.test.ts` stubs them as globals. */
 
 /**
  * The row's chain with the Vorlage that names it (`DraftChain.namedInRvCitation`),
@@ -86,7 +80,7 @@ export async function draftsAnswer(rawQuery: Record<string, unknown>, { everyFri
    * one another. Without it no row carries `topics` and a `thema` filter is
    * not applied (`topicsAvailable`). */
   const topicsMap = readTopicsMap(gp, STATION_MAP_BUDGET_MS)
-  const chainsRead = withinBudget(getStationMapForGp(gp), STATION_MAP_BUDGET_MS)
+  const chainsRead = readChains(gp)
   /* THE COMMITTEE OF A COMMITTEE'S ROUTE (18.12.2026): the motion's own
    * record, the leaf cache the laws' build and the motion's page read, for
    * the few drafts whose chain names one (129/ME → 684 d.B.), under the
@@ -154,50 +148,32 @@ export async function draftsAnswer(rawQuery: Record<string, unknown>, { everyFri
    * options — comes through here, so the fold belongs at this one point. */
   const folded = dedupeDraftList([...ownItems.map(reconcileActive), ...carried])
   /* Each row gets the start of its OWN period's map: `inr` restarts per
-   * period (see „DIE KARTE GILT NUR FÜR IHRE PERIODE" below). A carried-over
-   * row of the period before costs one more budgeted read of that period's
-   * cached map, and only when there is such a row: an open Frist shows its
-   * class on the row. */
+   * period (see „THE MAP IS ITS OWN PERIOD'S ALONE", `withChains`). A
+   * carried-over row of the period before costs one more budgeted read of
+   * that period's cached map, and only when there is such a row: an open
+   * Frist shows its class on the row. */
   /* The topics by the same rule: each row from its own period's map, a
    * carried-over row's from the period before, read only when there is one. */
   const rows = await withTopics(await withFristStart(folded, [fristStarts]), [topicsMap], STATION_MAP_BUDGET_MS)
   const topicsAvailable = (await topicsMap.map) !== null
 
-  /* A READABLE MAP IS NOT THE SAME AS A PERIOD ONE MAY SPEAK ABOUT.
-   * In the old periods every draft's
-   * Verfahrensdatensatz ends at the Begutachtung — not because nothing came
-   * of it, but because the link to the Regierungsvorlage is missing from the
-   * archive: for GP XVI list 101 records 270 Regierungsvorlagen and not one
-   * of them is linked. A station on every row would say „alle 297 Entwürfe
-   * blieben liegen" there — the claim this product must never invent. So in
-   * such a period no row carries a station, and the response says why
-   * instead of passing the gap off as a finding. */
-  const coverage = chainCoverageOf(
-    chains ? Object.values(chains) : null,
-    gpHasEnded(gp, currentGp),
-  )
-  const speakable = chains && mayClaimOutcome(coverage)
-  /* DIE KARTE GILT NUR FÜR IHRE PERIODE. `chains` ist nach `inr` allein
-   * verschlüsselt, und Geschäftszahlen fangen in jeder Periode wieder bei 1
-   * an — eine mitgelesene Zeile bekäme sonst die Station eines fremden
-   * Entwurfs mit derselben Nummer aufgesetzt, also eine erfundene Aussage
-   * über ihren Weg. Ohne Chain fällt sie auf `begutachtung` zurück
-   * (`filterDraftList`), und das ist für eine laufende Frist die richtige
-   * und schwächste Behauptung; eine zweite Stationskarte zu bauen wäre für
-   * die paar Zeilen ein kalter 35-Sekunden-Lauf. */
-  const withChains = speakable
-    ? rows.map((item) => (item.gp === gp ? { ...item, chain: withMotionCommittee(withMotionClubs(namedChain(item, chains[item.inr], named), clubsOf), committeeOf) } : item))
-    : rows
+  /* No row carries a station where the period's links to the Vorlagen are
+   * missing from the archive, and a carried-over row never does: it then
+   * counts at `begutachtung` (`filterDraftList`). Both rules, with their
+   * reasons: `draftChains.ts`. */
+  const { coverage, speakable } = speakableChains(chains, gpHasEnded(gp, currentGp))
+  const chained = withChains(rows, gp, speakable, (item, chain) =>
+    withMotionCommittee(withMotionClubs(namedChain(item, chain, named), clubsOf), committeeOf))
 
   /* Each row's EU mark from its own period's map, like its topics: without
    * it a carried-over row would count as one nobody knows it of. */
   const carriedMarkers = markers && carried[0] ? await euMarkersForList(carried[0].gp) : null
   const items = markers
-    ? withChains.map((item) => {
+    ? chained.map((item) => {
         const eu = (item.gp === gp ? markers : carriedMarkers)?.get(meKey(item.gp, item.inr))
         return eu === undefined ? item : { ...item, eu }
       })
-    : withChains
+    : chained
 
   const ministries = ministryFilterOptions(items)
   /* The topic menu by the ministries' rule: every draft of the answer before

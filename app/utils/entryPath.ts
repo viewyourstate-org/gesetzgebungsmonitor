@@ -2,17 +2,30 @@
  * The way of a list's row in miniature: the stations of the page the row
  * links to, as dots in its Stand box (`EntryPathStrip`).
  *
- * THE RAIL DECIDES, THE ROW HAS TO PROVE IT. The stations, their order and
- * their states are the page rail's (`spine.ts`, `landAntraege.ts`), and
- * `tests/entryPath.test.ts` holds the two together. A row carries less than
- * its page, so every function here answers `null` where the row's own data
- * does not settle each dot: a hollow dot says „not reached", which is a
- * claim and needs proof. No strip claims nothing.
+ * THE RAIL DECIDES, THE ROW DRAWS WHAT IT CAN PROVE. The stations, their
+ * order and their states are the page rail's (`spine.ts`,
+ * `landAntraege.ts`), and `tests/entryPath.test.ts` holds the two together:
+ * a dot here is the page's dot, or unknown. A row carries less than its
+ * page, and a row whose page has a station bar has its strip all the same
+ * (maintainer, 27.12.2026): what the row's own data does not settle is drawn
+ * `unknown`, never left out and never drawn as not reached or as awaited,
+ * which are claims and need proof. Until that day such a row had no strip
+ * at all („No strip claims nothing"); but the lists then showed rows with
+ * one beside rows without, and nothing said why it was missing.
  *
- * A SEARCH THAT FOUND NOTHING PROVES NOTHING. A Verordnung or a Land's draft
- * whose Kundmachung our search did not find gets no strip: the row says
- * „Begutachtung abgeschlossen" there on purpose (`viewOfRis`), and the page
- * has the sentence that says whose search it was.
+ * WHERE THE HOUSE WAS REACHED AND NOTHING MORE IS SAID, the station is
+ * `done`: „Erreicht" is true whether the text is through, voted down or back
+ * in committee, „Derzeit" would not be. The yellow mark follows the rail's
+ * rule over what is proven (`markedStation`); an unknown station never has
+ * it.
+ *
+ * A SEARCH THAT FOUND NOTHING PROVES NOTHING. The Landesgesetzblatt our
+ * search did not find is unknown on a Land's row, never awaited: the page
+ * has the sentence that says whose search it was, the strip has none.
+ *
+ * `null` is left for a row whose page has no station bar, and for a row that
+ * leads to another item's page and does not say where that one stands
+ * (`pathOfVorlage`, `pathOfLandAntrag`).
  *
  * Nothing sorts, filters or counts by it. Pure module: no Nuxt auto-imports.
  */
@@ -45,9 +58,9 @@ export interface EntryPathDot {
   name: string
   /**
    * The rail's state, or `unknown`: the row cannot say whether the text got
-   * here (`unknownAfter`). A hollow dot at the end of a dotted line, and
-   * „Unbekannt" to everyone who does not see it. Never „not reached": that
-   * is a claim, and this is the lack of one.
+   * here. A hollow dot at the end of a dotted line, and „Unbekannt" to
+   * everyone who does not see it. Never „not reached": that is a claim, and
+   * this is the lack of one.
    */
   state: Station['state'] | 'unknown'
   trail?: Station['trail']
@@ -57,34 +70,37 @@ export interface EntryPathDot {
 
 export type EntryPath = readonly EntryPathDot[]
 
-const dotsOf = (stations: Station[]): EntryPath => {
-  const marked = markedStation(stations)
-  return stations.map(({ id, name, state, trail }) => ({ id, name, state, ...(trail ? { trail } : {}), marked: id === marked }))
+/** A station as a row has it: the rail's, or one it cannot vouch for. */
+type RowStation = Omit<Station, 'state'> & { state: EntryPathDot['state'] }
+
+/** The dots of a way. The mark is the rail's rule (`markedStation`) over what is proven: nothing unknown is where the text stands. */
+const dotsOf = (stations: readonly RowStation[]): EntryPath => {
+  const marked = markedStation(stations.filter((s): s is Station => s.state !== 'unknown'))
+  return stations.map(({ id, name, state, trail }) => ({ id, name, state, ...(trail && state !== 'unknown' ? { trail } : {}), marked: id === marked }))
 }
+
+/** The stations with those named here in another state than the rail's: unknown, or reached and no more. */
+const withState = (stations: readonly RowStation[], state: 'unknown' | 'done', ids: readonly StationId[]): RowStation[] =>
+  stations.map((s) => (ids.includes(s.id) ? { ...s, state } : s))
 
 /**
  * The way as far as it is proven: the rail's stations up to `last` as the
  * rail has them, every later one unknown. For a row that carries less than
  * its page, and for a rail that itself says nothing past a station
- * (`Station.joinEnd`). The mark stays on the proven part, by the rail's rule
- * (`markedStation`): nothing unknown is where the text stands.
+ * (`Station.joinEnd`).
  */
-export function unknownAfter(stations: Station[], last: StationId): EntryPath {
+export function unknownAfter(stations: readonly RowStation[], last: StationId): EntryPath {
   const end = stations.findIndex((s) => s.id === last)
-  if (end < 0) return dotsOf(stations)
-  return [
-    ...dotsOf(stations.slice(0, end + 1)),
-    ...stations.slice(end + 1).map(({ id, name }) => ({ id, name, state: 'unknown' as const, marked: false })),
-  ]
+  return dotsOf(end < 0 ? stations : withState(stations, 'unknown', stations.slice(end + 1).map((s) => s.id)))
 }
 
 /* ------------------------------------------------------------------ *
  * The Bund
  * ------------------------------------------------------------------ */
 
-type State = Station['state']
+type State = EntryPathDot['state']
 
-const at = (id: StationId, name: string, state: State, trail?: Station['trail']): Station =>
+const at = (id: StationId, name: string, state: State, trail?: Station['trail']): RowStation =>
   ({ id, name, state, facts: [], comparison: null, ...(trail ? { trail } : {}) })
 
 const parlament = (state: State) => at('parlament', draftStationLabel('parlament', 'bund'), state)
@@ -92,44 +108,60 @@ const bgbl = (state: State) => at('bgbl', draftStationLabel('bgbl', 'bund'), sta
 const rv = (state: State) => at('rv', draftStationLabel('rv'), state)
 
 /** The three stations after a draft's Begutachtung. */
-const after = (vorlage: State, house: State, gazette: State): Station[] => [rv(vorlage), parlament(house), bgbl(gazette)]
+const after = (vorlage: State, house: State, gazette: State): RowStation[] => [rv(vorlage), parlament(house), bgbl(gazette)]
 
 /** A draft without a Vorlage, by its stage record: another draft's names it (its way ends there), or none came yet, or none can. */
-const withoutVorlage = (gp: string, named: string | undefined): Station[] =>
+const withoutVorlage = (gp: string, named: string | undefined): RowStation[] =>
   named ? [rv('done')] : gpHasEnded(gp, null) ? after('never', 'never', 'never') : after('current', 'open', 'open')
 
-/** What the chain proves after the Begutachtung (`laterStations`), null where it leaves the house open. */
-function afterByChain(draft: DraftSummary, c: DraftChain): Station[] | null {
+/** What the chain proves after the Begutachtung (`laterStations`). */
+function afterByChain(draft: DraftSummary, c: DraftChain): RowStation[] {
   if (!c.rvCitation) {
     // While the Frist runs the page looks at no motion.
     if (draft.active) return after('open', 'open', 'open')
     return c.bgblNumber ? after('never', 'done', 'done') : withoutVorlage(draft.gp, c.namedInRvCitation)
   }
   if (c.bgblNumber) return after('done', 'done', 'done')
-  // Without the Vorlage's row in Parliament's list nobody read what the house did (`stationFor`).
-  if (c.station === 'rv') return c.rvDate ? (c.rvGpEnded ? after('done', 'never', 'never') : after('done', 'current', 'open')) : null
+  if (c.station === 'rv') {
+    // Without the Vorlage's row in Parliament's list nobody read what the house did (`stationFor`).
+    if (!c.rvDate) return after('done', 'unknown', 'unknown')
+    return c.rvGpEnded ? after('done', 'never', 'never') : after('done', 'current', 'open')
+  }
   if (c.bundesratObjection) {
-    if (c.bundesratObjection.outcome === 'pending') return after('done', 'current', 'open')
-    return c.bundesratObjection.outcome === 'lapsed' ? after('done', 'done', 'never') : null
+    const { outcome } = c.bundesratObjection
+    if (outcome === 'pending') return after('done', 'current', 'open')
+    // The Bundesrat objects to a Beschluss, so the house was reached. What followed the Einspruch, the row does not carry.
+    return after('done', 'done', outcome === 'lapsed' ? 'never' : 'unknown')
   }
   if (c.notPromulgated) return after('done', 'done', 'never')
-  // Without a Beschluss the status alone stands here: rejected, withdrawn, sent back or decided are one word in it.
-  return c.decidedAt ? after('done', 'done', 'open') : null
+  if (c.decidedAt) return after('done', 'done', 'open')
+  /* Without a Beschluss the status alone stands here: rejected, withdrawn,
+     dealt with elsewhere, decided and sent back to the committee are one word
+     in it. Each was in the house; how it goes on, or went, is not in the row.
+     One the period took with it while back in committee stands on its page as
+     not reached there (2049 d.B., GP XXVII), so of an ended period the
+     Vorlage alone is proven. */
+  return c.rvGpEnded ? after('done', 'unknown', 'unknown') : after('done', 'done', 'unknown')
 }
 
 /** What the homepage's outcome proves; a Vorlage alone does not say what the house did with it. */
-function afterByOutcome(gp: string, o: Pick<ClosedOutcome, 'rvCitation' | 'bgblNumber' | 'namedInRvCitation'>): Station[] | null {
+function afterByOutcome(gp: string, o: Pick<ClosedOutcome, 'rvCitation' | 'bgblNumber' | 'namedInRvCitation'>): RowStation[] {
   if (o.bgblNumber) return after(o.rvCitation ? 'done' : 'never', 'done', 'done')
-  return o.rvCitation ? null : withoutVorlage(gp, o.namedInRvCitation)
+  return o.rvCitation ? after('done', 'unknown', 'unknown') : withoutVorlage(gp, o.namedInRvCitation)
 }
 
-/** A Ministerialentwurf. Null without a chain or an outcome: whether a Regierungsvorlage exists was not read, while the Frist runs too. */
-export function pathOfDraft(draft: DraftSummary, outcome?: Parameters<typeof afterByOutcome>[1] | null): EntryPath | null {
-  const later = outcome ? afterByOutcome(draft.gp, outcome) : draft.chain ? afterByChain(draft, draft.chain) : null
-  return later && dotsOf([
+/**
+ * A Ministerialentwurf. Without a chain and without an outcome (the station
+ * map not read in time, a period whose drafts are not linked, a draft carried
+ * over from the last one) nobody looked for a Regierungsvorlage, and nothing
+ * after the Begutachtung is known. While the Frist runs too: a Vorlage can
+ * be in the house before it ends.
+ */
+export function pathOfDraft(draft: DraftSummary, outcome?: Parameters<typeof afterByOutcome>[1] | null): EntryPath {
+  return dotsOf([
     at('entwurf', 'Entwurf', 'done'),
     at('begutachtung', draftStationLabel('begutachtung'), draft.active ? 'current' : 'done'),
-    ...later,
+    ...(outcome ? afterByOutcome(draft.gp, outcome) : draft.chain ? afterByChain(draft, draft.chain) : after('unknown', 'unknown', 'unknown')),
   ])
 }
 
@@ -146,7 +178,7 @@ export function pathOfRis(c: RisConsultation): EntryPath | null {
  * item's page can know more, where a motion carries drafts that were in
  * Begutachtung or the committee held its own.
  */
-const begutachtungOf = (kind: FederalLaw['consultation']): Station => {
+const begutachtungOf = (kind: FederalLaw['consultation']): RowStation => {
   const name = draftStationLabel('begutachtung')
   return kind === 'committee'
     ? at('begutachtung', name, 'done')
@@ -154,20 +186,26 @@ const begutachtungOf = (kind: FederalLaw['consultation']): Station => {
 }
 
 /** The Regierungsvorlage of an item: itself, or none because it is a motion (`noRvReasonDe`). */
-const rvOf = (isVorlage: boolean): Station =>
+const rvOf = (isVorlage: boolean): RowStation =>
   isVorlage ? rv('done') : at('rv', draftStationLabel('rv'), 'never', 'not-walked')
 
 /**
- * An open Vorlage or motion. Null where it names a draft (the row links the
- * draft's page and does not say whether its Frist still runs) and where the
- * house has acted on it: decided and sent back are one word in the row.
+ * An open Vorlage or motion. Decided, before the Bundesrat and sent back to
+ * the committee are one word in the row (`OpenVorlage.station`): each was in
+ * the house, so Parlament is reached. The Bundesgesetzblatt is ahead in all
+ * three, because the list holds only items still in their procedure.
+ *
+ * Null where it names a draft: the row leads to the draft's page and does not
+ * say whether that one's Frist still runs, which is where the text would
+ * stand. No list draws such a row: the draft's own stands for it
+ * (`viewAdmitsOpenVorlage`).
  */
 export function pathOfVorlage(v: OpenVorlage): EntryPath | null {
   const c = v.consultation.kind
-  if (c === 'draft' || v.station !== 'rv') return null
+  if (c === 'draft') return null
   const item = vorlageOfParliamentUrl(v.parliamentUrl)
   const exempt = c === 'unknown' && item !== null && budgetExemptReason(item.gp, [{ ityp: 'I', inr: item.inr }], [v.title]) !== null
-  return dotsOf([begutachtungOf(exempt ? 'exempt' : c), rvOf(v.kind === 'regierungsvorlage'), parlament('current'), bgbl('open')])
+  return dotsOf([begutachtungOf(exempt ? 'exempt' : c), rvOf(v.kind === 'regierungsvorlage'), parlament(v.station === 'rv' ? 'current' : 'done'), bgbl('open')])
 }
 
 /** A federal law without a draft. */
@@ -175,8 +213,8 @@ export function pathOfLaw(law: FederalLaw): EntryPath {
   return dotsOf([begutachtungOf(law.consultation), rvOf(law.item.kind === 'rv'), parlament('done'), bgbl('done')])
 }
 
-/** The house and the Gazette by a motion's state; the states missing here do not settle them (`pathOfAntrag`). */
-const ANTRAG_AFTER: Partial<Record<AntragRow['state'], readonly [State, State]>> = {
+/** The house and the Gazette by a motion's state. */
+const ANTRAG_AFTER: Record<AntragRow['state'], readonly [State, State]> = {
   open: ['current', 'open'],
   pending: ['current', 'open'],
   'pending-unverified': ['current', 'open'],
@@ -185,33 +223,38 @@ const ANTRAG_AFTER: Partial<Record<AntragRow['state'], readonly [State, State]>>
   merged: ['done', 'never'],
   // Reached the day it was brought in (`motionEntersParliament`), so „done", not „never".
   lapsed: ['done', 'never'],
+  // Also what a promulgated motion says while the Bundesgesetzblatt cannot be read.
+  decided: ['done', 'unknown'],
+  // Dealt with, and how was not read: through, or never to be promulgated.
+  ended: ['done', 'unknown'],
+  promulgated: ['done', 'done'],
 }
 
 /**
- * An Initiativantrag or a committee's motion. Null where the state leaves
- * the end open: `decided` is also what a promulgated motion says while the
- * Bundesgesetzblatt cannot be read, `ended` what one says whose end was not
- * read. A promulgated motion without its law's class came of a draft or is
- * not classed yet, and the row does not say which.
+ * An Initiativantrag or a committee's motion, its Begutachtung by the class
+ * of the law it became. A promulgated motion without that class came of a
+ * draft or is not classed yet, and the row does not say which.
  */
-export function pathOfAntrag(a: AntragRow, law?: FederalLaw | null): EntryPath | null {
+export function pathOfAntrag(a: AntragRow, law?: FederalLaw | null): EntryPath {
   if (law) return pathOfLaw(law)
-  const later = ANTRAG_AFTER[a.state]
-  return later ? dotsOf([begutachtungOf('unknown'), rvOf(false), parlament(later[0]), bgbl(later[1])]) : null
+  const [house, gazette] = ANTRAG_AFTER[a.state]
+  return dotsOf([begutachtungOf('unknown'), rvOf(false), parlament(house), bgbl(gazette)])
 }
 
-const TREATY_AFTER: Partial<Record<TreatyRow['state'], readonly [State, State]>> = {
+const TREATY_AFTER: Record<TreatyRow['state'], readonly [State, State]> = {
   pending: ['current', 'open'],
   approved: ['done', 'open'],
   promulgated: ['done', 'done'],
   lapsed: ['never', 'never'],
+  // Dealt with in a period that is over; its Kundmachung is what our search did not find.
+  unlisted: ['done', 'unknown'],
 }
 
-/** A treaty's Vorlage. `unlisted` says only what our search did not find. */
-export function pathOfTreaty(t: TreatyRow): EntryPath | null {
-  const later = TREATY_AFTER[t.state]
+/** A treaty's Vorlage. */
+export function pathOfTreaty(t: TreatyRow): EntryPath {
+  const [house, gazette] = TREATY_AFTER[t.state]
   const name = itemCopyDe({ itemKind: 'staatsvertrag', treatyKind: t.treatyKind }).word
-  return later ? dotsOf([begutachtungOf('unknown'), at('rv', name, 'done'), parlament(later[0]), bgbl(later[1])]) : null
+  return dotsOf([begutachtungOf('unknown'), at('rv', name, 'done'), parlament(house), bgbl(gazette)])
 }
 
 /* ------------------------------------------------------------------ *
@@ -221,33 +264,48 @@ export function pathOfTreaty(t: TreatyRow): EntryPath | null {
 /** Whose own record follows a Gesetz through the Landtag: a row of theirs without a stage was read without that record. */
 const RECORDS_LANDTAG: readonly LandCode[] = ['ooe', 'vbg']
 
-/**
- * Whose page of a Gesetz may draw more of the way to the Landesgesetzblatt
- * than the row has: Burgenland's from RIS (`LandEnacted`), Salzburg's once
- * the texts decided the find, Steiermark's from the Landtag's documents.
- */
-const PAGE_ADDS_WAY: readonly LandCode[] = ['bgld', 'sbg', 'stmk']
+/** Whose page of a Gesetz looks up the Landtag itself, which the list does not (`LandReader.chain`). */
+const PAGE_READS_LANDTAG: readonly LandCode[] = ['bgld', 'stmk']
 
 /**
- * A Land's draft. Null where the row does not know how far it came: its
- * stage unknown, a source that did not answer, a station of our own join
- * (`joined`: what follows is not found, never pending), a search that found
- * nothing, and a Gesetz whose page may know more of its way.
+ * Whose page of a Gesetz may draw more of the way to the Landesgesetzblatt
+ * than the row has: Burgenland's from RIS (`LandEnacted`), Steiermark's from
+ * the Landtag's documents, Salzburg's once the texts decided the find.
  */
-export function pathOfLand(c: LandConsultation): EntryPath | null {
+const PAGE_ADDS_WAY: readonly LandCode[] = [...PAGE_READS_LANDTAG, 'sbg']
+
+/**
+ * A Land's draft. Unknown are: everything after the Begutachtung where the
+ * row has no stage, or one the reader did not know (a record that was not
+ * read, a search that did not answer or found nothing); everything after a
+ * station of our own join (`joined`) and after a Landtag that voted the
+ * Vorlage down, where the page's rail says no more either (`joinEnd`); and
+ * the two stations before a Landesgesetzblatt that the page may add.
+ */
+export function pathOfLand(c: LandConsultation): EntryPath {
   const s = c.stage
   const gesetz = c.kind === 'gesetz'
-  if (s === 'unknown' || c.lgblSearch === 'nicht-abrufbar') return null
-  if (!s) {
-    const followed = s === null
-    return followed || (c.active && !(gesetz && RECORDS_LANDTAG.includes(c.land))) ? dotsOf(landStations(c)) : null
+  if (!s || s === 'unknown') {
+    const recorded = gesetz && RECORDS_LANDTAG.includes(c.land)
+    // Read in the Land's own record, where nothing came yet; or its Frist runs, and the Landesgesetzblatt is ahead.
+    if (s === null || (s === undefined && c.active && !recorded)) return dotsOf(landStations(c))
+    // The Vorlage and the Landtag are drawn where the page may have them (`stage: null` is the rail with all five).
+    const five = recorded || (gesetz && PAGE_READS_LANDTAG.includes(c.land))
+    return unknownAfter(landStations(five ? { ...c, stage: null } : c), 'begutachtung')
   }
-  if (s.station !== 'bgbl') return s.joined ? null : dotsOf(landStations(c))
+  if (s.station !== 'bgbl') {
+    const rail = landStations(c)
+    // Voted on, so the Landtag was reached; the page's bar ends there (`joinEnd`).
+    if (s.refused) return unknownAfter(withState(rail, 'done', ['parlament']), 'parlament')
+    return s.joined || c.lgblSearch === 'nicht-abrufbar' ? unknownAfter(rail, s.station) : dotsOf(rail)
+  }
   // The Vorlage it came as is evidenced: the text decided by it, or the Landtag's Beschluss on it.
   if (s.certainBy === 'vorlage' || s.certainBy === 'beschluss') {
     return dotsOf(landStations(c, null, [{ date: null, label: '', url: null, station: 'rv' }]))
   }
-  if (gesetz && PAGE_ADDS_WAY.includes(c.land)) return null
+  if (gesetz && PAGE_ADDS_WAY.includes(c.land)) {
+    return dotsOf(withState(landStations({ ...c, stage: { ...s, via: undefined } }), 'unknown', ['rv', 'parlament']))
+  }
   // Burgenland names a Verordnung's Landesgesetzblatt and nothing before it: no Landtag stands on its way (`LandEnacted`).
   if (c.land === 'bgld' && !s.via) {
     return dotsOf(landStations(c, null, null, [], 0, null, { from: 'land', by: 'landesregierung', decidedAt: '', route: null }))
@@ -255,20 +313,39 @@ export function pathOfLand(c: LandConsultation): EntryPath | null {
   return dotsOf(landStations(c))
 }
 
-/** A Landesgesetz without a draft, by the function of its page. Null while the Landtag's documents, which decide its Begutachtung, are not read. */
-export function pathOfLandLaw(law: LandLaw): EntryPath | null {
-  const b = law.begutachtung
-  return b.kind === 'silent' && (b.reason === 'pending' || b.reason === 'unread') ? null : dotsOf(landLawStations(law))
+/** A Landesgesetz without a draft, by the function of its page: its Begutachtung is unknown there too until the Landtag's documents are read. */
+export function pathOfLandLaw(law: LandLaw): EntryPath {
+  return dotsOf(landLawStations(law))
 }
 
 /**
- * A Landtag's motion, by the function of its page. Null once it is joined to
- * a law (the page moves to the law's or the draft's), where the Landtag
- * decided it (it may be a law the join does not have yet) and where the
- * register's state is one the reader does not know.
+ * A Landtag's motion, by the function of its page: the motion's own, or the
+ * law's once the two are joined and the page has moved there.
+ *
+ * Decided, and in a state the reader does not know, it was in the Landtag
+ * and nothing after that is known: a decided one may be a law the join does
+ * not have yet. The motion's page draws no Landesgesetzblatt for a state
+ * nobody knows; here it stands as unknown, because leaving it out is how the
+ * strip says that a motion ended in the Landtag.
+ *
+ * Null for a motion that belongs to a draft of the register: its page is the
+ * draft's, whose way the row does not have. No list draws such a row: the
+ * draft's own stands for it (`joinLandAntraege`).
  */
 export function pathOfLandAntrag(a: LandAntrag, join?: LandAntragJoin | null): EntryPath | null {
-  return join || a.state === 'decided' || a.state === 'unknown' ? null : dotsOf(landAntragStations(a, null))
+  if (join?.draftId) return null
+  if (join) {
+    // The law's Begutachtung is its page's to say, not read here (`pending`). Where the register alone made the tie, RIS did not name the motion as the law's way.
+    const byRoute = join.by !== 'register'
+    const rail = landLawStations({
+      land: a.land, route: { kind: byRoute ? 'antrag' : 'vorlage', number: null, url: null }, decidedAt: null, nr: '', date: '',
+      begutachtung: { kind: 'silent', reason: 'pending' }, registerCovers: null,
+    })
+    return dotsOf(byRoute ? rail : withState(rail, 'unknown', ['rv']))
+  }
+  return a.state === 'decided' || a.state === 'unknown'
+    ? unknownAfter(withState(landAntragStations({ ...a, state: 'decided' }, null), 'done', ['parlament']), 'parlament')
+    : dotsOf(landAntragStations(a, null))
 }
 
 /* ------------------------------------------------------------------ *
@@ -288,9 +365,9 @@ const isReached = (d: EntryPathDot): boolean => d.state === 'done' || isUnderWay
 export const dotShapeOf = (d: EntryPathDot): 'marked' | 'reached' | 'hollow' =>
   d.marked ? 'marked' : d.state === 'done' ? 'reached' : 'hollow'
 
-/** The line from one dot to the next, as the rail's `railOf`. */
+/** The line from one dot to the next, as the rail's `railOf`: unknown from and to a station nobody can vouch for. */
 export const lineShapeOf = (d: EntryPathDot, next: EntryPathDot): 'reached' | 'pale' | 'unknown' =>
-  d.trail === 'unknown' || next.state === 'unknown' ? 'unknown' : d.trail !== 'not-walked' && isReached(next) ? 'reached' : 'pale'
+  d.trail === 'unknown' || d.state === 'unknown' || next.state === 'unknown' ? 'unknown' : d.trail !== 'not-walked' && isReached(next) ? 'reached' : 'pale'
 
 /** The strip in one sentence per state, for everyone who does not see it: the rail's words, the stations' names. */
 export function entryPathDe(path: EntryPath): string {

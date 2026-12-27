@@ -297,10 +297,11 @@ export interface EntryView {
   secondCount?: SecondCount
   state: EntryState
   /**
-   * The stations of the row's way, drawn in the Stand box (`entryPath.ts`).
-   * Null where the row's own data does not settle them; absent on the kinds
-   * without one: an Anliegen's and the EU's rows, a hit of the full text no
-   * list row stands for.
+   * The stations of the row's way, drawn in the Stand box (`entryPath.ts`):
+   * what the row's own data does not settle is drawn as unknown (27.12.2026).
+   * Null where the row leads to another item's page or its page has no
+   * station bar; absent on the kinds without one: an Anliegen's and the EU's
+   * rows, a hit of the full text no list row stands for.
    */
   path?: EntryPath | null
 }
