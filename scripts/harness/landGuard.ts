@@ -136,6 +136,7 @@ import { installFetchCache } from '../lib/harnessCache'
 import { harnessStamp, landListWindows } from '../lib/harnessRecord'
 import { argAssigned, argFlag, argPair } from '../lib/args'
 import { getJson } from '../lib/http'
+import { savedLandDetail } from '../lib/savedLandDetail'
 import { MIN_TRIES, accountFor, accountingFailed, baselineDocument, floorFailed, floorLine, floorRows, landBaselineFindings, landRecord, markTallies, reachByLand, toLandBaseline, unmarkedFloor, type Accounting, type Reach, type FaultTally, type LandBaseline, type LandBaselineDocument, type MarkOutcome } from '../lib/landGuardReport'
 import { landPdfBytes, pagesOfBytes } from '../../server/utils/laender/texts/read'
 import { compareTgu, sideBySide, tguDocumentOf, tguDraftBlocks } from '../../server/utils/laender/landTguService'
@@ -434,7 +435,7 @@ for (const item of items) {
     reached.push({ land: item.land, reach: 'kein Detail im Cache', complete: false })
     continue
   }
-  const detail = JSON.parse(readFileSync(file, 'utf8')) as LandDraftDetail
+  const detail = savedLandDetail(file)
   const doc = tguDocumentOf(item.land, detail)
   if (!doc) {
     rec.state = 'keine Textgegenüberstellung'

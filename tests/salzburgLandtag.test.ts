@@ -68,6 +68,10 @@ describe('Salzburg committee report — the facts in its own sentences', () => {
     expect(facts.vote).toBe('Mehrstimmig, mit den Stimmen von ÖVP und FPÖ gegen die Stimmen von SPÖ, KPÖ PLUS und GRÜNEN')
     expect(motionStep(facts.motions[0]!, facts.decided)).toEqual({ date: '2022-12-14', label: 'Abänderungsantrag der FPÖ zu § 14 im Landtag, mehrstimmig angenommen', url: null })
     expect(motionStep({ ...facts.motions[0]!, votedAsAmended: true }, null).label).toBe('Abänderungsantrag der FPÖ zu § 14 im Landtag, angenommen')
+    // A vote with a deputy without a Klub, and the older reports' word, are kept in the report's words.
+    const inWords = (voteText: string) => motionStep({ ...facts.motions[0]!, vote: null, voteText }, null).label
+    expect(inWords('Mehrstimmig, mit den Stimmen von ÖVP und der Abg. ohne Fraktionszugehörigkeit B gegen die Stimmen der FPS')).toBe('Abänderungsantrag der FPÖ zu § 14 im Landtag, mehrstimmig angenommen')
+    expect(inWords('Mehrheitlich')).toBe('Abänderungsantrag der FPÖ zu § 14 im Landtag, mehrheitlich angenommen')
   })
 
   // Four reports lost the vote behind a motion longer than the 2,000 characters read until 27.12.2026 (LGBl. Nr. 75/2025, 117/2022, 93/2022, 10/2018).

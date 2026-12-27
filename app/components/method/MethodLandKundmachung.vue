@@ -3,6 +3,9 @@
   `LandLawDiffSection` where it compares against the Landesgesetzblatt
   (14.11.2026; until then a paragraph of /so-funktionierts#laender).
 
+  The slot takes entries on the comparison itself, where no other method text
+  stands beside this one.
+
   A `<dl>` in the caller's `prose-flow`, each term the answer itself
   (docs/decisions/ui.md, „A method text is the credit line in full sentences").
 -->
@@ -30,6 +33,7 @@
         Eine, die das Land nennt oder deren Zuordnung die Texte bestätigen.
       </dd>
     </div>
+    <slot />
   </dl>
 </template>
 

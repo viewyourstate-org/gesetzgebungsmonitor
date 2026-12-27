@@ -88,7 +88,7 @@
  */
 import { AsyncLocalStorage } from 'node:async_hooks'
 
-const waiting = new AsyncLocalStorage<true>()
+const waiting = new AsyncLocalStorage<boolean>()
 
 /**
  * From here on, this request and everything it awaits waits for fresh
@@ -105,6 +105,16 @@ export function waitForFresh(): void {
 /** `fn`, and everything it awaits, waiting for fresh values — the scoped form of `waitForFresh`. */
 export function waitingForFresh<T>(fn: () => T): T {
   return waiting.run(true, fn)
+}
+
+/**
+ * `fn`, and everything it awaits, taking a stale value as a visitor does,
+ * also inside a request that waits for fresh ones: for a read whose refresh
+ * takes longer than the caller can wait. The older answer within its limit
+ * is then the right one, and the refresh goes on behind it.
+ */
+export function takingStale<T>(fn: () => T): T {
+  return waiting.run(false, fn)
 }
 
 /** Whether the running request waits for fresh values rather than taking a stale one. */

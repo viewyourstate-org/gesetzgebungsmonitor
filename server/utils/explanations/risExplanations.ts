@@ -466,7 +466,7 @@ function rangeBetween(from: string, to: string): string[] | null {
  * for the same address would be a second chance to hang a passage on the
  * wrong Paragraph (`explanations/explanationsHtml.ts`).
  *
- * Called `addressOf` until 26.10.2026, a name `diff/lawDiff.ts` exports too:
+ * Called `addressOf` until 26.10.2026, a name `diff/instructionPlace.ts` exports too:
  * Nitro auto-imports every export of server/utils, and the build warned of
  * the clash on every run.
  */

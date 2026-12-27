@@ -11,13 +11,13 @@
 import type { LandAnnexRef, LandChainGap, LandConsultation, LandDraftDetail, LandLandtag, LandProcedureStep, LandStage } from '#shared/types'
 import { formatDateDe } from '#shared/utils/format'
 import { gapDe } from '#shared/utils/gaps'
-import { landDocumentName } from './documentName'
+import { landMotionStepDe } from '#shared/utils/landAmendments'
+import { documentStep, landDocumentName } from './documentName'
 import { LandEntryError, LandSourceError } from './gate'
 import { BGLD_KLUBS, BGLD_PERIODS, bgldItemUrl, bgldSteps, bgldViewPages, isBgldOldPageForm, VORLAGE_KIND, type BgldRow, type BgldStep } from './antraege/burgenland'
 import type { AntragFetch } from './antraege/common'
 import { isLawEntry } from './landLaws'
 import { lawDecidedAt, lgblWords, type LgblEntry } from './lgblSearch'
-import { motionLabel } from './motionLabel'
 import { UpstreamHttpError } from '../upstream/fetch'
 
 export interface BgldDocument {
@@ -391,7 +391,7 @@ export function bgldFindsByTitle(drafts: readonly TitledDraft[], register: BgldR
   })
   const held = new Set(fitting.flatMap(({ same }) => (same ? [same] : [])))
   const near = fitting.map((f) => ({ ...f, near: f.same ? [] : f.open.filter((y) => !held.has(y) && nearlyOneTitle(f.x.words, y.words)) }))
-  const wanted = near.filter((f) => f.near.length === 1).map((f) => f.near[0]!)
+  const wanted = near.flatMap((f) => f.near)
   for (const { x, same, near: hits } of near) {
     const own = same ?? (hits.length === 1 && wanted.filter((y) => y === hits[0]).length === 1 ? hits[0] : undefined)
     const unread = own || hits.length > 1 ? [] : register.unread.filter((u) => bgldTitleKey(u.title) === x.key)
@@ -483,8 +483,8 @@ export function bgldChainOf(v: BgldVorlage, law: LgblEntry | null, stage: LandSt
     landtag: {
       committee: v.committee,
       subcommittee: false,
-      report: v.report ? { date: v.report.date, label: `Ausschussbericht, Beilage ${v.report.nr}`, documentName: landDocumentName('Ausschussbericht', `Beilage ${v.report.nr}`), url: v.report.url, linkText: `Beilage ${v.report.nr}` } : null,
-      motions: v.motions.map((m) => ({ date: m.date, label: motionLabel('Abänderungsantrag', m.club, 'landtag', m.outcome), url: m.url })),
+      report: v.report ? { date: v.report.date, ...documentStep(landDocumentName('Ausschussbericht', `Beilage ${v.report.nr}`)), url: v.report.url, linkText: `Beilage ${v.report.nr}` } : null,
+      motions: v.motions.map((m) => ({ date: m.date, label: landMotionStepDe({ mover: m.club, where: 'landtag', places: [] }, m.outcome), url: m.url })),
       decision: d ? { date: d.date, vote: d.vote, ...(d.accepted ? {} : { refused: true as const }) } : lawDay ? { date: lawDay, vote: null } : null,
       ...(d ? {} : lawDay ? { decisionFrom: 'ris' as const } : {}),
     },

@@ -11,16 +11,13 @@
  */
 import type { LandAmendment } from '#shared/types'
 import { listDe } from '#shared/utils/draftList/listDe'
-import { LAND_AMENDMENT_OUTCOME_DE, amendedPlacesDe } from '#shared/utils/landAmendments'
-import { type RowGap, VOTED_ON_DE, refusedVoteDe, votesDe } from './committeeVote'
+import { LAND_AMENDMENT_OUTCOME_DE, landMotionDe } from '#shared/utils/landAmendments'
+import { COMMITTEE_VOTE_DE, type RowGap, VOTED_ON_DE, refusedVoteDe, votesDe } from './committeeVote'
 
 export const LAND_AMENDMENTS_DE = {
   title: { ausschuss: 'Abänderungsanträge im Ausschuss', landtag: 'Abänderungsanträge im Landtag' },
   /** Before a motion whose outcome is not known. */
   moved: 'Eingebracht',
-  motion: 'Abänderungsantrag',
-  mover: (klub: string) => ` der ${klub === 'GRÜNE' ? 'GRÜNEN' : klub}`,
-  places: (places: string) => ` zu ${places}`,
   /** Before a vote that was on the changed text, not on the motion alone (`LandAmendment.votedAsAmended`). */
   asAmended: 'Abgestimmt über den geänderten Text: ',
   /** What is missing, and why; the motions as the sentence names them. */
@@ -29,10 +26,10 @@ export const LAND_AMENDMENTS_DE = {
     /** A motion with neither Klub nor place, beside others of its row. */
     another: { nominative: 'ein weiterer Abänderungsantrag', accusative: 'einen weiteren Abänderungsantrag' },
     article: { nominative: 'der ', accusative: 'den ' },
-    vote: (body: string, motions: string) => `wie ${body} über ${motions} abgestimmt hat. Im Bericht des Ausschusses steht es nicht in einer Form, die der Monitor liest.`,
+    vote: (body: string, motions: string) => `wie ${body} über ${motions} abgestimmt hat. ${COMMITTEE_VOTE_DE.gapWhy.form}`,
     places: (motions: string, several: boolean) => `was ${motions} ändern ${several ? 'sollten' : 'sollte'}. Im Bericht des Ausschusses fand der Monitor keinen Paragraphen dazu.`,
     both: (body: string, motions: string, several: boolean) =>
-      `was ${motions} ändern ${several ? 'sollten' : 'sollte'} und wie ${body} darüber abgestimmt hat. Im Bericht des Ausschusses steht es nicht in einer Form, die der Monitor liest.`,
+      `was ${motions} ändern ${several ? 'sollten' : 'sollte'} und wie ${body} darüber abgestimmt hat. ${COMMITTEE_VOTE_DE.gapWhy.form}`,
   },
 } as const
 
@@ -44,11 +41,7 @@ export interface LandAmendmentsRow {
 }
 
 /** „Abänderungsantrag der ÖVP zu § 4", each number on the line of its „§" or „Artikel". */
-function motionDe({ mover, places }: LandAmendment): string {
-  const D = LAND_AMENDMENTS_DE
-  const about = amendedPlacesDe(places)?.replace(/(§|Artikel) (?=\S)/g, '$1\u00a0')
-  return `${D.motion}${mover ? D.mover(mover) : ''}${about ? D.places(about) : ''}`
-}
+const motionDe = (motion: LandAmendment): string => landMotionDe(motion).replace(/(§|Artikel) (?=\S)/g, '$1\u00a0')
 
 /** „Abgelehnt: Abänderungsantrag zu § 31 in Artikel 4 (Bautechnikgesetz). Für den Abänderungsantrag: KPÖ PLUS und GRÜNE. Gegen den Abänderungsantrag: ÖVP, FPÖ und SPÖ." */
 function lineDe(m: LandAmendment): string {
@@ -67,7 +60,7 @@ function gapsOf(where: LandAmendment['where'], motions: readonly LandAmendment[]
   const D = LAND_AMENDMENTS_DE.gap
   // The only one of its row is named by its line; of several, each by what tells it apart.
   const named = (of: readonly LandAmendment[], kase: 'nominative' | 'accusative') => listDe(of.map((m) => {
-    if (motions.length === 1) return `${D.article[kase]}${LAND_AMENDMENTS_DE.motion}`
+    if (motions.length === 1) return `${D.article[kase]}${landMotionDe({ mover: null, places: [] })}`
     return !m.mover && placeUnread(m) ? D.another[kase] : `${D.article[kase]}${motionDe(m)}`
   }), 'sowie')
   const both = motions.filter((m) => voteUnread(m) && placeUnread(m))

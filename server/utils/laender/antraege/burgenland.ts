@@ -74,7 +74,9 @@ const BASE = `${BGLD_LANDTAG_ORIGIN}/vorlagen.nsf`
 /**
  * The periods the register has a view „nach Zahl" for, by the calendar's
  * number (`LAND_PERIODS.bgld`), with the shape of a motion's id in each
- * („22-2004", „2100-0679").
+ * („22-2004", „2100-0679"). With a new period goes a new
+ * `BGLD_LANDTAG_READER_VERSION`: the store trusts what it holds of a closed
+ * period for good, and the period that just ended was last read while it ran.
  */
 export const BGLD_PERIODS: readonly { id: number; name: string; view: string; idRe: RegExp }[] = [
   { id: 22, name: 'XXII', view: 'VorlZahl_GPXXII.xsp', idRe: /^22-\d{1,4}$/ },

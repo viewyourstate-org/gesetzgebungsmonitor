@@ -10,3 +10,6 @@ export function landDocumentName(kind: string, number: string | null = null, cit
   if (!number) return { label: kind }
   return { label: `${kind}, ${number}`, number, ...(citable ? { citable: true } : {}) }
 }
+
+/** A step that is its document: said once, so its label and the document's name cannot differ. */
+export const documentStep = (documentName: LandDocumentName): { label: string; documentName: LandDocumentName } => ({ label: documentName.label, documentName })

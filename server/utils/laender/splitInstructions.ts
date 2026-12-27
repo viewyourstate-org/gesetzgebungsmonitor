@@ -29,8 +29,9 @@
  * place is (`saidOfPlace`).
  */
 import type { LawDiffUnit } from '../../../shared/types'
+import { isInstructionId } from '../../../shared/utils/changeShare'
 import { PARAGRAPH_NUMBER } from '../../../shared/utils/paragraphNumber'
-import { instructionLine, paragraphsOf, placesNamed, putsInParagraph } from '../diff/instructionPlace'
+import { type NamedPlaces, instructionLine, paragraphsOf, placePutIn, placesNamed, putsInParagraph } from '../diff/instructionPlace'
 import { SAME_PLACE_CONTAINED } from '../diff/lawDiff'
 import { compareWords, diffTokens, isEditorialChange, tokenSimilarity } from '../diff/wordDiff'
 import { articleNumberKey } from '../text/designation'
@@ -40,7 +41,6 @@ const MIN_WORDS = 8
 /** Unless the other text holds a § of a new law word for word: „Der Sitz des Gemeindeverbandes ist Bocksdorf." (LGBl. Nr. 56/2023). */
 const MIN_WORDS_VERBATIM = 5
 
-const isInstruction = (id: string) => /^Z\d/.test(id)
 /** What an instruction announces; what it does, behind its address, where it announces nothing. */
 const saidBy = (text: string): string[] =>
   compareWords(/:\s+(\S[\s\S]*)$/.exec(text)?.[1] ?? text.replace(/^.*?\s(?=(?:wird|werden|entfällt|entfallen|lautet|lauten)\s)/, ''))
@@ -94,23 +94,49 @@ const MARKED_SHARE = 0.5
 
 /** Two §§ of one new law, or two instructions to one law. */
 const inOneLaw = (left: LawDiffUnit, host: LawDiffUnit): boolean =>
-  (host.article ?? '') === (left.article ?? '') && isInstruction(host.id) === isInstruction(left.id)
+  (host.article ?? '') === (left.article ?? '') && isInstructionId(host.id) === isInstructionId(left.id)
+
+/** An instruction as its places are read. */
+interface Instruction {
+  text: string
+  named: NamedPlaces
+  paragraphs: ReadonlySet<string>
+  /** What it puts in under a number of its own: a whole §, or a part of one. */
+  putsIn: '§' | 'part' | null
+  /** What it announces behind its first line. */
+  behind: string
+}
+/** Each text read once: every instruction left over is held against every host. */
+type ReadInstruction = (text: string) => Instruction
+function instructionReader(): ReadInstruction {
+  const read = new Map<string, Instruction>()
+  return (text) => {
+    const known = read.get(text)
+    if (known) return known
+    const line = instructionLine(text)
+    const instruction = { text, named: placesNamed(line), paragraphs: paragraphsOf(text), putsIn: putsInParagraph(text) ? '§' as const : placePutIn(text) ? 'part' as const : null, behind: text.slice(line.length) }
+    read.set(text, instruction)
+    return instruction
+  }
+}
 
 /**
- * Whether both can be about one place: two §§ of one new law, whose number
- * says nothing about them, as little as that of a § an instruction inserts
- * (LGBl. Nr. 29/2018, Z 10), or two instructions about a § they share.
+ * Whether two instructions can be about one place: they share a §, or one
+ * puts in a whole §, whose number says nothing about it (LGBl. Nr. 29/2018,
+ * Z 10), and the other a § or a part of one: § 86 Abs. 7 and 8 of a draft
+ * became § 86a (LGBl. Nr. 83/2016). Two parts belong to the §§ they are put in.
  */
-function atOnePlace(left: string, host: string): boolean {
-  if (putsInParagraph(left) && putsInParagraph(host)) return true
-  const paragraphs = paragraphsOf(left)
-  return [...paragraphsOf(host)].some((p) => paragraphs.has(p))
-}
+const atOnePlace = (left: Instruction, host: Instruction): boolean =>
+  (left.putsIn !== null && host.putsIn !== null && (left.putsIn === '§' || host.putsIn === '§')) || [...host.paragraphs].some((p) => left.paragraphs.has(p))
 
 /** What an instruction does, whether to one place or to several, and wherever in its sentence. */
 const ofOnePlace = (text: string): string[] =>
   compareWords(text.replace(/\bjeweils\s/g, '').replace(/\bwerden\b/g, 'wird').replace(/\bentfallen\b/g, 'entfällt').replace(/\blauten\b/g, 'lautet'))
     .map((word) => word.replace(/[.,;:]+$/, '')).filter(Boolean)
+
+/** The places an instruction says it of, before its verb. */
+const addressedBy = (text: string): ReadonlySet<string> =>
+  placesNamed(/^.*?(?=\s(?:wird|werden|entfällt|entfallen|lautet|lauten)(?![\p{L}\d]))/u.exec(instructionLine(text))?.[0] ?? '').places
 
 /**
  * Whether the host says of several places what the instruction left over says
@@ -119,13 +145,11 @@ const ofOnePlace = (text: string): string[] =>
  * but for „§ 3 Abs. 3 bis 9 entfallen", which the host has to strike whole
  * („In § 3 entfallen die Abs. 3 bis 9 und lautet Abs. 2", LGBl. Nr. 53/2016).
  */
-function saidOfPlace(left: string, holds: string, partner: string): boolean {
-  const address = placesNamed(/^.*?(?=\s(?:wird|werden|entfällt|entfallen|lautet|lauten)(?![\p{L}\d]))/u.exec(instructionLine(left))?.[0] ?? '').places
-  const [among, partners] = [holds, partner].map((text) => placesNamed(instructionLine(text)))
-  if (!address.size || ![...address].every((place) => among!.places.has(place) && !partners!.places.has(place))) return false
-  const words = ofOnePlace(placesNamed(instructionLine(left)).rest + left.slice(instructionLine(left).length))
-  if (words.join() === 'entfällt') return [...address].every((place) => among!.struck.has(place))
-  const whole = ofOnePlace(among!.rest + holds.slice(instructionLine(holds).length))
+function saidOfPlace(left: Instruction, address: ReadonlySet<string>, holds: Instruction, partner: Instruction): boolean {
+  if (!address.size || ![...address].every((place) => holds.named.places.has(place) && !partner.named.places.has(place))) return false
+  const words = ofOnePlace(left.named.rest + left.behind)
+  if (words.join() === 'entfällt') return [...address].every((place) => holds.named.struck.has(place))
+  const whole = ofOnePlace(holds.named.rest + holds.behind)
   return words.length < MIN_WORDS ? words.join(' ') === whole.join(' ') : heldIn(whole, words) >= SAME_PLACE_CONTAINED
 }
 
@@ -136,8 +160,8 @@ function saidOfPlace(left: string, holds: string, partner: string): boolean {
  * Nr. 45/2016). Where the two disagree about the sentence, the word diff
  * marks it.
  */
-function heldWithoutPlaces(left: string, holds: string): number {
-  const [words, whole] = [left, holds].map((text) => placesNamed(instructionLine(text)).rest + text.slice(instructionLine(text).length))
+function heldWithoutPlaces(left: Instruction, holds: Instruction): number {
+  const [words, whole] = [left, holds].map(({ named, behind }) => named.rest + behind)
   return heldIn(ofOnePlace(whole!), ofOnePlace(saidBy(words!).join(' ')))
 }
 
@@ -168,11 +192,16 @@ function byNumber(a: string, b: string): number {
  * in the half of an instruction that only just came to its other half.
  */
 export function joinSplitInstructions(units: readonly LawDiffUnit[]): LawDiffUnit[] {
-  const joined = joinOnce(units)
-  return joined.length < units.length ? joinSplitInstructions(joined) : joined
+  const read = instructionReader()
+  let joined = joinOnce(units, read)
+  for (let before = units.length; joined.length < before;) {
+    before = joined.length
+    joined = joinOnce(joined, read)
+  }
+  return joined
 }
 
-function joinOnce(units: readonly LawDiffUnit[]): LawDiffUnit[] {
+function joinOnce(units: readonly LawDiffUnit[], read: ReadInstruction): LawDiffUnit[] {
   const joined = new Map<LawDiffUnit, LawDiffUnit[]>()
   const gone = new Set<LawDiffUnit>()
   const join = (hosts: readonly LawDiffUnit[]) => {
@@ -181,29 +210,30 @@ function joinOnce(units: readonly LawDiffUnit[]): LawDiffUnit[] {
       // An inserted instruction is one the draft may hold; a removed one, the later text.
       const own: Side = left.change === 'inserted' ? 'to' : 'from'
       const text = textOf(left, own)
-      const heading = isInstruction(left.id) ? HEADING_RE.exec(text) : null
-      const words = isInstruction(left.id) ? saidBy(text) : compareWords(text)
+      const instruction = isInstructionId(left.id) ? { ...read(text), address: addressedBy(text) } : null
+      const heading = isInstructionId(left.id) ? HEADING_RE.exec(text) : null
+      const words = isInstructionId(left.id) ? saidBy(text) : compareWords(text)
       // What the other text has to hold word for word, where that is all there is to know it by.
       const verbatim = heading ? compareWords(`${heading[1]} ${heading[2]}`) : words.length < MIN_WORDS ? words : null
       const isHeld = (host: LawDiffUnit, whole: readonly string[], share: number): boolean => {
-        if (!heading && words.length < (isInstruction(left.id) ? MIN_WORDS : MIN_WORDS_VERBATIM)) return false
+        if (!heading && words.length < (isInstructionId(left.id) ? MIN_WORDS : MIN_WORDS_VERBATIM)) return false
         if (share < SAME_PLACE_CONTAINED) return false
         if (verbatim && !` ${whole.join(' ')} `.includes(` ${verbatim.join(' ')} `)) return false
         if (host.change !== 'changed') return true
         const marked = markedWords(host, otherSide(own))
-        return heldIn(marked, words) >= MARKED_SHARE || (!isInstruction(left.id) && saidBeyondPartner(text, textOf(host, own), marked))
+        return heldIn(marked, words) >= MARKED_SHARE || (!isInstructionId(left.id) && saidBeyondPartner(text, textOf(host, own), marked))
       }
       let best: { host: LawDiffUnit; share: number } | null = null
       for (const host of hosts) {
         if (host.change === left.change || gone.has(host) || !inOneLaw(left, host)) continue
         const holds = textOf(host, otherSide(own))
         // The place first: it rules out nearly every host, and the likeness is what costs time.
-        const ofPlace = isInstruction(left.id) && (numbersSameText(text, holds) || saidOfPlace(text, holds, textOf(host, own)))
-        if (isInstruction(left.id) && !ofPlace && !atOnePlace(text, holds)) continue
+        const ofPlace = instruction !== null && (numbersSameText(text, holds) || saidOfPlace(instruction, instruction.address, read(holds), read(textOf(host, own))))
+        if (instruction && !ofPlace && !atOnePlace(instruction, read(holds))) continue
         const whole = compareWords(holds)
         // Of two left over, the longer one holds the other.
         if (host.change !== 'changed' && whole.length <= words.length) continue
-        const share = numbersSameText(text, holds) ? 1 : Math.max(heldIn(whole, words), isInstruction(left.id) ? heldWithoutPlaces(text, holds) : 0)
+        const share = numbersSameText(text, holds) ? 1 : Math.max(heldIn(whole, words), instruction ? heldWithoutPlaces(instruction, read(holds)) : 0)
         if (share > (best?.share ?? 0) && (ofPlace || isHeld(host, whole, share))) best = { host, share }
       }
       if (!best) continue

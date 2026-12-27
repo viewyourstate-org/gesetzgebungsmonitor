@@ -42,6 +42,11 @@ function ordinalOf(word: string): string {
   return at < 0 ? plain : String(at + 1)
 }
 
+const NTH = String.raw`(?:${ORDINAL}|\d+\.)`
+const OF_NTH = String.raw`(?:Satz(?:es)?|Halbsatz(?:es)?|Teilstrich)`
+/** What joins two places, or the two of „dritter und vierter Satz". */
+const JOIN = String.raw`\s*(?:,\s*(?:und|sowie)|,|und|sowie|bis)`
+
 /**
  * One place by its sign, or a bare number or letter, which is one behind
  * another („Abs. 3, 4 und 5"). An Anlage without a number only where the line
@@ -50,13 +55,13 @@ function ordinalOf(word: string): string {
  * a blank or put one in: „Dem§ 19", „§ 24 f", „Abs. 1entfällt".
  */
 const PLACE_RE = new RegExp([
-  String.raw`(?<sign>§§?|An(?:lagen?|hang|hänge)|Abs(?:ätze[ns]?|atz(?:es)?|\.)?|Z(?:iffern?)?|(?:sub)?lit\b\.?)\s*(?<number>(?<=§\s*)\d+\s[a-z](?![.)])|${PARAGRAPH_NUMBER}|(?<=lit\.?\s*)[a-z]{1,2}|(?<=An(?:lagen?|hang|hänge)\s+)(?:[IVX]+|[A-Z]))`,
+  String.raw`(?<sign>§§?|An(?:lagen?|hang|hänge)|Abs(?:ätze[ns]?|atz(?:es)?|\.)?|Z(?:iffern?|\.)?|(?:sub)?lit\b\.?)\s*(?<number>(?<=§\s*)\d+\s[a-z](?![.)])|${PARAGRAPH_NUMBER}|(?<=lit\.?\s*)[a-z]{1,2}|(?<=An(?:lagen?|hang|hänge)\s+)(?:[IVX]+|[A-Z]))`,
   String.raw`(?<=^(?:In\s+(?:der\s+|de[mn]\s+)?|Die\s+|Der\s+|Im\s+)?)(?<annex>An(?:lage|hang))`,
-  String.raw`(?<ordinal>${ORDINAL}|\d+\.)\s+(?<of>Satz(?:es)?|Halbsatz(?:es)?|Teilstrich)`,
+  String.raw`(?<ordinal>${NTH})(?:\s+(?<of>${OF_NTH})|(?=(?:${JOIN}\s*${NTH})+\s+(?<ofAll>${OF_NTH})))`,
   String.raw`(?<!samt\s(?:der\s|ihrer\s)?)(?<part>(?:Paragraph(?:en)?)?[üÜ]berschrift|(?:Einleitungs|Schluss)(?:satz|teil)(?:e?s)?)`,
   String.raw`(?<bare>\d+[a-z]*|[a-z])`,
 ].map((form) => String.raw`(?:(?<![\p{L}\d./])|(?=§))${form}(?:(?![\p{L}\d/])|(?=entf|wird|werden|laute))`).join('|'), 'gu')
-const JOINED_RE = /^\s*(?:,|und|sowie|bis|,\s*(?:und|sowie))\s*$/
+const JOINED_RE = new RegExp(String.raw`^${JOIN}\s*$`)
 /** „Z 3 des Abs. 2", „die Überschrift zu § 13": what stands behind is where the one before is. */
 const WITHIN_RE = /^\s+(?:des|der|zu|zum|zur|in|im)\s*$/
 const QUOTED_RE = /„[^“”"]*[“”"]|"[^"]*"/g
@@ -83,7 +88,7 @@ function levelOf(sign: string): number {
 
 /** What a match names, and at which level; a bare number is at the level of the one before it. */
 function nameOf(groups: Record<string, string | undefined>, before: { level: number; annex: boolean }): { at: number; value: string } {
-  const { sign, number, annex, ordinal, of, part, bare } = groups
+  const { sign, number, annex, ordinal, of = groups.ofAll, part, bare } = groups
   if (part) return { at: LEVEL.Teil, value: /berschrift/.test(part) ? 'Überschrift' : part.startsWith('Einleitung') ? 'Einleitung' : 'Schluss' }
   if (ordinal) return of!.startsWith('Satz') ? { at: LEVEL.Satz, value: `Satz ${ordinalOf(ordinal)}` } : { at: LEVEL.Teil, value: `${of!.replace(/es$/, '')} ${ordinalOf(ordinal)}` }
   if (annex) return { at: LEVEL['§'], value: 'Anlage' }
@@ -130,11 +135,14 @@ function readRuns(line: string): Run[] {
   return runs
 }
 
+/** No instruction names more at once: a number the PDF glued on („Abs. 1 bis 20231231") would make a list the server's memory cannot hold. */
+const MAX_BETWEEN = 1000
 /** „Abs. 3 bis 6": Abs. 4 and 5. */
 function numbersBetween(first: string | undefined, last: string): string[] {
   const [from, to] = [first, last].map((v) => /^(.*\s)(\d+)[a-z]*$/.exec(v ?? ''))
   if (!from || !to || from[1] !== to[1]) return []
-  return Array.from({ length: Math.max(0, Number(to[2]) - Number(from[2]) - 1) }, (_, i) => `${from[1]}${Number(from[2]) + 1 + i}`)
+  const length = Number(to[2]) - Number(from[2]) - 1
+  return length > 0 && length <= MAX_BETWEEN ? Array.from({ length }, (_, i) => `${from[1]}${Number(from[2]) + 1 + i}`) : []
 }
 
 /** What an instruction puts in: „wird folgender § 24a eingefügt", „werden folgende Bestimmungen als §§ 24 und 25 eingefügt"; not „wird durch folgenden Abs. 2 ersetzt". */
@@ -187,9 +195,9 @@ export function placesNamed(line: string): NamedPlaces {
   }
 }
 
-/** Whether an instruction puts in a § of its own number. */
+/** Whether an instruction puts in a whole §, under a number of its own: „folgender § 24a", not „Dem § 5 wird folgender Abs. 3 angefügt". */
 export const putsInParagraph = (text: string): boolean =>
-  readPlaces(instructionLine(text)).runs.some((run) => run.putIn && run.places.some((place) => place[0]?.startsWith('§')))
+  readPlaces(instructionLine(text)).runs.some((run) => run.putIn && run.places.some((place) => place[0]?.startsWith('§') && !place.slice(1).some(Boolean)))
 
 /** The §§ an instruction is about: those it puts in, or else those it names. */
 export function paragraphsOf(text: string): Set<string> {
@@ -209,7 +217,7 @@ export const paragraphAddressed = (heading: string | null): string | null => fir
 
 /**
  * The provision an instruction addresses first, as a key: its §, the Absatz
- * and the finest place right behind them. „§ 22 Abs. 5 Z 1" and „… Z 2" are
+ * and the place right behind them, a Ziffer, a Litera or a Satz. „§ 22 Abs. 5 Z 1" and „… Z 2" are
  * two places, „vorletzter" and „letzter Satz" too; a Litera in a Ziffer is
  * left to the likeness of the two texts.
  */
@@ -233,6 +241,12 @@ function contentsPlace(line: string): string | null {
   return `Inhaltsverzeichnis ${/\b(?:nach|vor)\b/i.test(text.slice(0, entry.start)) ? 'neben ' : ''}${entry.places.map(inFull).join(', ')}`
 }
 
+/** Between two places of one enumeration, each with its own preposition: „In § 365a Abs. 1 sowie in § 365b Abs. 1". */
+const AND_IN_RE = new RegExp(String.raw`^${JOIN}\s+(?:(?:in|im|an|am|zu|zum|zur|de[rnms]|die|das)\s+)*$`)
+/** „Die Anlagen A und B", „II bis IV": letters and Roman numbers behind the first are not read. */
+const UNREAD_MEMBER_RE = new RegExp(String.raw`^${JOIN}\s+(?:[IVX]+|[A-Z])(?![\p{L}\d])`, 'u')
+const readWhole = (text: string, runs: readonly Run[]): boolean => runs.every((run) => !UNREAD_MEMBER_RE.test(text.slice(run.end)))
+
 /** What an instruction may open with and still be about the bare place behind it. */
 const BARE_LEAD_RE = /^(?:(?:In|An)(?:\s+(?:de[rnm]|die|das))?|Im|Dem|Den|Der|Die|Das)?$/
 
@@ -244,9 +258,10 @@ const BARE_LEAD_RE = /^(?:(?:In|An)(?:\s+(?:de[rnm]|die|das))?|Im|Dem|Den|Der|Di
  * For `pairOtherTexts` in `lawDiff.ts`, which says of two instructions that
  * they stand at the same place with nothing else to bear it out. So the key
  * holds the whole address the instruction opens with, down to the Satz, and
- * every place of an enumeration; whatever stands before it and is no bare
- * preposition; and whether the instruction puts something beside the place or
- * changes the place itself. A § alone is no close address: what the
+ * every place of an enumeration (no key where one of them is not read);
+ * whatever stands before it and is no bare preposition; and whether the
+ * instruction puts something beside the place or changes the place itself.
+ * A § alone is no close address: what the
  * instruction names further on in that § belongs to it, „In § 18 wird in der
  * Überschrift …" and „In § 18 entfällt Abs. 4" are two places. An instruction
  * whose place this does not read has none (null), and stays apart.
@@ -257,15 +272,19 @@ export function exactPlaceOf(text: string | null): string | null {
   const line = instructionLine(text ?? '').trim()
   if (isAboutContents(line)) return contentsPlace(line)
   const { text: read, runs } = readPlaces(line)
-  const address = runs[0]
-  if (!address?.places.every((place) => place[0])) return null
-  const lead = read.slice(0, address.start).trim()
+  // As far as the enumeration it opens with goes.
+  const apart = runs.findIndex((run, i) => i > 0 && !AND_IN_RE.test(read.slice(runs[i - 1]!.end, run.start)))
+  const address = runs.slice(0, apart < 0 ? undefined : apart)
+  const addressed = address.flatMap((run) => run.places)
+  if (!addressed.length || !addressed.every((place) => place[0]) || !readWhole(read, address)) return null
+  const lead = read.slice(0, address[0]!.start).trim()
   // „Nach § 27 werden folgende Bezeichnung und folgende Überschrift eingefügt": what stands behind is not in § 27.
   const beside = BESIDE_RE.exec(lead)
-  if (beside) return `${beside[1]} ${keyOf([address])}`
+  if (beside) return `${beside[1]} ${keyOf(address)}`
   // „In § 44 wird der Ausdruck „§§ 40 bis 42" …": another § is what it swaps, and the Länder's comparison has dropped the quotes.
-  const inner = address.places.length === 1 && address.places[0]!.length === 1 ? runs.slice(1).filter((run) => run.places[0]![0] === address.places[0]![0]) : []
-  const place = keyOf(inner.length ? inner : [address])
+  const inner = addressed.length === 1 && addressed[0]!.length === 1 ? runs.slice(1).filter((run) => run.places[0]![0] === addressed[0]![0]) : []
+  if (!readWhole(read, inner)) return null
+  const place = keyOf(inner.length ? inner : address)
   return BARE_LEAD_RE.test(lead) ? place : `${lead.replace(/\s+/g, ' ')} ${place}`
 }
 
@@ -278,8 +297,10 @@ export function exactPlaceOf(text: string | null): string | null {
  */
 export function placePutIn(text: string | null): string | null {
   const line = instructionLine(text ?? '')
-  const putIn = isAboutContents(line) ? [] : readPlaces(line).runs.filter((run) => run.putIn && run.places.every((place) => place[0]))
-  return putIn.length ? keyOf(putIn) : null
+  if (isAboutContents(line)) return null
+  const { text: read, runs } = readPlaces(line)
+  const putIn = runs.filter((run) => run.putIn && run.places.every((place) => place[0]))
+  return putIn.length && readWhole(read, putIn) ? keyOf(putIn) : null
 }
 
 const keyOf = (runs: readonly Run[]): string => runs.flatMap((run) => run.places.map(inFull)).join(', ')

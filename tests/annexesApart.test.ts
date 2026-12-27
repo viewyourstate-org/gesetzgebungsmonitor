@@ -55,6 +55,9 @@ describe('an Anlage that one text prints and the other files apart', () => {
     }
     kept(...DRAFT.slice(0, 4), '„(3) Die Förderung gilt für jede', 'Anlage 1 Megawatt oder mehr.“')
     kept(...DRAFT, 'Anlage 1 gilt bis zum Jahresende weiter.')
+    kept(...DRAFT, 'Anlage 1 Z 3 tritt mit 1. Jänner 2022 in Kraft.')
+    kept(...DRAFT, 'Anlage 1 Abschnitt B gilt bis zum 31. Dezember', '2022 weiter.')
+    kept(...DRAFT, 'Anlagen sind binnen sechs Monaten anzupassen.')
     kept(...DRAFT.slice(0, 2), '1. Die Anlage lautet:', '„Anlage', 'Höchsttarife“')
     kept(...DRAFT.slice(0, 3), 'Anlage 1', 'TARIF', ...DRAFT.slice(3))
   })

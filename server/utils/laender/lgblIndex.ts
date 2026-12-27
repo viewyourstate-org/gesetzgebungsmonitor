@@ -4,6 +4,7 @@
  * matcher because it is cached, and the matcher is tested without Nitro.
  */
 import type { LandAnnexRef, LandCode } from '#shared/types'
+import { romanToInt } from '#shared/utils/gp'
 import { safeExternalUrl } from '#shared/utils/safeExternalUrl'
 import { DERIVED_CACHE } from '../cache/base'
 import { staleWithin } from '../cache/stale'
@@ -13,7 +14,6 @@ import { risJson, type UpstreamPolicy } from '../upstream/fetch'
 import { readPages, risPageCount } from '../upstream/pages'
 import type { LgblEntry } from './lgblSearch'
 import { LAW_TYPES, lawMetaOf } from './landLaws'
-import { romanValue } from './romanNumeral'
 
 /** RIS's name for each Land in `Bundesland_SucheIn…`. */
 const RIS_LAND: Record<LandCode, string> = { bgld: 'Burgenland', ktn: 'Kaernten', noe: 'Niederoesterreich', ooe: 'Oberoesterreich', sbg: 'Salzburg', stmk: 'Steiermark', t: 'Tirol', vbg: 'Vorarlberg', w: 'Wien' }
@@ -129,7 +129,7 @@ const byNumber = new Intl.Collator('de', { numeric: true })
  */
 function inOrder(annexes: LandAnnexRef[]): LandAnnexRef[] {
   const roman = annexes.some((a) => /\bII\b/.test(a.name))
-  const key = (a: LandAnnexRef) => (roman ? a.name.replace(/\b[IVX]+\b/g, (n) => String(romanValue(n))) : a.name)
+  const key = (a: LandAnnexRef) => (roman ? a.name.replace(/\b[IVX]+\b/g, (n) => String(romanToInt(n) ?? n)) : a.name)
   return [...annexes].sort((a, b) => byNumber.compare(key(a), key(b)))
 }
 

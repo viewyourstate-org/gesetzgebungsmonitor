@@ -20,6 +20,7 @@
  * lautet …" says which § Ziffer 3 changes.
  */
 import { gapDe } from '#shared/utils/gaps'
+import { romanToInt } from '#shared/utils/gp'
 import type { LandCode, LandDraftDetail, LandExplanationsResponse } from '#shared/types'
 import { LAND_NAME } from '#shared/utils/laender'
 import { DOCUMENT_REPLACED_DE, landReplaced } from '#shared/utils/landReplaced'
@@ -29,7 +30,6 @@ import { landDraftUnits } from './landLawDiff'
 import { headingZiffern, parseLandExplanations, type LandExplanationsParse } from './landExplanations'
 import type { LawUnit } from '../lawtext/lawUnits'
 import { amendedLawsOf, packageArticles } from './landTgu'
-import { romanValue } from './romanNumeral'
 import { draftByContent, draftCandidates, draftExplanationsDocument, isDraftWithExplanations, landPdfBytes, NOT_A_DRAFT, notADraft, pagesOfBytes, type PagesReader } from './texts/read'
 import { styledPages } from './texts/styledPages'
 import type { LandDraftRecord } from './texts/stations'
@@ -37,7 +37,7 @@ import type { LandDraftRecord } from './texts/stations'
 /** A title's verbs for a law the draft does not amend (`amendedLawsOf`). */
 const OTHER_VERB_RE = /\b(?:erlassen|aufgehoben|aufgelöst)\b/
 /** „II" → 2, „2" → 2. */
-const articleValue = (numeral: string) => (/^\d+$/.test(numeral) ? Number(numeral) : romanValue(numeral))
+const articleValue = (numeral: string) => (/^\d+$/.test(numeral) ? Number(numeral) : romanToInt(numeral) ?? 0)
 
 /**
  * Each „Zu …" entry with the §§ it explains: from its brackets, or — where it

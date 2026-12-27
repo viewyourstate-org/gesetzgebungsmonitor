@@ -210,6 +210,10 @@ describe('one Vorlage, one draft', () => {
     const v = vorlage({ title: `Gesetzesentwurf, mit dem das Burgenländische Jagdgesetz 2017${laws}` })
     expect(states([one], v)).toEqual({ 'bgld-a': 'gefunden' })
     expect(states([one, two], v)).toEqual({ 'bgld-a': 'keine', 'bgld-b': 'keine' })
+    // Also where the second draft has another near one besides: it still claims this one.
+    const beside = vorlage({ number: '2100-0199', title: `Gesetzesentwurf, mit dem das Burgenländische Jagdgesetz 2017${laws}, Neufassung, Begleitregelungen` })
+    const finds = bgldFindsByTitle([one, two], register(v, beside))
+    expect([finds.get('bgld-a')?.state, finds.get('bgld-b')?.state]).toEqual(['keine', 'mehrere'])
   })
 })
 

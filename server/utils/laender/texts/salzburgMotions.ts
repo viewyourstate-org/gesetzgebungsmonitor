@@ -25,7 +25,7 @@
 import type { LandAmendedPlace, LandAmendment, RecordedVote } from '#shared/types'
 import { romanToInt } from '#shared/utils/gp'
 import { placesNamed } from '../../diff/instructionPlace'
-import { voteOf } from './salzburgVote'
+import { klubOf, voteOf } from './salzburgVote'
 
 const KIND = String.raw`(?:Abänderungs|Zusatz)(?:antrag|anträge)`
 /** Running text up to the sentence's end; a full stop behind an abbreviation or a number is none. */
@@ -37,12 +37,14 @@ const PLENARY_MOTION_RE = new RegExp(String.raw`\bwurden?\s+(?<before>${IN_SENTE
 /** No motion on the text: it asks the government for something, stands as a motion of its own, or only takes note of a report; or it is announced here and brought further down. */
 const NOT_ON_THE_TEXT_RE = /^(?:,[^:]{0,160}:|[\s:,]*)\s*(?:Der Salzburger Landtag wolle beschließen:\s*)?(?:wonach\s+)?[Dd]ie\s+(?:Salzburger\s+)?Landesregierung\s+(?:wird|solle?|beauftragt)\b|^,\s+der als selbständiger\b|^,\s+den Bericht\b|^\.\s+\([^)]*weiter unten\b/
 
-const KLUBS: readonly [RegExp, string][] = [[/^ÖVP/, 'ÖVP'], [/^FPÖ/, 'FPÖ'], [/^SPÖ/, 'SPÖ'], [/^GRÜNE/i, 'GRÜNE'], [/^KPÖ/, 'KPÖ PLUS'], [/^NEOS/, 'NEOS'], [/^FPS/, 'FPS'], [/^TSS/, 'TSS'], [/^FWS/, 'FWS']]
-/** A Klub in one spelling: „GRÜNEN" and „Grüne" are one, „FPÖP" a typo for „FPÖ" (LGBl. Nr. 82/2025). */
-const klubOf = (word: string | undefined): string | null => (word ? KLUBS.find(([re]) => re.test(word))?.[1] ?? null : null)
-/** Whose motion it is: „für die GRÜNEN", „von der FPÖ", „SPÖ-Abänderungsantrag", „Abänderungsantrag der ÖVP"; null for one of several Klubs. */
+/**
+ * Whose motion it is: „für die GRÜNEN", „von der FPÖ", „SPÖ-Abänderungsantrag",
+ * „Abänderungsantrag der ÖVP"; null for one of several Klubs. Before the
+ * motion only where no other noun stands between: „nach der von der SPÖ
+ * beantragten Unterbrechung folgenden Abänderungsantrag" is not the SPÖ's.
+ */
 function moverOf(before: string, kind: string, after: string): string | null {
-  const by = /(?:^|\s)(?:für|namens|von)\s+(?:die|den|der)\s+(\S+)/.exec(before)?.[1]
+  const by = /(?:^|\s)(?:für|namens|von)\s+(?:die|den|der)\s+(\S+)(?:\s+PLUS)?(?:\s+\p{Ll}+)*\s*$/u.exec(before)?.[1]
   const of = /^\s+der\s+(\S+?)(?=\s*(?:$|zu\b|zur\b|in\b))/.exec(after)?.[1]
   return klubOf(by) ?? klubOf(/^(\S+?)-/.exec(kind)?.[1]) ?? klubOf(of)
 }
@@ -112,7 +114,14 @@ function klubVoteOf(text: string, refused: boolean): RecordedVote | null {
 }
 
 const ARTIKEL = String.raw`\bArt(?:ikel[ns]?|\.)?\s+(?<artikel>[IVXL]+|\d+[a-z]?)\b`
-const LAW_NAME = String.raw`(?:Änderung de[sr]\s+)?\p{Lu}[\p{L}\d .–-]{2,70}?(?:gesetz|gesetzes|ordnung|G)(?:\s+\d{4})?`
+/**
+ * A law by the shape of its name, since the page prints it as the report has
+ * it: one word that ends as a law's does, before it „Salzburger", an
+ * adjective or the first half of a compound („Stiftungs- und"), behind it its
+ * abbreviation. Anything else in the brackets is free text, where a person
+ * may be named.
+ */
+const LAW_NAME = String.raw`(?:(?:Änderung(?:en)?|Aufhebung)\s+de[sr]\s+)?(?:(?:Salzburger|Allgemeine[ns]?|[Ll]andwirtschaftliche[ns]?|forstwirtschaftliche[ns]?|und|\p{L}[\p{L}-]*-)\s+)*(?:S\.)?\p{L}[\p{L}-]{2,}(?:gesetz(?:es)?|ordnung|G)(?:\s+\d{4})?(?:\s+–\s+(?:S\.|\p{L}+-)?\p{L}*G(?:\s+\d{4})?)?`
 /* „Artikel 1 Ziffer 13 (Raumordnungsgesetz 2009)", „Artikel I (Änderung des Gemeinde-Vertragsbedienstetengesetzes 2001)" */
 const ARTIKEL_LAW_RE = new RegExp(String.raw`${ARTIKEL}(?:\s+(?:Z|Ziffer|Z\.)\s*[\d.]+[a-z]?|\s+der Vorlage Nr\.? \d+)?\s*\((?<law>${LAW_NAME})\)`, 'gu')
 

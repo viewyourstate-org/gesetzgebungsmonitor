@@ -14,16 +14,15 @@
  * Oberösterreich's pairs, not over the Bund's.
  */
 import type { LawDiffUnit } from '../../../shared/types'
+import { isInstructionId } from '../../../shared/utils/changeShare'
 import { closePlaces, inOneParagraph, placesAgree, type Place } from '../diff/instructionPlace'
 import { mergePairs, SAME_INSTRUCTION_SIMILARITY, SAME_PLACE_CONTAINED, SAME_PLACE_SIMILARITY, wordContainment } from '../diff/lawDiff'
 import { compareWords, tokenSimilarity, type DiffOptions } from '../diff/wordDiff'
 
-const isInstruction = (id: string) => /^Z\d/.test(id)
-
 /** The places of a removed or inserted unit: the § itself, or what the instruction addresses and puts in. */
 function placesOf(u: LawDiffUnit): Place[] {
   const id = u.change === 'removed' ? u.fromId ?? u.id : u.id
-  return isInstruction(id) ? closePlaces(u.change === 'removed' ? u.fromText : u.toText) : [[id]]
+  return isInstructionId(id) ? closePlaces(u.change === 'removed' ? u.fromText : u.toText) : [[id]]
 }
 
 /**
@@ -49,7 +48,7 @@ export function pairAtAgreeingPlace(units: readonly LawDiffUnit[], words: DiffOp
       if ((r.unit.article ?? '') !== (i.unit.article ?? '') || !r.places.some((p) => i.places.some((q) => inOneParagraph(p, q)))) continue
       const s = tokenSimilarity(r.words, i.words)
       const same = r.places.some((p) => i.places.some((q) => placesAgree(p, q)))
-        ? s >= SAME_PLACE_SIMILARITY || (!isInstruction(i.unit.id) && wordContainment(r.words, i.words) >= SAME_PLACE_CONTAINED)
+        ? s >= SAME_PLACE_SIMILARITY || (!isInstructionId(i.unit.id) && wordContainment(r.words, i.words) >= SAME_PLACE_CONTAINED)
         : s >= SAME_INSTRUCTION_SIMILARITY
       if (same) candidates.push({ r: r.unit, i: i.unit, s })
     }

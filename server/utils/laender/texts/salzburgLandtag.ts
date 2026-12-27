@@ -17,9 +17,9 @@
  * PURE except `salzburgLandtag`, which fetches the report.
  */
 import type { LandAmendment, LandDocumentName, LandLandtag, LandProcedureStep } from '#shared/types'
-import { LAND_AMENDMENT_OUTCOME_DE, amendedPlacesDe } from '#shared/utils/landAmendments'
+import { LAND_AMENDMENT_OUTCOME_DE, landMotionStepDe } from '#shared/utils/landAmendments'
+import { documentStep } from '../documentName'
 import type { LgblRecord } from '../lgblIndex'
-import { motionLabel } from '../motionLabel'
 import { pdfPages } from './read'
 import { reportMotions } from './salzburgMotions'
 import { voteOf } from './salzburgVote'
@@ -81,10 +81,10 @@ export function reportFacts(text: string): ReportFacts {
 
 /** A motion as a step of the procedure: „Abänderungsantrag der ÖVP zu § 4 im Ausschuss, einstimmig angenommen". */
 export function motionStep(m: LandAmendment, date: string | null): LandProcedureStep {
-  // A vote on the text as the motion changed it is not the motion's own (`votedAsAmended`).
-  const how = !m.vote || m.votedAsAmended ? '' : 'einstimmig' in m.vote ? 'einstimmig ' : 'mehrstimmig '
-  const outcome = m.outcome ? `${how}${LAND_AMENDMENT_OUTCOME_DE[m.outcome].toLowerCase()}` : null
-  return { date, label: motionLabel('Abänderungsantrag', m.mover, m.where, outcome, amendedPlacesDe(m.places)), url: null }
+  // A vote on the text as the motion changed it is not the motion's own (`votedAsAmended`); one in the report's words opens with how it went.
+  const how = m.votedAsAmended ? null : m.vote ? ('einstimmig' in m.vote ? 'einstimmig' : 'mehrstimmig') : m.voteText?.split(',')[0]!.toLowerCase()
+  const outcome = m.outcome && [how, LAND_AMENDMENT_OUTCOME_DE[m.outcome].toLowerCase()].filter(Boolean).join(' ')
+  return { date, label: landMotionStepDe(m, outcome), url: null }
 }
 
 /**
@@ -126,14 +126,14 @@ export async function salzburgLandtag(record: LgblRecord, reads?: { complete: bo
   const facts = record.ausschussUrl ? reportFacts(pages.join(' ')) : null
   const reportName = beilageName('Ausschussbericht', record.ausschussNr, record, record.ausschussUrl)
   const report: LandLandtag['report'] = record.ausschussUrl
-    ? { date: facts?.sitting ?? null, label: reportName.label, documentName: reportName, url: record.ausschussUrl, linkText: beilage(record.ausschussNr, record, record.ausschussUrl) }
+    ? { date: facts?.sitting ?? null, ...documentStep(reportName), url: record.ausschussUrl, linkText: beilage(record.ausschussNr, record, record.ausschussUrl) }
     : null
   const decided = facts?.decided ?? record.beschluss
   // The committee's motions in its sitting, the plenary's on the day of the Beschluss.
   const amendments = facts?.motions ?? []
   const vorlageName = beilageName('Regierungsvorlage', record.vorlageNr, record, record.vorlageUrl)
   const procedure: LandProcedureStep[] = [
-    { date: null, label: vorlageName.label, documentName: vorlageName, url: record.vorlageUrl, station: 'rv' },
+    { date: null, ...documentStep(vorlageName), url: record.vorlageUrl, station: 'rv' },
     ...(report ? [report] : []),
     ...amendments.map((m) => motionStep(m, m.where === 'ausschuss' ? facts!.sitting : decided)),
     // The Beschluss is the station „Parlament", as in Oberösterreich's record (`ooeStationSteps`).

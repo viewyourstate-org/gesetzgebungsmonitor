@@ -686,7 +686,7 @@ const hasUnits = computed(() => units.value.length > 0)
           <MethodLandVergleich :land="land" :against="to" />
         </template>
         <template v-else-if="to === 'lgbl'" #method>
-          <MethodLandKundmachung />
+          <MethodLandKundmachung><MethodOtherText /></MethodLandKundmachung>
         </template>
       </SectionCredits>
     </template>

@@ -507,7 +507,7 @@ const LAND_VOTE: Record<LandCode, StateAndText> = {
   // 17 lack the Klubs is the record's; the Wortprotokolle are not read, so it is no proof that
   // the Land publishes them nowhere.
   ooe: ['published', 'im Verzeichnis des Landtags nach „Antrag angenommen“, meist mit den Klubs'],
-  // `salzburgLandtag.ts` (`voteOf`): from the committee's report, which RIS links at the law,
+  // `salzburgVote.ts` (`voteOf`): from the committee's report, which RIS links at the law,
   // so only once it is promulgated (as „Weg"); 53 of 54 reports read, 6 of 374 laws with a
   // linked Vorlage link no report (`LAND_VOTE_GAP_DE`). Deputies without a Klub are named as the
   // report names them (`checkedVote`, since 08.12.2026; until then cut).

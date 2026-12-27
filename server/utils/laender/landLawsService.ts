@@ -36,7 +36,7 @@ import { DERIVED_ANALYSIS_TTL_S, SETTLED_TTL_S } from '../cache/ttl'
 import { createSlots } from '../upstream/slots'
 import { upstreamText } from '../upstream/fetch'
 import { fetchLgblIndex, lgblRecord, type LgblRecord } from './lgblIndex'
-import { landDocumentName } from './documentName'
+import { documentStep, landDocumentName } from './documentName'
 import { landLawsOfLgbl } from './landKonsLaws'
 import { lgblReading } from './lgblText'
 import { fetchLandPage, landJoins } from './sources'
@@ -108,7 +108,7 @@ interface LandRead {
   drafts: Parameters<typeof hasSimilarDraft>[2] | null
   /** `registerCoversFrom`: from this day the register covers a law; null: for no day. */
   coversFrom: string | null
-  /** A page of the register did not read (`landJoins`): which laws it covers, nobody can say. */
+  /** A page of the register, or the Landtag's register behind it, did not read (`landJoins`): which laws it covers, nobody can say. */
   coversUnread?: 'unavailable' | 'unreadable'
 }
 
@@ -370,8 +370,8 @@ export function lawAsDraftDetail(d: LandLawDetail): LandDraftDetail {
     procedure: d.firstText
       ? [
           d.firstText.station === 'rv'
-            ? { date: null, label: d.firstText.documentName.label, documentName: d.firstText.documentName, url: d.firstText.url, station: 'rv' as const }
-            : { date: null, label: d.firstText.documentName.label, documentName: d.firstText.documentName, url: d.firstText.url, kind: 'antrag' as const },
+            ? { date: null, ...documentStep(d.firstText.documentName), url: d.firstText.url, station: 'rv' as const }
+            : { date: null, ...documentStep(d.firstText.documentName), url: d.firstText.url, kind: 'antrag' as const },
           ...d.procedure.filter((s) => s.station !== 'rv' && s.kind !== 'antrag'),
         ]
       : d.procedure.filter((s) => s.station !== 'rv' && s.kind !== 'antrag'),

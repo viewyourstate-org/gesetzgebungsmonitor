@@ -2,14 +2,16 @@
  * The two sides of a comparison shown side by side, and what they say where
  * there is no word diff to project onto them.
  *
- * `segments` is null where the word diff stopped at its ceiling — for the §
- * comparison past `MAX_LINEAR_CELLS`, for the annex rows and the Begründung
- * past `MAX_DP_CELLS` (`server/utils/diff/wordDiff.ts`). Each version then
- * stands whole in the SAME two columns as a diffed row, **unmarked, under a
- * sentence that says why** (`NO_WORD_DIFF_DE`, 19.11.2026). Until then both
- * were marked as wholly differing, every word struck or inserted, with no
- * sentence: 80/ME XXVIII Z 13 read as a rewrite where four words changed,
- * and the page claimed changes nobody had found.
+ * `segments` is null where another text stands at the place (`otherText`),
+ * whose two versions the page marks whole, and where the word diff stopped
+ * at its ceiling — for the § comparison past `MAX_LINEAR_CELLS`, for the
+ * annex rows and the Begründung past `MAX_DP_CELLS`
+ * (`server/utils/diff/wordDiff.ts`). There each version stands whole in the
+ * SAME two columns as a diffed row, **unmarked, under a sentence that says
+ * why** (`NO_WORD_DIFF_DE`, 19.11.2026). Until then both were marked as
+ * wholly differing, every word struck or inserted, with no sentence: 80/ME
+ * XXVIII Z 13 read as a rewrite where four words changed, and the page
+ * claimed changes nobody had found.
  *
  * Where there are segments both sides are the same runs, and `DiffText`'s
  * `side` drops what a column does not show: `inserted` on the left, `removed`

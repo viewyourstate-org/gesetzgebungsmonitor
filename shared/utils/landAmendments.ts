@@ -5,7 +5,7 @@
  *
  * PURE MODULE.
  */
-import type { LandAmendedPlace, LandAmendment } from '#shared/types'
+import type { LandAmendedPlace, LandAmendment } from '../types'
 import { listDe } from './draftList/listDe'
 
 export const LAND_AMENDMENT_OUTCOME_DE: Record<NonNullable<LandAmendment['outcome']>, string> = {
@@ -28,3 +28,13 @@ function placeDe({ artikel, law, units }: LandAmendedPlace): string {
 export function amendedPlacesDe(places: readonly LandAmendedPlace[]): string | null {
   return places.length ? listDe(places.map(placeDe), 'sowie') : null
 }
+
+/** „Abänderungsantrag der ÖVP zu § 4": the Klub as the one that moved it, never beside the outcome alone, which reads as the Klub that refused it. */
+export function landMotionDe({ mover, places }: Pick<LandAmendment, 'mover' | 'places'>): string {
+  const about = amendedPlacesDe(places)
+  return `Abänderungsantrag${mover ? ` der ${mover === 'GRÜNE' ? 'GRÜNEN' : mover}` : ''}${about ? ` zu ${about}` : ''}`
+}
+
+/** The motion as a step of the procedure, for every Land alike: „Abänderungsantrag der FPÖ zu § 4 im Landtag, mehrheitlich abgelehnt". */
+export const landMotionStepDe = (motion: Pick<LandAmendment, 'mover' | 'places' | 'where'>, outcome: string | null): string =>
+  `${landMotionDe(motion)} im ${motion.where === 'ausschuss' ? 'Ausschuss' : 'Landtag'}${outcome ? `, ${outcome}` : ''}`

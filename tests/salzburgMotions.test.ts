@@ -34,6 +34,9 @@ describe('the motions a Salzburg committee report records', () => {
     expect(mover('Abg. A. bringt einen Abänderungsantrag der SPÖ zu § 4 ein:')).toBe('SPÖ')
     expect(mover('Abg. A. bringt folgenden Abänderungsantrag ein:')).toBeNull()
     expect(mover('Abg. A. bringt einen Fünf-Parteien-Abänderungsantrag ein:')).toBeNull()
+    expect(mover('Abg. A. bringt für die KPÖ PLUS daher folgenden Abänderungsantrag ein:')).toBe('KPÖ PLUS')
+    // A Klub that did something else in the same sentence.
+    expect(mover('Abg. A. bringt nach der von der SPÖ beantragten Unterbrechung folgenden Abänderungsantrag ein:')).toBeNull()
   })
 
   it('says that a vote was on the changed text, where it was', () => {
@@ -101,5 +104,18 @@ describe('the §§ a motion is about', () => {
   it('names an Artikel\'s law where the report gives it in brackets', () => {
     expect(artikelLaws('Zu Artikel I (Änderung des Gemeinde-Vertragsbedienstetengesetzes 2001) und Artikel 1 Ziffer 13 (Raumordnungsgesetz 2009) und Art 3 (siehe oben)'))
       .toEqual(new Map([['I', 'Änderung des Gemeinde-Vertragsbedienstetengesetzes 2001'], ['1', 'Raumordnungsgesetz 2009']]))
+  })
+
+  it.each([
+    'Anfrage der Abg. Dr. Maria Muster zum Baurechtsgesetz',
+    'Wortmeldung Maria Muster zum Raumordnungsgesetz 2009',
+    'Maria Muster-Gemeindeordnung',
+    'Änderung des von Maria Muster vorgelegten Jagdgesetzes 1993',
+  ])('takes no free text for a law, where a person may be named: %s', (bracket) => {
+    expect(artikelLaws(`Zu Artikel 3 (${bracket}) meldet sich Abg. A. zu Wort.`)).toEqual(new Map())
+  })
+
+  it.each(['Salzburger Landwirtschaftliche Schulgesetz 2018', 'Salzburger Landes-Beamtengesetz 1987 – L-BG', 'Änderung des Salzburger Stiftungs- und Fondsgesetzes', 'S.EU-Rechtsvorschriften-Begleitgesetz', 'ALHG 2018'])('knows a law by the shape of its name: %s', (law) => {
+    expect(artikelLaws(`Zu Artikel 3 (${law}) meldet sich Abg. A. zu Wort.`)).toEqual(new Map([['3', law]]))
   })
 })

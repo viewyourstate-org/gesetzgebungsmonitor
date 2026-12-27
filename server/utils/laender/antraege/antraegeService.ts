@@ -230,7 +230,7 @@ async function joinLawsOf(land: LandCode): Promise<JoinLaw[] | null> {
  * The joins of the periods read (`join.ts`), each period joined whole on
  * its own, so the list and a motion's page tie alike whatever their
  * window; null where RIS's laws could not be read. `draftsAnswered` says
- * whether the drafts' join (`landJoins`) came in within its budget.
+ * whether the drafts' join (`landJoins`) came in within its budget, and whole.
  */
 async function joinsOf(land: LandCode, reader: LandAntragReader, periods: readonly AntragPeriodRead[]): Promise<{ joins: Record<string, LandAntragJoin> | null; draftsAnswered: boolean }> {
   if (!periods.some((p) => p.items.length)) return { joins: {}, draftsAnswered: true }
@@ -238,7 +238,7 @@ async function joinsOf(land: LandCode, reader: LandAntragReader, periods: readon
   if (laws === null) return { joins: null, draftsAnswered: drafts !== null }
   const joins: Record<string, LandAntragJoin> = {}
   for (const p of periods) Object.assign(joins, joinMotionsToLaws(reader, p.items, laws, drafts?.joins ?? null))
-  return { joins, draftsAnswered: drafts !== null }
+  return { joins, draftsAnswered: drafts !== null && !drafts.isLandtagUnread }
 }
 
 /** One Land's motions in `window`, or why there are none (`outcome.ts`). */

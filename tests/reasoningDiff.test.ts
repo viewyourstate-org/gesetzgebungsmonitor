@@ -988,6 +988,9 @@ describe('compareReasoning — warum eine Änderung keine Begründung hat (gaps)
     // Where neither document says a word on the place, the place says so.
     const silent = erl('Zu Z 1 (§ 3 Abs. 1):', 'Klarstellung.')
     expect(compareReasoning([first, other], silent, silent).gaps).toEqual({ 'Gesetz|Z2|changed': 'missingBoth' })
+    // And where nothing proves it, as at every other change: a Land's documents, read by § alone.
+    const texts = new Map([['3', 'Klarstellung.']])
+    expect(compareReasoningByParagraph([first, other], texts, texts).gaps).toEqual({ 'Gesetz|Z2|changed': 'unread' })
   })
 
   it('behauptet kein Fehlen, wo der Text die Ziffer oder den § doch nennt (58/ME XXVIII Z 102)', () => {

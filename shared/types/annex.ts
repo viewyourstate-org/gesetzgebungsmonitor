@@ -1,5 +1,5 @@
 import type { LawDiffSegment, Publisher, TraceLink } from './common'
-import type { LawUnitChange } from './lawDiff'
+import type { LawDiffStats, LawUnitChange } from './lawDiff'
 
 /**
  * Why a Paragraph of our own konsolidierte Lesefassung is not shown
@@ -400,7 +400,7 @@ export interface TextComparisonResponse {
    * says why — the alternative is to divide it wrongly.
    */
   boundaryNote: string | null
-  stats: { total: number; unchanged: number; changed: number; editorial: number; inserted: number; removed: number }
+  stats: LawDiffStats
   /**
    * What the RIS check made of the annex — **never null while `available` is
    * true**, and null only alongside it. The page states these counts: a

@@ -140,9 +140,10 @@ export function listNotesOf(list: ListRows, filters: ListRowsFilters, sources: L
    * read (24.12.2026, `LAND_DRAFTS_CLOSED`), which is no failure. */
   const noDraftsRead = noSourceReadable(bund, chosenLaender, unreadableLaender)
   const nothingReadable = noDraftsRead && unreadableLaender.some((s) => s.state !== 'outOfScope')
-  /* Nor under a later station while every chosen Landtag's register is
-   * unread (27.12.2026): the drafts are read, what would place one there is not. */
-  const noWayRead = stations.length > 0 && !stations.includes('begutachtung') && noSourceReadable(bund, chosenLaender, list.wayUnreadLaender)
+  /* Nor under a later station while of every chosen Land either the drafts
+   * or the Landtag's register is unread (27.12.2026): nothing could stand there. */
+  const placesNothing = new Set([...unreadableLaender.map((s) => s.land), ...list.wayUnreadLaender])
+  const noWayRead = !noDraftsRead && stations.length > 0 && !stations.includes('begutachtung') && noSourceReadable(bund, chosenLaender, [...placesNothing])
   const nothingRead = (noDraftsRead && !nothingReadable) || noWayRead
   /* Its running Verordnungsentwürfe: they are read and name no Frist, so
    * nobody can say which are open. Under „Verordnungen" that is the gap. */

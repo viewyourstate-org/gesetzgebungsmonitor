@@ -565,11 +565,13 @@ const endsInBareAnnexes = (body: readonly string[], from: number): boolean => {
  * Its blocks stay the last §'s text, as the Landesgesetzblatt's are where it
  * prints its Anlagen; the heading's class says where they begin
  * (`annexesApart.ts`). Not an Anlage that an instruction above sets („Die
- * Anlage lautet:"), and not one that law follows.
+ * Anlage lautet:"), not one that law follows, and no sentence about one:
+ * „Anlage 1 Z 3 tritt mit 1. Jänner 2022 in Kraft."
  */
-const ANNEX_HEADING_RE = /^(?:(?:Anlage|ANLAGE|Anhang|ANHANG|Beilage|BEILAGE)(?:\s+(?:\d[\d./]*[a-z]?|[IVX]+|[A-Z]))?(?:\s*[(:–-].*|\s+zu\s.*|\s+\p{Lu}.*)?|Anlagen:?.{0,40})$/u
+const ANNEX_HEADING_RE = /^(?:(?:Anlage|ANLAGE|Anhang|ANHANG|Beilage|BEILAGE)(?:\s+(?:\d[\d./]*[a-z]?|[IVX]+|[A-Z]))?(?:\s*[(:–-].*|\s+zu\s.*|\s+\p{Lu}.*)?|Anlagen(?:\s*:.{0,40}|\s+[\d ,./undbis–-]+)?)$/u
+const ABOUT_ANNEX_RE = /\.$|^\S+\s+\S+\s+(?:Z|Ziffer|Abs\.|Absatz|Abschnitt|Teil|Punkt|lit\.)\s*[\dA-Z]/
 const opensAnnexes = (body: readonly string[], at: number): boolean =>
-  ANNEX_HEADING_RE.test(body[at]!) && /[.;“”"]$/.test(body[at - 1] ?? '') &&
+  ANNEX_HEADING_RE.test(body[at]!) && !ABOUT_ANNEX_RE.test(body[at]!) && /[.;“”"]$/.test(body[at - 1] ?? '') &&
   !lawGoesOn(linesBehind(body, at)) && !linesBehind(body, at).some((line) => ARTICLE_LINE_RE.test(line))
 
 /**

@@ -35,6 +35,7 @@ import { sameStammnormCited, type BgblCitation } from '../lawtext/bgblCitation'
 import { instructionParagraphs } from '../lawtext/instructionAddress'
 import { addressOf, exactPlaceOf, paragraphAddressed, placePutIn } from './instructionPlace'
 import { compareWords, diffTokens, isAddressOnlyDifference, isEditorialChange, renumberingOf, sameWording, tokenSimilarity, type DiffOptions, type TokenDiff } from './wordDiff'
+import { isInstructionId } from '../../../shared/utils/changeShare'
 import { PARAGRAPH_NUMBER } from '../../../shared/utils/paragraphNumber'
 
 // ---------------------------------------------------------------------------
@@ -453,7 +454,7 @@ export interface Alignment {
  * the draft side and 0 of 483 on the bill side have a null heading.
  */
 function isInstruction(u: LawUnit): boolean {
-  return /^Z\d/.test(u.id)
+  return isInstructionId(u.id)
 }
 
 /**
@@ -999,8 +1000,8 @@ function sameParagraphs(a: ReadonlySet<string> | null, b: ReadonlySet<string> | 
  * (or not at all where the change is merely editorial).
  */
 export function pairSameInstruction(units: readonly LawDiffUnit[], words: DiffOptions = {}): LawDiffUnit[] {
-  const removed = units.filter((u) => u.change === 'removed' && /^Z\d/.test(u.fromId ?? u.id))
-  const inserted = units.filter((u) => u.change === 'inserted' && /^Z\d/.test(u.id))
+  const removed = units.filter((u) => u.change === 'removed' && isInstructionId(u.fromId ?? u.id))
+  const inserted = units.filter((u) => u.change === 'inserted' && isInstructionId(u.id))
   if (!removed.length || !inserted.length) return [...units]
   const read = new Map<LawDiffUnit, { words: string[]; paras: Set<string> | null }>()
   const of = (u: LawDiffUnit) => {
@@ -1117,11 +1118,10 @@ function keepsItsPlace(units: readonly LawDiffUnit[], article: string | null, at
  */
 export function pairOtherTexts(units: readonly LawDiffUnit[]): LawDiffUnit[] {
   const textOf = (u: LawDiffUnit) => (u.change === 'removed' ? u.fromText : u.toText)
-  const isInstructionUnit = (u: LawDiffUnit) => /^Z\d/.test(u.id)
   // First by what an instruction puts in, then what is left by its address.
-  const byPutIn = pairAtPlace(units, (u) => (isInstructionUnit(u) ? placePutIn(textOf(u)) ?? exactPlaceOf(textOf(u)) : null))
+  const byPutIn = pairAtPlace(units, (u) => (isInstructionId(u.id) ? placePutIn(textOf(u)) ?? exactPlaceOf(textOf(u)) : null))
   return pairAtPlace(byPutIn, (u) => {
-    if (isInstructionUnit(u)) return exactPlaceOf(textOf(u))
+    if (isInstructionId(u.id)) return exactPlaceOf(textOf(u))
     const id = u.change === 'removed' ? u.fromId ?? u.id : u.id
     const at = paragraphOrder(id)
     return at !== null && keepsItsPlace(units, u.article, at) ? id : null
@@ -1135,7 +1135,7 @@ function pairAtPlace(units: readonly LawDiffUnit[], placeOf: (u: LawDiffUnit) =>
     if (u.change !== 'removed' && u.change !== 'inserted') continue
     const place = placeOf(u)
     if (place === null) continue
-    const key = `${u.article ?? ''}\u0001${/^Z\d/.test(u.id) ? 'Z' : '§'}\u0001${place}`
+    const key = `${u.article ?? ''}\u0001${isInstructionId(u.id) ? 'Z' : '§'}\u0001${place}`
     const known = at.get(key) ?? { removed: [], inserted: [] }
     known[u.change].push(u)
     at.set(key, known)

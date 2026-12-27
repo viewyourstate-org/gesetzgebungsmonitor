@@ -48,12 +48,25 @@ describe('one instruction in one text, two in the other', () => {
     expect(marks(units[0]!).join(' ')).not.toContain('Lehrjahr')
   })
 
+  it('stands as one, though the two Absätze of a § became a § of their own (LGBl. Nr. 83/2016, § 86a)', () => {
+    const pruefung = '(7) Dem Landes-Rechnungshof obliegt die Prüfung der Gebarung von Gemeinden mit weniger als 10 000 Einwohnern und ihrer Unternehmen.'
+    const bericht = '(8) Die Landesregierung kann den Bericht des Landes-Rechnungshofes binnen sechs Monaten an die Aufsichtsbehörde übermitteln.'
+    const units = compared(
+      ['1. In § 86 werden folgende Abs. 7 und 8 angefügt:', `„${pruefung}`, `${bericht}“`, '2. In § 90 entfällt das Wort „und“.'],
+      ['1. Nach § 86 wird folgender § 86a eingefügt:', '„§ 86a', 'Prüfbefugnis', pruefung.replace('(7)', '(1)'), `${bericht.replace('(8)', '(2)')}“`, '2. In § 90 entfällt das Wort „und“.'],
+    )
+    expect(units.map((u) => u.change)).toEqual(['changed', 'unchanged'])
+  })
+
   it('leaves an instruction new whose words the other text does not hold, or holds at another §', () => {
     const other = '(3) Die Landesregierung kann durch Verordnung nähere Bestimmungen über die Betreuung des Gebietes erlassen und Ausnahmen vorsehen.'
     expect(compared(['1. § 1 Abs. 2 und 3 lauten:', `„${FLAECHE}`, `${PLAN}“`],
       ['1. § 1 Abs. 2 lautet:', `„${FLAECHE}“`, '2. Dem § 1 wird folgender Abs. 3 angefügt:', `„${other}“`]).map((u) => u.change)).toEqual(['changed', 'inserted'])
     expect(compared(['1. § 1 Abs. 2 und 3 lauten:', `„${FLAECHE}`, `${PLAN}“`],
       ['1. § 1 Abs. 2 lautet:', `„${FLAECHE}“`, '2. Dem § 9 wird folgender Abs. 3 angefügt:', `„${PLAN}“`]).map((u) => u.change)).toEqual(['changed', 'inserted'])
+    // Both put in an Absatz, each in a § of its own.
+    expect(compared(['1. Dem § 5 werden folgende Abs. 2 und 3 angefügt:', `„${FLAECHE}`, `${PLAN}“`],
+      ['1. Dem § 5 wird folgender Abs. 2 angefügt:', `„${FLAECHE}“`, '2. Dem § 9 wird folgender Abs. 3 angefügt:', `„${PLAN}“`]).map((u) => u.change)).toEqual(['changed', 'inserted'])
   })
 
   it('stands as one with the instruction that says it among more, where neither has a partner (LGBl. Nr. 20/2024, Z 4)', () => {

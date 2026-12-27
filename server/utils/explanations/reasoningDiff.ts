@@ -513,12 +513,16 @@ function namesSeveralLaws(heading: string): boolean {
  * Erläuterungen explain what each text does, and held together as one change
  * the joins by Ziffer would compare two passages as one Begründung reworded.
  * The place then shows what the later text's change shows, else the
- * earlier's; and it lacks a Begründung where neither has one.
+ * earlier's. Where neither has one it says so, as every other change the
+ * page calls „geändert" does: the side whose document proves it explains
+ * nothing, else „unread" — and nothing where the ceiling turned the
+ * Begründung away (`capped`, which `compare` fills).
  */
-function perChange<T extends ReasoningComparison & { gaps: Record<string, ReasoningGap> }>(units: readonly LawDiffUnit[], compare: (units: readonly LawDiffUnit[]) => T): T {
+function perChange<T extends ReasoningComparison & { gaps: Record<string, ReasoningGap> }>(units: readonly LawDiffUnit[], compare: (units: readonly LawDiffUnit[], capped: Set<string>) => T): T {
+  const capped = new Set<string>()
   const places = units.filter((u) => u.otherText)
-  if (!places.length) return compare(units)
-  const out = compare(asChanges(units))
+  if (!places.length) return compare(units, capped)
+  const out = compare(asChanges(units), capped)
   for (const place of places) {
     const { removed, inserted } = changesOf(place)
     const earlier = diffUnitKey(removed)
@@ -526,6 +530,7 @@ function perChange<T extends ReasoningComparison & { gaps: Record<string, Reason
     const entry = out.units[later] ?? out.units[earlier]
     if (entry) out.units[diffUnitKey(place)] = entry
     else if (out.gaps[later] || out.gaps[earlier]) out.gaps[diffUnitKey(place)] = missingGap(!!out.gaps[earlier], !!out.gaps[later])
+    else if (!capped.has(later) && !capped.has(earlier)) out.gaps[diffUnitKey(place)] = 'unread'
     for (const key of [earlier, later]) {
       Reflect.deleteProperty(out.units, key)
       Reflect.deleteProperty(out.gaps, key)
@@ -558,11 +563,12 @@ export function compareReasoningByParagraph(
   byArticle: { before: Texts; after: Texts } | null = null,
   own: { before: HtmlExplanations; after: HtmlExplanations } | null = null,
 ): ReasoningComparison & { gaps: Record<string, ReasoningGap> } {
-  return perChange(units, (changes) => joinByParagraph(changes, before, after, byArticle, own))
+  return perChange(units, (changes, capped) => joinByParagraph(changes, capped, before, after, byArticle, own))
 }
 
 function joinByParagraph(
   units: readonly LawDiffUnit[],
+  capped: Set<string>,
   before: Texts,
   after: Texts,
   byArticle: { before: Texts; after: Texts } | null,
@@ -570,7 +576,7 @@ function joinByParagraph(
 ): ReasoningComparison & { gaps: Record<string, ReasoningGap> } {
   const read = readings()
   const ambiguous = ambiguousParagraphs(units, read)
-  const f = filling(units)
+  const f = filling(units, capped)
   // Two passes: every unique number first, the Artikel-keyed ones after. The
   // ceiling counts entries, and in unit order an Artikel-keyed § early in a
   // long Sammelgesetz took the place of a unique one that had been shown
@@ -601,9 +607,9 @@ function finish(out: ReasoningComparison): ReasoningComparison {
   return out
 }
 
-/** An empty result for `units`, with the renumbering their comparison established. */
-function filling(units: readonly LawDiffUnit[]): Filling {
-  return { out: { units: {}, entries: {}, stats: { compared: 0, changed: 0, editorial: 0, uncompared: 0 } }, skipped: new Set(), capped: new Set(), renumbered: renumberingOfUnits(units) }
+/** An empty result for `units`, with the renumbering their comparison established; `capped` is the caller's, to be filled. */
+function filling(units: readonly LawDiffUnit[], capped: Set<string>): Filling {
+  return { out: { units: {}, entries: {}, stats: { compared: 0, changed: 0, editorial: 0, uncompared: 0 } }, skipped: new Set(), capped, renumbered: renumberingOfUnits(units) }
 }
 
 /**
@@ -1292,13 +1298,13 @@ export interface ReasoningComparisonAtZiffer extends ReasoningComparison {
  *     take the ceiling from an entry the layer showed before.
  */
 export function compareReasoning(units: readonly LawDiffUnit[], before: HtmlExplanations, after: HtmlExplanations): ReasoningComparisonAtZiffer {
-  return perChange(units, (changes) => joinByZiffer(changes, before, after))
+  return perChange(units, (changes, capped) => joinByZiffer(changes, capped, before, after))
 }
 
-function joinByZiffer(units: readonly LawDiffUnit[], before: HtmlExplanations, after: HtmlExplanations): ReasoningComparisonAtZiffer {
+function joinByZiffer(units: readonly LawDiffUnit[], capped: Set<string>, before: HtmlExplanations, after: HtmlExplanations): ReasoningComparisonAtZiffer {
   const read = readings()
   const ambiguous = ambiguousParagraphs(units, read)
-  const f = filling(units)
+  const f = filling(units, capped)
   const fallbacks: Record<string, ZifferFallback> = {}
   /** Why a unit of the Ziffer join may end without an entry — kept only where it does (`gaps`). */
   const gapOf: Record<string, ReasoningGap> = {}

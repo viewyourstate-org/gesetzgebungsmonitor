@@ -40,6 +40,9 @@ export function ownChangeShare(stats: ChangeCounts): { changed: number; own: num
   return { changed, own, share: changed / own }
 }
 
+/** Whether a unit is an instruction of a Novelle, by the id `lawUnits.ts` builds for one (`Z${n}`). */
+export const isInstructionId = (id: string): boolean => /^Z\d/.test(id)
+
 /**
  * Whether the counted units are Änderungsanordnungen: an Änderungsanordnung
  * is an „Änderung" in the page's words (30.09.2026), a § of a new law a
@@ -47,5 +50,5 @@ export function ownChangeShare(stats: ChangeCounts): { changed: number; own: num
  * amendment instructions (`Z 1`, `Z 2`, …).
  */
 export function isNovelleUnits(units: readonly { id: string }[]): boolean {
-  return units.length > 0 && units.every((u) => /^Z\d/.test(u.id))
+  return units.length > 0 && units.every((u) => isInstructionId(u.id))
 }

@@ -37,7 +37,7 @@ import type { LandConsultation, LandDocument, LandLandtag, LandLawOfDraft, LandP
 import { todayIso } from '#shared/utils/format'
 import { safeExternalUrl } from '#shared/utils/safeExternalUrl'
 import { decodeEntities } from '../parliament/htmlText'
-import { landDocumentName } from './documentName'
+import { documentStep, landDocumentName } from './documentName'
 import { landDate } from './draftKind'
 import { LandEntryError, LandSourceError } from './gate'
 import { isLawEntry } from './landLaws'
@@ -386,14 +386,13 @@ export function vbgProcedure(r: VbgRead, stage: LandConsultation['stage'], index
     ...(vorlage
       ? [{
           date: null,
-          label: `Regierungsvorlage, Nr. ${vorlage.nr}`,
-          documentName: landDocumentName('Regierungsvorlage', `Nr. ${vorlage.nr}`),
+          ...documentStep(landDocumentName('Regierungsvorlage', `Nr. ${vorlage.nr}`)),
           url: vorlage.text,
           station: 'rv' as const,
           ...(vorlage.bericht ? { explanations: { label: `Bericht zur Regierungsvorlage, Nr. ${vorlage.nr}`, url: vorlage.bericht } } : {}),
         }]
       : []),
-    ...(beschluss ? [{ date: decidedAt, label: `Gesetzesbeschluss, Nr. ${beschluss.nr}`, documentName: landDocumentName('Gesetzesbeschluss', `Nr. ${beschluss.nr}`), url: beschluss.url, station: 'parlament' as const }] : []),
+    ...(beschluss ? [{ date: decidedAt, ...documentStep(landDocumentName('Gesetzesbeschluss', `Nr. ${beschluss.nr}`)), url: beschluss.url, station: 'parlament' as const }] : []),
     ...(lgbl ? [{ date: lgbl.date, label: `Kundmachung, ${lgbl.detail}`, url: lgbl.url ?? null, station: 'bgbl' as const }] : []),
   ]
   return {

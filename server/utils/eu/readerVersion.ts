@@ -19,6 +19,9 @@
  * if it were a draft, five say something else, all of them
  * Textgegenüberstellungen of Kärnten's, which no fact reads as the law text
  * (`draftCandidates`).
+ * And after its change of 27.12.2026 (an Anlage apart, a table's repeated
+ * head): of the 1,526 cached PDFs read by both, two say something else,
+ * again Textgegenüberstellungen of Kärnten's.
  *
  * PURE MODULE — no imports at all.
  */

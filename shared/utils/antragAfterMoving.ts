@@ -32,7 +32,7 @@
  * Anträge with five or more new units about 15 are mostly new rules; of five
  * with one or two, three insert a rule; the 188 of 14/A are one pay rise.
  */
-import type { AntragKind } from '../types'
+import type { AntragKind, LawDiffStats } from '../types'
 import { isNovelleUnits } from './changeShare'
 
 /** The stations after the Antrag, in their order. */
@@ -42,7 +42,7 @@ export type AfterMovingStation = 'ausschuss' | 'plenum' | 'bgbl'
 export type AfterMovingOutcome =
   | {
     kind: 'compared'
-    stats: { total: number; unchanged: number; changed: number; editorial: number; inserted: number; removed: number }
+    stats: LawDiffStats
     /** Units of the laws only the left side carries (`lawsOnlyInFrom`), and how many laws. */
     lawsOnlyInFrom: { laws: number; units: number }
     /** Laws only the right side carries (`lawsOnlyInTo`): named, not compared. */

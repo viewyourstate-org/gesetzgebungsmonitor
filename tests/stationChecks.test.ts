@@ -23,6 +23,11 @@ describe('the checks the station harness runs (`scripts/lib/stationChecks.ts`)',
     expect(residuesOf(diff.units)[0]!.pieces.join(' ')).toContain('⟦-sechs⟧')
   })
 
+  it('lists two other texts at one place as the two they are', () => {
+    const place = { ...diffLawPackage(from, to).units[0]!, segments: null, otherText: true as const }
+    expect(residuesOf([place]).map((r) => [r.change, r.ceiling])).toEqual([['removed', false], ['inserted', false]])
+  })
+
   it('catches runs that do not read the two texts', () => {
     const diff = diffLawPackage(from, to)
     const lost = { ...diff.units[0]!, segments: diff.units[0]!.segments!.filter((s) => s.type !== 'removed') }

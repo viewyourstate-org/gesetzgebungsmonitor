@@ -31,7 +31,14 @@ export function voteOf(sentence: string): string | null {
  * names.
  */
 const VOTE_WORDS: ReadonlySet<string> = new Set(['mit', 'den', 'der', 'des', 'die', 'von', 'Stimmen', 'Stimme', 'gegen', 'und', 'eine', 'sowie'])
-const VOTE_KLUBS: ReadonlySet<string> = new Set(['ÖVP', 'SPÖ', 'FPÖ', 'FPS', 'FWS', 'TSS', 'KPÖ', 'PLUS', 'NEOS', 'GRÜNE', 'GRÜNEN', 'Grüne', 'Grünen'])
+/** The Klubs since 2013 under the name the page gives them, each in the reports' spellings; a new one goes in here. */
+const KLUBS: Readonly<Record<string, readonly string[]>> = {
+  ÖVP: ['ÖVP'], SPÖ: ['SPÖ'], FPÖ: ['FPÖ'], FPS: ['FPS'], FWS: ['FWS'], TSS: ['TSS'], 'KPÖ PLUS': ['KPÖ', 'PLUS'], NEOS: ['NEOS'], GRÜNE: ['GRÜNE', 'GRÜNEN', 'Grüne', 'Grünen'],
+}
+const VOTE_KLUBS: ReadonlySet<string> = new Set(Object.values(KLUBS).flat())
+/** The Klub a word of the report opens with: „FPÖP" is a typo for „FPÖ" (LGBl. Nr. 82/2025); null for any other word. */
+export const klubOf = (word: string | undefined): string | null =>
+  Object.keys(KLUBS).find((klub) => KLUBS[klub]!.some((spelling) => word?.startsWith(spelling))) ?? null
 const UNAFFILIATED = ['Abg.', 'ohne', 'Fraktionszugehörigkeit'] as const
 
 /*

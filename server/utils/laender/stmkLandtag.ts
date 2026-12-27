@@ -78,7 +78,7 @@ import { LandSourceError } from './gate'
 import { landDate } from './draftKind'
 import { lgblWords, type LgblEntry } from './lgblSearch'
 import { documentLink } from './session'
-import { landDocumentName } from './documentName'
+import { documentStep, landDocumentName } from './documentName'
 import { StmkNotJsonError, stmkDraftUrl, type StmkLandtagType, type StmkPeriod } from './steiermark'
 
 /** A Landtag document's row in the search: no Geschäftszahl, no date. */
@@ -757,11 +757,9 @@ export function stmkChainOf(
   if (find.state === 'ohne-gz') return none(gap('rv', 'notSearched', STMK_CHAIN_GAP_DE.rvNoGz))
   if (find.state === 'ohne-beginn') return none(gap('rv', 'notSearched', STMK_CHAIN_GAP_DE.rvNoStart))
   const v = find.vorlage
-  const documentName = landDocumentName('Regierungsvorlage', stmkEzOz(v))
   const procedure: LandProcedureStep[] = [{
     date: v.submittedAt,
-    label: documentName.label,
-    documentName,
+    ...documentStep(landDocumentName('Regierungsvorlage', stmkEzOz(v))),
     // The law text's Beilage, never the bare page: PALLAST's web pages are read by people, not by the monitor (`steiermark.ts`).
     url: v.lawText ? documentLink(pageOf(v, periods), v.lawText) : null,
     station: 'rv',

@@ -27,8 +27,8 @@
  *    (`fetchLgblIndex`), the function the answer itself uses.
  *  - the comparison: the law's page path (`lawAsDraftDetail`: the motion's
  *    text as the step `antrag`, the Landesgesetzblatt as `lgbl`), its texts
- *    by `textSources`, compared by `compareReadTexts` and
- *    `withAnnexesUnread` — `compareLandTexts` without its one extra read,
+ *    by `textSources`, compared by `compareReadTexts` —
+ *    `compareLandTexts` without its one extra read,
  *    the other drafts of the Land that share the Kundmachung (a warning
  *    above the list, no count, and a read of the Land's draft registers
  *    this measurement has no business making). Where the register links the

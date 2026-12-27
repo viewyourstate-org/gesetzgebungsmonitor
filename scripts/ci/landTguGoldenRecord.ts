@@ -21,7 +21,7 @@
  */
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
-import type { LandCode, LandDraftDetail, LawDiffUnit } from '../../shared/types'
+import type { LandCode, LawDiffUnit } from '../../shared/types'
 import type { TextBlock } from '../../server/utils/lawtext/lawUnits'
 import { pagesOf } from '../../server/utils/annex/annexPdfPages'
 import { tguDocumentOf } from '../../server/utils/laender/landTguService'
@@ -29,6 +29,7 @@ import { amendedLawsOf } from '../../server/utils/laender/landTgu'
 import { ktnTguReading } from '../../server/utils/laender/landTguKaernten'
 import { argAssigned } from '../lib/args'
 import { tguVerdicts } from '../lib/landTguGolden'
+import { savedLandDetail } from '../lib/savedLandDetail'
 
 const run = argAssigned('run')
 const draft = argAssigned('draft')
@@ -44,7 +45,7 @@ const land = draft.slice(0, draft.indexOf('-')) as LandCode
 const number = draft.slice(draft.indexOf('-') + 1)
 const detailFile = `${EU}/server/${sha1(`/api/laender/${land}/${encodeURIComponent(number)}`)}.json`
 if (!existsSync(detailFile)) throw new Error(`kein Detail im Cache: ${draft}`)
-const detail = JSON.parse(readFileSync(detailFile, 'utf8')) as LandDraftDetail
+const detail = savedLandDetail(detailFile)
 const doc = tguDocumentOf(land, detail)
 if (!doc) throw new Error(`keine Textgegenüberstellung: ${draft}`)
 // Provenance: the Land's documents of the draft, by title and address.

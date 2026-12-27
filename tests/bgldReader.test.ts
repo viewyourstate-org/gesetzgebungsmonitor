@@ -14,7 +14,7 @@ import { readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LandConsultation } from '../shared/types'
 import { BGLD_CURRENT, bgldArchiveUrl, bgldNextPage, parseBgldPage } from '../server/utils/laender/burgenland'
-import { waitingForFresh } from '../server/utils/cache/stale'
+import { isWaitingForFresh, waitingForFresh } from '../server/utils/cache/stale'
 import type { LgblLawMeta } from '../server/utils/laender/landLaws'
 import type { LgblEntry } from '../server/utils/laender/lgblSearch'
 
@@ -268,5 +268,23 @@ describe('while the register of the Landtag is not read', () => {
     register.mockResolvedValue({ vorlagen: [], unread: [], completeFrom: '2022-01-26' })
     expect(await unplaced()).not.toEqual([])
     expect(await unread()).toEqual([])
+  })
+
+  it('says of no law then that its register holds no draft of it', async () => {
+    register.mockReturnValue(new Promise(() => {}))
+    expect(await landJoins('bgld')).toMatchObject({ isLandtagUnread: true, coversUnread: 'unavailable' })
+    register.mockResolvedValue({ vorlagen: [], unread: [], completeFrom: '2022-01-26' })
+    const read = (await landJoins('bgld'))!
+    expect([read.isLandtagUnread, read.coversUnread]).toEqual([false, undefined])
+  })
+
+  it('takes the last register for a list, also where the request waits for fresh values', async () => {
+    const waits: boolean[] = []
+    register.mockImplementation(async () => {
+      waits.push(isWaitingForFresh())
+      return { vorlagen: [], unread: [], completeFrom: '2022-01-26' }
+    })
+    await waitingForFresh(() => onList())
+    expect(waits).toEqual([false])
   })
 })

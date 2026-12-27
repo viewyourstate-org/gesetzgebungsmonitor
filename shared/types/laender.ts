@@ -466,7 +466,7 @@ export interface LandAmendedPlace {
   units: string[]
 }
 
-/** A motion to change the text, with what became of it (Salzburg, `salzburgMotions.ts`). */
+/** A motion to change the text, with what became of it (Salzburg, `salzburgMotions.ts`); one the record calls „Zusatzantrag" is no other kind. */
 export interface LandAmendment {
   where: 'ausschuss' | 'landtag'
   /** The Klub whose motion the record says it is; never the person who moved it. */

@@ -33,7 +33,7 @@ import { mapWithConcurrency } from '../pool'
 import { DERIVED_CACHE } from '../cache/base'
 import { DAY_SCALE_TTL_S, DAY_STALE_S, DERIVED_ANALYSIS_TTL_S, LIST_STALE_S, SETTLED_STALE_S, SETTLED_TTL_S, UPSTREAM_LIST_TTL_S } from '../cache/ttl'
 import { storageKeyOf } from '../cache/key'
-import { isWaitingForFresh, staleWithin } from '../cache/stale'
+import { isWaitingForFresh, staleWithin, takingStale } from '../cache/stale'
 import { keepIncompleteFor, type Gathered } from '../cache/gathered'
 import { settleWithinBudget, withinBudget, type Settled } from '../http/budget'
 import {
@@ -1075,7 +1075,12 @@ interface BgldMatch { register: BgldRegister; finds: ReadonlyMap<string, BgldFin
 
 /** How long a draft's page waits for its way; what is not in goes on behind it, and the page says „gerade nicht abrufbar". */
 const BGLD_CHAIN_BUDGET_MS = 3_000
-/** How long a list waits: only a register already read is used. */
+/**
+ * How long a list waits: only a register already read is used, and also the
+ * prewarm takes the last one within its limit (`takingStale`). Its refresh
+ * asks for the running period page by page, and a list built meanwhile
+ * would tell every reader after it that the register is being read in.
+ */
 const BGLD_LIST_BUDGET_MS = 200
 
 const bgldRegisterFailed = (err: unknown) => {
@@ -1146,7 +1151,7 @@ const burgenland: LandReader = {
    * so till then. Without RIS's index the rows stay as they are: the title
    * search failed with it, and each says that. */
   listStages: async (rows) => {
-    const read = await settleWithinBudget(bgldRegisterRead(), BGLD_LIST_BUDGET_MS)
+    const read = await settleWithinBudget(takingStale(bgldRegisterRead), BGLD_LIST_BUDGET_MS)
     if (read.state !== 'answered') return bgldListUnread(rows, landtagUnreadOf(read))
     const index = await withinBudget(fetchLgblIndex('bgld').catch(bgldRegisterFailed), BGLD_LIST_BUDGET_MS)
     return index ? bgldListStages(rows, read.value, bgldFindsByTitle(rows, read.value), index) : rows
@@ -1492,13 +1497,13 @@ async function stmkChain(period: StmkPeriod, ref: string): Promise<StmkChain> {
 /** The reads of `all`: the running list's and each closed period's. */
 const stmkColdReads = coldReads('stmk', STMK_COLD_BUDGET_MS)
 
-/** How long a list waits for the chain's index: only a warm one is used, a cold one goes on behind the list (`stmkLandtagIndex`). */
+/** How long a list waits for the chain's index: only a warm one is used, a cold one goes on behind the list (`stmkLandtagIndex`); the prewarm as Burgenland's (`BGLD_LIST_BUDGET_MS`). */
 const STMK_LIST_INDEX_BUDGET_MS = 200
 
 const steiermark: LandReader = {
   listUrl: STMK_LIST,
   listStages: async (rows) => {
-    const index = await settleWithinBudget(stmkLandtagIndex(), STMK_LIST_INDEX_BUDGET_MS)
+    const index = await settleWithinBudget(takingStale(stmkLandtagIndex), STMK_LIST_INDEX_BUDGET_MS)
     if (index.state !== 'answered') return stmkListUnread(rows, landtagUnreadOf(index))
     return stmkListStages(rows, index.value.finds, (id) => {
       const p = stmkPartsOf(id.slice('stmk-'.length))
@@ -2063,7 +2068,12 @@ export async function readLandDraft(land: LandCode, number: string, opts: { chai
   return { ...detail, comparisons: comparisonsOf(land, detail, hasTgu(land, detail.draft.documents)) }
 }
 
-type LandJoins = { drafts: LandConsultation[]; joins: Map<string, string> } & LandReach
+type LandJoins = {
+  drafts: LandConsultation[]
+  joins: Map<string, string>
+  /** The Landtag's register is not in (`landtagUnread`): a join it would give is missing, so a law without one proves nothing. */
+  isLandtagUnread: boolean
+} & LandReach
 
 /**
  * The joins being read (`sharedWhileRunning`, 26.12.2026): a read unpacks
@@ -2103,6 +2113,8 @@ async function readLandJoins(land: LandCode): Promise<LandJoins> {
     const found = d.stage === undefined ? assigned.value[d.id] : undefined
     return found?.state === 'gefunden' ? { ...d, stage: found.stage } : d
   })
-  const joins = landJoinsOf(reader.listStages ? await reader.listStages(laid) : laid)
-  return { drafts, joins, ...(reader.reach ? await reader.reach() : { coversFrom: registerCoversFrom(drafts) }) }
+  const staged = reader.listStages ? await reader.listStages(laid) : laid
+  const reach: LandReach = reader.reach ? await reader.reach() : { coversFrom: registerCoversFrom(drafts) }
+  const isLandtagUnread = staged.some((d) => d.landtagUnread)
+  return { drafts, joins: landJoinsOf(staged), isLandtagUnread, ...reach, ...(isLandtagUnread && !reach.coversUnread ? { coversUnread: 'unavailable' as const } : {}) }
 }

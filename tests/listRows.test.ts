@@ -48,6 +48,7 @@ const LISTS: Record<string, { bund: boolean; laender: LandCode[] }> = {
   bund: { bund: true, laender: [] },
   sbg: { bund: false, laender: ['sbg'] },
   bgld: { bund: false, laender: ['bgld'] },
+  bgldOoe: { bund: false, laender: ['bgld', 'ooe'] },
   laender: { bund: false, laender: [...LAND_CODES] },
 }
 
@@ -275,8 +276,11 @@ describe('listNotesOf — the feed\'s path says the page\'s gap sentences', () =
     })
 
     it('finds nothing missing under a later station while every chosen Land\'s register is unread', () => {
-      const words = (query: Parameters<typeof feedRows>[2], list = 'bgld') => {
-        const { notes, result } = feedRows(list, 'ok', query, unread('bgld'))
+      const words = (query: Parameters<typeof feedRows>[2], list = 'bgld', more: (answers: ListRowsData) => void = () => {}) => {
+        const { notes, result } = feedRows(list, 'ok', query, (answers) => {
+          unread('bgld')(answers)
+          more(answers)
+        })
         return notes.nothingRead && !result.rows.length ? notes.nothingReadDe : null
       }
       expect(words({ station: 'rv' })).toBe('Regierungsvorlagen: gerade nicht abrufbar')
@@ -284,6 +288,14 @@ describe('listNotesOf — the feed\'s path says the page\'s gap sentences', () =
       expect(words({ station: 'rv' }, 'laender')).toBeNull()
       expect(words({ station: 'rv', q: 'Raumordnung' })).toBeNull()
       expect(words({ station: 'begutachtung' })).toBeNull()
+      // One Land's drafts did not answer, the other's register did not: nothing was read of either.
+      const noDrafts = (answers: ListRowsData) => {
+        if (answers.laender.state !== 'ok') return
+        const { sources, items } = answers.laender.value
+        sources.find((s) => s.land === 'ooe')!.state = 'unavailable'
+        items.splice(0, items.length, ...items.filter((d) => d.land !== 'ooe'))
+      }
+      expect(words({ station: 'rv' }, 'bgldOoe', noDrafts)).toBe('Regierungsvorlagen: gerade nicht abrufbar')
     })
 
     it('says nothing where another control leaves the drafts out', () => {

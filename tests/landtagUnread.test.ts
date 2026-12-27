@@ -94,7 +94,7 @@ const ANSWERS: Record<string, () => Promise<unknown>> = {
 vi.stubGlobal('defineCachedFunction', <A extends unknown[], T>(fn: (...args: A) => Promise<T>, opts: { name: string }) =>
   (...args: A): Promise<T> => (ANSWERS[opts.name] ? ANSWERS[opts.name]!() as Promise<T> : fn(...args)))
 vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('nothing is fetched here') }))
-vi.mock('../server/utils/laender/lgblIndex', () => ({ fetchLgblIndex: async () => [], lgblXmlUrl: vi.fn() }))
+vi.mock('../server/utils/laender/lgblIndex', () => ({ fetchLgblIndex: async () => [], lgblRecord: vi.fn() }))
 vi.mock('../server/utils/laender/texts/kundmachung', () => ({ RESOLVED: {}, resolveKundmachung: vi.fn() }))
 const { readLaenderInWindow } = await import('../server/utils/laender/sources')
 

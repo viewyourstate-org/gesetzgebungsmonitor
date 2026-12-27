@@ -358,8 +358,9 @@ await writeFile(join(out, 'rows.json'), JSON.stringify(rows.map((r) => ({
   committeeToPlenary: r.committeeToPlenary && slim(r.committeeToPlenary),
 })), null, 1))
 
-function slim(o: Outcome): unknown {
-  return o.kind === 'compared' ? { ...o, unitIds: undefined, inserted: o.inserted.map((u) => `${u.article ?? '—'} · ${u.id}`) } : o
+/** Undefined for an Antrag whose record was not read (`movedNote` says why): one that failed does not lose the others. */
+function slim(o: Outcome | undefined): unknown {
+  return o?.kind === 'compared' ? { ...o, unitIds: undefined, inserted: o.inserted.map((u) => `${u.article ?? '—'} · ${u.id}`) } : o
 }
 
 const tsvCols = ['inr', 'citation', 'state', 'clubs', 'carriesDraft', 'moved', 'movedNote',

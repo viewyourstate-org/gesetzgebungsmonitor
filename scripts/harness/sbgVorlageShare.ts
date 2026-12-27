@@ -32,9 +32,10 @@
  */
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
-import type { LaenderResponse, LandDraftDetail } from '../../shared/types'
+import type { LaenderResponse } from '../../shared/types'
 import { argPair } from '../lib/args'
 import { installFetchCache } from '../lib/harnessCache'
+import { savedLandDetail } from '../lib/savedLandDetail'
 import { DERIVED_CACHE } from '../../server/utils/cache/base'
 import { draftSource, pagesOfBytes } from '../../server/utils/laender/texts/read'
 import { containedIn, MIN_SHINGLES, pickByVorlage, shingles, VORLAGE_CONTAINED } from '../../server/utils/laender/vorlageMatch'
@@ -69,7 +70,7 @@ const rows: Row[] = []
 for (const item of list.items.filter((i) => i.land === 'sbg' && i.kind === 'gesetz')) {
   const file = `${EU}/server/${sha1(`/api/laender/sbg/${encodeURIComponent(item.id.slice(item.id.indexOf('-') + 1))}`)}.json`
   if (!existsSync(file)) continue
-  const { draft } = JSON.parse(readFileSync(file, 'utf8')) as LandDraftDetail
+  const { draft } = savedLandDetail(file)
   const stage = draft.stage
   if (!stage || stage === 'unknown' || stage.station !== 'bgbl' || stage.via !== 'suche' || !stage.detail || !draft.startedAt) continue
   const row: Row = { id: item.id, title: draft.title, find: stage.detail }

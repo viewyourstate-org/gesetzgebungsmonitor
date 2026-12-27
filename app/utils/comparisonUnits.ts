@@ -15,6 +15,7 @@ import type { LawDiffUnit, TextComparisonRow } from '#shared/types'
 import { diffUnitKey } from '#shared/utils/diffKey'
 import { displayId } from '#shared/utils/unitName'
 import { annexParaText, annexParas, groupAnnexRows } from './annexGroups'
+import { lawUnitBadge } from './diffBadges'
 import { readFingerprint } from './readMarks'
 import { unitAnchorIds, type UnitAnchorTarget } from './unitAnchors'
 
@@ -60,8 +61,8 @@ export function lawUnitIndex(units: readonly LawDiffUnit[], anchor: string, comp
     const group = u.article ?? ''
     const foldKey = diffUnitKey(u)
     const fingerprint = readFingerprint([...comparison, foldKey, u.fromText, u.toText])
-    // The sections' `lawUnitBadge(u) !== 'unchanged'`: the units that fold.
-    const changed = u.editorial || u.change !== 'unchanged'
+    // The units that fold in the sections.
+    const changed = lawUnitBadge(u) !== 'unchanged'
     const id = changed ? ids[i]! : null
     out.set(u, { id, fingerprint, foldKey })
     if (!id) return

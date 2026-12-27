@@ -344,7 +344,7 @@ export interface LawDiffUnit {
   fromText: string | null
   /** The text at the later station (`LawDiffResponse.to`) */
   toText: string | null
-  /** Word-level diff for changed units; null when unchanged, inserted, removed or too long */
+  /** Word-level diff for changed units; null when unchanged, inserted, removed, too long, or another text at the place (`otherText`) */
   segments: LawDiffSegment[] | null
   /**
    * A Land's Textgegenüberstellung: the heading of a division the draft

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { exactPlaceOf, isAboutContents, placePutIn, placesNamed } from '../server/utils/diff/instructionPlace'
+import { exactPlaceOf, isAboutContents, placePutIn, placesNamed, putsInParagraph } from '../server/utils/diff/instructionPlace'
 
 /** Two instructions about the same place, and two about another, each as a text of the stored Novellen says it. */
 const same = (a: string, b: string) => {
@@ -27,6 +27,28 @@ describe('exactPlaceOf', () => {
     apart('§ 40 Abs. 9 entfällt.', '§ 40 Abs. 9 und 10 entfallen.')
     apart('§ 40 Abs. 9 entfällt.', '§ 40a Abs. 9 entfällt.')
     apart('In § 57a Abs. 4 erster Satz entfällt "a".', 'In § 57a Abs. 4 zweiter Satz entfällt "a".')
+  })
+
+  it('reads every place of an enumeration', () => {
+    apart('§ 40 Abs. 9 dritter und vierter Satz lauten: "A"', '§ 40 Abs. 9 vierter Satz lautet: "A"')
+    same('In § 40 Abs. 9 2. und 3. Satz wird "a" durch "b" ersetzt.', '§ 40 Abs. 9 zweiter und dritter Satz lauten: "A"')
+    apart('§ 5 Z. 3 lautet: "A"', '§ 5 Z. 4 lautet: "A"')
+    same('§ 5 Z. 3 lautet: "A"', '§ 5 Z 3 entfällt.')
+    // 207/ME XXVII, Z 14: the second place has its own „in".
+    apart('In § 365a Abs. 1 Z 13 sowie in § 365b Abs. 1 Z 10 entfällt jeweils der Beistrich.', '§ 365a Abs. 1 Z 13 lautet: "A"')
+  })
+
+  it('reads the place where something that is none stands right behind it', () => {
+    // 202/ME XXVII, Z 7; Burgenland's Höchsttarife for the Rauchfangkehrergewerbe.
+    same('In § 15 entfällt Abs. 2 und die Absatzbezeichnung "(1)".', '§ 15 Abs. 2 entfällt.')
+    same('Die Anlage, in der Fassung der Verordnung LGBl. Nr. 28/2014, wird durch die Anlage zur vorliegenden Verordnung ersetzt.', 'Die Anlage lautet: "A"')
+  })
+
+  it.each([
+    'Die Anlagen A und B lauten: "A"',
+    'Die Anlagen II bis IV entfallen.',
+  ])('has no place where the enumeration goes on with something it does not read: %s', (line) => {
+    expect(exactPlaceOf(line)).toBeNull()
   })
 
   it('tells the place from its neighbour, its Überschrift and its Schlussteil', () => {
@@ -126,8 +148,20 @@ describe('the places an instruction names', () => {
     expect([...placesNamed(line).struck]).toEqual(struck)
   })
 
+  it('makes no list of a range no instruction can mean, as where a date is glued to the number', () => {
+    expect(places('§ 5 Abs. 1 bis 20231231 entfallen.')).toEqual(['§ 5 Abs 1', '§ 5 Abs 20231231'])
+  })
+
   it('leaves the line without them', () => {
     expect(placesNamed('In § 2 Abs. 3, 4 Z 1 und § 12 wird das Wort ersetzt.').rest.replace(/\s+/g, ' ')).toBe('In wird das Wort ersetzt.')
+  })
+})
+
+describe('putsInParagraph', () => {
+  it('knows a whole § put in from a part of one', () => {
+    expect(putsInParagraph('Nach § 13 wird folgender § 13a samt Überschrift eingefügt: "A"')).toBe(true)
+    expect(putsInParagraph('Dem § 5 wird folgender Abs. 3 angefügt: "A"')).toBe(false)
+    expect(putsInParagraph('In § 5 Abs. 3 wird nach Z 2 folgende Z 2a eingefügt: "A"')).toBe(false)
   })
 })
 
