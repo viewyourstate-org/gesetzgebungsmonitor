@@ -1,6 +1,13 @@
 {
   "changes": [
     {
+      "id": "gefilterte-liste-als-kalender",
+      "day": "2026-12-27",
+      "title": "Kalender für gefilterte Listen",
+      "text": "Gefilterte Listen der Entwürfe des Bundes und der Länder bekamen einen eigenen Kalender ihrer Fristen, etwa zu einem einzelnen Thema. Wird eine Frist verlängert, rückt der Termin darin nach.",
+      "where": "/bund/entwuerfe"
+    },
+    {
       "id": "fassungen-ausschuss-nationalrat",
       "day": "2026-12-27",
       "title": "Fassungen von Ausschuss und Nationalrat aus 2020 und 2021",
