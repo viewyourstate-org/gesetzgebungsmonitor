@@ -372,9 +372,10 @@ const landtageRead = listDe(LAND_CODES
         und Landtagsbeschlüsse; aus der laufenden Periode dasselbe von den
         Regierungsvorlagen, höchstens zwei Wochen lang. Aus dem Register des
         Burgenländischen Landtags bleiben zu den Regierungsvorlagen für Gesetze
-        Nummer, Titel, Daten, Links zu den Dokumenten und das Ergebnis der
-        Abstimmung als Datei gespeichert, samt den Namen von Abgeordneten ohne
-        Klub, deren Stimme das Register nennt. Stellungnahmen sind
+        auf Dauer als Datei gespeichert: Nummer, Titel, Daten, Ausschuss, die
+        Schritte im Landtag, Links zu den Dokumenten, Abänderungsanträge mit
+        Klub und Ergebnis und die Abstimmung, samt den Namen von Abgeordneten
+        ohne Klub, deren Stimme das Register nennt. Stellungnahmen sind
         nicht darunter. Als Datei bleibt auch gespeichert, was der Monitor in
         den Entwürfen des Bundes und der Länder über EU-Recht und in jenen
         der Länder über Bundesrecht gefunden hat: die genannten Rechtsakte,
@@ -524,7 +525,7 @@ const landtageRead = listDe(LAND_CODES
 
     <ProseSection id="version" heading="Stand">
       <p>
-        26. Dezember 2026. Ändert sich etwas an der Verarbeitung, wird diese
+        27. Dezember 2026. Ändert sich etwas an der Verarbeitung, wird diese
         Erklärung vorher angepasst.
       </p>
     </ProseSection>

@@ -247,7 +247,10 @@ What an entry holds, and the other areas: `docs/decisions.md`.
   the Klubs the register names, never a deputy's name, and links the
   register's entry. The motion's text is read only to measure what it gained
   before the Kundmachung, by a script, never by the site. Whether a motion of
-  deputies is an official work is not settled („Open questions").
+  deputies is an official work is not settled („Open questions"). Of
+  Burgenland's register the site reads a draft's way through the Landtag too:
+  the Vorlage, the committee, the vote and the text the Landtag passed
+  (maintainer; `bgldLandtag.ts`).
   - `/quellen` says of each register that is read what it may be reused
     under, which registers are not read, and that whether they may be is not
     settled with the Landtage. A motion's page of a register that is not read

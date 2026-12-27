@@ -446,6 +446,9 @@ const TIROL_VERORDNUNGEN = LAND_ADDRESSES.t.verordnungen
               (<ExternalLink :href="BGLD_LANDTAG.href" class="link-inline">{{ BGLD_LANDTAG.label }}</ExternalLink>)
               gilt die Antwort nicht; dort steht kein Hinweis auf eine Lizenz (siehe
               <a href="#landtag-antraege" class="link-inline">„Anträge in den Landtagen“</a>).
+              Aus seinem Register liest der Monitor auch, was im Landtag aus
+              einem Gesetzesentwurf wurde: die Regierungsvorlage, den
+              Ausschuss, die Abstimmung und den beschlossenen Text.
             </template>
           </dd>
         </div>
