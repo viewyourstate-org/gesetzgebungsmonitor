@@ -95,7 +95,7 @@ import {
 } from './kaernten'
 import { TIROL_LIST, TIROL_NUMBER_RE, TIROL_VO_PAGE, parseTirolList, parseTirolVoSearch, tirolFilingEmail, tirolLandtagPage, tirolVoOf, TIROL_VO_REGISTER, type TirolVoDraft } from './tirol'
 import { BGLD_CURRENT, BGLD_FILING_EMAIL, BGLD_FIRST_YEAR, BGLD_NUMBER_RE, BGLD_ORIGIN, bgldArchiveUrl, bgldNextPage, bgldUnidYear, parseBgldPage, type BgldEntry } from './burgenland'
-import { BGLD_CHAIN_GAP_DE, bgldFindsByTitle, bgldListStages, bgldWayOf, readBgldVorlagen, type BgldFind, type BgldRegister } from './bgldLandtag'
+import { bgldFindsByTitle, bgldListStages, bgldUnreadGap, bgldWayOf, readBgldVorlagen, type BgldFind, type BgldRegister } from './bgldLandtag'
 import { bgldStoredReads } from './bgldLandtagStore'
 import { bgldStands, type BgldStand } from './bgldKundmachung'
 import { NOE_FILING_EMAIL, NOE_LIST, NOE_NUMBER_RE, NOE_RETENTION, noeDraftUrl, noeStatementsPlace, parseNoeDraftPage, parseNoeList } from './niederoesterreich'
@@ -1161,13 +1161,14 @@ const burgenland: LandReader = {
   },
   /* The Landtag's part of a closed Gesetzesentwurf, from its register
    * (`bgldWayOf`). Where it is not in within the budget, a draft whose Land
-   * names its Landesgesetzblatt keeps the record of RIS's fields; every
-   * other says that the register is being read. */
+   * names its Landesgesetzblatt keeps the record of RIS's fields, and says
+   * at the vote that the register is being read; every other says it at the
+   * Vorlage. */
   chain: async (record) => {
     const { draft, enacted } = record
     if (draft.active || draft.kind !== 'gesetz' || (enacted && enacted.from !== 'ris')) return record
     const match = await withinBudget(bgldMatch(bgldAll).catch(bgldRegisterFailed), BGLD_CHAIN_BUDGET_MS)
-    if (!match) return enacted ? record : { ...record, chainGap: { station: 'rv', kind: 'unavailable', text: BGLD_CHAIN_GAP_DE.unavailable } }
+    if (!match) return { ...record, ...bgldUnreadGap(record) }
     const { chain, gap } = bgldWayOf(draft, match.register, match.finds, match.index)
     if (!chain) return gap ? { ...record, chainGap: gap } : record
     return {

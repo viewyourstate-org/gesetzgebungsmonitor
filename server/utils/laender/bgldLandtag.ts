@@ -8,7 +8,7 @@
  * Pure: no Nitro, so the tests and `pnpm harness:bgld-landtag` run it. What
  * is asked, when and at which pace: `sources.ts` and `bgldLandtagStore.ts`.
  */
-import type { LandAnnexRef, LandChainGap, LandConsultation, LandLandtag, LandProcedureStep, LandStage } from '#shared/types'
+import type { LandAnnexRef, LandChainGap, LandConsultation, LandDraftDetail, LandLandtag, LandProcedureStep, LandStage } from '#shared/types'
 import { gapDe } from '#shared/utils/gaps'
 import { LandEntryError, LandSourceError } from './gate'
 import { BGLD_KLUBS, BGLD_PERIODS, bgldItemUrl, bgldSteps, bgldViewPages, isBgldOldPageForm, VORLAGE_KIND, type BgldRow, type BgldStep } from './antraege/burgenland'
@@ -483,6 +483,20 @@ export function bgldWayOf(draft: Pick<LandConsultation, 'id' | 'stage'>, registe
   if (find?.state === 'ungelesen') return gap('ambiguous', BGLD_CHAIN_GAP_DE.unread(find.numbers))
   if (find?.state === 'keine') return gap('notFound', BGLD_CHAIN_GAP_DE.notFound)
   return find?.state === 'gefunden' ? bgldChainOf(find.vorlage, bgldLawOfVorlage(find.vorlage, index), null, stage?.detail ?? null) : NOTHING
+}
+
+/** The day the register's new page form begins; what the Landtag passed before has its Vorlage in the old one, which is not read. */
+const REGISTER_SINCE = '2022-01-25'
+
+/**
+ * What a draft's page says while the register is not read: at the Vorlage,
+ * or, where the Land names the Landesgesetzblatt and RIS's fields draw the
+ * way, at the vote. Nothing of a law passed before the register's new form,
+ * whose vote is not read later either.
+ */
+export function bgldUnreadGap(record: Pick<LandDraftDetail, 'enacted' | 'landtag'>): Pick<LandDraftDetail, 'chainGap'> {
+  if (record.enacted && (record.landtag?.decision?.date ?? '') < REGISTER_SINCE) return {}
+  return { chainGap: { station: record.enacted ? 'parlament' : 'rv', kind: 'unavailable', text: BGLD_CHAIN_GAP_DE.unavailable } }
 }
 
 /** A list's rows with the station the register gives them: a closed Gesetzesentwurf without a Landesgesetzblatt its Land names (`bgldWayOf`). */

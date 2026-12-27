@@ -223,7 +223,7 @@ const landtagFacts = computed<Fact[]>(() => {
 })
 /* Why the Beschluss stands without its vote, in the Land's terms. */
 const voteGap = computed(() => (decided.value && !props.landtag?.decision?.vote
-  ? landVoteGapDe(props.land, props.landtag ?? { report: null, decision: null }, fromRis.value)
+  ? landVoteGapDe(props.land, props.landtag ?? { report: null, decision: null }, fromRis.value, props.chainGap?.station === 'parlament' && props.chainGap.kind === 'unavailable')
   : null))
 /* What the report is cited by, after „Bericht": „Beilage 1420/2026", or Tirol's
    „und Antrag, GZ 396/2026" (`linkText`, the end of its label). */

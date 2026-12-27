@@ -2,7 +2,8 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { LandConsultation } from '../shared/types'
+import type { LandConsultation, LandDraftDetail } from '../shared/types'
+import { landVoteGapDe } from '../shared/utils/laender'
 import { BGLD_PERIODS, type BgldRow } from '../server/utils/laender/antraege/burgenland'
 import {
   bgldChainOf,
@@ -11,6 +12,7 @@ import {
   bgldListStages,
   bgldReportKey,
   bgldTitleKey,
+  bgldUnreadGap,
   bgldVorlageOfLaw,
   bgldVoteOf,
   bgldWayOf,
@@ -35,6 +37,22 @@ const { comparisonsOf, textSources } = await import('../server/utils/laender/tex
 const item = (number: string) => readFileSync(resolve(__dirname, 'fixtures/landtag-antraege/bgld', `item-${number.replace(' - ', '-')}.html`), 'utf8')
 const row = (number: string, betreff: string): BgldRow => ({ number, kind: 'Regierungsvorlage', betreff, unid: number.replace(/\D/g, '').padStart(32, '0') })
 const read = (number: string, period = number.startsWith('22') ? 'XXII' : 'XXIII', betreff = 'Gesetzentwurf, mit dem ein Gesetz geändert wird') => parseBgldVorlage(item(number), row(number, betreff), period)
+
+describe('a draft\'s page while the register is not read', () => {
+  const enacted = { from: 'ris' } as unknown as NonNullable<LandDraftDetail['enacted']>
+  const landtag = (date: string) => ({ decision: { date, vote: null } }) as unknown as LandDraftDetail['landtag']
+
+  it('says it at the vote where RIS draws the way, at the Vorlage where nothing does', () => {
+    expect(bgldUnreadGap({ enacted, landtag: landtag('2022-04-07') }).chainGap).toMatchObject({ station: 'parlament', kind: 'unavailable' })
+    expect(bgldUnreadGap({ landtag: null }).chainGap).toMatchObject({ station: 'rv', kind: 'unavailable' })
+    expect(landVoteGapDe('bgld', { report: null, decision: { date: '2022-04-07', vote: null } }, true, true)).toMatch(/^Gerade nicht abrufbar: das Register des Burgenländischen Landtags/)
+  })
+
+  it('says nothing of a law passed before the register\'s new form: its vote is not read later either', () => {
+    expect(bgldUnreadGap({ enacted, landtag: landtag('2021-12-09') })).toEqual({})
+    expect(bgldUnreadGap({ enacted, landtag: null })).toEqual({})
+  })
+})
 
 describe('a Regierungsvorlage of the register', () => {
   it('has its text, committee, report, vote and the motion the plenary voted down', () => {

@@ -539,7 +539,8 @@ export function lgblByBeschlussDe(land: LandCode): string | null {
  *  - `bgld` — the register of the Landtag gives the vote at the Beschluss
  *    (`bgldVoteOf`; 141 of 141 read, 27.12.2026): one in a form not read, or
  *    `bgldNoBeschluss`, a law already in RIS whose Beschluss the register
- *    does not show yet (`LandLandtag.decisionFrom`).
+ *    does not show yet (`LandLandtag.decisionFrom`); or `bgldRegister`, while
+ *    the register is not read and the record is RIS's (`registerUnread`).
  *  - `ris` — a record of RIS's fields (a Landesgesetz without a draft,
  *    `LandLawPage`; a draft of Burgenland without the register, `LandEnacted`):
  *    RIS gives the day of the Beschluss and no vote.
@@ -555,6 +556,7 @@ const LAND_VOTE_GAP_DE = {
   stmk: gapDe('unreadable', 'Wie der Landtag Steiermark abgestimmt hat, las der Monitor aus dem Beschluss nicht heraus.'),
   bgld: gapDe('unreadable', 'Wie der Burgenländische Landtag abgestimmt hat, las der Monitor aus dem Register des Landtags nicht heraus.'),
   bgldNoBeschluss: gapDe('outOfScope', 'Wie der Burgenländische Landtag abgestimmt hat, liest der Monitor aus dem Register des Landtags; dort steht zu dieser Regierungsvorlage kein Beschluss.'),
+  bgldRegister: gapDe('unavailable', 'das Register des Burgenländischen Landtags, aus dem der Monitor die Abstimmung liest. Er liest es nach und nach ein.'),
   sbgNoReport: gapDe('outOfScope', 'Wie der Salzburger Landtag abgestimmt hat, liest der Monitor aus dem Bericht des Ausschusses; einen solchen verknüpft das Rechtsinformationssystem bei diesem Gesetz nicht.'),
   ris: (landtag: string) => gapDe('outOfScope', `Wie ${landtag} abgestimmt hat, liest der Monitor bei diesem Gesetz nicht: Das Rechtsinformationssystem nennt nur den Tag des Beschlusses.`),
   other: (landtag: string) => gapDe('outOfScope', `Wie ${landtag} abgestimmt hat, liest der Monitor nicht.`),
@@ -563,10 +565,12 @@ const LAND_VOTE_GAP_DE = {
 /**
  * The sentence for a Beschluss without its vote (`LAND_VOTE_GAP_DE`), from
  * the Land's own record or from RIS's fields (`fromRis`), and for Salzburg
- * from the report where RIS links one.
+ * from the report where RIS links one. `registerUnread`: RIS's fields stand
+ * in for a register that is not read yet (Burgenland).
  */
-export function landVoteGapDe(land: LandCode, landtag: Pick<LandLandtag, 'report' | 'reportRead' | 'committeeVote' | 'decision' | 'decisionFrom'>, fromRis: boolean): string {
+export function landVoteGapDe(land: LandCode, landtag: Pick<LandLandtag, 'report' | 'reportRead' | 'committeeVote' | 'decision' | 'decisionFrom'>, fromRis: boolean, registerUnread = false): string {
   const g = LAND_VOTE_GAP_DE
+  if (land === 'bgld' && registerUnread) return g.bgldRegister
   if (land === 'sbg') {
     // Read without a vote, not loaded, or never tried (a law page from RIS alone).
     if (landtag.reportRead === true) return g.sbgUnread
