@@ -7,7 +7,7 @@ import { formatDateDe } from '#shared/utils/format'
 import { gapDe } from '#shared/utils/gaps'
 import { landDiffKey, landExplanationsKey, landLawGroupTitle, landReasoningKey, landShortTitle, type LandtagAgainst } from '#shared/utils/laender'
 import { landStationPairQuestion } from '#shared/utils/lawStations'
-import { LAND_STATION_AS_LAW, LAND_TEXT_IN, LAND_TEXT_LABEL, landComparisonAnchor } from '#shared/utils/landTextStations'
+import { LAND_STATION_AS_LAW, LAND_TEXT_LABEL, landComparisonAnchor } from '#shared/utils/landTextStations'
 import { UNTITLED_TEXT_DE } from '#shared/utils/risConsultations'
 import { SITE_NAME } from '#shared/utils/siteName'
 import { extraHeading, movedWordDe, unitDesignation, unitMovedFrom, unitName } from '#shared/utils/unitName'
@@ -18,7 +18,7 @@ import { landLawPartsUncomparedNote } from '~/utils/landLaw'
 import { landReasoningGapNote, reasoningGapNote } from '~/utils/reasoningNotes'
 import { comparisonLaws, landReasonsAt, unplacedLandReasons } from '~/utils/landReasons'
 import { unitList } from '~/utils/lesefassung'
-import { landReplacedArticleDe, type LandFurtherLaw } from '~/utils/landDraftFacts'
+import { landAddedTextDe, landDroppedTextDe, landReplacedArticleDe, type LandFurtherLaw } from '~/utils/landDraftFacts'
 import { citeLineDe, dividedText, landTextCiteDe, lawUnitCiteDe } from '#shared/utils/citations'
 import { NO_WORD_DIFF_DE, readsSideBySide, splitSegments } from '~/utils/diffSides'
 import { unitLayoutNotes } from '~/utils/layoutNotes'
@@ -332,7 +332,7 @@ const annexSides = computed(() => {
     .filter(([, refs]) => refs.length)
     .map(([station, refs]) => ({ station, label: LAND_TEXT_LABEL[station], refs }))
 })
-const ANNEX_NOTE_DE = gapDe('outOfScope', 'Anlagen, die als eigene Dokumente neben dem Gesetzestext stehen. Verglichen ist der Gesetzestext ohne diese Anlagen.')
+const ANNEX_NOTE_DE = gapDe('outOfScope', 'Anlagen, die als eigene Dokumente neben dem Text stehen. Verglichen ist der Text ohne diese Anlagen.')
 /* The numbers §§ move to, per group (26.10.2026): a § struck or withheld
    under such a number is the one in force there, „§ 33 (alt)" — beside
    „§ 34 → § 33" it read as the same §. Not narrowed by a search. */
@@ -523,13 +523,13 @@ const hasUnits = computed(() => units.value.length > 0)
                show it — so the §§ shown are not read as all the draft changes. -->
           <LandWithheldNotes :items="g.withheld" :reaches="g.reaches" :enacted="enactedLaws.has(g.article)" :moved-to="movedToByGroup.get(g.article)" :document-url="(ofLaw ? data.toDocument?.url : data.fromDocument?.url) ?? null" :lgbl="ofLaw" :station="station" :unread="g.unread" />
           <p v-if="addedLaws.has(g.article)" class="border-b border-hairline px-4 py-2.5 text-sm text-ink-secondary">
-            Dieses Gesetz kommt {{ LAND_TEXT_IN[from] }} nicht vor; es ist auf dem Weg hinzugekommen.
+            {{ landAddedTextDe(from, kind) }}
           </p>
           <p v-else-if="droppedLaws.has(g.article)" class="border-b border-hairline px-4 py-2.5 text-sm text-ink-secondary">
-            {{ FROM_LABEL === 'Entwurf' ? 'Der Entwurf' : `Die ${FROM_LABEL}` }} änderte dieses Gesetz; die {{ TO_LABEL }} ändert es nicht mehr.
+            {{ landDroppedTextDe(from, to, kind) }}
           </p>
           <p v-else-if="replacedArticles.has(g.article)" class="border-b border-hairline px-4 py-2.5 text-sm text-ink-secondary">
-            {{ landReplacedArticleDe(from, to) }}
+            {{ landReplacedArticleDe(from, to, kind) }}
           </p>
           <template v-for="b in g.blocks" :key="b.kind === 'unit' ? `u|${diffUnitKey(b.unit)}` : `c|${diffUnitKey(b.units[0]!.unit)}`">
             <details v-if="b.kind === 'context'" class="group border-b border-hairline last:border-b-0">

@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import type { LandCode, LandLawOfDraft, LandStage } from '../shared/types'
 import { LAND_NAMES_LGBL } from '../shared/utils/laender'
-import { landDocumentGapRows, landFristElsewhere, landFristElsewhereRows, landFristGapRows, landFurtherLaws, landLgblCertainDe, landLgblFoundDe, landNoteRows, landReplacedArticleDe, landSecondLawDe, landStageGapOf, landTguDocument, landTguGap, landVorlageGap } from '../app/utils/landDraftFacts'
+import { landAddedTextDe, landDocumentGapRows, landDroppedTextDe, landFristElsewhere, landFristElsewhereRows, landFristGapRows, landFurtherLaws, landLgblCertainDe, landLgblFoundDe, landNoteRows, landReplacedArticleDe, landSecondLawDe, landStageGapOf, landTguDocument, landTguGap, landVorlageGap } from '../app/utils/landDraftFacts'
 
 describe('landFristElsewhere — Steiermark’s Frist on the Landtag’s page', () => {
   const draft = (over: Record<string, unknown>) => ({ deadline: null, startedAt: '2026-11-20', ...over }) as Parameters<typeof landFristElsewhere>[0]
@@ -209,8 +209,16 @@ describe('one draft, several laws (Vorarlberg, 26.12.2026)', () => {
   })
 
   it('says whose provisions are whose where two laws stand under one Artikel number', () => {
-    expect(landReplacedArticleDe('entwurf', 'rv')).toBe('Unter dieser Nummer stehen zwei Gesetze. Das eine steht nur im Entwurf, seine Bestimmungen erscheinen hier als entfallen. Das andere ist in der Regierungsvorlage an seine Stelle nachgerückt.')
-    expect(landReplacedArticleDe('entwurf', 'lgbl')).toMatch(/Das andere ist in der Kundmachung an seine Stelle nachgerückt\.$/)
+    expect(landReplacedArticleDe('entwurf', 'rv', 'gesetz')).toBe('Unter dieser Nummer stehen zwei Gesetze. Das eine steht nur im Entwurf, seine Bestimmungen erscheinen hier als entfallen. Das andere ist in der Regierungsvorlage an seine Stelle nachgerückt.')
+    expect(landReplacedArticleDe('entwurf', 'lgbl', 'gesetz')).toMatch(/Das andere ist in der Kundmachung an seine Stelle nachgerückt\.$/)
+    expect(landReplacedArticleDe('entwurf', 'lgbl', 'verordnung')).toBe('Unter dieser Nummer stehen zwei Verordnungen. Die eine steht nur im Entwurf, ihre Bestimmungen erscheinen hier als entfallen. Die andere ist in der Kundmachung an ihre Stelle nachgerückt.')
+  })
+
+  it('names a text only one version has as what it is, a law or a Verordnung', () => {
+    expect(landAddedTextDe('entwurf', 'gesetz')).toBe('Dieses Gesetz kommt im Entwurf nicht vor; es ist auf dem Weg hinzugekommen.')
+    expect(landAddedTextDe('entwurf', 'verordnung')).toBe('Diese Verordnung kommt im Entwurf nicht vor; sie ist auf dem Weg hinzugekommen.')
+    expect(landDroppedTextDe('rv', 'plenum', 'gesetz')).toBe('Die Regierungsvorlage änderte dieses Gesetz; die Plenarfassung ändert es nicht mehr.')
+    expect(landDroppedTextDe('entwurf', 'lgbl', 'verordnung')).toBe('Der Entwurf änderte diese Verordnung; die Kundmachung ändert sie nicht mehr.')
   })
 
   it('does not blame the Land for the Frist of the first law’s page, which it no longer shows', () => {

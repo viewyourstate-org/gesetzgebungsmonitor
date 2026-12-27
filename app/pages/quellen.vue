@@ -348,7 +348,9 @@ const TIROL_VERORDNUNGEN = LAND_ADDRESSES.t.verordnungen
         Von den Seiten der Länder und Landtage zeigt der Monitor Titel und
         Frist der Entwürfe, wer sie wann beschlossen hat und das
         Landesgesetzblatt dazu, wo das Land das beim Entwurf nennt, die
-        Schritte im Landtag samt den Abstimmungen, wo die Quelle sie nennt,
+        Schritte im Landtag samt den Abstimmungen und den
+        Abänderungsanträgen (Klub, betroffene Paragraphen, Ergebnis), wo die
+        Quelle sie nennt,
         von den Initiativanträgen
         {{ landtageDe(LAND_ANTRAEGE_READ) }}
         Titel, Nummer, Daten, Stand, Ausschuss und, wo das Register sie nennt,

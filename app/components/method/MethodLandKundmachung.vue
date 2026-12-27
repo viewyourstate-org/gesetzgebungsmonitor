@@ -16,7 +16,8 @@
       <dd>
         Der Monitor sucht sie im Landesgesetzblatt des
         Rechtsinformationssystems: über den Titel, in Salzburg entschieden
-        über den Text der Regierungsvorlage<template v-if="!LAND_DRAFTS_CLOSED.includes('ktn')">, in Kärnten über das Datum des
+        über den Text der Regierungsvorlage, im Burgenland und in der
+        Steiermark auch über den Beschluss des Landtags<template v-if="!LAND_DRAFTS_CLOSED.includes('ktn')">, in Kärnten über das Datum des
           Landtagsbeschlusses</template>. Ist die Zuordnung unsere, sagt die Seite das.
       </dd>
     </div>

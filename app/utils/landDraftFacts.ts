@@ -13,7 +13,7 @@ import type { GapKind } from '#shared/utils/gaps'
 import { listDe } from '#shared/utils/draftList/listDe'
 import { LAND_STAGE_GAP_DE, landLawPath, landStageGapKind, LGBL_BY_REPORT_DE, lgblByBeschlussDe, stageLgbl } from '#shared/utils/laender'
 import { DOCUMENT_REPLACED_DE, landReplaced } from '#shared/utils/landReplaced'
-import { LAND_TEXT_IN } from '#shared/utils/landTextStations'
+import { LAND_TEXT_IN, LAND_TEXT_LABEL } from '#shared/utils/landTextStations'
 
 /** A facts frame's row; the page fills the value of a row without `text` (`FactList`). */
 export interface LandFactRow {
@@ -338,8 +338,24 @@ export function landFurtherLaws(land: LandCode, laws: readonly LandLawOfDraft[] 
   })
 }
 
-/** An Artikel number of a comparison under which two laws stand (`LandLawDiffResponse.replacedArticles`): which of its provisions are whose. */
-export function landReplacedArticleDe(from: LandTextStation, to: LandTextStation): string {
+/**
+ * A text only one of the two versions has (`LandLawDiffResponse.addedLaws`,
+ * `droppedLaws`), over its provisions: a law of the package, or a Verordnung.
+ */
+export function landAddedTextDe(from: LandTextStation, kind: LandDraftKind): string {
+  return kind === 'verordnung'
+    ? `Diese Verordnung kommt ${LAND_TEXT_IN[from]} nicht vor; sie ist auf dem Weg hinzugekommen.`
+    : `Dieses Gesetz kommt ${LAND_TEXT_IN[from]} nicht vor; es ist auf dem Weg hinzugekommen.`
+}
+export function landDroppedTextDe(from: LandTextStation, to: LandTextStation, kind: LandDraftKind): string {
+  const [label, later] = [LAND_TEXT_LABEL[from], LAND_TEXT_LABEL[to]]
+  const [text, it] = kind === 'verordnung' ? ['diese Verordnung', 'sie'] : ['dieses Gesetz', 'es']
+  return `${from === 'entwurf' ? 'Der Entwurf' : `Die ${label}`} änderte ${text}; die ${later} ändert ${it} nicht mehr.`
+}
+
+/** An Artikel number of a comparison under which two texts stand (`LandLawDiffResponse.replacedArticles`): which of its provisions are whose. */
+export function landReplacedArticleDe(from: LandTextStation, to: LandTextStation, kind: LandDraftKind): string {
+  if (kind === 'verordnung') return `Unter dieser Nummer stehen zwei Verordnungen. Die eine steht nur ${LAND_TEXT_IN[from]}, ihre Bestimmungen erscheinen hier als entfallen. Die andere ist ${LAND_TEXT_IN[to]} an ihre Stelle nachgerückt.`
   return `Unter dieser Nummer stehen zwei Gesetze. Das eine steht nur ${LAND_TEXT_IN[from]}, seine Bestimmungen erscheinen hier als entfallen. Das andere ist ${LAND_TEXT_IN[to]} an seine Stelle nachgerückt.`
 }
 
