@@ -37,7 +37,7 @@ describe('what a Land\'s reader calls its Landtag documents', () => {
 
   it('Salzburg: by the Beilage with its session, which the number alone leaves out', async () => {
     const pdf = (nr: number) => `https://www.salzburg.gv.at/00201lpi/17Gesetzgebungsperiode/2Session/${nr}.pdf`
-    const record = { nr: 'LGBl. Nr. 85/2024', datum: null, url: null, xmlUrl: null, beschluss: null, periode: '17.', session: '3', vorlageNr: '531', vorlageUrl: pdf(531), ausschussNr: null, ausschussUrl: null }
+    const record = { nr: 'LGBl. Nr. 85/2024', datum: null, url: null, xmlUrl: null, annexes: [], beschluss: null, periode: '17.', session: '3', vorlageNr: '531', vorlageUrl: pdf(531), ausschussNr: null, ausschussUrl: null }
     expect(nameOf((await salzburgLandtag(record))!.procedure, 'rv')).toEqual({ label: 'Regierungsvorlage, Nr 531 der Beilagen (2. Session der 17. GP)', number: 'Nr 531 der Beilagen', citable: true })
     expect(nameOf((await salzburgLandtag({ ...record, vorlageNr: null }))!.procedure, 'rv')).toEqual({ label: 'Regierungsvorlage' })
   })

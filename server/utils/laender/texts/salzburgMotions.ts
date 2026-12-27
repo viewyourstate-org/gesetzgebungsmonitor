@@ -24,7 +24,7 @@
  */
 import type { LandAmendedPlace, LandAmendment, RecordedVote } from '#shared/types'
 import { romanToInt } from '#shared/utils/gp'
-import { placesNamed } from '../instructionPlaces'
+import { placesNamed } from '../../diff/instructionPlace'
 import { voteOf } from './salzburgVote'
 
 const KIND = String.raw`(?:Abänderungs|Zusatz)(?:antrag|anträge)`
