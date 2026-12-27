@@ -1,6 +1,6 @@
 /**
- * „Neu" on a list's row, and the line of the Stand box it stands on
- * (`EntryState`): the chip, the station's name, the strip of dots.
+ * „Neu" on a list's row, and the line at the row's top left it stands on
+ * (`EntryWay`): the strip of dots, the station's name, the chip.
  *
  * TWO RULES NAME A ROW'S STATION, AND THEY DIFFER. The list's (`DraftStation`,
  * the tabs) counts what happened: a draft whose Vorlage arrived stands at
@@ -13,7 +13,7 @@
  * its own word (`standLineOf`), because „Neu" beside „Landesgesetzblatt"
  * would say a law was published that the Landtag has only passed.
  *
- * A module of its own: `EntryState` stands on pages without a list, and
+ * A module of its own: `EntryWay` stands on rows no list's bundle draws, and
  * `entryView.ts` is a list's bundle. Pure: no Nuxt auto-imports.
  */
 import type { DraftStation } from '#shared/types'
@@ -44,7 +44,7 @@ const NEW_AT: Record<DraftStation, readonly EntryPathDot['id'][]> = {
   bgbl: ['bgbl'],
 }
 
-/** The words of the box's first line. */
+/** The words of the way's line. */
 export interface StandLine {
   /** „Neu", or „Neu: Landtag" where „Neu" would be false of `name`; null on a row that is not new. */
   chip: string | null
@@ -52,7 +52,7 @@ export interface StandLine {
   name: string | null
 }
 
-/** The first line of a row's Stand box, null where the row has neither a way nor news. */
+/** The words beside a row's strip, null where the row has neither a way nor news. */
 export function standLineOf(path: EntryPath | null | undefined, mark: NewMark | null | undefined): StandLine | null {
   if (!path && !mark) return null
   const dot = path?.find((d) => d.marked) ?? null

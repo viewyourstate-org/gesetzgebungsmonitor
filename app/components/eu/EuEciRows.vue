@@ -53,7 +53,7 @@ const loadingNow = computed(() => !!props.state && 'loading' in props.state)
           :to="row.path"
           class="group flex flex-col gap-3 px-4 py-3 hover:bg-hover md:flex-row md:items-center md:gap-4"
         >
-          <div class="min-w-0 flex-1">
+          <div class="flex min-w-0 flex-1 flex-col">
             <h3 class="font-medium text-ink group-hover:underline group-hover:decoration-2">{{ row.title }}</h3>
             <p v-if="row.titleNote" class="mt-0.5 text-sm text-ink-muted">
               {{ row.titleNote }}
@@ -63,10 +63,13 @@ const loadingNow = computed(() => !!props.state && 'loading' in props.state)
               {{ row.supporters.said }}
             </p>
             <GapNote v-if="row.gap" :text="row.gap" class="mt-0.5 text-sm text-ink-secondary" />
+            <!-- The way at the row's top left, above the title to the eye and
+                 directly before the Stand in the DOM (`EntryItem` says why). -->
+            <EntryWay :path="row.way" class="order-first mb-1" />
           </div>
           <EuCountCell :cell="row.supporters" />
           <div class="flex md:entry-col-state md:justify-end">
-            <EntryState :state="row.state" :path="row.way" />
+            <EntryState :state="row.state" />
           </div>
         </NuxtLink>
       </li>

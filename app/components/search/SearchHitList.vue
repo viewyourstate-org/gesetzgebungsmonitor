@@ -51,7 +51,7 @@ const rows = computed(() => props.hits.map((hit) => {
         :class="{ 'hover:bg-hover': row.is !== 'div' }"
         class="group flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:gap-4"
       >
-        <div class="min-w-0 flex-1">
+        <div class="flex min-w-0 flex-1 flex-col">
           <component
             :is="headingLevel === 4 ? 'h4' : 'h3'"
             class="font-medium text-ink"
@@ -65,9 +65,12 @@ const rows = computed(() => props.hits.map((hit) => {
           <!-- Where the full text found the word (`SearchEvidence`), on the
                Bund's drafts only; part of the row's link, as on the list. -->
           <slot name="evidence" :hit="row.hit" />
+          <!-- The way at the row's top left, above the title to the eye and
+               directly before the Stand in the DOM (`EntryItem` says why). -->
+          <EntryWay :path="row.hit.path" class="order-first mb-1" />
         </div>
         <div class="flex sm:entry-col-state sm:justify-end">
-          <EntryState :state="row.hit.state" :path="row.hit.path" />
+          <EntryState :state="row.hit.state" />
         </div>
       </component>
     </li>

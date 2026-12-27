@@ -4,15 +4,16 @@ import { type EntryPath, dotShapeOf, entryPathDe, lineShapeOf } from '~/utils/en
 /**
  * How far a row's item got and which way it took: the rail of its page
  * (`SpineRail`) lying down, 8 px a dot, without facts or links, and one
- * name: the marked dot's, which `EntryState` sets beside the strip
- * (27.12.2026). The row is the link, and the label under the strip says the
- * state in words.
+ * name: the marked dot's, which `EntryWay` sets beside the strip
+ * (27.12.2026). The row is the link, and the box at its right says the
+ * state in words (`EntryState`).
  *
- * TWO RINGS OF THE RAIL ARE CHANGED FOR THE GROUND. The rail stands on
- * white, the strip on the Stand box's washes, where the rail's `baseline`
- * ring falls under 3:1 (`tests/entryPath.test.ts` computes it). So a hollow
- * dot has an ink ring, half as thick as the marked dot's: yellow against
- * white alone would not part the two.
+ * TWO RINGS OF THE RAIL ARE CHANGED FOR THE SIZE. The strip lies on the
+ * row's own ground, white or the page's, at rest and hovered, and the rail's
+ * `baseline` ring stays under 3:1 on each of them
+ * (`tests/entryPath.test.ts` computes it): at 8 px a dot's ring is all that
+ * sets it off. So a hollow dot has an ink ring, half as thick as the marked
+ * dot's: yellow against white alone would not part the two.
  *
  * No hue and no shape for how it ended: a law and a draft whose period ran
  * out are drawn with the same marks (`docs/decisions/framing.md`).
@@ -38,7 +39,7 @@ const marks = computed(() => props.path.map((dot, i) => {
 </script>
 
 <template>
-  <!-- Where it stands on its line is the line's business (`EntryState`). -->
+  <!-- Where it stands on its line is the line's business (`EntryWay`). -->
   <div class="flex shrink-0">
     <span class="flex items-center" aria-hidden="true">
       <template v-for="m in marks" :key="m.id">

@@ -1,6 +1,6 @@
 /**
  * The way of a list's row in miniature: the stations of the page the row
- * links to, as dots in its Stand box (`EntryPathStrip`).
+ * links to, as dots at the row's top left (`EntryPathStrip`, `EntryWay`).
  *
  * THE RAIL DECIDES, THE ROW DRAWS WHAT IT CAN PROVE. The stations, their
  * order and their states are the page rail's (`spine.ts`,
