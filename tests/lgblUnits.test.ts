@@ -145,6 +145,24 @@ describe('an instruction', () => {
     expect(text(head('g1', '„2. Abschnitt'), head('g2', 'Wahlen'))).toBe('§ 5 lautet: § 5 Neu."')
   })
 
+  it('keeps the heading it gives a division, which is all it says (Burgenland LGBl. Nr. 23/2022, Z 1 and 20)', () => {
+    const units = read(changes('Erste Gesetz'), abs('1. Im Inhaltsverzeichnis lautet die Überschrift zum 1. Abschnitt:', 'novao1'), '<inhaltsvz typ="spalte" halign="c">„Genehmigungsverfahren“</inhaltsvz>',
+      abs('2. Die Überschrift zum 1. Abschnitt lautet:', 'novao1'), head('g2', '„Genehmigungsverfahren“'), abs('3. § 6 entfällt.', 'novao2'))
+    expect(units.map(([, id, , text]) => [id, text])).toEqual([
+      ['Z1', 'Im Inhaltsverzeichnis lautet die Überschrift zum 1. Abschnitt: "Genehmigungsverfahren"'],
+      ['Z2', 'Die Überschrift zum 1. Abschnitt lautet: "Genehmigungsverfahren"'],
+      ['Z3', '§ 6 entfällt.'],
+    ])
+  })
+
+  it('keeps the title of the § it quotes, typed as a division (Burgenland LGBl. Nr. 4/2017, Z 6, 63/2018, Artikel 6 Z 1, and 29/2019, Z 41)', () => {
+    const text = (...headings: string[]) => read(changes('Erste Gesetz'), abs('1. § 21 lautet:', 'novao1'), ...headings, abs('(1) Neu.“')).map(([, , , body]) => body)[0]
+    expect(text(head('art', '„§ 21'), head('art', 'Geschäftsführer'))).toBe('§ 21 lautet: § 21 Geschäftsführer (1) Neu."')
+    expect(text(head('art', '„Geschäftsführer'), head('para', '§ 21'))).toBe('§ 21 lautet: Geschäftsführer § 21 (1) Neu."')
+    expect(text(head('art', '„2. Abschnitt'), head('art', 'Wahlen'), head('art', '§ 21'))).toBe('§ 21 lautet: § 21 (1) Neu."')
+    expect(read(changes('Erste Gesetz'), abs('1. Die Überschrift zu § 27 lautet:', 'novao1'), head('art', '„Schlussüberprüfung“'), abs('2. § 6 entfällt.', 'novao2')).map(([, , , body]) => body)[0]).toBe('Die Überschrift zu § 27 lautet: Schlussüberprüfung')
+  })
+
   it('is not a Ziffer that only ends in a colon (Salzburg LGBl. Nr. 106/2018)', () => {
     const ziffer = '<liste><aufzaehlung ebene="1" art="normal"><listelem><symbol stellen="1">2.</symbol>Im Übrigen können Zuschläge gewährt werden:</listelem></aufzaehlung></liste>'
     expect(read(changes('Erste Gesetz'), abs('1. § 5 lautet:', 'novao1'), abs('„§ 5 Neu.'), ziffer, abs('10 %.“')).map(([, id]) => id)).toEqual(['Z1'])

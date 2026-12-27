@@ -29,14 +29,15 @@ interface Heading {
   inner: string
   text: string
   at: number
-  /** The first of what stands under it. */
+  /** The last of what stands above it, and the first of what stands under it. */
+  above: string
   below: string
 }
 
 /** Each heading of the document through `change`, which answers its new element or null for as it is. */
 function mapHeadings(xml: string, change: (heading: Heading) => string | null): string {
   return xml.replace(HEADING_RE, (element: string, typ: string, attrs: string, inner: string, at: number) =>
-    change({ typ, attrs, inner, text: risPlainText(inner), at, below: xml.slice(at + element.length, at + element.length + 200) }) ?? element)
+    change({ typ, attrs, inner, text: risPlainText(inner), at, above: xml.slice(Math.max(0, at - 400), at), below: xml.slice(at + element.length, at + element.length + 200) }) ?? element)
 }
 
 // ---------------------------------------------------------------------------
@@ -114,10 +115,14 @@ const DIVISION_RE = /(?<!\p{L})(?:Abschnitt|Unterabschnitt|Teil|Hauptstück|ABSC
  * parser takes it for a section heading, which it drops as payload. But the
  * title of the § right below it where the § sets its number apart, as Wien
  * did in LGBl. Nr. 21/2017: thirteen §§ stood without a title (26.12.2026).
+ * And the title of a § an instruction quotes: right under its number or its
+ * first title, or right under the instruction (Burgenland LGBl. Nr. 4/2017,
+ * Z 6, 30/2021, Z 5, 63/2018, Artikel 6 Z 1; 27.12.2026).
  */
-const otherArtHeadings = (xml: string): string => mapHeadings(xml, ({ typ, attrs, inner, text, below }) => {
+const UNDER_PARAGRAPH_OR_INSTRUCTION_RE = /(?:<ueberschrift typ="para"[^>]*>(?:(?!<\/ueberschrift>)[\s\S])*<\/ueberschrift>|<absatz typ="novao[12]"[^>]*>(?:(?!<\/absatz>)[\s\S])*:\s*<\/absatz>)\s*$/
+const otherArtHeadings = (xml: string): string => mapHeadings(xml, ({ typ, attrs, inner, text, above, below }) => {
   if (typ !== 'art') return null
-  const isTitle = /^\s*<absatz\b[^>]*>\s*<gldsym>/.test(below) && !DIVISION_RE.test(text)
+  const isTitle = !DIVISION_RE.test(text) && (/^\s*<absatz\b[^>]*>\s*<gldsym>/.test(below) || UNDER_PARAGRAPH_OR_INSTRUCTION_RE.test(above))
   return `<ueberschrift typ="${isTitle ? 'para' : 'g1'}"${attrs}>${inner}</ueberschrift>`
 })
 
@@ -282,6 +287,17 @@ function instructionsInTurn(xml: string): string {
   })
 }
 
+/**
+ * The heading an instruction gives a division, where it is all the instruction
+ * says: „Die Überschrift zum 1. Abschnitt lautet:" and „„Genehmigungs- und
+ * Anzeigeverfahren“" (Burgenland LGBl. Nr. 23/2022, Z 1 and 20; 27.12.2026).
+ * Set as a heading it was dropped with the divisions' own, and the draft's
+ * words stood without their counterpart. Only between two instructions, with
+ * its quotation opened and closed in it.
+ */
+const statedHeadings = (xml: string): string =>
+  xml.replace(/(\blautet\b[^<]*:\s*<\/absatz>\s*)<(ueberschrift|inhaltsvz) typ="(?:g1|g2|spalte)"[^>]*>(\s*„[^„“<]*“\s*)<\/\2>(?=\s*(?:<absatz typ="novao[12]"|<\/abschnitt>))/g, '$1<absatz typ="satz">$3</absatz>')
+
 /** „1. Im Inhaltsverzeichnis lautet der Eintrag zu § 118a:" */
 const INSTRUCTION_LINE_RE = /^\d+[a-z]?\.\s*(?:Im|In)\s.*\slaute[tn]\s[^:]*:$/
 
@@ -309,7 +325,7 @@ function mistypedInstructions(xml: string): string {
  * document).
  */
 export function lgblBlocks(xml: string): TextBlock[] {
-  const words = raisedPowers(inOnePiece(closedUpWords(mistypedInstructions(instructionsInTurn(withoutSignature(xml))))))
+  const words = raisedPowers(inOnePiece(closedUpWords(statedHeadings(mistypedInstructions(instructionsInTurn(withoutSignature(xml)))))))
   const headings = joinedTitles(restoreLostSigns(notesOnHeadings(otherArtHeadings(markOwnArticles(paragraphHeadings(mistypedParagraphs(words)))))))
   return parseRisXml(atArticles(headings).map((part) => {
     const from = amendsFrom(part)
