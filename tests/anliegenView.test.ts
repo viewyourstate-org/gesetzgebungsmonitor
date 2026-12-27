@@ -9,7 +9,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { AnliegenCounts, AnliegenDetail, AnliegenKind, AnliegenRow } from '../shared/types'
-import { anliegenStatementFormUrl, anliegenSupportFormUrl } from '../shared/utils/anliegen'
+import { anliegenStatementFormUrl, anliegenStepsOf, anliegenSupportFormUrl } from '../shared/utils/anliegen'
 import { BUND_ANLIEGEN_PATH } from '../shared/utils/levelPaths'
 import { assembleAnliegenDetail, type AnliegenContent } from '../server/utils/parliament/anliegen'
 import {
@@ -256,6 +256,56 @@ describe('anliegenRail — recorded items', () => {
     // Before a committee holds the item, the Einbringung's section holds them.
     const d = detail('XXVIII-PET-13')
     expect(anliegenView({ ...d, course: { ...d.course, committee: null } }).statementsAt).toBe('eingebracht')
+  })
+})
+
+describe('anliegenStepsOf — which steps, their order and which are reached: one decision for the page and the list', () => {
+  /** The steps in short: `+id` reached, `id` not. */
+  const way = (kind: AnliegenKind, course: AnliegenDetail['course']) => anliegenStepsOf(kind, course).map((s) => `${s.reached ? '+' : ''}${s.id}`).join(' ')
+
+  // The rail is these steps with the page's words: none dropped, none added.
+  it('is the page’s rail, step by step', () => {
+    for (const [name] of FIXTURES) {
+      const d = detail(name)
+      expect(anliegenRail(d).map((r) => `${r.state === 'open' ? '' : '+'}${r.id}`).join(' '), name).toBe(way(d.root.kind, d.course))
+    }
+  })
+
+  it('has the committee reached with its Zuweisung or with its Erledigung alone', () => {
+    const { course } = detail('XXVIII-BI-5')
+    const open = { ...course, committee: null, disposal: null, plenary: null }
+    expect(way('petition', open)).toBe('+eingebracht ausschuss nationalrat')
+    expect(way('petition', { ...open, committee: course.committee })).toBe('+eingebracht +ausschuss nationalrat')
+    expect(way('petition', { ...open, disposal: course.disposal })).toBe('+eingebracht +ausschuss nationalrat')
+  })
+
+  // The plenary takes note of the Sammelbericht that reports the Zuweisung,
+  // and the item lives on in the subject committee (1/BI XXVIII). Before
+  // that, the subject committee already holds it.
+  it('puts the Fachausschuss before the Nationalrat until the plenary has acted, and behind it after', () => {
+    const { course } = detail('XXVIII-BI-1')
+    expect(way('buergerinitiative', course)).toBe('+eingebracht +ausschuss +nationalrat +fachausschuss')
+    expect(way('buergerinitiative', { ...course, plenary: null })).toBe('+eingebracht +ausschuss +fachausschuss nationalrat')
+    // Named in the Zuweisung, without a day and without an entry of its own: not reached.
+    const named = { ...course.subjectCommittee!, assignedAt: null, noEntry: true }
+    expect(way('buergerinitiative', { ...course, subjectCommittee: named })).toBe('+eingebracht +ausschuss +nationalrat fachausschuss')
+  })
+
+  it('gives a Volksbegehren its Eintragung always and an Erste Lesung only where one was held', () => {
+    const { course } = detail('XXVIII-I-98')
+    expect(way('volksbegehren', course)).toBe('+eintragung +eingebracht +erste-lesung +ausschuss +nationalrat')
+    expect(way('volksbegehren', { ...course, firstReading: null, committee: null, plenary: null })).toBe('+eintragung +eingebracht ausschuss nationalrat')
+  })
+
+  // An Übermittlung or a withdrawal ends the record in the committee: an
+  // unreached Bundesrat there would suggest a step owed.
+  it('draws no Bundesrat for a Petition an den Bundesrat that was passed on or withdrawn', () => {
+    const { course } = detail('XXVIII-PET-13')
+    const open = { ...course, committee: null, disposal: null, plenary: null }
+    expect(way('petition-bundesrat', open)).toBe('+eingebracht ausschuss bundesrat')
+    expect(way('petition-bundesrat', { ...open, transmission: { to: null, date: '2024-05-02' } })).toBe('+eingebracht +ausschuss')
+    expect(way('petition-bundesrat', { ...open, withdrawnAt: '2024-05-02' })).toBe('+eingebracht +ausschuss')
+    expect(way('petition-bundesrat', { ...open, committeeReport: { citation: '7765/BR d.B.', url: null } })).toBe('+eingebracht +ausschuss bundesrat')
   })
 })
 

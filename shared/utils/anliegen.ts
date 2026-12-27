@@ -314,21 +314,27 @@ export function anliegenRootOfHref(href: string | null | undefined): AnliegenRoo
 }
 
 /**
- * The steps of an item's way in the order its page draws them, and whether
- * its course got to each: the skeleton of the page's rail (`anliegenRail`,
- * whose builders say everything else about a step). The list's rows carry
- * it (`AnliegenRow.steps`), so a row's strip is its page's rail in small;
- * `tests/entryPathOther.test.ts` holds this and the rail together on every
- * recorded item.
+ * The steps of an item's way: which they are, their order, and whether its
+ * course got to each. Decided here once. The item's page builds its rail
+ * and its sections on it and adds each step's words (`courseStepsOf` in
+ * `anliegenView.ts`); the list's rows carry it (`AnliegenRow.steps`) and
+ * draw their strip from it, so a row cannot mark another station than its
+ * page.
  *
  * A Petition or Bürgerinitiative: the committee is reached with its
  * Zuweisung or its Erledigung. A Fachausschuss is a step only of an item
- * forwarded to one, and stands behind the Nationalrat once the plenary has
- * acted: it took note of the Sammelbericht that reports the forwarding, and
- * the item lives on in the Fachausschuss. A Volksbegehren: its Eintragung
- * always, an Erste Lesung only where one was held. A Petition an den
- * Bundesrat that was passed on or withdrawn ends in the committee, and its
- * page draws no Bundesrat.
+ * forwarded to one. It stands before the Nationalrat while the plenary has
+ * not acted, because it already holds the item, and behind it afterwards:
+ * the plenary took note of the Sammelbericht that reports the forwarding,
+ * and the item lives on in the Fachausschuss (1/BI XXVIII).
+ *
+ * A Volksbegehren: its Eintragung always, since every one that is followed
+ * arrived; an Erste Lesung only where one was held.
+ *
+ * A Petition an den Bundesrat: the Bundesrat is a step only where the item
+ * could reach it, after a report or while nothing has ended it. An
+ * Übermittlung or a withdrawal ends the record in the committee, and an
+ * unreached Bundesrat there would suggest a step owed.
  */
 export function anliegenStepsOf(
   kind: AnliegenKind,
