@@ -1104,12 +1104,13 @@ function keepsItsPlace(units: readonly LawDiffUnit[], article: string | null, at
  * entfällt der zweite Satz" and „§ 40 Abs. 9 lautet: …" stood as gone and as
  * new, a screen apart, and nothing said that both are about the same Absatz.
  *
- * The place alone pairs them, so nothing is claimed beyond it: not
- * „geändert", which the passes above say on the likeness of the texts, and no
- * marked words. In return the place has to be certain. An instruction's is
- * what it puts in (`placePutIn`) or its whole address (`exactPlaceOf`); a §
- * of a new law has its number, where the numbering did not move there
- * (`keepsItsPlace`). With a second candidate on either side, none is paired.
+ * The place alone pairs them, so nothing is claimed beyond it: that the law
+ * changed there, and no marked words, which the passes above give on the
+ * likeness of the texts. In return the place has to be certain. An
+ * instruction's is what it puts in (`placePutIn`) or its whole address
+ * (`exactPlaceOf`); a § of a new law has its number, where the numbering did
+ * not move there (`keepsItsPlace`). With a second candidate on either side,
+ * none is paired.
  *
  * Last of all passes, over what no other could read; for a Land behind
  * `joinSplitInstructions`, which puts one instruction against two.
@@ -1245,11 +1246,10 @@ export function scopeToDraft(draft: readonly LawUnit[], from: readonly LawUnit[]
 }
 
 export function summarizeDiff(units: readonly LawDiffUnit[]): LawDiffStats {
-  const s: LawDiffStats = { total: units.length, unchanged: 0, changed: 0, editorial: 0, otherText: 0, inserted: 0, removed: 0 }
+  const s: LawDiffStats = { total: units.length, unchanged: 0, changed: 0, editorial: 0, inserted: 0, removed: 0 }
   for (const u of units) {
     s[u.change]++
     if (u.editorial) s.editorial++
-    if (u.otherText) s.otherText++
   }
   return s
 }

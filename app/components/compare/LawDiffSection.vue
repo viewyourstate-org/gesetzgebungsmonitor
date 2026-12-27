@@ -725,6 +725,7 @@ const objectionNote = computed(() => (props.changedAfterObjection ? OBJECTION_ST
                     :from-label="fromLabel"
                     :to-label="toLabel"
                     :terms="BADGE_TERMS"
+                    :other-text="b.unit.otherText"
                     :table="b.unit.table"
                   >
                     <!-- What the Ressort says about it — and whether it says

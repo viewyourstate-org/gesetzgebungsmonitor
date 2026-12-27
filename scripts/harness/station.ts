@@ -743,7 +743,7 @@ for (const kind of ['parlament-bgbl', 'html-xml'] as const) {
 }
 console.log(`\n── 4. Wortdiff am Deckel (keine Markierung möglich): ${record.ceiling.length}`)
 for (const c of record.ceiling) console.log(`   ${c.pair} ${c.unit} (${c.fromWords}/${c.toWords} Wörter)`)
-console.log(`\n   An einer Stelle ein anderer Text („ersetzt“, ohne Wortdiff): ${record.otherTexts.length} (die Texte: --json)`)
+console.log(`\n   An einer Stelle ein anderer Text (ohne Wortdiff): ${record.otherTexts.length} (die Texte: --json)`)
 const slowest = slow.sort((x, y) => y.ms - x.ms).slice(0, 5)
 console.log(`\n── Dauer: die langsamsten Paare (diffLawPackage) — ${slowest.map((x) => `${x.pair} ${Math.round(x.ms)} ms`).join(' · ')}`)
 

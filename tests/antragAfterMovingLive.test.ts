@@ -58,7 +58,7 @@ function diff(from: LawStationId, to: LawStationId, o: { total: number; inserted
     available: true,
     unavailableReason: null,
     stations: STATIONS,
-    stats: { total: o.total, unchanged: o.total - o.inserted - removed - otherText, changed: otherText, editorial: 0, otherText, inserted: o.inserted, removed },
+    stats: { total: o.total, unchanged: o.total - o.inserted - removed - otherText, changed: otherText, editorial: 0, inserted: o.inserted, removed },
     units: ids.map((id, i) => ({ id, ...kindAt(i) })),
   } as unknown as LawDiffResponse
 }
@@ -138,7 +138,7 @@ describe('outcomeOfDiff', () => {
   })
 
   it('counts another text in a dropped one\'s place as a new and a dropped one', () => {
-    expect(outcomeOfDiff(diff('antrag', 'bgbl', { total: 4, inserted: 1, otherText: 1 }), 'antrag', 'bgbl')).toMatchObject({ stats: { total: 5, changed: 0, otherText: 0, inserted: 2, removed: 1 }, fromUnits: 3, toUnits: 4, inserted: [{ change: 'inserted' }, { change: 'inserted' }] })
+    expect(outcomeOfDiff(diff('antrag', 'bgbl', { total: 4, inserted: 1, otherText: 1 }), 'antrag', 'bgbl')).toMatchObject({ stats: { total: 5, changed: 0, inserted: 2, removed: 1 }, fromUnits: 3, toUnits: 4, inserted: [{ change: 'inserted' }, { change: 'inserted' }] })
   })
 })
 

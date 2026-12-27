@@ -276,8 +276,6 @@ export interface LawDiffStats {
   changed: number
   /** Of `changed`: only citations, numbers, dates, punctuation. */
   editorial: number
-  /** Of `changed`: two other texts at one place (`LawDiffUnit.otherText`). */
-  otherText: number
   inserted: number
   removed: number
 }
@@ -312,7 +310,7 @@ export interface LawDiffUnit {
    * Two texts that stand at one place and share too little to be read as one
    * change (`pairOtherTexts`, 27.12.2026): `changed`, with both texts and no
    * word diff. Whether the later one rewrites the provision or is another is
-   * open, and the page says no more than that another text stands there.
+   * open, and the page marks no word.
    */
   otherText?: true
   /** Unit id on the later side of the pair (or the earlier one, for removed units): "§5", "Z3" */
