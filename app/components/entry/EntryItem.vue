@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { NuxtLink } from '#components'
 import { isSafeLinkHref } from '#shared/utils/safeExternalUrl'
+import { afterMovingPills } from '~/utils/afterMoving'
+import { BADGE_CLASS, PILL_CLASS } from '~/utils/diffBadges'
 import type { EntryRow } from '~/utils/entryView'
 import { keepDashWithPrecedingWord } from '~/utils/typography'
 
@@ -81,6 +83,9 @@ const displayTitle = computed(() => keepDashWithPrecedingWord(props.entry.title)
  * token, it moves with it, and no line ends on a dot. The margin is the
  * line's own gap, so the spacing reads as before. */
 const SEP = 'me-1.5'
+
+/** The pills of „Seit der Einbringung"; none where the row carries no comparison. */
+const afterMovingPillList = computed(() => (props.entry.afterMoving ? afterMovingPills(props.entry.afterMoving) : []))
 
 /**
  * The outward target, or null when there is none or `isSafeLinkHref` refuses
@@ -249,12 +254,31 @@ const externalHost = computed(() => {
       </p>
 
       <!-- What became of an Initiativantrag's text after it was moved
-           (18.12.2026, `afterMovingLineDe`): a line of its own under the
-           Kennung, not a token in it — it is no part of who and what the
-           row is, and at „Änderungsanweisungen seit der Einbringung:
-           3 → 123, geändert" it would push the topics apart. Muted like zone 2, no colour and no
-           mark: a fact of the procedure, in the comparison's words. -->
-      <p v-if="entry.afterMoving" class="text-sm text-ink-secondary">{{ entry.afterMoving }}</p>
+           (18.12.2026, `afterMovingRowDe`): two lines under the Kennung
+           since 27.12.2026 (maintainer), not tokens in it — they are no part
+           of who and what the row is, and would push the topics apart. The
+           first says how many units the text had when it was moved, the
+           second what happened since, in the comparison's own pills
+           (`PILL_CLASS`, `BADGE_CLASS`): same word and colour as on the
+           motion's page. The colour is the diff's direction, never a
+           verdict. The hidden commas separate the pills for a screen reader
+           and for copied text. Contrast computed 27.12.2026: ink on the four
+           washes is at least 12:1 on every ground a row has (surface, page,
+           each with the hover wash), „unverändert" 9.0:1. -->
+      <template v-if="entry.afterMoving">
+        <p class="text-sm text-ink-secondary">{{ entry.afterMoving.moved }}</p>
+        <p class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-ink-secondary">
+          <span>{{ entry.afterMoving.since }}:</span>
+          <template v-for="(pill, i) in afterMovingPillList" :key="pill.badge">
+            <span v-if="i" class="sr-only">, </span>
+            <span class="tabular-nums" :class="[PILL_CLASS, BADGE_CLASS[pill.badge]]">{{ pill.text }}</span>
+          </template>
+          <template v-if="entry.afterMoving.laws">
+            <span v-if="afterMovingPillList.length" class="sr-only">, </span>
+            <span>{{ entry.afterMoving.laws }}</span>
+          </template>
+        </p>
+      </template>
 
       <!-- THE EVIDENCE, and only where the row has one: the full-text
            search's Fundstelle. Left empty the

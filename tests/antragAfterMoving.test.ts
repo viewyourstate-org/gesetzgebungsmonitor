@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { AFTER_MOVING_PERIODS, afterMovingClassOf, afterMovingOf, type AfterMovingOutcome } from '../shared/utils/antragAfterMoving'
+import { AFTER_MOVING_PERIODS, afterMovingClassOf, afterMovingOf, type AfterMoving, type AfterMovingOutcome } from '../shared/utils/antragAfterMoving'
 import { ANTRAG_AFTER_MOVING, afterMovingEntryFor } from '../server/utils/parliament/antragAfterMovingFile'
-import { AFTER_MOVING_PERIODS_DE, afterMovingAsOfDay, afterMovingGapNotes, afterMovingLineDe } from '../app/utils/afterMoving'
+import { AFTER_MOVING_PERIODS_DE, afterMovingAsOfDay, afterMovingGapNotes, afterMovingPills, afterMovingRowDe } from '../app/utils/afterMoving'
 import { periodsSpanDe } from '../app/utils/periodSpan'
 
 const absent = (reason = 'Der Ausschuss hat keine geänderte Fassung des Gesetzestexts veröffentlicht.'): AfterMovingOutcome => ({ kind: 'absent', reason })
@@ -78,31 +78,60 @@ describe('afterMovingClassOf', () => {
   })
 })
 
-describe('the row line', () => {
+describe('the row\'s two lines', () => {
   const base = { kind: 'compared' as const, to: 'bgbl' as const, unitsMoved: 3, unitsNow: 123, inserted: 121, changed: 2, editorial: 0, removed: 1, lawsDropped: 0, lawsAdded: 0, insertedBy: { ausschuss: 120, plenum: 1 }, unit: 'anweisung' as const }
   const unchanged = { ...base, unitsMoved: 4, unitsNow: 4, inserted: 0, changed: 0, removed: 0, insertedBy: { ausschuss: 0, plenum: 0 } }
-  it('says the count before and after and the class, in the comparison\'s noun, and no count of new units', () => {
-    expect(afterMovingLineDe(base)).toBe('Änderungsanweisungen seit der Einbringung: 3\u00A0→\u00A0123, geändert')
-    expect(afterMovingLineDe({ ...base, unit: 'paragraph' })).toBe('Paragraphen seit der Einbringung: 3\u00A0→\u00A0123, geändert')
-    expect(afterMovingLineDe(base)).not.toMatch(/\bneu\b/)
+  const rowOf = (f: AfterMoving) => {
+    const row = afterMovingRowDe(f)!
+    return { ...row, pills: afterMovingPills(row) }
+  }
+  it('says the units as moved, in the comparison\'s noun, and what happened since in its pills', () => {
+    const row = rowOf(base)
+    expect(row.moved).toBe('Änderungsanweisungen bei der Einbringung:\u00A03')
+    expect(row.since).toBe('Seit der Einbringung')
+    expect(row.pills).toEqual([
+      { badge: 'inserted', text: '121\u00A0neu' },
+      { badge: 'removed', text: '1\u00A0entfallen' },
+      { badge: 'changed', text: '2\u00A0geändert' },
+    ])
+    expect(row.laws).toBeNull()
+    expect(row.unchanged).toBe(false)
+    expect(rowOf({ ...base, unit: 'paragraph' }).moved).toBe('Paragraphen bei der Einbringung:\u00A03')
   })
-  it('keeps the word where units in and out cancel', () => {
-    expect(afterMovingLineDe({ ...base, unitsMoved: 6, unitsNow: 6, inserted: 6, changed: 0, removed: 4 })).toBe('Änderungsanweisungen seit der Einbringung: 6\u00A0→\u00A06, geändert')
+  it('shows units in and out that cancel', () => {
+    expect(rowOf({ ...base, unitsMoved: 6, unitsNow: 6, inserted: 6, changed: 0, removed: 4 }).pills).toEqual([
+      { badge: 'inserted', text: '6\u00A0neu' },
+      { badge: 'removed', text: '4\u00A0entfallen' },
+    ])
   })
-  it('says the select\'s class: „geändert" apart from „unverändert", whatever changed', () => {
-    expect(afterMovingLineDe({ ...unchanged, unitsMoved: 28, unitsNow: 27, editorial: 1, removed: 1 })).toBe('Änderungsanweisungen seit der Einbringung: 28\u00A0→\u00A027, geändert')
-    expect(afterMovingLineDe({ ...unchanged, changed: 4 })).toBe('Änderungsanweisungen seit der Einbringung: 4\u00A0→\u00A04, geändert')
-    expect(afterMovingLineDe({ ...unchanged, editorial: 1 })).toMatch(/, geändert$/)
-    expect(afterMovingLineDe({ ...unchanged, lawsDropped: 1 })).toMatch(/, geändert$/)
-    expect(afterMovingLineDe({ ...unchanged, unitsMoved: 1, unitsNow: 1, unit: 'paragraph' })).toBe('Paragraphen seit der Einbringung: 1,\u00A0unverändert')
+  it('keeps the editorial changes a pill of their own', () => {
+    expect(rowOf({ ...unchanged, editorial: 1 }).pills).toEqual([{ badge: 'editorial', text: '1\u00A0redaktionell' }])
   })
-  it('names a law only the later text carries, whose units the second number leaves out (537/A XXVII)', () => {
-    expect(afterMovingLineDe({ ...unchanged, unitsMoved: 10, unitsNow: 4, removed: 6, lawsAdded: 1 })).toBe('Änderungsanweisungen seit der Einbringung: 10\u00A0→\u00A04, geändert, 1 Gesetz hinzugekommen')
-    expect(afterMovingLineDe({ ...base, unitsMoved: 5, unitsNow: 17, inserted: 12, lawsAdded: 2 })).toBe('Änderungsanweisungen seit der Einbringung: 5\u00A0→\u00A017, geändert, 2 Gesetze hinzugekommen')
+  it('says „unverändert" once and without a number where nothing changed', () => {
+    const row = rowOf(unchanged)
+    expect(row.unchanged).toBe(true)
+    expect(row.pills).toEqual([{ badge: 'unchanged', text: 'unverändert' }])
+    expect(row.moved).toBe('Änderungsanweisungen bei der Einbringung:\u00A04')
+    expect(row.laws).toBeNull()
   })
-  it('says nothing about the text where there is no later one', () => {
-    expect(afterMovingLineDe({ kind: 'noLaterText' })).toBeNull()
-    expect(afterMovingLineDe(undefined)).toBeNull()
+  it('names a whole law dropped or added in words, since its units are in no pill (537/A XXVII)', () => {
+    const dropped = rowOf({ ...unchanged, lawsDropped: 1 })
+    expect(dropped.unchanged).toBe(false)
+    expect(dropped.pills).toEqual([])
+    expect(dropped.laws).toBe('1 Gesetz entfallen')
+    const added = rowOf({ ...unchanged, removed: 6, lawsAdded: 2 })
+    expect(added.pills).toEqual([{ badge: 'removed', text: '6\u00A0entfallen' }])
+    expect(added.laws).toBe('2 Gesetze hinzugekommen')
+    expect(rowOf({ ...unchanged, lawsDropped: 1, lawsAdded: 1 }).laws).toBe('1 Gesetz entfallen, 1 Gesetz hinzugekommen')
+  })
+  it('never disagrees with the select', () => {
+    const facts = [base, unchanged, { ...unchanged, inserted: 1 }, { ...unchanged, changed: 1 }, { ...unchanged, editorial: 1 }, { ...unchanged, removed: 1 }, { ...unchanged, lawsDropped: 1 }, { ...unchanged, lawsAdded: 1 }]
+    for (const f of facts) expect(rowOf(f).unchanged, JSON.stringify(f)).toBe(afterMovingClassOf(f) === 'unveraendert')
+  })
+  it('says nothing about the text where there is no comparison', () => {
+    expect(afterMovingRowDe({ kind: 'noLaterText' })).toBeNull()
+    expect(afterMovingRowDe(undefined)).toBeNull()
+    expect(afterMovingRowDe({ kind: 'gap', reason: 'Nicht lesbar: x' })).toBeNull()
   })
 })
 

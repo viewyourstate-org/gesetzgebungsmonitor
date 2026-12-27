@@ -8,10 +8,11 @@
  * In the select's „geändert" and „unverändert" and the comparison's noun
  * for a unit (`unitNoun` in `LawDiffSection`: a Novelle's
  * „Änderungsanweisungen", else „Paragraphen"). A fact of the procedure,
- * never a verdict: no mark, no colour, no word on whether a change was a
- * new rule or a technical one, which the count cannot tell (memo, 5.8).
- * The row is short (22.12.2026); the steps and the pills are the
- * comparison's on the page. Who moved the units is never said (the
+ * never a verdict: the pills' colours are the diff's direction, and no word
+ * says whether a change is a new rule or a technical one, which the count
+ * cannot tell (memo, 5.8). The row has two lines (27.12.2026,
+ * `afterMovingRowDe`); which units they are, and at which step they changed,
+ * the comparison shows on the page. Who moved the units is never said (the
  * committee's report names persons, not Klubs; `framing.md`, „A Klub is
  * named where the source names it").
  */
@@ -40,36 +41,59 @@ export const AFTER_MOVING_DE = {
   chip: CHIP satisfies Record<Exclude<AfterMovingFilter, ''>, string>,
 } as const
 
-/** The row's lead: the comparison's own noun for a unit (22.12.2026). */
-function unitsLeadDe(unit: 'anweisung' | 'paragraph'): string {
-  return `${unit === 'anweisung' ? 'Änderungsanweisungen' : 'Paragraphen'} seit der Einbringung`
+/** The row's two lines as data: the words here, the pills' look in the app (`afterMovingPills`). */
+export interface AfterMovingRow {
+  /** Line 1: „Änderungsanweisungen bei der Einbringung: 3". */
+  moved: string
+  /** Line 2's lead, „Seit der Einbringung"; the row sets the colon. */
+  since: string
+  /** Line 2's counts, the comparison's kinds; all zero where nothing changed. */
+  counts: { inserted: number; removed: number; changed: number; editorial: number }
+  /** Nothing changed at all (the select's „unverändert"): the row draws the one pill „unverändert". */
+  unchanged: boolean
+  /** Whole laws, in words after the pills: „1 Gesetz entfallen, 1 Gesetz hinzugekommen"; null where none. */
+  laws: string | null
 }
 
 /**
- * The row's line (maintainer, 22.12.2026): the count before and after and
- * the select's class in its word — „Änderungsanweisungen seit der
- * Einbringung: 3 → 123, geändert", „…: 6 → 6, geändert", „…: 4,
- * unverändert" —, so row and select never disagree. The word stays beside
- * the numbers because the arrow is the net: units in and out cancel
- * (6 → 6 with 6 new and 4 dropped), and without the word such a row would
- * read as standstill. Each number counts the units of its text, whatever a
- * unit does (amend, insert, drop). „1 Gesetz hinzugekommen" follows where
- * the later text carries a law the Antrag did not: its units are not
- * compared and so not in the second number, which alone would read as a
- * shrinking text (537/A XXVII: 10 → 4). What was new, changed, editorial
- * or dropped, and at which step, the comparison on the Antrag's page
- * shows. Null where the fact is no comparison: with no later text the row
- * says nothing about the text (`framing.md`, „Text unverändert
- * beschlossen" needs a text list), and a gap is counted once for the list
+ * The row's two lines (maintainer, 27.12.2026): the units as moved, in the
+ * comparison's own noun and whatever a unit does (amend, insert, drop), and
+ * under it what happened since, as the comparison's own pills with their
+ * counts. Same words and colours as on the motion's page, so list and page
+ * say the same.
+ *
+ * Where nothing changed the one pill „unverändert" stands alone, without a
+ * number: „4, unverändert" read as four changes. No count of the later text
+ * either: an arrow „6 → 6" hid units in and out that cancel. `unchanged`
+ * follows `afterMovingClassOf`, so row and select never disagree.
+ *
+ * A whole law dropped or added is said in words, because its units are in
+ * no pill: a dropped law's units are in line 1's count, an added law's are
+ * not compared (537/A XXVII).
+ *
+ * The colours are the diff's direction, never a verdict, and no word says
+ * whether a change is a new rule or a technical one, which the count cannot
+ * tell.
+ *
+ * Null where the fact is no comparison: with no later text the row says
+ * nothing about the text (`framing.md`, „Text unverändert beschlossen"
+ * needs a text list), and a gap is counted once for the list
  * (`afterMovingGapNotes`).
  */
-export function afterMovingLineDe(f: AfterMoving | null | undefined): string | null {
+export function afterMovingRowDe(f: AfterMoving | null | undefined): AfterMovingRow | null {
   if (!f || f.kind !== 'compared') return null
-  const lead = `${unitsLeadDe(f.unit)}: `
-  /* No break at the arrow, nor between a lone figure and its word: on a phone „3 →" ended a line and „58" began the next. */
-  if (afterMovingClassOf(f) === 'unveraendert') return `${lead}${f.unitsNow},\u00A0unverändert`
-  const lawsAdded = f.lawsAdded ? `, ${countLabelDe(f.lawsAdded, 'Gesetz', 'Gesetze')} hinzugekommen` : ''
-  return `${lead}${f.unitsMoved}\u00A0→\u00A0${f.unitsNow}, geändert${lawsAdded}`
+  const laws = [
+    f.lawsDropped ? `${countLabelDe(f.lawsDropped, 'Gesetz', 'Gesetze')} entfallen` : null,
+    f.lawsAdded ? `${countLabelDe(f.lawsAdded, 'Gesetz', 'Gesetze')} hinzugekommen` : null,
+  ].filter((s) => s !== null)
+  return {
+    /* No break before the figure: on a phone a lone „3" would start a line. */
+    moved: `${f.unit === 'anweisung' ? 'Änderungsanweisungen' : 'Paragraphen'} bei der Einbringung:\u00A0${f.unitsMoved}`,
+    since: 'Seit der Einbringung',
+    counts: { inserted: f.inserted, removed: f.removed, changed: f.changed, editorial: f.editorial },
+    unchanged: afterMovingClassOf(f) === 'unveraendert',
+    laws: laws.length ? laws.join(', ') : null,
+  }
 }
 
 /** Whether an Antrag's row stands under the chosen value; every row under „alle". */
@@ -90,7 +114,7 @@ export function antragAfterMovingAdmits(value: AfterMovingFilter, a: Pick<Antrag
  * yet. It stands under no value without a note (maintainer, 19.12.2026:
  * the notes above the rows stay few); the Methode says so
  * (`MethodAfterMoving`). „Antrag" since 22.12.2026: the committee's
- * motions carry the line too.
+ * motions carry the lines too.
  */
 export function afterMovingGapNotes(
   a: Pick<AntraegeResponse, 'gp' | 'afterMovingMeasured'> & { items: readonly Pick<AntragRow, 'state' | 'afterMoving'>[] } | null | undefined,
@@ -115,7 +139,7 @@ export function afterMovingGapNotes(
 }
 
 /**
- * The day the credit line under rows with the line names (`SectionCredits`'s
+ * The day the credit line under rows with the lines names (`SectionCredits`'s
  * „Stand"): the newest count among the rows that carry a comparison — the
  * file's day (`measured`), or a live count's own (`afterMovingCountedOn`,
  * 22.12.2026). Null where no row carries one: then no credit for the count.
@@ -145,7 +169,7 @@ export const TRAEGERRAKETEN_SOURCE = {
 
 /**
  * The count's sources, for the credit line under every section that shows
- * the line: the list and the decided Anträge on `/bund`.
+ * the lines: the list and the decided Anträge on `/bund`.
  */
 export const AFTER_MOVING_SOURCES = [parliamentDocumentSource('Gesetzestexte des Antrags, des Ausschusses und des Nationalrates', 'antrag'), risSource('Bundesgesetzblatt')]
 

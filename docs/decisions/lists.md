@@ -174,12 +174,16 @@ and the search answer. How a list loads and words its notes:
   Plenarfassung, else Ausschussfassung) by `getRootLawDiff`, the function
   behind the comparison on the motion's page, never a copy. An Antrag decided
   without a changed text and not yet promulgated says nothing about its text
-  (`framing.md`, „Text unverändert beschlossen"). Every change is one class,
-  „geändert" (maintainer): the count cannot tell an inserted rule from an
-  inserted technicality, and a class of its own for inserted units read as if
-  it could. The row keeps the word beside its two numbers, since units in and
-  out cancel. „Trägerrakete" is never our label: the „Methode" quotes it as
-  Parliament's word, with its source.
+  (`framing.md`, „Text unverändert beschlossen"). The select knows one class
+  for every change, „geändert" (maintainer): the count cannot tell an inserted
+  rule from an inserted technicality, and a class of its own for inserted
+  units read as if it could. The row has two lines (maintainer): the units as
+  moved, and under it what happened since as the comparison's own pills with
+  their counts, same words and colours as on the motion's page, none set
+  apart; one pill „unverändert" where nothing did. A figure beside
+  „unverändert" read as that many changes, and an arrow from count to count
+  hid units in and out that cancel. „Trägerrakete" is never our label: the
+  „Methode" quotes it as Parliament's word, with its source.
 - **The select sets no threshold, and nothing is ordered by these counts**
   (maintainer; `shared/utils/draftList/afterMoving.ts`). „Geändert" is any
   change, one word or a hundred units: no official body set a yardstick
