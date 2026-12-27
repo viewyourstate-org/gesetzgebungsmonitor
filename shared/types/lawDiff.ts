@@ -269,6 +269,17 @@ export interface ParagraphTitlesResponse {
   paragraphs: Record<string, string>
 }
 
+/** The units of a comparison by kind (`summarizeDiff`). */
+export interface LawDiffStats {
+  total: number
+  unchanged: number
+  changed: number
+  /** Of `changed`: only citations, numbers, dates, punctuation. */
+  editorial: number
+  inserted: number
+  removed: number
+}
+
 /** One § (or one Novellierungsanordnung) of the law text, in both versions. */
 export interface LawDiffUnit {
   /** Artikel title of a package, law title otherwise, null when unknown */
@@ -295,6 +306,13 @@ export interface LawDiffUnit {
    * can fall back to what it found for either half (`compareReasoning`).
    */
   readdressed?: true
+  /**
+   * Two texts that stand at one place and share too little to be read as one
+   * change (`pairOtherTexts`, 27.12.2026): `changed`, with both texts and no
+   * word diff. Whether the later one rewrites the provision or is another is
+   * open, and the page marks no word.
+   */
+  otherText?: true
   /** Unit id on the later side of the pair (or the earlier one, for removed units): "§5", "Z3" */
   id: string
   /** The same unit's id on the earlier side; differs from `id` after renumbering */
@@ -399,8 +417,7 @@ export interface LawDiffResponse {
   toSource: Publisher | null
   /** Every station this draft published a text for, in procedural order. */
   stations: LawStationOption[]
-  /** `editorial` counts the subset of `changed` that is only citations, numbers, dates, punctuation */
-  stats: { total: number; unchanged: number; changed: number; editorial: number; inserted: number; removed: number }
+  stats: LawDiffStats
   /** Laws the later text carries and the earlier one never had — a collective act merged in from other drafts. Their units are NOT in `units` or `stats`. */
   lawsOnlyInTo: LawPackageEntry[]
   /** Laws the earlier text carried and the later one does not. Their units are NOT in `units` or `stats`. */

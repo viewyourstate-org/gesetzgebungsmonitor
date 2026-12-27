@@ -67,6 +67,14 @@ are paired and when a change is editorial stands at the functions of
   same text:** Artikel line and name as two blocks, a schedule's designation
   as text, images as „[Abbildung]", signs read in `stripMarkup`. What only one
   of them drops shows as a change nobody made. A new form goes into both.
+- **Two other texts at one place stand in one block as „geändert", the
+  earlier on red and the later on green, with no word marked** (maintainer;
+  `pairOtherTexts`). Apart, as „entfallen" and „neu", nothing said that both
+  are about the same Absatz; marked words would claim a rewriting that the
+  texts do not show. In return the place has to be certain and the only one.
+  Rejected: a pill of their own, one more word to learn. Whatever counts or explains changes takes such a pair as
+  the two it is (`asChanges`): the Begründungen, „neu" at an Antrag, the
+  figures of the change rate.
 
 ## The Begründungen
 

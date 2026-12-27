@@ -13,6 +13,7 @@
  */
 import type { AntragKind, LawDiffResponse, LawDiffUnit, LawStationId } from '#shared/types'
 import { afterMovingOf, type AfterMoving, type AfterMovingOutcome, type AfterMovingStation } from '#shared/utils/antragAfterMoving'
+import { asChanges, summarizeDiff } from '../diff/lawDiff'
 
 /** The stations after the Antrag, in the order they are compared. */
 export const AFTER_MOVING_LATER = ['ausschuss', 'plenum', 'bgbl'] as const satisfies readonly AfterMovingStation[]
@@ -47,10 +48,15 @@ export type StationOutcome =
   /** The call threw: a source did not answer. */
   | { kind: 'error'; reason: string }
 
-/** The answer of `getRootLawDiff` for `from` → `to`, as an outcome. */
+/**
+ * The answer of `getRootLawDiff` for `from` → `to`, as an outcome, counted per
+ * change (`asChanges`): „neu" says that the Antrag did not carry the text, and
+ * of a text in a dropped one's place (`otherText`) that is as true as of any other.
+ */
 export function outcomeOfDiff(r: LawDiffResponse, from: LawStationId, to: LawStationId): StationOutcome {
   if (r.available) {
-    const s = r.stats
+    const units = asChanges(r.units)
+    const s = summarizeDiff(units)
     const fromLawUnits = r.lawsOnlyInFrom.reduce((n, e) => n + e.units, 0)
     return {
       kind: 'compared',
@@ -60,10 +66,10 @@ export function outcomeOfDiff(r: LawDiffResponse, from: LawStationId, to: LawSta
       lawsOnlyInFrom: r.lawsOnlyInFrom.length,
       lawsOnlyInFromUnits: fromLawUnits,
       addedLaws: r.addedLaws.length,
-      unitIds: r.units.map((u) => u.id),
+      unitIds: units.map((u) => u.id),
       fromUnits: s.total - s.inserted + fromLawUnits,
       toUnits: s.total - s.removed,
-      inserted: r.units.filter((u) => u.change === 'inserted'),
+      inserted: units.filter((u) => u.change === 'inserted'),
     }
   }
   const reason = r.unavailableReason ?? '?'

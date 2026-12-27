@@ -87,7 +87,7 @@ import { meTextTitleRank } from '../../shared/utils/lawStations'
 import { ownChangeShare } from '../../shared/utils/changeShare'
 import { bundlesOtherDrafts, findComparisonRvLink, findRvLinks, mapDocuments, mapTextEvolution, parseStages, type RawDocumentGroup, type RawStage } from '../../server/utils/parliament/detailJson'
 import { parseLawUnits, parseLawUnitsFromRis, type LawUnit } from '../../server/utils/lawtext/lawUnits'
-import { articlePairs, diffLawPackage, pairArticles, summarizeDiff } from '../../server/utils/diff/lawDiff'
+import { articlePairs, asChanges, diffLawPackage, pairArticles, summarizeDiff } from '../../server/utils/diff/lawDiff'
 import { articleNameTokens } from '../../server/utils/lawtext/lawNames'
 import { mapDraftRow } from '../../server/utils/parliament/list81'
 import { dedupeMeRows, joinRisToMe, toMeListRows } from '../../server/utils/ris/risJoin'
@@ -568,7 +568,9 @@ async function measure(rows: unknown[][], inr: number, citation: string, title: 
   const bundled = rvLink ? await rvDetailOf(rvLink).then((d) => bundlesOtherDrafts(d.preconst, gp, inr)).catch(() => null) : null
   const keepAddedLaws = bundled === false
   const keepDroppedLaws = keepAddedLaws && new Set(rvLinks).size === 1
-  const { units, lawsOnlyInTo, lawsOnlyInFrom, addedLaws, droppedLaws, unpaired } = diffLawPackage(fromUnits, toUnits, { keepAddedLaws, keepDroppedLaws })
+  const { units: places, lawsOnlyInTo, lawsOnlyInFrom, addedLaws, droppedLaws, unpaired } = diffLawPackage(fromUnits, toUnits, { keepAddedLaws, keepDroppedLaws })
+  // Counted per change, as every figure at the head of this script was: two other texts at one place are a dropped and a new unit.
+  const units = asChanges(places)
   if (unpaired) return { row: { ...row, reason: UNPAIRED }, units: [] }
   if (units.length === 0) return { row: { ...row, reason: 'Der Gesetzestext ließ sich nicht in Paragraphen gliedern.' }, units }
   const stats = summarizeDiff(units)

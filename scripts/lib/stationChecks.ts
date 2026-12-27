@@ -35,6 +35,7 @@
  * count cannot tell which, so each is listed with its pieces (`residueOf`).
  */
 import type { LawDiffSegment, LawDiffUnit, LawPackageEntry } from '../../shared/types'
+import { asChanges } from '../../server/utils/diff/lawDiff'
 import { compareToken, displayTokens } from '../../server/utils/lawtext/normalize'
 
 /** The fields of a parsed unit these checks read — `LawUnit` has more. */
@@ -228,7 +229,7 @@ function pieceOf(segments: readonly LawDiffSegment[], k: number): string {
 
 /** The units of a null comparison that are not unchanged, each with its pieces. */
 export function residuesOf(units: readonly LawDiffUnit[]): Residue[] {
-  return units
+  return asChanges(units)
     .filter((u) => u.change !== 'unchanged')
     .map((u) => ({
       unit: label(u),

@@ -14,7 +14,7 @@ import { OOE_VERORDNUNGEN, OOE_VERORDNUNGEN_ARCHIV, ooeVerordnungDrafts, parseOo
 
 vi.mock('../server/utils/laender/lgblIndex', () => ({
   fetchLgblIndex: vi.fn(async () => [{ nr: 'LGBl. Nr. 1/2015', typ: 'Verordnung', titel: 'Verordnung über etwas anderes', datum: '2015-01-02', url: null }]),
-  lgblXmlUrl: vi.fn(),
+  lgblRecord: vi.fn(),
 }))
 vi.mock('../server/utils/laender/texts/kundmachung', () => ({
   RESOLVED: { ooe: ['verordnung'] },

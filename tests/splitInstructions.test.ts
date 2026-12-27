@@ -189,6 +189,21 @@ describe('one instruction in one text, two in the other', () => {
     expect(units[0]!.fromText).toContain('im dritten Satz')
   })
 
+  it('knows the number an instruction of its own gives the text of a § so far (LGBl. Nr. 89/2016, § 4)', () => {
+    const numbers = (n: number, p: number) => `${n}. Die Bestimmung des bisherigen „§ ${p}“ erhält die Absatzbezeichnung „(1)“.`
+    const units = compared(
+      ['1. § 1 entfällt.', numbers(2, 4), '3. Dem § 4 wird folgender Abs. 2 angefügt:', '„(2) Die Novelle tritt mit 1. Jänner 2017 in Kraft.“'],
+      ['1. § 1 entfällt.', '2. Dem bisherigen Wortlaut des § 4 wird die Absatzbezeichnung „(1)“ vorangestellt; folgender Abs. 2 wird angefügt:', '„(2) § 1 in der Fassung der Verordnung LGBl. Nr. 89/2016 tritt mit 1. Jänner 2017 in Kraft.“'],
+    )
+    expect(units.map((u) => [unitMovedFrom(u), unitDesignation(u), u.change])).toEqual([[null, 'Z 1', 'unchanged'], ['Z 2 und Z 3', 'Z 2', 'changed']])
+    // Another §'s number is another instruction, and so is one the later text does not give.
+    const kept = compared(
+      ['1. § 1 entfällt.', numbers(2, 5), '3. Dem § 4 wird folgender Abs. 2 angefügt:', '„(2) Die Novelle tritt mit 1. Jänner 2017 in Kraft.“'],
+      ['1. § 1 entfällt.', '2. Dem § 4 wird folgender Abs. 2 angefügt:', '„(2) Die Novelle tritt mit 1. Jänner 2018 in Kraft.“'],
+    )
+    expect(kept.filter((u) => u.change === 'removed')).toHaveLength(1)
+  })
+
   it('does not find an instruction in words that lie scattered over a long text', () => {
     const scattered = Array.from({ length: 12 }, (_, i) => `(${i + 1}) Die Behörde ${['kann', 'hat', 'darf', 'soll'][i % 4]} bei Bedarf ${['nähere', 'weitere', 'andere', 'eigene'][i % 4]} Vorgaben zum Betrieb der Anlage Nummer ${i} treffen und ${['Ausnahmen', 'Auflagen', 'Fristen', 'Pläne'][i % 4]} festlegen.`).join(' ')
     expect(compared(['1. § 1 Abs. 2 lautet:', '„(2) Die Behörde hat nähere Vorgaben und andere Fristen und eigene Pläne und weitere Auflagen und Ausnahmen zum Betrieb festlegen.“', '2. § 9 entfällt.'],

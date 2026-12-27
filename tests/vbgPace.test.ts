@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nitroDefineCachedFunction } from './helpers/nitropack'
 
-vi.mock('../server/utils/laender/lgblIndex', () => ({ fetchLgblIndex: vi.fn(async () => []), lgblXmlUrl: vi.fn(), lgblRecord: vi.fn(async () => null) }))
+vi.mock('../server/utils/laender/lgblIndex', () => ({ fetchLgblIndex: vi.fn(async () => []), lgblRecord: vi.fn(async () => null) }))
 vi.mock('../server/utils/laender/texts/kundmachung', () => ({ RESOLVED: {}, resolveKundmachung: vi.fn(async () => ({ value: null, complete: true })) }))
 // No pause outlives a test or reaches the disk.
 vi.mock('../server/utils/laender/pauseFile', () => ({ pauseFile: () => ({ load: () => 0, save: () => {} }) }))

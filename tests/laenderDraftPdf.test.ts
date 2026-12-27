@@ -490,11 +490,13 @@ describe('diffLandDraft — the draft against the Landesgesetzblatt', () => {
       novelle('1. In § 30 Abs. 3 wird die Wortfolge „Verpflichtung zur Verschwiegenheit“ durch das Wort „Geheimhaltungspflicht“ ersetzt.'),
     )).toEqual(['–→Z1 inserted', 'Z1→– removed'])
     expect(changes(novelle('1. § 13 Abs. 4 entfällt.'), novelle('1. § 14 entfällt.'))).toEqual(['–→Z1 inserted', 'Z1→– removed'])
-    // LGBl. Nr. 58/2015, § 11a: what is appended has a place of its own.
+  })
+
+  it('finds an Absatz the draft appends in the sentence the law puts into the same § instead (LGBl. Nr. 83/2016, § 38)', () => {
     expect(changes(
-      novelle('1. Dem § 11a wird folgender Abs. 8 angefügt:', '„(8) Erfolgt eine Ausbildung, hat die Ausbildungseinrichtung die zuständige Inspektion davon zu verständigen.“'),
-      novelle('1. Dem § 11a Abs. 1 wird folgender Satz angefügt:', '„Die Ausbildungsstelle hat die zuständige Inspektion von der Bewilligung zu informieren.“'),
-    )).toEqual(['–→Z1 inserted', 'Z1→– removed'])
+      novelle('1. Dem § 38 wird folgender Abs. 5 angefügt:', '„(5) Zudem kann jede Gemeinderatspartei mit Zustimmung aller Mitglieder der Gemeinderatspartei einen Tagesordnungspunkt je Sitzung beantragen.“'),
+      novelle('1. Dem § 38 Abs. 4 wird folgender Satz angefügt:', '„Zudem kann jede Gemeinderatspartei mit schriftlicher Zustimmung aller ihrer Mitglieder die Aufnahme eines Tagesordnungspunkts je Sitzung verlangen.“'),
+    )).toEqual(['Z1→Z1 changed'])
   })
 
   it('holds a § of a new law against the one of its number where one text says more than the other', () => {
@@ -1045,6 +1047,13 @@ describe('the whole law text of a draft, whatever its form (26.12.2026)', () => 
     }
   })
 
+  it('reads a § title on that breaks off at a comma (Burgenland LGBl. Nr. 34/2017, § 2)', () => {
+    expect(read('Auf Grund des § 5 wird verordnet:', '§ 1', 'Mindestversicherungssumme', 'Die Versicherungssumme beträgt zwei Millionen Euro.', '§ 2', 'Form und Inhalt der zu verwendenden Vordrucke für Jagdkarten,', 'Jagdgastkarten und Jagderlaubnisscheine', 'Zur Ausstellung sind ausschließlich die Vordrucke der Anlage zu verwenden.').map((u) => [u.heading, u.text])).toEqual([
+      ['Mindestversicherungssumme', 'Die Versicherungssumme beträgt zwei Millionen Euro.'],
+      ['Form und Inhalt der zu verwendenden Vordrucke für Jagdkarten, Jagdgastkarten und Jagderlaubnisscheine', 'Zur Ausstellung sind ausschließlich die Vordrucke der Anlage zu verwenden.'],
+    ])
+  })
+
   describe('the signature is no law text', () => {
     const VERORDNUNG = ['Auf Grund des § 5 wird verordnet:', '§ 1', '(1) Text.', '§ 2', '(1) Diese Verordnung tritt mit dem der Kundmachung folgenden Tag in Kraft.']
     const LAST = '§2 (1) Diese Verordnung tritt mit dem der Kundmachung folgenden Tag in Kraft.'
@@ -1079,6 +1088,43 @@ describe('the whole law text of a draft, whatever its form (26.12.2026)', () => 
     expect(ids(...NOVELLE, '1. § 2 entfällt.', '2.§ 9 Abs. 1 dritter Satz entfällt.', '3.Dem § 11 wird folgender Abs. 5 angefügt:', '„(5) Text.“')).toEqual(['Z1', 'Z2', 'Z3'])
     expect(ids(...NOVELLE, '1. In § 48 Abs. 5 wird das Wort „Amtsverschwiegenheit“ durch das Wort', '„Geheimhaltung“ ersetzt.',
       '2 In § 62 Abs. 6 wird die Wortfolge „behinderten Kindes“ durch die Wortfolge „Kindes mit', 'Behinderungen“ ersetzt.', '3. § 65 entfällt.')).toEqual(['Z1', 'Z2', 'Z3'])
+  })
+
+  it('leaves out the head a table prints again on the next page, and no other line that stands twice (Burgenland LGBl. Nr. 38/2025)', () => {
+    const text = (...pages: string[][]) => landDraftUnits(pages.map((lines, n) => page(...(n === 0 ? ['Verordnung vom ……, mit der Faktoren festgesetzt werden', 'Auf Grund des § 7 wird verordnet:', '§ 1', 'Faktoren'] : []), ...lines)))!.map((u) => u.text).join(' ')
+    expect(text(['Aufzuwerten ist mit:', 'Jahr Faktor', '2000 1,693', '2001 1,674'], ['Jahr Faktor', '2002 1,656'])).toBe('Aufzuwerten ist mit: Jahr Faktor 2000 1,693 2001 1,674 2002 1,656')
+    // A head of two lines, and cells without a value.
+    expect(text(['Stufe Gruppe', 'D C', '1 - 2.427,1', '2 - 2.610,1'], ['Stufe Gruppe', 'D C', '3 2.459,6 -'])).toBe('Stufe Gruppe D C 1 - 2.427,1 2 - 2.610,1 3 2.459,6 -')
+    // The next table under the same head begins anew; another head is no repeat; nor is a line without a table.
+    expect(text(['Jahr Faktor', '2000 1,693'], ['Jahr Faktor', '2000 1,7'])).toBe('Jahr Faktor 2000 1,693 Jahr Faktor 2000 1,7')
+    expect(text(['Jahr Faktor', '2000 1,693'], ['Jahr Betrag', '2001 1,7'])).toBe('Jahr Faktor 2000 1,693 Jahr Betrag 2001 1,7')
+    expect(text(['Der Antrag ist zulässig, wenn', 'er vollständig ist;'], ['Der Antrag ist zulässig, wenn', 'er begründet ist.'])).toBe('Der Antrag ist zulässig, wenn er vollständig ist; Der Antrag ist zulässig, wenn er begründet ist.')
+  })
+
+  it('opens an instruction at „lautete:", a slip of the draft, behind a quote left open (Burgenland LGBl. Nr. 35/2021)', () => {
+    const draft = page('Der Oö. Landtag hat beschlossen:', 'Artikel I', 'Das Oö. X-Gesetz wird wie folgt geändert:',
+      '1. Im § 1 wird folgende Z 4 angefügt: „4. durch zehn Bojen', '2. § 3 Abs. 2 lautete:', '„(2) Text.“', '3. § 4 entfällt.')
+    expect(ids(draft)).toEqual(['Z1', 'Z2', 'Z3'])
+  })
+
+  it('opens no instruction at a numbered row of an unquoted payload, though its number is the next', () => {
+    const amending = ['Der Oö. Landtag hat beschlossen:', 'Artikel I', 'Das Oö. X-Gesetz wird wie folgt geändert:']
+    // Substances of an annex (Burgenland LGBl. Nr. 25/2016), and a word that only begins like „Art. 5".
+    const annex = page(...amending, '1. § 3 entfällt.', '2. Anhang 2 lautet:', '1. Brom 20 100', '2. Chlor 10 25', '3. Phosphin (Phosphortrihydrid) 0,2 1', '4. Art der Befeuchtung')
+    expect(ids(annex)).toEqual(['Z1', 'Z2'])
+    expect(landDraftUnits([annex])!.at(-1)!.text).toContain('3. Phosphin (Phosphortrihydrid) 0,2 1 4. Art der Befeuchtung')
+    // EU acts a new § lists (Kärnten).
+    const acts = page(...amending, '1. § 38 lautet:', '§ 38 Umsetzungshinweis', '1. Richtlinie 2003/109/EG, ABl. Nr. L 16;', '2. Richtlinie 2004/38/EG, ABl. Nr. L 158.', '2. § 40 entfällt.')
+    expect(ids(acts)).toEqual(['Z1', 'Z2'])
+    // An instruction whose verb the reader does not know opens one by its place.
+    const verbs = page(...amending, '1. § 3 entfällt.', '2. Anstelle des § 58 Abs. 3 treten folgende Abs. 3 und 4:', '(3) Text.', '3. In der Promulgationsklausel wird das Zitat geändert durch „BGBl. I Nr. 1/2025“.', '4. Der Zahl „39k“ wird das Paragrafenzeichen vorangesetzt.')
+    expect(ids(verbs)).toEqual(['Z1', 'Z2', 'Z3', 'Z4'])
+  })
+
+  it('keeps a division the line above cites, and drops one that opens (Burgenland LGBl. Nr. 40/2018)', () => {
+    const text = (...lines: string[]) => landDraftUnits([page('Der Oö. Landtag hat beschlossen:', 'Artikel I', 'Das Oö. X-Gesetz wird wie folgt geändert:', '1. § 4 lautet:', ...lines)])![0]!.text
+    expect(text('„§ 4', 'Gleichzeitig entfallen der 1. sowie der 2. bis', '8. Abschnitt (§§ 5 bis 40).“')).toContain('der 2. bis 8. Abschnitt (§§ 5 bis 40).')
+    expect(text('„§ 4', '1. an Demenz erkrankt sind,', '2. Hauptstück', 'Pflegeheime')).not.toContain('Hauptstück')
   })
 
   it('leaves a package\'s list of its Artikel at the first of them', () => {

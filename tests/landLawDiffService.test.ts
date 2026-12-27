@@ -246,18 +246,19 @@ describe('compareReadTexts — a fault set into a Land unit is a change of subst
  * per side on an answer that compares, and part of the answer's key, so an
  * answer keyed without them is never served for a text that files one.
  */
-describe('Anlagen filed apart (withAnnexesUnread, landComparisonKey)', async () => {
-  const { landComparisonKey, withAnnexesUnread } = await import('../server/utils/laender/landLawDiffService')
+describe('Anlagen filed apart (compareReadTexts, landComparisonKey)', async () => {
+  const { landComparisonKey } = await import('../server/utils/laender/landLawDiffService')
   const ref = (n: number) => ({ label: `Regierungsvorlage/Anlage ${n}`, name: `Anlage ${n}`, url: `https://lte.tirol.gv.at/anlage-${n}` })
-  const compared = { ...answer([]), from: 'rv', to: 'plenum' } as LandLawDiffResponse
+  const text = { units: [{ article: null, articleNumber: null, id: 'Z1', heading: null, quotedHeadings: [], text: '§ 1 entfällt.', blocks: [], stammnorm: null }], text: '' }
+  const named = { label: 'x', url: null, publisher: 'Tiroler Landtag' }
+  const annexesUnread = (from: object, to: object) => compareReadTexts('rv', 'plenum', [{ ...text, ...from }, { ...text, ...to }], [named, named]).annexesUnread
 
   it('carries each side\'s Anlagen, only on an answer that compares', () => {
-    expect(withAnnexesUnread(compared, { annexes: [ref(1)] }, {})).toEqual({ ...compared, annexesUnread: { from: [ref(1)], to: [] } })
-    expect(withAnnexesUnread(compared, {}, { annexes: [ref(2)] }).annexesUnread).toEqual({ from: [], to: [ref(2)] })
-    expect(withAnnexesUnread(compared, {}, {})).toBe(compared)
-    expect(withAnnexesUnread(compared, { annexes: [] }, { annexes: [] })).toBe(compared)
-    const none = { ...compared, available: false, unavailableReason: 'Nicht lesbar: …' }
-    expect(withAnnexesUnread(none, { annexes: [ref(1)] }, {})).toBe(none)
+    expect(annexesUnread({ annexes: [ref(1)] }, {})).toEqual({ from: [ref(1)], to: [] })
+    expect(annexesUnread({}, { annexes: [ref(2)] })).toEqual({ from: [], to: [ref(2)] })
+    expect(annexesUnread({}, {})).toBeUndefined()
+    expect(annexesUnread({ annexes: [] }, { annexes: [] })).toBeUndefined()
+    expect(annexesUnread({ annexes: [ref(1)] }, { units: null })).toBeUndefined()
   })
 
   it('keys the answer by the Anlagen too, per side', () => {

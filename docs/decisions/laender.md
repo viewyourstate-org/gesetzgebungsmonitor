@@ -136,8 +136,9 @@ What is read of a Land, what is not and why stands at the head of its file in
 ### Burgenland
 
 Also `bgldKundmachung.ts`. Its way through the Landtag, by a join of the
-monitor's own: `bgldLandtag.ts`, `bgldLandtagStore.ts`. From when a draft is held against its
-Landesgesetzblatt: `LAND_LGBL_NOT_COMPARED` in `shared/utils/laender.ts`.
+monitor's own: `bgldLandtag.ts`, `bgldLandtagStore.ts`. From when a Land's
+drafts are held against its Landesgesetzblatt, and how that was measured
+here: the head of `scripts/harness/bgldArchive.ts`.
 
 ### Kärnten
 

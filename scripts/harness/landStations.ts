@@ -147,6 +147,7 @@ import { UpstreamError } from '../../server/utils/upstream/fetch'
 import { landPdfBytes, pagesOfBytes, type PagesReader } from '../../server/utils/laender/texts/read'
 import { baselineMoves, landPairChecks, lgblNoneUnchanged, numbersOnly, pairsPerLand, recurringRuns, type PairState } from '../lib/landStationChecks'
 import { residuesOf, type Breach, type Residue } from '../lib/stationChecks'
+import { asChanges } from '../../server/utils/diff/lawDiff'
 import { comparedText, diffLandDraft } from '../../server/utils/laender/landLawDiff'
 import type { LawUnit } from '../../server/utils/lawtext/lawUnits'
 import { LAND_DRAFTS_CLOSED } from '../../shared/utils/laender'
@@ -288,6 +289,8 @@ interface ComparisonLine {
   symmetry: string[]
   /** Pages inside either PDF without text (`textlessPages`), which the page says (20.11.2026). */
   droppedPages?: number
+  /** Anlagen each text files apart, which the comparison is without (`annexesUnread`). */
+  annexes?: [number, number]
   /** A Land law's page (an Initiativantrag or Vorlage without a draft), not a draft's. */
   law?: true
 }
@@ -319,9 +322,11 @@ const draftsRun: { land: LandCode; cached: boolean; pairs: number }[] = []
 const segmentsOf = (u: LawDiffUnit): string[] =>
   u.change === 'unchanged'
     ? []
-    : u.change === 'inserted' || u.change === 'removed'
-      ? [`${u.change === 'inserted' ? '+' : '-'}${(u.change === 'inserted' ? u.toText : u.fromText ?? '')?.slice(0, 160) ?? ''}`]
-      : (u.segments ?? []).filter((s) => s.type !== 'equal').map((s) => `${s.type === 'inserted' ? '+' : '-'}${s.text.slice(0, 160)}`)
+    : u.otherText
+      ? asChanges([u]).flatMap(segmentsOf)
+      : u.change === 'inserted' || u.change === 'removed'
+        ? [`${u.change === 'inserted' ? '+' : '-'}${(u.change === 'inserted' ? u.toText : u.fromText ?? '')?.slice(0, 160) ?? ''}`]
+        : (u.segments ?? []).filter((s) => s.type !== 'equal').map((s) => `${s.type === 'inserted' ? '+' : '-'}${s.text.slice(0, 160)}`)
 
 // --- The Land laws' pages (21.11.2026) -------------------------------------
 // A Landesgesetz's page — an Initiativantrag or a Vorlage that never had a
@@ -404,10 +409,11 @@ for (const item of [...items, ...lawItems]) {
         continue
       }
       line.stats = value.stats
-      line.units = value.units.map((u) => ({ article: u.article, id: u.id, fromId: u.fromId, change: u.change, editorial: !!u.editorial, segments: segmentsOf(u), violations: violations(u) }))
+      line.units = value.units.map((u) => ({ article: u.article, id: u.id, fromId: u.fromId, change: u.otherText ? 'otherText' : u.change, editorial: !!u.editorial, segments: segmentsOf(u), violations: violations(u) }))
       line.withheld = value.withheld.map((w) => `${w.law ?? '-'}|${w.id}|${w.reason ?? 'standing'}`)
       line.unread = (value.unreadAnnounced ?? []).map((w) => `${w.law ?? '-'}|${w.id}`)
       if (value.droppedPages) line.droppedPages = value.droppedPages
+      if (value.annexesUnread) line.annexes = [value.annexesUnread.from.length, value.annexesUnread.to.length]
       // The Bund's checks (`landPairChecks`).
       const back = compareReadTexts(to, from, [reads[1], reads[0]], [b.document, a.document])
       const checks = landPairChecks({
@@ -558,6 +564,8 @@ for (const k of stale) out.push(`- [angenommen, tritt nicht mehr auf] ${k} — $
 const withheldUnits = draftLines.flatMap((l) => l.withheld.filter((w) => w.endsWith('|announced')))
 const unreadUnits = draftLines.flatMap((l) => l.unread)
 out.push('')
+const annexLines = lines.filter((l) => l.annexes)
+out.push(`Vergleiche ohne Anlagen, die ein Text als eigene Dokumente führt (annexesUnread): ${annexLines.length}, höchstens ${Math.max(0, ...annexLines.flatMap((l) => l.annexes!))} Anlagen in einem`)
 const droppedLines = lines.filter((l) => l.droppedPages)
 out.push(`Seiten ohne Text im Dokument (textlessPages): ${droppedLines.reduce((n, l) => n + l.droppedPages!, 0)} in ${droppedLines.length} Vergleichen${droppedLines.length ? ` — ${droppedLines.map((l) => `${l.draft} ${l.pair}`).join(', ')}` : ''}`)
 const noneUnchanged = lgblNoneUnchanged(lines)

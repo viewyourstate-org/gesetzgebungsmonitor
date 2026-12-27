@@ -128,6 +128,7 @@ export interface ComparedUnit {
   change: 'unchanged' | 'changed' | 'inserted' | 'removed'
   editorial: boolean
   segments: readonly { type: 'equal' | 'removed' | 'inserted' }[] | null
+  otherText?: true
 }
 
 /**
@@ -137,8 +138,9 @@ export interface ComparedUnit {
  *  - `redaktionell`, `unverändert`: the fault forgiven — a miss;
  *  - `unsichtbar`: „geändert" with nothing marked, or no word diff — a miss,
  *    because the reader cannot see what changed;
- *  - `ungepaart`: the unit came out removed and inserted — shown, but not as
- *    a change of THIS unit; counted apart, not a miss.
+ *  - `ungepaart`: the unit came out removed and inserted, or as two other
+ *    texts at one place (`otherText`) — shown, but not as a change of THIS
+ *    unit; counted apart, not a miss.
  */
 export type MutationOutcome = 'änderung' | 'redaktionell' | 'unverändert' | 'unsichtbar' | 'ungepaart'
 
@@ -146,7 +148,7 @@ export function mutationOutcome(units: readonly ComparedUnit[]): MutationOutcome
   if (units.length !== 1) return 'ungepaart'
   const u = units[0]!
   if (u.change === 'unchanged') return 'unverändert'
-  if (u.change !== 'changed') return 'ungepaart'
+  if (u.change !== 'changed' || u.otherText) return 'ungepaart'
   if (u.editorial) return 'redaktionell'
   return u.segments?.some((s) => s.type !== 'equal') ? 'änderung' : 'unsichtbar'
 }

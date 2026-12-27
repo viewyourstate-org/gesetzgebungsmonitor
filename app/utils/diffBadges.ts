@@ -7,10 +7,15 @@
  * tables are shared, the word is a parameter, and neither section has to give
  * up its own.
  */
-import type { LawUnitChange } from '#shared/types'
+import type { LawDiffUnit, LawUnitChange } from '#shared/types'
 
 /** What a pill can say: the four changes, plus the editorial class. */
 export type DiffBadge = LawUnitChange | 'editorial'
+
+/** The pill of one unit, as the server decided its kind. */
+export function lawUnitBadge(u: Pick<LawDiffUnit, 'change' | 'editorial'>): DiffBadge {
+  return u.editorial ? 'editorial' : u.change
+}
 
 /**
  * One pill style for rows and group summaries alike.
@@ -149,6 +154,11 @@ export function paragraphBadge(rows: ReadonlySet<DiffBadge>): DiffBadge {
   if (rows.size === 1) return [...rows][0]!
   if ([...rows].every((b) => b === 'unchanged' || b === 'editorial')) return 'editorial'
   return 'changed'
+}
+
+/** A count for every kind, at zero. */
+export function noBadgeCounts(): Record<DiffBadge, number> {
+  return { unchanged: 0, changed: 0, editorial: 0, inserted: 0, removed: 0 }
 }
 
 /** The summary pills of one group, in `BADGE_ORDER`; a zero gets no pill. */

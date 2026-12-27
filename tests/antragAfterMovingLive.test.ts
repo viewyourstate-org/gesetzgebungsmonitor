@@ -36,7 +36,7 @@ const STATIONS = [
   { id: 'plenum', comparable: true },
 ] as LawDiffResponse['stations']
 
-function diff(from: LawStationId, to: LawStationId, o: { total: number; inserted: number; removed?: number; ids?: string[] } | { reason: string; stations?: LawDiffResponse['stations'] }): LawDiffResponse {
+function diff(from: LawStationId, to: LawStationId, o: { total: number; inserted: number; removed?: number; otherText?: number; ids?: string[] } | { reason: string; stations?: LawDiffResponse['stations'] }): LawDiffResponse {
   const base = {
     gp: 'XXVIII', inr: 900, from, to, fromDocument: null, toDocument: null, fromSource: null, toSource: null,
     lawsOnlyInTo: [], lawsOnlyInFrom: [], lawsOutsideDraft: [], addedLaws: [], droppedLaws: [],
@@ -47,13 +47,19 @@ function diff(from: LawStationId, to: LawStationId, o: { total: number; inserted
   }
   const ids = o.ids ?? Array.from({ length: o.total }, (_, i) => `Z${i + 1}`)
   const removed = o.removed ?? 0
+  const otherText = o.otherText ?? 0
+  const kindAt = (i: number) => {
+    if (i < o.inserted) return { change: 'inserted' }
+    if (i < o.inserted + removed) return { change: 'removed' }
+    return i < o.inserted + removed + otherText ? { change: 'changed', otherText: true, fromId: `Z${i}` } : { change: 'unchanged' }
+  }
   return {
     ...base,
     available: true,
     unavailableReason: null,
     stations: STATIONS,
-    stats: { total: o.total, unchanged: o.total - o.inserted - removed, changed: 0, editorial: 0, inserted: o.inserted, removed },
-    units: ids.map((id, i) => ({ id, change: i < o.inserted ? 'inserted' : 'unchanged' })),
+    stats: { total: o.total, unchanged: o.total - o.inserted - removed - otherText, changed: otherText, editorial: 0, inserted: o.inserted, removed },
+    units: ids.map((id, i) => ({ id, ...kindAt(i) })),
   } as unknown as LawDiffResponse
 }
 
@@ -129,6 +135,10 @@ describe('outcomeOfDiff', () => {
     const o = outcomeOfDiff(diff('antrag', 'bgbl', { total: 4, inserted: 1 }), 'antrag', 'bgbl')
     const absent = { kind: 'absent', reason: '–' } as const
     expect(afterMovingFromOutcomes({ ausschuss: absent, plenum: absent, bgbl: o }, null)).toMatchObject({ kind: 'compared', to: 'bgbl', unitsMoved: 3, unitsNow: 4, inserted: 1 })
+  })
+
+  it('counts another text in a dropped one\'s place as a new and a dropped one', () => {
+    expect(outcomeOfDiff(diff('antrag', 'bgbl', { total: 4, inserted: 1, otherText: 1 }), 'antrag', 'bgbl')).toMatchObject({ stats: { total: 5, changed: 0, inserted: 2, removed: 1 }, fromUnits: 3, toUnits: 4, inserted: [{ change: 'inserted' }, { change: 'inserted' }] })
   })
 })
 

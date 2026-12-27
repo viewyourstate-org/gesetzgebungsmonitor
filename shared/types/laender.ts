@@ -1,5 +1,5 @@
 import type { EuMarker } from './eu'
-import type { LawDiffUnit, ReasoningDiffEntry, ReasoningGap } from './lawDiff'
+import type { LawDiffStats, LawDiffUnit, ReasoningDiffEntry, ReasoningGap } from './lawDiff'
 
 /**
  * Begutachtungen der Länder (22.10.2026).
@@ -623,7 +623,7 @@ export interface LandLawDiffResponse {
   /** Why there is no comparison, in a sentence; null when there is one. */
   unavailableReason: string | null
   units: LawDiffUnit[]
-  stats: { total: number; unchanged: number; changed: number; editorial: number; inserted: number; removed: number }
+  stats: LawDiffStats
   /** The two documents, for the credit line: what, where, from whom. */
   fromDocument: LandTextDocument | null
   toDocument: LandTextDocument | null
@@ -689,8 +689,9 @@ export interface LandLawDiffResponse {
   /** Parts of the Landesgesetzblatt the reader did not read (`LandLawDetail.unreadText`): what the comparison shows of them is no change. */
   unreadText?: LandLawUnread[]
   /**
-   * Anlagen of either text filed as documents of their own and not read
-   * (`LandProcedureStep.annexes`, 12.12.2026), per side: the page says the
+   * Anlagen of either text filed as documents of their own and not read, per
+   * side: a Landtag's text (`LandProcedureStep.annexes`, 12.12.2026) and a
+   * Landesgesetzblatt (`LgblRecord.annexes`, 27.12.2026). The page says the
    * comparison is of the law text without them, and links each, so the
    * reader reaches what is not compared. Absent where none.
    */

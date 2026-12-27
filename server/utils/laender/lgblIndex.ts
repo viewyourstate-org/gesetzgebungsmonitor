@@ -3,7 +3,7 @@
  * `matchLgbl` searches. Apart from the
  * matcher because it is cached, and the matcher is tested without Nitro.
  */
-import type { LandCode } from '#shared/types'
+import type { LandAnnexRef, LandCode } from '#shared/types'
 import { safeExternalUrl } from '#shared/utils/safeExternalUrl'
 import { DERIVED_CACHE } from '../cache/base'
 import { staleWithin } from '../cache/stale'
@@ -13,6 +13,7 @@ import { risJson, type UpstreamPolicy } from '../upstream/fetch'
 import { readPages, risPageCount } from '../upstream/pages'
 import type { LgblEntry } from './lgblSearch'
 import { LAW_TYPES, lawMetaOf } from './landLaws'
+import { romanValue } from './romanNumeral'
 
 /** RIS's name for each Land in `Bundesland_SucheIn…`. */
 const RIS_LAND: Record<LandCode, string> = { bgld: 'Burgenland', ktn: 'Kaernten', noe: 'Niederoesterreich', ooe: 'Oberoesterreich', sbg: 'Salzburg', stmk: 'Steiermark', t: 'Tirol', vbg: 'Vorarlberg', w: 'Wien' }
@@ -99,6 +100,8 @@ export interface LgblRecord {
   datum: string | null
   url: string | null
   xmlUrl: string | null
+  /** The Anlagen RIS files beside the law's text, each a document of its own, mostly a signed PDF (`Attachment`). */
+  annexes: LandAnnexRef[]
   /** Salzburg's `RegierungsvorlageLink`: the Landtag's PDF, where the law came from one. */
   vorlageUrl: string | null
   /** „26": the Vorlage's number among the Landtag's Beilagen. */
@@ -113,16 +116,39 @@ export interface LgblRecord {
   session: string | null
 }
 
+/** What stands before an Anlage's name where RIS shows its file's: „sa_2025_116 Anlage I", „02Anlage 2". */
+const FILE_PREFIX_RE = /^(?:\w+_\d\S*\s+|\d+)(?=Anlage)/
+/** Explanations filed as an Anlage („Anlage 1 - Erläuterungen"): no part of the law, so nothing of it goes uncompared. */
+const EXPLANATIONS_RE = /\bErl(?:äuterungen|\.)/
+const byNumber = new Intl.Collator('de', { numeric: true })
+
+/**
+ * The Anlagen in the order of their numbers: RIS lists them by the letters
+ * of the name, „1, 10, 11, 2" and „IV, IX, V". Roman only where one of them
+ * is „II": an „Anlage I" may be the letter after H.
+ */
+function inOrder(annexes: LandAnnexRef[]): LandAnnexRef[] {
+  const roman = annexes.some((a) => /\bII\b/.test(a.name))
+  const key = (a: LandAnnexRef) => (roman ? a.name.replace(/\b[IVX]+\b/g, (n) => String(romanValue(n))) : a.name)
+  return [...annexes].sort((a, b) => byNumber.compare(key(a), key(b)))
+}
+
 /* eslint-disable @typescript-eslint/no-explicit-any -- RIS's envelope */
 function recordOf(ref: any): LgblRecord | null {
   const meta = ref?.Data?.Metadaten?.Landesrecht
   const nr = meta?.LgblAuth?.Lgblnummer
   if (typeof nr !== 'string') return null
   let xmlUrl: string | null = null
+  const annexes: LandAnnexRef[] = []
   for (const content of asArray<any>(ref?.Data?.Dokumentliste?.ContentReference)) {
-    for (const u of asArray<any>(content?.Urls?.ContentUrl)) {
-      if (!xmlUrl && typeof u?.Url === 'string' && u.Url.endsWith('.xml')) xmlUrl = safeExternalUrl(u.Url)
+    const urls = asArray<any>(content?.Urls?.ContentUrl).map((u) => u?.Url).filter((u): u is string => typeof u === 'string')
+    if (content?.ContentType !== 'Attachment') {
+      xmlUrl ??= safeExternalUrl(urls.find((u) => u.endsWith('.xml')) ?? null)
+      continue
     }
+    const annexUrl = urls[0] ? safeExternalUrl(urls[0]) : null
+    const name = String(content?.Name ?? '').replace(/\s+/g, ' ').trim().replace(FILE_PREFIX_RE, '') || 'Anlage'
+    if (annexUrl && !EXPLANATIONS_RE.test(name)) annexes.push({ label: `${nr}, ${name}`, name, url: annexUrl })
   }
   const a = meta?.LgblAuth ?? {}
   const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null)
@@ -131,6 +157,7 @@ function recordOf(ref: any): LgblRecord | null {
     datum: str(meta?.Kundmachungsdatum),
     url: str(a.EuropeanLegislationIdentifier) ? safeExternalUrl(a.EuropeanLegislationIdentifier) : null,
     xmlUrl,
+    annexes: inOrder(annexes),
     vorlageUrl: str(a.RegierungsvorlageLink) ? safeExternalUrl(a.RegierungsvorlageLink) : null,
     vorlageNr: str(a.Regierungsvorlage),
     ausschussUrl: str(a.AusschussberichtLink) ? safeExternalUrl(a.AusschussberichtLink) : null,
@@ -167,11 +194,3 @@ export async function lgblFullText(land: LandCode, phrase: string): Promise<Lgbl
   return asArray<any>(result?.OgdDocumentResults?.OgdDocumentReference).map(recordOf).filter((r): r is LgblRecord => r !== null)
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
-
-/**
- * The XML of one Landesgesetzblatt, by its number — the document the
- * comparison reads (`landLawDiffService`). Null where RIS does not hold it.
- */
-export async function lgblXmlUrl(land: LandCode, nr: string): Promise<string | null> {
-  return (await lgblRecord(land, nr))?.xmlUrl ?? null
-}

@@ -24,24 +24,16 @@ import type { LandCode, LandDraftDetail, LandExplanationsResponse } from '#share
 import { LAND_NAME } from '#shared/utils/laender'
 import { DOCUMENT_REPLACED_DE, landReplaced } from '#shared/utils/landReplaced'
 import { safeExternalUrl } from '#shared/utils/safeExternalUrl'
-import { addressOf } from '../diff/lawDiff'
+import { paragraphAddressed } from '../diff/instructionPlace'
 import { landDraftUnits } from './landLawDiff'
 import { headingZiffern, parseLandExplanations, type LandExplanationsParse } from './landExplanations'
 import type { LawUnit } from '../lawtext/lawUnits'
 import { amendedLawsOf, packageArticles } from './landTgu'
+import { romanValue } from './romanNumeral'
 import { draftByContent, draftCandidates, draftExplanationsDocument, isDraftWithExplanations, landPdfBytes, NOT_A_DRAFT, notADraft, pagesOfBytes, type PagesReader } from './texts/read'
 import { styledPages } from './texts/styledPages'
 import type { LandDraftRecord } from './texts/stations'
 
-const ROMAN: Record<string, number> = { I: 1, V: 5, X: 10, L: 50 }
-function romanValue(r: string): number {
-  let total = 0
-  for (let i = 0; i < r.length; i++) {
-    const v = ROMAN[r[i]!] ?? 0
-    total += v < (ROMAN[r[i + 1]!] ?? 0) ? -v : v
-  }
-  return total
-}
 /** A title's verbs for a law the draft does not amend (`amendedLawsOf`). */
 const OTHER_VERB_RE = /\b(?:erlassen|aufgehoben|aufgelöst)\b/
 /** „II" → 2, „2" → 2. */
@@ -70,7 +62,7 @@ export function explainedParagraphs(parse: LandExplanationsParse, units: readonl
   for (const u of units ?? []) {
     // „Z11a" under „11a", never under „11": a lettered instruction is its own (`segmentUnits`, 19.11.2026).
     const n = /^Z(\d+[a-z]*)$/.exec(u.id)?.[1]
-    const para = /^§(\d+[a-z]*)/.exec(addressOf(u.heading) ?? '')?.[1]
+    const para = paragraphAddressed(u.heading)
     // „Artikel II" or — in the Land's own PDFs — „Artikel 2".
     const article = articleValue(/Artikel\s+([IVXL]+|\d+)/.exec(u.articleNumber ?? '')?.[1] ?? 'I')
     if (n && para) byZiffer.set(`${article}|${n}`, para)

@@ -12,7 +12,7 @@
  * Pure module: no Nuxt auto-imports, so both the server resolver and the
  * component read one vocabulary.
  */
-import type { BundesratMotionVariant, EnactmentInfo, LawStationId, ProcedureItemKind } from '../types'
+import type { BundesratMotionVariant, EnactmentInfo, LandDraftKind, LawStationId, ProcedureItemKind } from '../types'
 import { gapDe } from './gaps'
 
 /**
@@ -487,15 +487,21 @@ const FIRST_TEXT_QUESTIONS: Readonly<Record<string, (noun: string) => string>> =
 /**
  * The same question on a Land's page (12.12.2026): the plenary there is the
  * Landtag's, so the Bund's „das Parlament" would name the wrong body. Only
- * the pairs that name a body differ; every other question is the Bund's,
- * word for word.
+ * the pairs that name a body differ, and a Verordnung's (`kind`), which is
+ * no law (27.12.2026); every other question is the Bund's, word for word.
  */
 const LAND_PAIR_QUESTIONS: Readonly<Record<string, string>> = {
   'rv>plenum': 'Was der Landtag an der Regierungsvorlage geändert hat',
 }
 
-export function landStationPairQuestion(from: LawStationId, to: LawStationId): string {
-  return LAND_PAIR_QUESTIONS[`${from}>${to}`] ?? lawStationPairQuestion(from, to)
+/** A Verordnung goes from the draft to its Kundmachung, with no Vorlage between. */
+const LAND_VERORDNUNG_QUESTIONS: Readonly<Record<string, string>> = {
+  'me>bgbl': 'Was sich vom Entwurf bis zur kundgemachten Verordnung geändert hat',
+}
+
+export function landStationPairQuestion(from: LawStationId, to: LawStationId, kind: LandDraftKind = 'gesetz'): string {
+  const pair = `${from}>${to}`
+  return (kind === 'verordnung' ? LAND_VERORDNUNG_QUESTIONS[pair] : undefined) ?? LAND_PAIR_QUESTIONS[pair] ?? lawStationPairQuestion(from, to)
 }
 
 export function lawStationPairQuestion(from: LawStationId, to: LawStationId, first?: FirstTextName | null): string {

@@ -1,6 +1,20 @@
 {
   "changes": [
     {
+      "id": "burgenland-entwurf-landesgesetzblatt",
+      "day": "2026-12-27",
+      "title": "Burgenland: vom Entwurf zum Landesgesetzblatt",
+      "text": "Auf der Seite eines burgenländischen Entwurfs steht jetzt, was sich von der Begutachtung bis zum Landesgesetzblatt an seinem Text geändert hat, bei Gesetzen und Verordnungen. Verglichen wird, wo das Rechtsinformationssystem das Landesgesetzblatt führt, also seit 2015.",
+      "where": "/laender/burgenland"
+    },
+    {
+      "id": "anderer-text-an-derselben-stelle",
+      "day": "2026-12-27",
+      "title": "Vergleiche: früherer und neuer Text an derselben Stelle",
+      "text": "Steht in der späteren Fassung an der Stelle eines entfallenen Textes ein anderer, zeigt der Vergleich jetzt beide zusammen als „geändert“: den früheren auf Rot, den neuen auf Grün. Bisher standen sie getrennt als „entfallen“ und „neu“. Das gilt beim Bund und bei den Ländern.",
+      "where": "/bund/entwuerfe"
+    },
+    {
       "id": "gefilterte-liste-als-kalender",
       "day": "2026-12-27",
       "title": "Kalender für gefilterte Listen",

@@ -5,7 +5,7 @@ import { SECTION_ID } from '~/utils/detailPage'
 import type { LandStationView } from '~/utils/landStationView'
 import { citeLineDe } from '#shared/utils/citations'
 import { formatDateDe } from '#shared/utils/format'
-import { LAND_LGBL_NOT_COMPARED, LAND_NAMES_LGBL, landPassedTextMissing, landtagPairOf, landVoteGapDe } from '#shared/utils/laender'
+import { LAND_NAMES_LGBL, landPassedTextMissing, landtagPairOf, landVoteGapDe } from '#shared/utils/laender'
 import { risSource } from '#shared/utils/provenance'
 import { LAND_ADDRESSES, type LandAddresses } from '#shared/utils/quellenAdressen'
 import { afterFristDe, landFirstTextToLgbl, landRouteNumberDe } from '~/utils/spine'
@@ -183,8 +183,7 @@ const lgblLandCreditDe = computed(() => {
 /* Why nothing on a draft's page is held against its Kundmachung, where that is not a matter of how certain it is. */
 const lgblNotCompared = computed((): LandGap | null => {
   if (lgblAtLand.value && risUnread.value) return { kind: 'unavailable', text: LAND_GAP_ROWS_DE.lgblTextUnread }
-  if (lgblNotInRis.value || lgblAtLand.value) return { kind: 'outOfScope', text: LAND_GAP_ROWS_DE.lgblTextNotInRis }
-  return !isLaw.value && LAND_LGBL_NOT_COMPARED.includes(props.land) ? { kind: 'outOfScope', text: LAND_GAP_ROWS_DE.lgblNotCompared } : null
+  return lgblNotInRis.value || lgblAtLand.value ? { kind: 'outOfScope', text: LAND_GAP_ROWS_DE.lgblTextNotInRis } : null
 })
 const FURTHER_LAW_ROWS: Fact[] = [{ key: 'gesetz', title: 'Gesetz' }, { key: 'stand', title: 'Stand' }, { key: 'vergleich', title: 'Vergleich mit dem Entwurf' }]
 const further = computed(() => landFurtherLaws(props.land, props.furtherLaws))

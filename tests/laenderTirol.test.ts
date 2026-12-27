@@ -9,7 +9,7 @@ import { LAND_COMMITTEE_TEXT } from '../shared/utils/laender'
 const fileUrl = (id: string) => `https://dokumente.tirol.gv.at/get/1a57645b-6c76-4550-a4a3-89947f36db5${id}`
 
 // The Landesgesetzblatt's index is a cached Nitro function; no Kundmachung is read here.
-vi.mock('../server/utils/laender/lgblIndex', () => ({ lgblXmlUrl: vi.fn() }))
+vi.mock('../server/utils/laender/lgblIndex', () => ({ lgblRecord: vi.fn() }))
 
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/laender/${name}`, import.meta.url), 'utf8')
 const LIST = fixture('tirol-liste-2026-10-23.html')

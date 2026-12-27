@@ -209,7 +209,7 @@ describe('a cell\'s mark and words', () => {
     // The archive prints „Beschluss des Landtags, vom …, LGBl. Nr. …" under 1,099 of 1,166
     // closed drafts, and the monitor reads the line since 26.12.2026, the Landtag's register since 27.12.2026. Three cells follow.
     expect(of('bgld').way).toEqual({ source: 'partial', monitor: 'all', derived: true, text: 'das Archiv nennt zu abgeschlossenen Entwürfen den Beschluss und das Gesetzblatt, die Vorlage nicht; der Monitor sucht sie seit 2022 im Register des Landtags, über das Gesetzblatt oder den Titel, davor nennt er nur ihre Nummer aus dem RIS, ab 2015' })
-    expect(of('bgld').texts).toEqual({ source: 'partial', monitor: 'part', text: 'Vorlage und beschlossener Text stehen im Register des Landtags, der beschlossene nicht bei jedem Gesetz; der Monitor liest beide seit 2022, das Gesetzblatt verlinkt er nur' })
+    expect(of('bgld').texts).toEqual({ source: 'partial', monitor: 'part', text: 'Vorlage und beschlossener Text stehen im Register des Landtags, der beschlossene nicht bei jedem Gesetz; der Monitor liest beide seit 2022, das Gesetzblatt seit 2015' })
     expect(of('bgld').kundmachung).toEqual({ source: 'partial', monitor: 'all', derived: true, text: 'das Archiv nennt zu abgeschlossenen Gesetzes- und Verordnungsentwürfen fast immer Beschluss und Gesetzblatt; wo die Angabe fehlt oder das genannte Gesetzblatt zu einem anderen Entwurf gehört, sucht der Monitor im RIS' })
     expect(datenlageCellMark(of('bgld').kundmachung)).toBe('partial')
     // The mark and the label say what the monitor reads; that it works the answer out itself

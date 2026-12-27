@@ -36,6 +36,7 @@
         für Paragraph.
       </dd>
     </div>
+    <MethodOtherText />
     <div>
       <dt>Auch die Begründungen vergleichen wir</dt>
       <dd>

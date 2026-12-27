@@ -13,6 +13,7 @@ import {
   lawDiffSteps,
   parliamentComparisonAnchor,
   lawStationOf,
+  landStationPairQuestion,
   lawStationPairQuestion,
   meTextTitleRank,
   unlistedSubjectDe,
@@ -174,6 +175,18 @@ describe('lawStationPairQuestion', () => {
       const q = lawStationPairQuestion(from, to)
       expect(q, q).not.toMatch(/wegen|aufgrund|ignor|versäum|verwässer|abgeschwächt|durchgesetzt/i)
     }
+  })
+})
+
+describe('landStationPairQuestion', () => {
+  it('asks the Bund\'s question, but for the body it names', () => {
+    expect(landStationPairQuestion('me', 'bgbl')).toBe(lawStationPairQuestion('me', 'bgbl'))
+    expect(landStationPairQuestion('rv', 'plenum')).toBe('Was der Landtag an der Regierungsvorlage geändert hat')
+  })
+
+  it('calls no Verordnung a law', () => {
+    expect(landStationPairQuestion('me', 'bgbl', 'verordnung')).toBe('Was sich vom Entwurf bis zur kundgemachten Verordnung geändert hat')
+    expect(landStationPairQuestion('me', 'bgbl', 'gesetz')).toBe('Was sich vom Entwurf bis zum kundgemachten Gesetz geändert hat')
   })
 })
 

@@ -228,7 +228,7 @@ const { LandSession } = await import('../../server/utils/laender/session')
 const { lawAsDraftDetail } = await import('../../server/utils/laender/landLawsService')
 const { textSources } = await import('../../server/utils/laender/texts/stations')
 const { pagesOfBytes, pdfSource, plenumSource } = await import('../../server/utils/laender/texts/read')
-const { compareReadTexts, withAnnexesUnread } = await import('../../server/utils/laender/landLawDiffService')
+const { compareReadTexts } = await import('../../server/utils/laender/landLawDiffService')
 const { fetchLgblIndex } = await import('../../server/utils/laender/lgblIndex')
 const { routeOf } = await import('../../server/utils/laender/landLaws')
 type AntragFetch = import('../../server/utils/laender/antraege/common').AntragFetch
@@ -431,7 +431,7 @@ async function measure(land: LandCode, m: LandAntragRead, ties: Tie[]): Promise<
       row.pairs.push({ law: t.law, tie: t.by, lgbl: { kind: 'not', reason: `Kundmachung nicht gelesen: ${errText(err)}` } })
       continue
     }
-    const r = withAnnexesUnread(compareReadTexts('antrag', 'lgbl', [filedRead, lawRead], [a.document, b.document]), a, b)
+    const r = compareReadTexts('antrag', 'lgbl', [filedRead, lawRead], [a.document, b.document])
     row.pairs.push({ law: t.law, tie: t.by, lgbl: outcomeOf(r, filedRead.units?.length ?? 0) })
   }
   if (m.decidedTextUrl && filedRead && filedSource) {
