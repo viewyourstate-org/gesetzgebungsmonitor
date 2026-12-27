@@ -13,15 +13,16 @@ paths:
 # The vision, and what the monitor reads
 
 `/vision` has three parts, a page and a question each: why the way of a law is
-hard to follow and whom it helps if that changes (`/vision`), which answers
-are missing today (`/vision/luecken`), who could change what
-(`/vision/aenderungen`). The copy stands in `app/utils/vision*.ts`, the
-evidence in `docs/research/vision-bestandsaufnahme.md` („the memo", held
-against the page by `tests/vision.test.ts`), our proposal in full in
+hard to follow, why that concerns everyone and whom it helps if it changes
+(`/vision`), which answers are missing today (`/vision/luecken`), who could
+change what (`/vision/aenderungen`). The copy stands in
+`app/utils/vision*.ts`, the evidence in
+`docs/research/vision-bestandsaufnahme.md` („the memo", held against the page
+by `tests/vision.test.ts`), our proposal in full in
 `docs/research/vision-datenstruktur.md`. What the monitor itself reads of the
-sources is the last section. That a page states a goal at all, and the edge
-of that: `framing.md`, „One place states a goal". What an entry holds, and
-the other areas: `docs/decisions.md`.
+sources is the last section. That a page states a goal at all, and the edge of
+that: `framing.md`, „One place states a goal". What an entry holds, and the
+other areas: `docs/decisions.md`.
 
 ## In whose name the pages speak
 

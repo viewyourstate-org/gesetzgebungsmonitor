@@ -42,6 +42,7 @@ import { ACT_CARD_CLASS } from '~/utils/deadlines'
 import { VISION_STELLEN } from '~/utils/visionBestand'
 import { visionGewaehlt, visionListHref } from '~/utils/visionHaekchen'
 import { VISION_EINWAENDE_ID, VISION_GESPRAECH_ID, VISION_MITMACHEN_DE as DE, VISION_VORSCHLAG_ID, visionAnfrageText } from '~/utils/visionMelden'
+import { VISION_ZEILE_CLASS as ROW } from '~/utils/visionZeilen'
 import { VISION_EINWAENDE_DE } from '~/utils/visionZiel'
 
 /** `kontakt`: the two rows that lead to us. */
@@ -56,8 +57,6 @@ const anfrage = computed(() => {
   const stelle = visionGewaehlt(route.query[VISION_SOURCE_PARAM])
   return visionAnfrageText(`${siteUrl}${stelle ? visionListHref(stelle.key) : VISION_CHANGES_PATH}`)
 })
-
-const ROW = 'grid gap-x-6 gap-y-1 px-5 py-4 leading-relaxed sm:grid-cols-[14rem_minmax(0,1fr)]'
 </script>
 
 <template>

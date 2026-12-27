@@ -1095,6 +1095,7 @@ describe('the page\'s rules for its words', () => {
   it('says on the first and the third part that taking part is no share in the decision, and never the opposite', () => {
     expect(TEXTE.VISION_ANGEHT_DE.punkte.map((p) => p.heading)).toContain('Mitreden heißt beeinflussen, nicht mitentscheiden')
     expect(ZIEL.VISION_EINWAENDE_DE.liste.find((e) => e.frage.includes('mitentscheiden'))!.kurz).toMatch(/^Nein\./)
+    expect(all).not.toMatch(/\bentscheide[nt]?\b[^.?!'`]{0,60}\bmit[.,?!'`]/)
     // Every „mitentscheid…" denies it or asks.
     for (const satz of all.match(/[^.?!'`]*mitentscheid[^.?!'`]*[.?!'`]/g)!) expect(satz).toMatch(/nicht mitentscheide|\?$/)
   })

@@ -77,7 +77,7 @@ export type VisionTeil = keyof typeof VISION_PART_NAME_DE
  * for who comes there first.
  */
 export const VISION_TEILE: readonly { key: VisionTeil; path: string; name: string; text: string; tuer?: string }[] = [
-  { key: 'worum', path: VISION_PATH, name: VISION_PART_NAME_DE.worum, text: 'Warum man den Weg eines Gesetzes so schwer verfolgen kann, wem es hilft, wenn das einfacher wird, und wie ein Gesetz entsteht.' },
+  { key: 'worum', path: VISION_PATH, name: VISION_PART_NAME_DE.worum, text: 'Warum Gesetze alle angehen, warum man ihren Weg so schwer verfolgen kann, wem es hilft, wenn das einfacher wird, und wie ein Gesetz entsteht.' },
   { key: 'luecken', path: VISION_GAPS_PATH, name: VISION_PART_NAME_DE.luecken, text: 'Wo es schon eine gemeinsame Datenstruktur gibt, was jede Station sagen sollte und welche Antworten heute fehlen.', tuer: 'Sieben Fragen, und was der Bund und jedes Land heute darauf antworten. Ab hier geht es ins Einzelne.' },
   { key: 'aendern', path: VISION_CHANGES_PATH, name: VISION_PART_NAME_DE.aendern, text: 'Was am meisten bringt, der Stand bei Bund und Ländern, ein Vorschlag für die gemeinsame Datenstruktur und Antworten auf Einwände.', tuer: 'Was am meisten bringt, was beim Bund und in jedem Land schon vorhanden ist und wer den Rest ergänzen kann.' },
 ]
@@ -216,7 +216,9 @@ export const VISION_BEISPIEL_DE = {
  *
  * WHO TAKES PART DOES NOT DECIDE, and the second thought turns that into the
  * reason for an answer. It says what a Stellungnahme can do, never what one
- * did (`docs/decisions/framing.md`, „No change figure is read as the effect").
+ * did (`docs/decisions/framing.md`, „No change figure is read as the effect"),
+ * and that the parliaments pass laws, never that they should: `/impressum`
+ * says that the vision asks only for what the ten should publish.
  * The third names the regulation, because without a law in it AI had nothing
  * to do with this page. That AI will decide more is what we expect, not what
  * we counted. The monitor is not named: here it is proof only.
@@ -230,14 +232,14 @@ export const VISION_ANGEHT_DE = {
     },
     {
       heading: 'Mitreden heißt beeinflussen, nicht mitentscheiden',
-      text: ['Wer Stellung nimmt, kann ein Gesetz beeinflussen. Beschließen sollen es weiterhin Parlament und Landtage. Gerade weil man nicht mitentscheidet, sollte man nachlesen können, was aus der eigenen Stellungnahme wurde und warum.'],
+      text: ['Wer zu einem Entwurf Stellung nimmt, kann das Gesetz beeinflussen. Beschlossen wird es weiterhin im Parlament oder im Landtag. Gerade weil man nicht mitentscheidet, sollte man nachlesen können, was aus der eigenen Stellungnahme wurde und warum.'],
     },
     {
       heading: 'Mit KI wird das noch wichtiger',
       text: [
         'Vieles ändert sich immer schneller, und künstliche Intelligenz (KI) wird immer mehr Entscheidungen treffen. Die Grenzen dafür setzen Regeln wie die ',
         { label: 'KI-Verordnung der EU', href: euPagePath('verordnung', 2024, 1689) },
-        '. Umso wichtiger wird, dass wir als Gesellschaft verfolgen und verstehen können, wie solche Regeln entstehen.',
+        '. Umso wichtiger wird, dass wir als Gesellschaft verfolgen und verstehen können, wie Regeln entstehen, von der EU bis zu den Ländern.',
       ],
     },
   ] satisfies readonly { heading: string; text: VisionLinkText }[],

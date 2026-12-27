@@ -3,7 +3,8 @@
  * address that opens or closes one, the one that leads to it from elsewhere,
  * the one that leads to a section,
  * the columns they share with their head, and the ground of the entries to
- * begin with. Pure module.
+ * begin with. And the row that has its name beside its text
+ * (`VISION_ZEILE_CLASS`). Pure module.
  */
 import type { LocationQuery, RouteLocationRaw } from 'vue-router'
 import { VISION_DOC_PARAM, visionZeileId } from '#shared/utils/visionAddress'
@@ -35,3 +36,6 @@ export const VISION_LISTE_COLUMNS = '@[44rem]:grid @[44rem]:grid-cols-[11.75rem_
 
 /** The ground of an entry to begin with, in the list and its legend. The padding and the edge are taken back outside, so that the boxes stay in one column. The ground is that of every place to act; the edge is darker than theirs, because here it is the sign (3.2:1 or more on every ground it stands on, WCAG 1.4.11). */
 export const VISION_ANFANG_CLASS = '-mx-1.5 -my-1 rounded-md border border-accent-400 bg-accent-50 px-[0.3125rem] py-[0.1875rem]'
+
+/** A row with its name beside its text, on a phone above it: „Was kann ich tun?" and „Warum das alle angeht". */
+export const VISION_ZEILE_CLASS = 'grid gap-x-6 gap-y-1 px-5 py-4 leading-relaxed sm:grid-cols-[14rem_minmax(0,1fr)]'

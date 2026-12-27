@@ -27,8 +27,9 @@
  * other half is the checklist per publisher on the third part, where an old
  * address that opened a Land there leads (`visionAddress.ts`).
  *
- * The words stand in `app/utils/vision*.ts`, the evidence for every claim in
- * `docs/research/vision-bestandsaufnahme.md`.
+ * The words stand in `app/utils/vision*.ts`, the evidence for every figure and
+ * for what a body publishes in `docs/research/vision-bestandsaufnahme.md`. Why
+ * it concerns everyone is our own view and has none there.
  */
 import { WEGE_PATH } from '#shared/utils/levelPaths'
 import { PAGE_NAME_DE, WEGE_NAME_STEM_DE } from '#shared/utils/pageNames'
