@@ -9,11 +9,15 @@
  * state, or it is unknown. A row that says less than its page passes, one
  * that says something else fails. And exactly one dot is marked, on a
  * station the text got to.
+ *
+ * An Anliegen's row is held to more: it carries its page's steps
+ * (`AnliegenRow.steps`), so its strip is the page's rail, station by
+ * station and mark by mark.
  */
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import type { AnliegenKind, AnliegenRow, AnliegenState, EuActHead, EuActResponse, EuAdoptedBy, EuInitiative, EuWindow, SearchVorlage } from '../shared/types'
-import { anliegenStateOf } from '../shared/utils/anliegen'
+import type { AnliegenKind, AnliegenRow, AnliegenRowStep, EuActHead, EuActResponse, EuAdoptedBy, EuInitiative, EuWindow, SearchVorlage } from '../shared/types'
+import { anliegenStepsOf } from '../shared/utils/anliegen'
 import { euActAdopter } from '../shared/utils/eu'
 import { parseEciDetails, parseEciList } from '../server/utils/eu/eciRegister'
 import { parseOpenWindows } from '../server/utils/eu/haveYourSay'
@@ -65,7 +69,7 @@ function expectWithin(path: EntryPath, page: readonly OnPage[], markedAs: 'done'
 
 const KIND: Record<string, AnliegenKind> = { BI: 'buergerinitiative', PET: 'petition', I: 'volksbegehren', BR: 'petition-bundesrat' }
 
-/** A recorded item's page rail and its row, both out of the one record. */
+/** A recorded item's page rail, its row's strip and the strip of a row whose record did not arrive, all out of the one record. */
 function item(name: string) {
   const [gp, type] = name.split('-') as [string, string]
   const inr = Number(name.split('-').at(-1))
@@ -74,7 +78,8 @@ function item(name: string) {
   const d = { ...assembleAnliegenDetail({ gp, kind, inr }, content, { statements: 0, support: 0 }), periodEnded: gp !== 'XXVIII' && gp !== 'BR' }
   const rail = anliegenRail(d)
   return {
-    path: pathOfAnliegen({ root: d.root, state: anliegenStateOf(d.root, d.course, d.periodEnded) }),
+    path: pathOfAnliegen({ root: d.root, steps: anliegenStepsOf(d.root.kind, d.course) }),
+    unread: pathOfAnliegen({ root: d.root }),
     rail,
     page: rail.map((r): OnPage => ({ id: r.id, name: r.name, reached: r.state !== 'open' })),
   }
@@ -86,9 +91,19 @@ const RECORDED = [
 ]
 
 describe('an Anliegen', () => {
-  it.each(RECORDED)('says of %s what its page says, or that it does not know', (name) => {
-    const { path, page } = item(name)
-    expectWithin(path, page)
+  it.each(RECORDED)('draws for %s the stations of its page, in its order, with its mark', (name) => {
+    const { path, rail } = item(name)
+    expect(path.map((d) => ({ id: d.id, state: d.state, marked: d.marked })))
+      .toEqual(rail.map((r) => ({ id: r.id, state: r.state === 'open' ? 'never' : 'done', marked: r.marked })))
+  })
+
+  it.each(RECORDED)('says of %s nothing its page does not say where the record did not arrive', (name) => {
+    const { unread, page } = item(name)
+    const said = unread.filter((d) => d.state !== 'unknown')
+    expect(said.map((d) => ({ id: d.id, reached: d.state === 'done' }))).toEqual(page.slice(0, said.length).map(({ id, reached }) => ({ id, reached })))
+    expect(unread.filter((d) => d.marked)).toEqual([said.at(-1)])
+    // No station of the page is missing from the strip.
+    expect(page.map((s) => s.id).filter((id) => !unread.some((d) => d.id === id))).toEqual([])
   })
 
   it('names the stations as the page does, the committees by the row\'s shorter word', () => {
@@ -103,37 +118,47 @@ describe('an Anliegen', () => {
     }
   })
 
-  const ways = (kind: AnliegenKind, state: AnliegenState | null) => drawn(pathOfAnliegen({ root: { gp: kind === 'petition-bundesrat' ? 'BR' : 'XXVIII', kind, inr: 1 }, state }))
+  const rootOf = (kind: AnliegenKind) => ({ gp: kind === 'petition-bundesrat' ? 'BR' : 'XXVIII', kind, inr: 1 })
+  /** A row's steps in short: `+id` reached, `id` not. */
+  const steps = (...ids: string[]) => ids.map((s) => ({ id: s.replace('+', ''), reached: s.startsWith('+') }) as AnliegenRowStep)
+  const ways = (kind: AnliegenKind, ...ids: string[]) => pathOfAnliegen({ root: rootOf(kind), steps: steps(...ids) })
 
-  it('knows of a running one only that it came: Parliament logs a step before the Zuweisung', () => {
-    expect(ways('petition', { kind: 'in-behandlung' })).toBe('*?o?o')
-    expect(ways('petition-bundesrat', { kind: 'in-behandlung' })).toBe('*?o?o')
-    // The Erste Lesung is a station of some Volksbegehren only.
-    expect(ways('volksbegehren', { kind: 'in-behandlung' })).toBe('X-*?o?o?o')
+  it('draws a step not reached as not reached, never as unknown', () => {
+    const path = ways('petition', '+eingebracht', '+ausschuss', 'nationalrat')
+    expect(drawn(path)).toBe('X-* o')
+    expect(entryPathDe(path)).toBe('Erreicht: Eingebracht, Ausschuss. Nicht erreicht: Nationalrat.')
   })
 
-  it('has a forwarded one in its Fachausschuss, as the row says', () => {
-    const row = { root: { gp: 'XXVIII', kind: 'petition', inr: 2 }, title: 'Titel', arrivedAt: '2026-01-01', lastStepAt: null, open: true, counts: { statements: null, support: null }, carriedFrom: null, state: { kind: 'weitergeleitet', committee: 'Ausschuss für Arbeit und Soziales', date: '2026-04-09' } } satisfies AnliegenRow
-    const view = anliegenRowView(row)
-    expect(view.state.detail).toBe('Im Fachausschuss · 09.04.2026')
-    expect(view.path!.find((d) => d.marked)?.name).toBe('Fachausschuss')
-    expect(drawn(view.path!)).toBe('X-X?o?*')
+  it('has a forwarded one in its Fachausschuss, on the side of the Nationalrat the page has it', () => {
+    const before = ways('petition', '+eingebracht', '+ausschuss', '+fachausschuss', 'nationalrat')
+    expect(before.find((d) => d.marked)?.name).toBe('Fachausschuss')
+    expect(drawn(before)).toBe('X-X-* o')
+    // The Sammelbericht was in the Nationalrat, then the item went on to a Fachausschuss.
+    const after = ways('petition', '+eingebracht', '+ausschuss', '+nationalrat', '+fachausschuss')
+    expect(after.find((d) => d.marked)?.name).toBe('Fachausschuss')
+    expect(drawn(after)).toBe('X-X-X-*')
   })
 
-  it('draws a way that is settled to its end', () => {
-    expect(ways('petition', { kind: 'bericht-zur-kenntnis', date: '2026-05-01' } as AnliegenState)).toBe('X-X-*')
-    expect(ways('petition-bundesrat', { kind: 'uebermittelt', to: [], date: '2026-05-01' } as unknown as AnliegenState)).toBe('X-*')
+  it('names the arrival of a Volksbegehren as its page does', () => {
+    const path = ways('volksbegehren', '+eintragung', '+eingebracht', 'ausschuss', 'nationalrat')
+    expect(path.map((d) => d.name)).toEqual(['Eintragung', 'Eingelangt', 'Ausschuss', 'Nationalrat'])
+    expect(drawn(path)).toBe('X-* o o')
   })
 
   it('says nothing past the arrival where the record was not read', () => {
-    const path = pathOfAnliegen({ root: { gp: 'XXVIII', kind: 'buergerinitiative', inr: 1 }, state: null })
-    expect(drawn(path)).toBe('*?o?o?o')
-    expect(entryPathDe(path)).toBe('Erreicht: Eingebracht. Unbekannt: Ausschuss, Nationalrat, Fachausschuss.')
+    const unread = (kind: AnliegenKind) => pathOfAnliegen({ root: rootOf(kind) })
+    expect(drawn(unread('buergerinitiative'))).toBe('*?o?o?o')
+    expect(entryPathDe(unread('buergerinitiative'))).toBe('Erreicht: Eingebracht. Unbekannt: Ausschuss, Nationalrat, Fachausschuss.')
+    expect(drawn(unread('petition-bundesrat'))).toBe('*?o?o')
+    // The Erste Lesung is a station of some Volksbegehren only.
+    expect(drawn(unread('volksbegehren'))).toBe('X-*?o?o?o')
   })
 
-  it('comes with every row', () => {
-    const row: AnliegenRow = { root: { gp: 'XXVIII', kind: 'petition', inr: 5 }, title: 'Titel', arrivedAt: '2026-01-01', lastStepAt: null, state: { kind: 'in-behandlung' }, open: null, counts: { statements: null, support: null }, carriedFrom: null }
-    expect(anliegenRowView(row).path).toEqual(pathOfAnliegen(row))
+  it('comes with every row, from the row\'s steps', () => {
+    const row: AnliegenRow = { root: { gp: 'XXVIII', kind: 'petition', inr: 5 }, title: 'Titel', arrivedAt: '2026-01-01', lastStepAt: null, state: { kind: 'in-behandlung' }, steps: steps('+eingebracht', '+ausschuss', 'nationalrat'), open: null, counts: { statements: null, support: null }, carriedFrom: null }
+    const view = anliegenRowView(row)
+    expect(view.path).toEqual(pathOfAnliegen(row))
+    expect(view.path!.find((d) => d.marked)?.name).toBe('Ausschuss')
   })
 })
 

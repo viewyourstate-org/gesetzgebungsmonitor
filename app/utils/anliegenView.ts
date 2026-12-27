@@ -37,6 +37,7 @@ import type {
   AnliegenReportRef,
   AnliegenRoot,
   AnliegenState,
+  AnliegenStepId,
   CommitteeHearing,
   ParliamentStep,
 } from '#shared/types'
@@ -97,12 +98,8 @@ export interface AnliegenFact {
 /** done: happened. current: the last step reached while the item still runs. open: did not happen (yet). */
 export type AnliegenStepState = 'done' | 'current' | 'open'
 
-/**
- * One step of the course. The committee's ending is an event inside the
- * committee's step, not a step of its own (as the Bundesrat's objection is
- * an event inside a draft's station), so there is no „Erledigung" row.
- */
-export type AnliegenStepId = 'eintragung' | 'eingebracht' | 'ausschuss' | 'nationalrat' | 'fachausschuss' | 'erste-lesung' | 'bundesrat'
+/** One step of the course: the list's rows name the same ones (`AnliegenRow.steps`). */
+export type { AnliegenStepId }
 
 /**
  * A row of the rail: the step's name and its SUMMARY — the day and at most

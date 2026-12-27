@@ -33,6 +33,7 @@ import {
   anliegenItemType,
   anliegenParliamentUrl,
   anliegenStateOf,
+  anliegenStepsOf,
 } from '#shared/utils/anliegen'
 import { gpHasEnded, gpWindow } from '#shared/utils/gp'
 import { withinBudget } from '../http/budget'
@@ -537,7 +538,7 @@ const getVolksbegehrenBeilage = defineCachedFunction(
  * beside them (the Bundesrat has no period; the page decides where they
  * stand). `open` and the counts from list 143
  * (null where it did not answer or has no row for the item); `lastStepAt`,
- * `state` and `carriedFrom` from each item's record — ONE read per item, as
+ * `state`, `steps` and `carriedFrom` from each item's record — ONE read per item, as
  * far as the records arrive within the budget. The rest runs on into the
  * leaf cache, and its row says null (`carriedFrom` „unread"), never a
  * guessed date or state.
@@ -594,17 +595,21 @@ export async function getAnliegenRows(gp: string, currentGp: string): Promise<An
   const inPeriod = bundesrat.entries.filter((e) => anliegenArrivedInGp(e.arrivedAt, gp))
   const outside = bundesrat.entries.filter((e) => !anliegenArrivedInGp(e.arrivedAt, gp))
   const periodEnded = gpHasEnded(gp, currentGp)
-  const read = new Map<string, Pick<AnliegenRow, 'lastStepAt' | 'state' | 'carriedFrom' | 'topics' | 'predatesFiling'>>()
+  const read = new Map<string, Pick<AnliegenRow, 'lastStepAt' | 'state' | 'steps' | 'carriedFrom' | 'topics' | 'predatesFiling'>>()
   const keyOf = (root: AnliegenRoot) => `${root.kind}-${root.inr}`
   await withinBudget(
     mapWithConcurrency([...entries, ...inPeriod, ...outside], READ_CONCURRENCY, async (entry) => {
       try {
         const content = await anliegenRecordOf(entry.root, currentGp)
         if (content && assertAnliegenContent(content, entry.root)) {
+          // The course the item's page is built from (`assembleAnliegenDetail`), folded once.
+          const course = readAnliegenCourse(content, entry.root.kind)
           read.set(keyOf(entry.root), {
             lastStepAt: lastStepDate(content, entry.root.kind),
             // The Bundesrat has no period that could end an item.
-            state: anliegenStateOf(entry.root, readAnliegenCourse(content, entry.root.kind), anliegenIsBundesrat(entry.root.kind) ? false : periodEnded),
+            state: anliegenStateOf(entry.root, course, anliegenIsBundesrat(entry.root.kind) ? false : periodEnded),
+            // The steps of its page and which of them it reached, for the row's strip (27.12.2026).
+            steps: anliegenStepsOf(entry.root.kind, course),
             // From the same record, no request of its own.
             carriedFrom: rowCarriedFromOf(content.reference, entry.root.kind),
             // Parliament's topics, for the list's „Themen" (08.12.2026); unknown stays absent.
@@ -630,6 +635,8 @@ export async function getAnliegenRows(gp: string, currentGp: string): Promise<An
       arrivedAt: entry.arrivedAt,
       lastStepAt: r?.lastStepAt ?? null,
       state: r?.state ?? null,
+      // Absent where the record did not arrive: the strip then claims the arrival alone.
+      ...(r?.steps ? { steps: r.steps } : {}),
       // No row for the item in an answer that came is no answer either.
       open: row ? row.active : null,
       counts: r ? countsOf(row) : countsWithoutRecord(entry.root, countsOf(row)),

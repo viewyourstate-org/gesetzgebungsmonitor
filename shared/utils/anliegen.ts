@@ -8,7 +8,7 @@
  *
  * Pure module: no Nuxt auto-imports, so both runtimes and vitest read it.
  */
-import type { AnliegenCourse, AnliegenItemType, AnliegenKind, AnliegenRoot, AnliegenState } from '../types'
+import type { AnliegenCourse, AnliegenItemType, AnliegenKind, AnliegenRoot, AnliegenRowStep, AnliegenState, AnliegenStepId } from '../types'
 import { GP_RE, gpOfDay, gpWindow, intToRoman, parseInr, romanToInt } from './gp'
 import { bundPagePath } from './pagePaths'
 import { statementFormUrl, type StatementFormKind } from './statementForm'
@@ -311,6 +311,56 @@ export function anliegenRootOfHref(href: string | null | undefined): AnliegenRoo
   // „BR" only with „PET-BR", and „PET-BR" only under „BR".
   if (anliegenIsBundesrat(kind) ? gp !== BUNDESRAT_SEGMENT : !GP_RE.test(gp)) return null
   return { gp, kind, inr }
+}
+
+/**
+ * The steps of an item's way in the order its page draws them, and whether
+ * its course got to each: the skeleton of the page's rail (`anliegenRail`,
+ * whose builders say everything else about a step). The list's rows carry
+ * it (`AnliegenRow.steps`), so a row's strip is its page's rail in small;
+ * `tests/entryPathOther.test.ts` holds this and the rail together on every
+ * recorded item.
+ *
+ * A Petition or Bürgerinitiative: the committee is reached with its
+ * Zuweisung or its Erledigung. A Fachausschuss is a step only of an item
+ * forwarded to one, and stands behind the Nationalrat once the plenary has
+ * acted: it took note of the Sammelbericht that reports the forwarding, and
+ * the item lives on in the Fachausschuss. A Volksbegehren: its Eintragung
+ * always, an Erste Lesung only where one was held. A Petition an den
+ * Bundesrat that was passed on or withdrawn ends in the committee, and its
+ * page draws no Bundesrat.
+ */
+export function anliegenStepsOf(
+  kind: AnliegenKind,
+  course: Pick<AnliegenCourse, 'committee' | 'disposal' | 'subjectCommittee' | 'plenary' | 'firstReading' | 'committeeReport' | 'transmission' | 'withdrawnAt'>,
+): AnliegenRowStep[] {
+  const step = (id: AnliegenStepId, reached: boolean): AnliegenRowStep => ({ id, reached })
+  const arrival = step('eingebracht', true)
+  const inCommittee = course.committee !== null
+  const inHouse = course.plenary !== null
+  if (kind === 'petition-bundesrat') {
+    const endedThere = Boolean(course.transmission || course.withdrawnAt)
+    return [
+      arrival,
+      step('ausschuss', inCommittee || endedThere || course.committeeReport !== null),
+      ...(endedThere ? [] : [step('bundesrat', inHouse)]),
+    ]
+  }
+  if (kind === 'volksbegehren') {
+    return [
+      step('eintragung', true),
+      arrival,
+      ...(course.firstReading ? [step('erste-lesung', true)] : []),
+      step('ausschuss', inCommittee),
+      step('nationalrat', inHouse),
+    ]
+  }
+  const subject = course.subjectCommittee
+  const committee = step('ausschuss', inCommittee || course.disposal !== null)
+  const house = step('nationalrat', inHouse)
+  if (!subject) return [arrival, committee, house]
+  const forwarded = step('fachausschuss', subject.assignedAt !== null || !subject.noEntry)
+  return inHouse ? [arrival, committee, house, forwarded] : [arrival, committee, forwarded, house]
 }
 
 /**
