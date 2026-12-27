@@ -520,7 +520,7 @@ export async function getDraftDetail(
   // All three leaf calls are independent → parallel. For an unknown INR the
   // first failing 404 wins (list 81 or Gegenstand) — equivalent for the
   // client. List 142 refuses an unknown INR as well, and caches nothing.
-  const [summary, detail, statementsResult, risMap, stationMap, currentGp] = await Promise.all([
+  const [summary, detail, statementsResult, risRows, coverageWitness, currentGp] = await Promise.all([
     requireDraft(gp, inr),
     getGegenstand(gp, 'ME', inr),
     // Statements must not take the whole page down: on failure (including
@@ -598,8 +598,8 @@ export async function getDraftDetail(
     trace,
     currentGp,
     statements: statementsResult,
-    risMap,
-    stationMap,
+    risRows,
+    coverageWitness,
     enactment,
     related,
     namedIndex,

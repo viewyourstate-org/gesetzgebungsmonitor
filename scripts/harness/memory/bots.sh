@@ -11,7 +11,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 case "$SOURCES" in slow) SET='lag=6000' ;; silent) SET='down=1' ;; *) SET='' ;; esac
 [ -n "$SET" ] && [ -d "$CACHE" ] || { echo "usage: bots.sh <worktree> <outdir> <cache> [per second] [slow|silent]"; exit 2; }
 mkdir -p "$T/state"; cd "$WT" || exit 2
-BM_STATE_DIR="$T/state" VISITORS=1 OFFLINE=1 HARNESS_CACHE="$CACHE" PORT=$PORT node --max-old-space-size=384 --trace-gc "$HERE/serve-plain.mjs" > "$T/server.log" 2>&1 &
+BM_STATE_DIR="$T/state" OFFLINE=1 HARNESS_CACHE="$CACHE" PORT=$PORT node --max-old-space-size=384 --trace-gc "$HERE/serve-plain.mjs" > "$T/server.log" 2>&1 &
 SP=$!
 trap 'kill $SP 2>/dev/null' EXIT
 alive() { kill -0 $SP 2>/dev/null; }
@@ -25,4 +25,6 @@ curl -s "http://127.0.0.1:$((PORT + 1000))/?age=7&$SET" > /dev/null
 echo "7 h later, sources $SOURCES, $RATE per second:"
 python3 "$HERE/bots.py" flow $PORT "$RATE" 30 240 < "$T/addresses.txt"
 python3 "$HERE/gc.py" "$T/server.log"
+# Of the hosts alone: the log has the addresses. Many of one host, and the run did not show what its pages hold.
+grep '^NOT IN THE CACHE' "$T/server.log" | cut -d' ' -f1-5 | sort | uniq -c
 if alive; then echo "server alive at the end"; else echo "SERVER DIED"; exit 1; fi

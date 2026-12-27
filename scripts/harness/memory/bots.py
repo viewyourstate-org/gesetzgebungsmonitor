@@ -85,10 +85,11 @@ async def flow(port, rate, seconds, offset, paths):
         tasks.append(asyncio.create_task(one(i)))
         await asyncio.sleep(1 / rate)
     left = waiting
-    await asyncio.wait(tasks, timeout=15)
+    await asyncio.wait(tasks, timeout=30)
     waited.sort()
     median = waited[len(waited) // 2] if waited else 0
-    print(f'{dict(answers)}, median {median:.1f} s; waiting at once: at most {most}, {left} when the flow ended')
+    print(f'{len(tasks)} sent, answered {dict(answers)}, median of the answered {median:.1f} s, {waiting} still open 30 s after the last; '
+          f'waiting at once: at most {most}, {left} when the flow ended')
 
 
 if sys.argv[1] == 'addresses':

@@ -296,8 +296,9 @@ const LINE_BUDGET_MS = 2_500
  * origin — never during Begutachtung or Parliament, never „0 Länder".
  */
 export async function meLineOf(gp: string, inr: number): Promise<MeBundesrechtLine | null> {
-  const [chains, map] = await Promise.all([withinBudget(getStationMapForGp(gp), LINE_BUDGET_MS), withinBudget(getBundLandMap(gp), LINE_BUDGET_MS)])
-  const number = chains?.[inr]?.bgblNumber
+  // Its own number alone is kept of the station map while the other is awaited (`risRowsOf`).
+  const numberSoon = getStationMapForGp(gp).then((chains) => chains[inr]?.bgblNumber ?? null)
+  const [number, map] = await Promise.all([withinBudget(numberSoon, LINE_BUDGET_MS), withinBudget(getBundLandMap(gp), LINE_BUDGET_MS)])
   const m = number ? /I Nr\. (\d+)\/(\d{4})$/.exec(number) : null
   if (!map || !m) return null
   const act = map.acts[bgblKeyOf({ number: Number(m[1]), year: Number(m[2]) })]

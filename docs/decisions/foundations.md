@@ -215,10 +215,10 @@ Land is read from: the head of its file in `server/utils/laender/`.
     each caller's copy until the refresh ends, long after the page went out,
     so `staleWithin` takes the value out of the entry
     (`tests/staleRelease.test.ts`).
-  - A page that waits for a slow read holds no whole map beside it: what it
-    needs of a period's map is taken out as the map arrives (`risRowsOf`,
-    `fristStartsOf`). Bots ask on while a source is slow, and a hundred
-    waiting pages each held a copy.
+  - An answer that waits for a slow read holds of a period's map only what
+    it needs, taken out as the map arrives (`risRowsOf`, `fristStartsOf`).
+    Bots ask on while a source is slow, and a hundred waiting pages each held
+    a copy.
   - A fan-out over large pages runs in batches under one deadline
     (Oberösterreich's Landtag pages, 24 at a time), and what is kept for bad
     days lies on disk alone (the last good Stellungnahmen).

@@ -85,10 +85,10 @@ export interface DraftDetailInputs {
    * Above the cap `items` are the institutions and `unlisted` the rest.
    */
   statements: { items: StatementMeta[]; unlisted: number; staleAsOf: string | null } | null
-  /** The RIS join for this period, or this draft's rows of it (`risRowsOf`); `null` when it failed or ran past its budget. */
-  risMap: { rows: RisMapRow[] } | null
-  /** The period's ME→RV links, or the one that decides its coverage (`coverageWitnessOf`); `null` when it failed or ran past its budget. */
-  stationMap: Record<number, DraftChain> | null
+  /** This draft's rows of the period's RIS join (`risRowsOf`); `null` when it failed or ran past its budget. */
+  risRows: readonly RisMapRow[] | null
+  /** The chain that decides whether the period links its drafts to Vorlagen (`coverageWitnessOf`), mostly another draft's; `null` when the map failed or ran past its budget. */
+  coverageWitness: readonly DraftChain[] | null
   /** The Vorlage's half of the outcome; `null` while there is no Vorlage. */
   enactment: EnactmentInfo | null
   related: { predecessor: RelatedDraft | null; successor: RelatedDraft | null }
@@ -182,21 +182,21 @@ export function motionRecordOf(
  * and until then every page held a whole parsed copy of both maps, over a
  * megabyte. While a source is slow and bots ask on, two hundred pages wait at
  * once: with the copies the process dies at its limit of 384 MB, without them
- * it holds 285 (`pnpm harness:memory:bots`).
+ * it holds some 300 (`pnpm harness:memory:bots`).
  */
-export function risRowsOf(map: { rows: RisMapRow[] }, inr: number): { rows: RisMapRow[] } {
-  return { rows: map.rows.filter((r) => r.inr === inr) }
+export function risRowsOf(map: { rows: readonly RisMapRow[] }, inr: number): RisMapRow[] {
+  return map.rows.filter((r) => r.inr === inr)
 }
 
-/** The one chain that answers `chainCoverageOf` for the whole period: one past the Begutachtung, else any. */
-export function coverageWitnessOf(chains: Record<number, DraftChain>): Record<number, DraftChain> {
-  const all = Object.entries(chains)
-  const witness = all.find(([, chain]) => chain.station !== 'begutachtung') ?? all[0]
-  return witness ? { [witness[0]]: witness[1] } : {}
+/** The one chain that answers `chainCoverageOf` for the whole period: one past the Begutachtung, else any; none of an empty map. */
+export function coverageWitnessOf(chains: Readonly<Record<number, DraftChain>>): DraftChain[] {
+  const all = Object.values(chains)
+  const witness = all.find((chain) => chain.station !== 'begutachtung') ?? all[0]
+  return witness ? [witness] : []
 }
 
 export function assembleDraftDetail(input: DraftDetailInputs): DraftDetail {
-  const { content, enactment, gp, related, risMap, stationMap, summary, trace } = input
+  const { content, coverageWitness, enactment, gp, related, risRows, summary, trace } = input
 
   // The list-81 counter (row[13]) is dropped here: the detail response
   // carries exactly ONE statements number — from list 142, the same source
@@ -207,7 +207,7 @@ export function assembleDraftDetail(input: DraftDetailInputs): DraftDetail {
   // the same map row as `risDraft` below, through the lists' one helper;
   // absent where the join found no record or the map missed its budget, and
   // the page then counts the Frist from Einlangen.
-  const { statementCount: listCount, ...base } = attachFristStart([summary], [risMap && { gp, rows: risMap.rows }])[0]!
+  const { statementCount: listCount, ...base } = attachFristStart([summary], [risRows && { gp, rows: risRows }])[0]!
 
   /* The topics (03.12.2026) from the record the page reads anyway — the
    * draft's own, fresher than the station map the lists read. Unknown (no
@@ -233,7 +233,7 @@ export function assembleDraftDetail(input: DraftDetailInputs): DraftDetail {
       null
   }
 
-  const chainCoverage = chainCoverageOf(stationMap ? Object.values(stationMap) : null, gpHasEnded(gp, input.currentGp))
+  const chainCoverage = chainCoverageOf(coverageWitness, gpHasEnded(gp, input.currentGp))
   // The documented chain wins: a draft with a Vorlage keeps it, even where
   // the same text ALSO went as an Antrag.
   const routePath = enactment ? null : (input.routes?.paths[summary.inr] ?? null)
@@ -274,7 +274,7 @@ export function assembleDraftDetail(input: DraftDetailInputs): DraftDetail {
     // the comparison offers it — listing it here too put the same link
     // under two headings.
     textEvolution: groupVersionsByStation(versions.filter((v) => v.station !== RV_STATION)),
-    risDraft: risMap?.rows.find((r) => r.inr === summary.inr) ?? null,
+    risDraft: risRows?.find((r) => r.inr === summary.inr) ?? null,
     gpEnded: gpHasEnded(gp, input.currentGp),
     gpEndedOn: gpEndedOn(gp),
     chainCoverage,

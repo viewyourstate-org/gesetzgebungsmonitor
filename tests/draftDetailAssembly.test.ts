@@ -76,8 +76,8 @@ function inputs(over: Partial<DraftDetailInputs> = {}): DraftDetailInputs {
     trace: [],
     currentGp: 'XXVIII',
     statements: { items: [], unlisted: 0, staleAsOf: null },
-    risMap: null,
-    stationMap: null,
+    risRows: null,
+    coverageWitness: null,
     enactment: null,
     related: { predecessor: null, successor: null },
     ...over,
@@ -156,8 +156,8 @@ describe('assembleDraftDetail — the statements number', () => {
 describe('assembleDraftDetail — what the page may claim about the chain', () => {
   it('says `unknown` when the station map is missing', () => {
     // Failed fetch or budget: nothing to judge by, so no claim.
-    expect(assembleDraftDetail(inputs({ stationMap: null })).chainCoverage).toBe('unknown')
-    expect(assembleDraftDetail(inputs({ ...GP_XXVII_ENDED, stationMap: null })).chainCoverage).toBe('unknown')
+    expect(assembleDraftDetail(inputs({ coverageWitness: null })).chainCoverage).toBe('unknown')
+    expect(assembleDraftDetail(inputs({ ...GP_XXVII_ENDED, coverageWitness: null })).chainCoverage).toBe('unknown')
   })
 
   it('says `unlinked` only for a finished period in which nothing left the Begutachtung', () => {
@@ -165,10 +165,10 @@ describe('assembleDraftDetail — what the page may claim about the chain', () =
       1: { station: 'begutachtung' as const, rvCitation: null, rvDate: null, bgblNumber: null, filingOpen: false },
       2: { station: 'begutachtung' as const, rvCitation: null, rvDate: null, bgblNumber: null, filingOpen: false },
     }
-    expect(assembleDraftDetail(inputs({ ...GP_XXVII_ENDED, stationMap: stuck })).chainCoverage).toBe('unlinked')
+    expect(assembleDraftDetail(inputs({ ...GP_XXVII_ENDED, coverageWitness: coverageWitnessOf(stuck) })).chainCoverage).toBe('unlinked')
     // The same map in a RUNNING period is not evidence of anything: early in
     // a GP every draft stands at its Begutachtung legitimately.
-    expect(assembleDraftDetail(inputs({ stationMap: stuck })).chainCoverage).toBe('linked')
+    expect(assembleDraftDetail(inputs({ coverageWitness: coverageWitnessOf(stuck) })).chainCoverage).toBe('linked')
   })
 
   it('says `linked` as soon as one draft of the period reached a Vorlage', () => {
@@ -176,18 +176,19 @@ describe('assembleDraftDetail — what the page may claim about the chain', () =
       1: { station: 'begutachtung' as const, rvCitation: null, rvDate: null, bgblNumber: null, filingOpen: false },
       2: { station: 'rv' as const, rvCitation: '2238 d.B.', rvDate: '2026-06-01', bgblNumber: null, filingOpen: true },
     }
-    expect(assembleDraftDetail(inputs({ ...GP_XXVII_ENDED, stationMap: one })).chainCoverage).toBe('linked')
+    expect(assembleDraftDetail(inputs({ ...GP_XXVII_ENDED, coverageWitness: coverageWitnessOf(one) })).chainCoverage).toBe('linked')
   })
 
-  it('says the same from the one chain a waiting page keeps of the map', () => {
+  it('says the same from the one chain a waiting page keeps as from the whole map', () => {
     const at = (station: 'begutachtung' | 'rv') => ({ station, rvCitation: null, rvDate: null, bgblNumber: null, filingOpen: false })
     const maps: Record<number, DraftChain>[] = [{}, { 1: at('begutachtung'), 2: at('begutachtung') }, { 1: at('begutachtung'), 2: at('begutachtung'), 3: at('rv') }]
-    for (const stationMap of maps) {
-      const kept = coverageWitnessOf(stationMap)
-      expect(Object.keys(kept).length).toBe(Math.min(1, Object.keys(stationMap).length))
+    for (const chains of maps) {
+      const whole = Object.values(chains)
+      const kept = coverageWitnessOf(chains)
+      expect(kept).toHaveLength(Math.min(1, whole.length))
       for (const period of [{}, GP_XXVII_ENDED]) {
-        expect(assembleDraftDetail(inputs({ ...period, stationMap: kept })).chainCoverage)
-          .toBe(assembleDraftDetail(inputs({ ...period, stationMap })).chainCoverage)
+        expect(assembleDraftDetail(inputs({ ...period, coverageWitness: kept })).chainCoverage)
+          .toBe(assembleDraftDetail(inputs({ ...period, coverageWitness: whole })).chainCoverage)
       }
     }
   })
@@ -275,36 +276,36 @@ describe('assembleDraftDetail — the Vorlage’s text', () => {
 
 describe('assembleDraftDetail — the enrichments that may simply be absent', () => {
   it('carries no RIS row when the join failed or ran past its budget', () => {
-    expect(assembleDraftDetail(inputs({ risMap: null })).risDraft).toBeNull()
+    expect(assembleDraftDetail(inputs({ risRows: null })).risDraft).toBeNull()
   })
 
   it('picks this draft’s row out of the period’s map', () => {
     const rows = [{ inr: 1, citation: '1/ME' }, { inr: 88, citation: '88/ME' }] as RisMapRow[]
-    expect(assembleDraftDetail(inputs({ risMap: { rows } })).risDraft?.citation).toBe('88/ME')
+    expect(assembleDraftDetail(inputs({ risRows: rows })).risDraft?.citation).toBe('88/ME')
     // A period whose map holds no row for this draft claims no RIS record.
-    expect(assembleDraftDetail(inputs({ risMap: { rows: [rows[0]!] } })).risDraft).toBeNull()
+    expect(assembleDraftDetail(inputs({ risRows: [rows[0]!] })).risDraft).toBeNull()
   })
 
   /* 28.11.2026: the Frist counts from the ministry's start in RIS, taken from
      the same map row as `risDraft`. */
   it('sets `fristStart` from the map row, and leaves it absent without one', () => {
     const rows = [{ inr: 1, citation: '1/ME', risBeginn: '2025-01-01' }, { inr: 88, citation: '88/ME', risBeginn: '2025-06-18' }] as RisMapRow[]
-    const withRis = assembleDraftDetail(inputs({ risMap: { rows } }))
+    const withRis = assembleDraftDetail(inputs({ risRows: rows }))
     expect(withRis.fristStart).toBe('2025-06-18')
     expect(withRis.arrivedAt).toBe(draftSummary().arrivedAt)
     // The join failed or ran past its budget.
-    expect('fristStart' in assembleDraftDetail(inputs({ risMap: null }))).toBe(false)
+    expect('fristStart' in assembleDraftDetail(inputs({ risRows: null }))).toBe(false)
     // No row for this draft, or a row without a start.
-    expect('fristStart' in assembleDraftDetail(inputs({ risMap: { rows: [rows[0]!] } }))).toBe(false)
-    expect('fristStart' in assembleDraftDetail(inputs({ risMap: { rows: [{ ...rows[1]!, risBeginn: null }] } }))).toBe(false)
+    expect('fristStart' in assembleDraftDetail(inputs({ risRows: [rows[0]!] }))).toBe(false)
+    expect('fristStart' in assembleDraftDetail(inputs({ risRows: [{ ...rows[1]!, risBeginn: null }] }))).toBe(false)
   })
 
   it('reads the same from the rows a waiting page keeps of the map', () => {
     const rows = [{ inr: 1, citation: '1/ME', risBeginn: '2025-01-01' }, { inr: 88, citation: '88/ME', risBeginn: '2025-06-18' }] as RisMapRow[]
     const kept = risRowsOf({ rows }, 88)
-    expect(kept.rows).toEqual([rows[1]])
-    expect(assembleDraftDetail(inputs({ risMap: kept }))).toEqual(assembleDraftDetail(inputs({ risMap: { rows } })))
-    expect(risRowsOf({ rows }, 2).rows).toEqual([])
+    expect(kept).toEqual([rows[1]])
+    expect(assembleDraftDetail(inputs({ risRows: kept }))).toEqual(assembleDraftDetail(inputs({ risRows: rows })))
+    expect(risRowsOf({ rows }, 2)).toEqual([])
   })
 
   it('keeps the list row it was handed', () => {
@@ -331,15 +332,15 @@ describe('assembleDraftDetail — „genannt" (14.11.2026)', () => {
   const linkedMap = { 1: { station: 'rv' as const, rvCitation: '1 d.B.', rvDate: null, bgblNumber: null, filingOpen: false } }
 
   it('passes the index entry through for a closed draft without Vorlage in a period whose links exist', () => {
-    const d = assembleDraftDetail(inputs({ summary: draftSummary({ active: false }), stationMap: linkedMap, namedIndex: { [draftSummary().inr]: named } }))
+    const d = assembleDraftDetail(inputs({ summary: draftSummary({ active: false }), coverageWitness: coverageWitnessOf(linkedMap), namedIndex: { [draftSummary().inr]: named } }))
     expect(d.namedInRv).toBe(named)
   })
 
   it('withholds it beside a successor, without the period\'s links, and without the index', () => {
-    const base = { summary: draftSummary({ active: false }), stationMap: linkedMap, namedIndex: { [draftSummary().inr]: named } }
+    const base = { summary: draftSummary({ active: false }), coverageWitness: coverageWitnessOf(linkedMap), namedIndex: { [draftSummary().inr]: named } }
     const successor = { gp: 'XXVIII', inr: 99, citation: '99/ME', title: 't', arrivedAt: '2026-01-01', deadline: null, hasRv: null }
     expect(assembleDraftDetail(inputs({ ...base, related: { predecessor: null, successor } })).namedInRv).toBeNull()
-    expect(assembleDraftDetail(inputs({ ...base, stationMap: null })).namedInRv).toBeNull()
+    expect(assembleDraftDetail(inputs({ ...base, coverageWitness: null })).namedInRv).toBeNull()
     expect(assembleDraftDetail(inputs({ ...base, namedIndex: null })).namedInRv).toBeNull()
   })
 })

@@ -5,7 +5,7 @@
  * and the server step that attaches the start to list rows
  * (`server/utils/ris/fristStart.ts`).
  */
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { draftFristStart, fristStartOf } from '../shared/utils/fristStart'
 import { attachFristStart, fristStartsOf } from '../server/utils/ris/fristStart'
 import { fristLevelDe } from '../app/utils/deadlines'
@@ -54,6 +54,10 @@ describe('draftFristStart — for a draft object', () => {
   })
 })
 
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
 describe('attachFristStart — the server step', () => {
   const row = (gp: string, inr: number, arrivedAt = '2025-06-20') => draftSummary({ gp, inr, citation: `${inr}/ME`, arrivedAt })
   const map = (gp: string, rows: { inr: number; risBeginn: string | null }[]) => ({ gp, rows })
@@ -97,6 +101,16 @@ describe('attachFristStart — the server step', () => {
     expect(kept).toEqual({ gp: 'XXVIII', rows: [{ inr: 88, risBeginn: '2025-06-18' }] })
     const rows = [draftSummary({ inr: 88 }), draftSummary({ inr: 89 })]
     expect(attachFristStart(rows, [kept])).toEqual(attachFristStart(rows, [map]))
+  })
+
+  /* The answers are the same with the whole map held, so nothing else would
+     show it (27.12.2026): a hundred waiting lists each held a copy. */
+  it('hands a waiting list no more of the map than that', async () => {
+    vi.stubGlobal('getRisMapForGp', async (gp: string) => ({ gp, rows: [{ inr: 88, risBeginn: '2025-06-18', citation: '88/ME', explanations: { pdf: 'x' } }] }))
+    // The path is not a literal: the module names `getRisMapForGp` as Nitro's auto-import, which `typecheck:tools` lacks.
+    const path = '../server/utils/ris/fristStartService'
+    const { readFristStartMap } = (await import(/* @vite-ignore */ path)) as { readFristStartMap: (gp: string) => { map: Promise<unknown> } }
+    expect(await readFristStartMap('XXVIII').map).toEqual({ gp: 'XXVIII', rows: [{ inr: 88, risBeginn: '2025-06-18' }] })
   })
 
   it('changes nothing and never throws without a map (failed, or past its budget)', () => {

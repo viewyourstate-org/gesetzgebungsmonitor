@@ -7,7 +7,7 @@
 // an upstream as slow as the real one, both set over port + 1000 (/?age=<hours>&lag=<ms>), and no request to a host
 // other than Parliament's and RIS's — a Land is never asked for a measurement, what the cache lacks of it fails and is
 // logged („NOT IN THE CACHE <host>"). The port answers how many requests to a source are open.
-// OFFLINE=1 (bots.sh, 27.12.2026) asks nobody at all: what the cache lacks is answered as a 404 and logged with its
+// OFFLINE=1 (bots.sh, 27.12.2026) is VISITORS=1 that asks nobody at all: what the cache lacks is answered as a 404 and logged with its
 // address. `down=1` over the same port makes every source take the request and never answer.
 import { existsSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
@@ -27,8 +27,8 @@ if (!process.env.HARNESS_CACHE) {
 // Node strips the types of this module itself: it imports node built-ins only.
 const { installFetchCache } = await import(pathToFileURL(`${WT}/scripts/lib/harnessCache.ts`).href)
 const port = Number(process.env.PORT ?? 3111)
-const VISITORS = process.env.VISITORS === '1'
 const OFFLINE = process.env.OFFLINE === '1'
+const VISITORS = OFFLINE || process.env.VISITORS === '1'
 const later = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 /** A source that takes the request and never answers: it ends when the caller gives up. */
 const silent = (signal) => new Promise((_, reject) => {

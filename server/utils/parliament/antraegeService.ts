@@ -102,10 +102,11 @@ export async function getAntraege(gp: string): Promise<AntraegeResponse> {
   // hold up the readings below: started first, its budget running from
   // here, awaited only once the records are in (15.12.2026).
   const countedSoon = withinBudget(getAntragStatementCounts(gp), COUNTS_BUDGET_MS)
-  const [rows, currentGp, chains, periodItems] = await Promise.all([
+  const [rows, currentGp, carriedByDrafts, periodItems] = await Promise.all([
     getAntraegeForGp(gp),
     getCurrentGp(),
-    withinBudget(getStationMapForGp(gp), STATION_MAP_BUDGET_MS),
+    // Read off as the map arrives, so that waiting for the lists holds no map (`risRowsOf`).
+    withinBudget(getStationMapForGp(gp).then(carriedAntraege), STATION_MAP_BUDGET_MS),
     // The committees' motions: the period's item list, read for the
     // Vorlagen anyway. One that failed takes no Antrag away; the list says
     // it (`committeeMotionsUnread`).
@@ -119,7 +120,7 @@ export async function getAntraege(gp: string): Promise<AntraegeResponse> {
   } catch {
     records = null
   }
-  const carried = carriedAntraege(chains)
+  const carried = carriedByDrafts ?? new Set<string>()
   const own = rows.filter((row) => !carried.has(row.citation))
   const bgblOf = new Map(own.map((row) => [row.inr, records ? pickBgblIForItem(records, gp, { ityp: 'A', inr: row.inr }) : null]))
 
