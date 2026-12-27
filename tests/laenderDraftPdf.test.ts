@@ -1081,6 +1081,43 @@ describe('the whole law text of a draft, whatever its form (26.12.2026)', () => 
       '2 In § 62 Abs. 6 wird die Wortfolge „behinderten Kindes“ durch die Wortfolge „Kindes mit', 'Behinderungen“ ersetzt.', '3. § 65 entfällt.')).toEqual(['Z1', 'Z2', 'Z3'])
   })
 
+  it('leaves out the head a table prints again on the next page, and no other line that stands twice (Burgenland LGBl. Nr. 38/2025)', () => {
+    const text = (...pages: string[][]) => landDraftUnits(pages.map((lines, n) => page(...(n === 0 ? ['Verordnung vom ……, mit der Faktoren festgesetzt werden', 'Auf Grund des § 7 wird verordnet:', '§ 1', 'Faktoren'] : []), ...lines)))!.map((u) => u.text).join(' ')
+    expect(text(['Aufzuwerten ist mit:', 'Jahr Faktor', '2000 1,693', '2001 1,674'], ['Jahr Faktor', '2002 1,656'])).toBe('Aufzuwerten ist mit: Jahr Faktor 2000 1,693 2001 1,674 2002 1,656')
+    // A head of two lines, and cells without a value.
+    expect(text(['Stufe Gruppe', 'D C', '1 - 2.427,1', '2 - 2.610,1'], ['Stufe Gruppe', 'D C', '3 2.459,6 -'])).toBe('Stufe Gruppe D C 1 - 2.427,1 2 - 2.610,1 3 2.459,6 -')
+    // The next table under the same head begins anew; another head is no repeat; nor is a line without a table.
+    expect(text(['Jahr Faktor', '2000 1,693'], ['Jahr Faktor', '2000 1,7'])).toBe('Jahr Faktor 2000 1,693 Jahr Faktor 2000 1,7')
+    expect(text(['Jahr Faktor', '2000 1,693'], ['Jahr Betrag', '2001 1,7'])).toBe('Jahr Faktor 2000 1,693 Jahr Betrag 2001 1,7')
+    expect(text(['Der Antrag ist zulässig, wenn', 'er vollständig ist;'], ['Der Antrag ist zulässig, wenn', 'er begründet ist.'])).toBe('Der Antrag ist zulässig, wenn er vollständig ist; Der Antrag ist zulässig, wenn er begründet ist.')
+  })
+
+  it('opens an instruction at „lautete:", a slip of the draft, behind a quote left open (Burgenland LGBl. Nr. 35/2021)', () => {
+    const draft = page('Der Oö. Landtag hat beschlossen:', 'Artikel I', 'Das Oö. X-Gesetz wird wie folgt geändert:',
+      '1. Im § 1 wird folgende Z 4 angefügt: „4. durch zehn Bojen', '2. § 3 Abs. 2 lautete:', '„(2) Text.“', '3. § 4 entfällt.')
+    expect(ids(draft)).toEqual(['Z1', 'Z2', 'Z3'])
+  })
+
+  it('opens no instruction at a numbered row of an unquoted payload, though its number is the next', () => {
+    const amending = ['Der Oö. Landtag hat beschlossen:', 'Artikel I', 'Das Oö. X-Gesetz wird wie folgt geändert:']
+    // Substances of an annex (Burgenland LGBl. Nr. 25/2016), and a word that only begins like „Art. 5".
+    const annex = page(...amending, '1. § 3 entfällt.', '2. Anhang 2 lautet:', '1. Brom 20 100', '2. Chlor 10 25', '3. Phosphin (Phosphortrihydrid) 0,2 1', '4. Art der Befeuchtung')
+    expect(ids(annex)).toEqual(['Z1', 'Z2'])
+    expect(landDraftUnits([annex])!.at(-1)!.text).toContain('3. Phosphin (Phosphortrihydrid) 0,2 1 4. Art der Befeuchtung')
+    // EU acts a new § lists (Kärnten).
+    const acts = page(...amending, '1. § 38 lautet:', '§ 38 Umsetzungshinweis', '1. Richtlinie 2003/109/EG, ABl. Nr. L 16;', '2. Richtlinie 2004/38/EG, ABl. Nr. L 158.', '2. § 40 entfällt.')
+    expect(ids(acts)).toEqual(['Z1', 'Z2'])
+    // An instruction whose verb the reader does not know opens one by its place.
+    const verbs = page(...amending, '1. § 3 entfällt.', '2. Anstelle des § 58 Abs. 3 treten folgende Abs. 3 und 4:', '(3) Text.', '3. In der Promulgationsklausel wird das Zitat geändert durch „BGBl. I Nr. 1/2025“.', '4. Der Zahl „39k“ wird das Paragrafenzeichen vorangesetzt.')
+    expect(ids(verbs)).toEqual(['Z1', 'Z2', 'Z3', 'Z4'])
+  })
+
+  it('keeps a division the line above cites, and drops one that opens (Burgenland LGBl. Nr. 40/2018)', () => {
+    const text = (...lines: string[]) => landDraftUnits([page('Der Oö. Landtag hat beschlossen:', 'Artikel I', 'Das Oö. X-Gesetz wird wie folgt geändert:', '1. § 4 lautet:', ...lines)])![0]!.text
+    expect(text('„§ 4', 'Gleichzeitig entfallen der 1. sowie der 2. bis', '8. Abschnitt (§§ 5 bis 40).“')).toContain('der 2. bis 8. Abschnitt (§§ 5 bis 40).')
+    expect(text('„§ 4', '1. an Demenz erkrankt sind,', '2. Hauptstück', 'Pflegeheime')).not.toContain('Hauptstück')
+  })
+
   it('leaves a package\'s list of its Artikel at the first of them', () => {
     expect(ids(LANDTAG, 'Inhaltsverzeichnis', '1. Abschnitt', 'Änderung von Landesgesetzen', 'Artikel 1 Änderung des Bgld. X-Gesetzes', 'Artikel 2 Änderung des Bgld. Y-Gesetzes',
       'Artikel 1', 'Änderung des Bgld. X-Gesetzes', 'Das Bgld. X-Gesetz, LGBl. Nr. 7/2009, wird wie folgt geändert:', '1. § 1 entfällt.', '2. § 2 entfällt.')).toEqual(['Z1', 'Z2'])

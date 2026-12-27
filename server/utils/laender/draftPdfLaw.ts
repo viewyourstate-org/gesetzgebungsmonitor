@@ -99,6 +99,27 @@ function pageLines(page: string): string[] {
   return lines.filter((l, k) => !BARE_NUMBER_RE.test(l) || (k > 0 && k < lines.length - 1))
 }
 
+/** A row of a table of figures by its first cell, a year or a step: „2001 1,674", „2 - 2427,1 2610,1 -". */
+const FIGURES_ROW_RE = /^(\d{1,4})(?: (?:[\d.,]*\d|[-–]))+$/
+const rowNumber = (line: string | undefined): number => Number(FIGURES_ROW_RE.exec(line ?? '')?.[1] ?? NaN)
+
+/**
+ * A page's lines without the head of a table that runs on from the page
+ * before (27.12.2026): Word prints it again on each page, „Jahr Faktor"
+ * above 2002 as above 1973, and against the Landesgesetzblatt, which has no
+ * pages, it read as struck (Burgenland LGBl. Nr. 38/2025, § 1). Only where
+ * the rows' numbers go on across the break and the page before prints the
+ * same head: a head of the next table stands above its own first row, and a
+ * title may stand twice. Over the 2,136 cached Land PDFs it takes a head
+ * from 10 pages, each read.
+ */
+function withoutRepeatedHead(page: readonly string[], before: readonly string[]): readonly string[] {
+  const head = page.findIndex((line) => !Number.isNaN(rowNumber(line)))
+  if (head < 1 || rowNumber(page[head]) !== rowNumber(before.at(-1)) + 1) return page
+  const printed = before.some((_, at) => page.slice(0, head).every((line, k) => before[at + k] === line))
+  return printed ? page.slice(head) : page
+}
+
 /** Where the legal text begins: the enacting clause. */
 /* A Verordnung is issued, not resolved: „Auf Grund des § … wird verordnet:".
    Kärnten and Steiermark name their Landtag inside the clause („Der Landtag
@@ -228,9 +249,9 @@ const SUB_NUMBERED_RE = new RegExp(`^${SUB_INSTRUCTION}`)
    only as the next number of the sequence, saying what it does. */
 const UNDOTTED_RE = /^(\d+)\s+(?=(?:Im|Dem|Nach|Vor|Der|Die|Das|In|§)\s)/
 /** What an instruction does to its place, as the participle of „wird … eingefügt". */
-const DONE = 'eingefügt|angefügt|ersetzt|eingeführt|aufgehoben|vorgenommen|geändert|bezeichnet|gestrichen|vorangestellt|ergänzt'
-/** What an instruction says it does — the second signal beside the number. */
-const INSTRUCTION_VERB_RE = new RegExp(String.raw`\b(?:lautet|lauten|entfällt|entfallen|erhält|erhalten|${DONE})\b`)
+const DONE = 'eingefügt|angefügt|ersetzt|eingeführt|aufgehoben|vorgenommen|geändert|bezeichnet|gestrichen|vorangestellt|vorangesetzt|ergänzt'
+/** What an instruction says it does — the second signal beside the number; „lautete" is a draft's slip (Burgenland LGBl. Nr. 35/2021). */
+const INSTRUCTION_VERB_RE = new RegExp(String.raw`\b(?:lautete?|lauten|entfällt|entfallen|erhält|erhalten|${DONE})\b`)
 /**
  * A law cited with its last amendment, „…, zuletzt geändert durch das
  * Gesetz BGBl. I Nr. 117/2025," (12.12.2026): „geändert" there names an
@@ -249,7 +270,7 @@ function saysInstruction(para: string): boolean {
 }
 
 /** The place an instruction names. */
-const NAMES_PLACE_RE = /§|\b(?:Abs|Anlagen?|Art|Artikel|Abschnitt|Hauptstück|Inhaltsverzeichnis|Titel)\b/
+const NAMES_PLACE_RE = /§|\bArt\.?\s?[\dIVXL]|\b(?:Abs|Anlagen?|Artikel|Abschnitt|Hauptstück|Inhaltsverzeichnis|Titel|Promulgationsklausel)\b/
 /** The words before a place: „Im § 9", „Nach dem IV. Hauptstück". */
 const PLACE_LEAD = String.raw`(?:In|Im|Dem|Den|Der|Die|Das|Nach|Vor)\s+(?:(?:dem|den|der)\s+)?`
 /** The place right behind the number: „5. Im § 9", „2. Die Überschrift", „4. Nach dem IV. Hauptstück" — a division only behind such a word, for „1. Hauptstück" is a heading. */
@@ -262,7 +283,7 @@ const MOST_SKIPPED = 5
 const instructs = (para: string): boolean => saysInstruction(para) && NAMES_PLACE_RE.test(para)
 
 /** The word an instruction opens with where its place comes further on: „Der bisherige § 7", „Im ersten Satz des § 5", „Das Wort „a" in § 4". */
-const OPENS_WITH_LEAD_RE = /^\d+[a-z]?\.?\s?(?:\(Verfassungsbestimmung\)\s)?(?:In|Im|Dem|Den|Der|Die|Das|Nach|Vor|Am|An|Bei|Es|Art)\b/
+const OPENS_WITH_LEAD_RE = /^\d+[a-z]?\.?\s?(?:\(Verfassungsbestimmung\)\s)?(?:In|Im|Dem|Den|Der|Die|Das|Nach|Vor|Am|An|Anstelle|Bei|Es|Art)\b/
 
 /**
  * Whether a numbered paragraph opens as an instruction and not as an item of
@@ -273,6 +294,10 @@ const OPENS_WITH_LEAD_RE = /^\d+[a-z]?\.?\s?(?:\(Verfassungsbestimmung\)\s)?(?:I
  */
 const opensInstruction = (para: string): boolean =>
   OPENS_WITH_PLACE_RE.test(para) || (OPENS_WITH_LEAD_RE.test(para) && instructs(para))
+
+/** Whether a numbered paragraph can be an instruction at all: it says what one does, or opens with a place, whatever its verb. */
+const mayInstruct = (para: string): boolean =>
+  saysInstruction(para) || OPENS_WITH_PLACE_RE.test(para) || (OPENS_WITH_LEAD_RE.test(para) && NAMES_PLACE_RE.test(para))
 
 /**
  * Whether a paragraph instructs on the table of contents, whose entries the
@@ -532,7 +557,8 @@ const endsInBareAnnexes = (body: readonly string[], from: number): boolean => {
  * marks it — then the PDF is not a draft law this reader can take apart.
  */
 export function lawBlocksFromPdfPages(pages: readonly string[]): TextBlock[] | null {
-  const lines = restoreLostSigns(pages.flatMap((page, n) => pageLines(n === 0 ? withoutLandtagStamp(page) : page)))
+  const paged = pages.map((page, n) => pageLines(n === 0 ? withoutLandtagStamp(page) : page))
+  const lines = restoreLostSigns(paged.flatMap((page, n) => (n === 0 ? page : withoutRepeatedHead(page, paged[n - 1]!))))
   // Where a draft leaves out the enacting clause (Salzburg's S.WFG 2025),
   // its title „Gesetz vom …… über/, mit dem …" marks the start instead.
   const clause = enactingLineOf(lines)
@@ -577,9 +603,14 @@ export function lawBlocksFromPdfPages(pages: readonly string[]): TextBlock[] | n
   /* Outside a quote the number must go on from the last one — the next, one
      skipped, or the same with a letter („2a.") — or a numbered row of a table
      in the payload, unquoted in the PDF, opens instruction 46 after 7
-     (Salzburg Zulagenverordnung 2024). */
+     (Salzburg Zulagenverordnung 2024). The number alone does not make one
+     (27.12.2026): under „24. Anhang 2 lautet:" row „25. Phosphin" goes on as
+     well, and 18 substances stood as instructions, „entfallen" against the
+     Landesgesetzblatt (Burgenland LGBl. Nr. 25/2016). Over the 2,136 cached
+     Land PDFs, 10 change by it, half of them Kärnten's with a list of EU acts
+     under „§ 38 lautet:"; no instruction is lost. */
   const goesOn = (text: string, n: number) =>
-    n === lastNumber + 1 || n === lastNumber + 2 || (n === lastNumber && /^\d+[a-z]\./.test(text)) ||
+    ((n === lastNumber + 1 || n === lastNumber + 2) && mayInstruct(text)) || (n === lastNumber && /^\d+[a-z]\./.test(text)) ||
     // More than one skipped, „72. § 48 lautet:" behind „69." (Burgenland LGBl. Nr. 73/2021; 27.12.2026): 23 instructions stood in the 69th.
     (n > lastNumber && n <= lastNumber + MOST_SKIPPED && instructs(text) && OPENS_WITH_PLACE_RE.test(text))
   /* Inside one it must also open as an instruction and say what it does: the
@@ -680,7 +711,9 @@ export function lawBlocksFromPdfPages(pages: readonly string[]): TextBlock[] | n
       drop(line)
       continue
     }
-    if (isDivision(line) && !INSTRUCTION_VERB_RE.test(line)) {
+    // Not where the line above runs on into it: „… sowie der 2. bis" / „8. Abschnitt (§§ 5 bis 40)." cites it (Burgenland LGBl. Nr. 40/2018; 27.12.2026). A list's comma is no such line.
+    const cited = para !== null && lastLineAt === i - 1 && lastLine !== null && !lastLine.endsWith(',') && RUNS_ON_RE.test(lastLine)
+    if (isDivision(line) && !INSTRUCTION_VERB_RE.test(line) && !cited) {
       inDivisionTitle = true
       drop(line)
       continue
