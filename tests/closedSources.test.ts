@@ -271,7 +271,7 @@ describe('Kärnten, whose drafts are not read', () => {
     expect(JSON.stringify(landLawBegutachtungFacts(items[0]!))).toContain('Entwürfe des Landes: nicht im Monitor')
   })
 
-  it('stands on the homepage and the Länder\'s page by its own sentence', async () => {
+  it('stands on the Länder\'s page by its own sentence, and on the homepage where no draft is open', async () => {
     const { sources } = await readLaenderInWindow(WINDOW, 'open', ['ktn'], true)
     expect(unreadLaenderDe(unreadLandSources(['ktn'], sources))).toEqual([SENTENCE])
     // Beside the other eight: named, neither counted as none open nor a failure of the tile.

@@ -396,9 +396,8 @@ export const BUND_BLOCKS_DE = {
     emptyNext: OPEN_EMPTY_NEXT_DE,
     all: allDraftsDe(BUND_DRAFTS_PATH),
     /**
-     * The RIS half failed, under the heading as on the homepage: the gap
-     * sentence's object, the way to ask again (the list's Verordnungen)
-     * and the way to the RIS itself.
+     * The RIS half failed: the gap sentence's object, the way to ask again
+     * (the list's Verordnungen) and the way to the RIS itself.
      */
     risGap: {
       object: 'die Verordnungsentwürfe aus dem RIS',
@@ -739,8 +738,9 @@ export function bundOpenBoxState(ministerial: HalfState, ris: HalfState, rows: n
  * RIS Verordnungsentwürfe, the rows the box is cut from (`draftRows` holds
  * one row per item of either half). Only once the Ministerialentwürfe
  * answered, and not while the RIS half is on its way (`settledCount`); a
- * failed RIS half does not hold it back, its gap is said beside it. The
- * heading's link on `/bund` and the homepage's row state this one number.
+ * failed RIS half does not hold it back. The heading's link on `/bund` and
+ * the homepage's tile state this one number; the gap is said on `/bund`, on
+ * the homepage only where no number stands (`app/utils/home.ts`).
  */
 export function bundOpenTotal(ministerial: HalfState, ris: HalfState, ministerialOpen: number, risOpen: number): number | undefined {
   return ministerial === 'ready' ? settledCount(ministerialOpen + (ris === 'ready' ? risOpen : 0), [ris]) : undefined

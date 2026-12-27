@@ -299,8 +299,9 @@ export interface SourceClosedData {
  * An entry a Land's list names, readable but for the number the monitor
  * carries a draft under — Tirol's Landtag number, which its list gives as
  * a link into the Landtagsevidenz (23.12.2026: an entry stood there without
- * it). It has no row and no page; the lists, the choice „Land" and the
- * homepage name it in a sentence (`shared/utils/landWithoutNumber.ts`).
+ * it). It has no row and no page; the lists and the choice „Land" name it in
+ * a sentence, the homepage where no draft is open
+ * (`shared/utils/landWithoutNumber.ts`).
  */
 export interface LandEntryWithoutNumber {
   /** As a draft's, by the same rule of its title: a list's cut by Art reaches it. */

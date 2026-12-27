@@ -28,9 +28,12 @@
  * their reasons took more of it than what is open there. The short form
  * without the reasons was rejected: it, too, would leave out what
  * `/laender` alone says („Nicht vollständig gezählt: …"), and grow with
- * every outage. Where no number stands the gap does, because „In den
- * übrigen Ländern ist derzeit keine Begutachtung offen." names no Land and
- * a tile without either would be silent.
+ * every outage. It is an exception to „Say what cannot be shown, and why"
+ * (`CLAUDE.md`), for these three tiles alone, and holds for a source that
+ * failed just now as for one never read: with the RIS half failed the Bund's
+ * number is smaller, and `/bund` says so. Where no number stands the gap
+ * does, because „In den übrigen Ländern ist derzeit keine Begutachtung
+ * offen." names no Land and a tile without either would be silent.
  *
  * Words and addresses of the tiles come from the header's registry
  * (`SITE_NAV`), those of `/zahlen` from the Daten registry (`DATEN_PAGES`),
