@@ -118,6 +118,15 @@ export const VISION_EINWAENDE_DE = {
         'Heute setzen andere den Weg eines Gesetzes aus vielen Websites zusammen: Medien, Forschung, Werkzeuge wie dieser Monitor. In der gemeinsamen Datenstruktur zeigt jede Stelle ihren Weg selbst, auch was sie gut macht.',
       ],
     },
+    {
+      // Who gets this part by a link has not read the first one, which says the same (`VISION_ANGEHT_DE`).
+      frage: 'Heißt mehr Mitreden, dass andere mitentscheiden?',
+      kurz: 'Nein. Wer Stellung nimmt, kann eine Entscheidung beeinflussen. Getroffen wird sie weiter in Regierung, Parlament und Landtag.',
+      mehr: [
+        'Stellung nehmen können schon heute alle, solange ein Entwurf in Begutachtung ist. Eine gemeinsame Datenstruktur ändert daran nichts. Man erfährt nur leichter davon.',
+        'Neu wäre eine kurze Antwort auf jede Anregung, auch wenn man ihr nicht folgt. Wer entscheidet, erklärt sich also öfter, gibt aber nichts ab.',
+      ],
+    },
     /*
      * Answered by what there is to do (maintainer). We have no figure for the
      * whole and say so; the one figure there is official (data.gv.at).

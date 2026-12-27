@@ -10,7 +10,10 @@
  * easier, and only then who makes laws and how one comes about. That stood
  * first: who works in a Landtag read two sections they could have written,
  * and everyone else learned how a law is made before they knew why it
- * should matter to them.
+ * should matter to them. Why it concerns everyone (27.12.2026) stands
+ * between the example and the trouble: the example stays the way in, and its
+ * last thought, that one has to be able to follow how rules come about, asks
+ * for what the next heading says is laborious.
  *
  * THE ONE PLACE THAT STATES A GOAL. Everywhere else the monitor counts
  * against a yardstick an official body set; here it says what it aims at,
@@ -30,7 +33,7 @@
 import { WEGE_PATH } from '#shared/utils/levelPaths'
 import { PAGE_NAME_DE, WEGE_NAME_STEM_DE } from '#shared/utils/pageNames'
 import { VISION_PATH } from '#shared/utils/visionAddress'
-import { VISION_BEISPIEL_DE, VISION_DE, VISION_EBENEN_DE, VISION_WARUM_DE, VISION_WEGE_DE } from '~/utils/visionTexte'
+import { VISION_ANGEHT_DE, VISION_BEISPIEL_DE, VISION_DE, VISION_EBENEN_DE, VISION_WARUM_DE, VISION_WEGE_DE } from '~/utils/visionTexte'
 import { VISION_NUTZEN_DE } from '~/utils/visionZiel'
 
 usePageSeo({ title: PAGE_NAME_DE[VISION_PATH], description: VISION_DE.description })
@@ -43,6 +46,10 @@ usePageSeo({ title: PAGE_NAME_DE[VISION_PATH], description: VISION_DE.descriptio
       <div class="mt-6 rounded-xl border border-hairline bg-surface">
         <VisionFund :fund="VISION_BEISPIEL_DE.fund" :level="3" />
       </div>
+    </ProseSection>
+
+    <ProseSection id="angeht" :heading="VISION_ANGEHT_DE.heading">
+      <VisionAngeht />
     </ProseSection>
 
     <ProseSection id="warum" :heading="VISION_WARUM_DE.heading">

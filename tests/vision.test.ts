@@ -1088,8 +1088,15 @@ describe('the page\'s rules for its words', () => {
 
   it('says what the RIS is where the first part first names it', () => {
     // In the page's order (`app/pages/vision/index.vue`), up to the section that names it.
-    const ersterTeil = JSON.stringify([TEXTE.VISION_DE.lead, TEXTE.VISION_BEISPIEL_DE, TEXTE.VISION_WARUM_DE])
+    const ersterTeil = JSON.stringify([TEXTE.VISION_DE.lead, TEXTE.VISION_BEISPIEL_DE, TEXTE.VISION_ANGEHT_DE, TEXTE.VISION_WARUM_DE])
     expect(ersterTeil.slice(ersterTeil.search(/\bRIS\b/))).toMatch(/^RIS, dem Rechtsinformationssystem des Bundes/)
+  })
+
+  it('says on the first and the third part that taking part is no share in the decision, and never the opposite', () => {
+    expect(TEXTE.VISION_ANGEHT_DE.punkte.map((p) => p.heading)).toContain('Mitreden heißt beeinflussen, nicht mitentscheiden')
+    expect(ZIEL.VISION_EINWAENDE_DE.liste.find((e) => e.frage.includes('mitentscheiden'))!.kurz).toMatch(/^Nein\./)
+    // Every „mitentscheid…" denies it or asks.
+    for (const satz of all.match(/[^.?!'`]*mitentscheid[^.?!'`]*[.?!'`]/g)!) expect(satz).toMatch(/nicht mitentscheide|\?$/)
   })
 
   it('says nothing it has not checked, and keeps the gap words to the monitor\'s own gaps', () => {

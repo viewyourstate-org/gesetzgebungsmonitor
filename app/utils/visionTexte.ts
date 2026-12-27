@@ -209,6 +209,41 @@ export const VISION_BEISPIEL_DE = {
 } as const
 
 /**
+ * Why it matters at all (maintainer, 27.12.2026), in three thoughts: many see
+ * more, taking part is influence and no share in the decision, and AI makes
+ * it matter more. The page said how laborious the way is and whom it helps,
+ * never why one should want to follow it.
+ *
+ * WHO TAKES PART DOES NOT DECIDE, and the second thought turns that into the
+ * reason for an answer. It says what a Stellungnahme can do, never what one
+ * did (`docs/decisions/framing.md`, „No change figure is read as the effect").
+ * The third names the regulation, because without a law in it AI had nothing
+ * to do with this page. That AI will decide more is what we expect, not what
+ * we counted. The monitor is not named: here it is proof only.
+ */
+export const VISION_ANGEHT_DE = {
+  heading: 'Warum das alle angeht',
+  punkte: [
+    {
+      heading: 'Viele sehen mehr',
+      text: ['Wer von einem Gesetz betroffen ist, sieht oft, was anderen entgeht. Darum werden Gesetze besser, wenn viele verschiedene Perspektiven einfließen.'],
+    },
+    {
+      heading: 'Mitreden heißt beeinflussen, nicht mitentscheiden',
+      text: ['Wer Stellung nimmt, kann ein Gesetz beeinflussen. Beschließen sollen es weiterhin Parlament und Landtage. Gerade weil man nicht mitentscheidet, sollte man nachlesen können, was aus der eigenen Stellungnahme wurde und warum.'],
+    },
+    {
+      heading: 'Mit KI wird das noch wichtiger',
+      text: [
+        'Vieles ändert sich immer schneller, und künstliche Intelligenz (KI) wird immer mehr Entscheidungen treffen. Die Grenzen dafür setzen Regeln wie die ',
+        { label: 'KI-Verordnung der EU', href: euPagePath('verordnung', 2024, 1689) },
+        '. Umso wichtiger wird, dass wir als Gesellschaft verfolgen und verstehen können, wie solche Regeln entstehen.',
+      ],
+    },
+  ] satisfies readonly { heading: string; text: VisionLinkText }[],
+} as const
+
+/**
  * Three findings for who lives with laws, in the order of their work: to find
  * a draft, follow it and learn what became of one's Stellungnahme. Two for
  * who makes them; theirs too is the example before.
