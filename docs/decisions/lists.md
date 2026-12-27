@@ -244,7 +244,8 @@ and the search answer. How a list loads and words its notes:
   source is missing. „Zuletzt Gesetz geworden" on `/bund` is every new law,
   whichever way it came (maintainer; `bundEnactedPreview`), in the
   Bundesgesetzblatt's own order, so which law shows is never a judgement.
-- **The feed follows a list's filters, the calendar does not** (maintainer;
-  `SubscribeLinks`, `feedOffer.ts`). So the calendar's line opens with „Alle
-  Fristen" as soon as a filter stands that the calendar does not follow. A
-  closed span has no feed, which is no gap and gets no lead word.
+- **The feed and the calendar follow a list's filters** (maintainer;
+  `SubscribeLinks`, `feedOffer.ts`). Where the filtered list can hold no
+  Frist, the calendar stays the source's and its line opens with „Alle
+  Fristen": a filtered calendar that is always empty would read as „nothing
+  open". A closed span has neither, which is no gap and gets no lead word.

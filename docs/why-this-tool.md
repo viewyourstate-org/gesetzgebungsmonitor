@@ -92,7 +92,7 @@ period (28.11.2026), and 8 more with a consultation by the committee only.
 - Full-text search across the documents of all running consultations.
 - A calendar subscription (`/kalender.ics`) that puts every deadline into the
   calendar people already use, and a feed of new consultations (`/feed.xml`),
-  each also per Land.
+  each also per Land and for a filtered list, such as one topic.
 - No account, no e-mail address, no tracking, no cookies.
 
 How often the comparisons hold is measured and shown on `/genauigkeit`, the

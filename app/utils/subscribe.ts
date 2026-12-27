@@ -6,9 +6,8 @@
  *
  * One page holds every subscription and says what each link does; a list
  * whose source is one carries two lines, its calendar and its feed
- * (22.12.2026), and a link to the page; a page that shows several sources
- * (the home page, `/laender/alle`) carries the link, and `/laender/alle`
- * its list's feed line under it. Until 11.12.2026 every
+ * (22.12.2026), and a link to the page; `/laender/alle` carries the same
+ * two of its list (27.12.2026); the home page the link alone. Until 11.12.2026 every
  * page carried a fold with all eleven sources, 33 links behind one line
  * that read as „Weiterlesen".
  */
@@ -33,10 +32,11 @@ export const SUBSCRIBE_LAENDER_ANCHOR = 'laender'
  * named (a ministry's name would break the line on a phone; the filter
  * right below names it).
  *
- * `filtered`: the list carries a filter the calendar does not follow, so
- * the line opens with „Alle" against the feed line's „Diese gefilterte
- * Liste" below it (22.12.2026, maintainer). Without it a plain „Fristen
- * abonnieren" over a filtered feed would read as a filtered calendar.
+ * `filtered`: the list is narrower and has no calendar of its own
+ * (`listCalendarOfferOf`), so the line opens with „Alle" against the feed
+ * line's „Diese gefilterte Liste" below it (22.12.2026, maintainer).
+ * Without it a plain „Fristen abonnieren" over a filtered feed would read
+ * as a filtered calendar, whose line is `SUBSCRIBE_DE.listCalendar`.
  */
 export function subscribeLineLabelDe(source: SourceCode, ministry?: string, filtered = false): string {
   const scope = source === 'bund'
@@ -77,6 +77,9 @@ export const SUBSCRIBE_DE = {
   listFeed: 'Diese gefilterte Liste abonnieren',
   /** `/laender/alle` without a filter: the whole list's feed (`listFeedOfferOf`'s `whole`). */
   listFeedWhole: 'Diese Liste abonnieren',
+  /** The calendar line's label over the same two (`listCalendarOfferOf`, 27.12.2026): the feed's words, „Fristen" first. */
+  listCalendar: 'Fristen dieser gefilterten Liste abonnieren',
+  listCalendarWhole: 'Fristen dieser Liste abonnieren',
   /** The feed line's one link, after its label, as the calendar line's links follow theirs. */
   feedLink: 'RSS-Feed',
   /** In its place where the list's span has ended: nothing new would arrive. */

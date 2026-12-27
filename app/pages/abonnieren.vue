@@ -26,14 +26,15 @@
  * stands: it touches no other endpoint.
  *
  * Each row carries its anchor (`sourceSlug`), so the line on a list
- * leads to its own source. After the sources, a paragraph on the feed of a
- * filtered list (22.12.2026): its link stands on the list itself, so
- * nothing here to click but the lists. What is counted when a calendar or reader
+ * leads to its own source. After the sources, a section on the calendar
+ * and the feed of a filtered list (22.12. and 27.12.2026): their links stand
+ * on the list itself, so nothing here to click but the lists. What is counted when a calendar or reader
  * fetches an address stands on `/datenschutz#feeds`, not here.
  */
 import { LAND_CODES, LAND_DRAFTS_MISSING, LAND_DRAFTS_MISSING_GAPS_DE, SOURCE_NAME, type SourceCode, sourceSlug } from '#shared/utils/laender'
 import { gapDe } from '#shared/utils/gaps'
 import { RSS_MAX_ITEMS } from '#shared/utils/feedCap'
+import { TOPIC_DE } from '#shared/utils/draftList/topics'
 import { BUND_DRAFTS_PATH, LAENDER_DRAFTS_PATH } from '#shared/utils/levelPaths'
 import { PAGE_NAME_DE } from '#shared/utils/pageNames'
 import type { SubscribeMinistry } from '#shared/utils/subscribeMinistries'
@@ -180,24 +181,45 @@ const MINISTRY_GAP = gapDe(
       <GapNotes :notes="LAND_DRAFTS_MISSING_GAPS_DE" class="mt-2 text-sm text-ink-secondary" />
     </section>
 
-    <!-- A filtered list's feed (22.12.2026): its link stands on the list
-         (`SubscribeLinks`, `listFeedOfferOf`), so this says where and when. -->
+    <!-- A filtered list's feed (22.12.2026) and calendar (27.12.2026): the
+         links stand on the list (`SubscribeLinks`, `listFeedOfferOf`), so
+         this says where, when, and how the two differ. -->
     <section id="auswahl" aria-labelledby="abo-auswahl" class="mt-8 scroll-mt-24">
       <h2 id="abo-auswahl" class="card-heading">
-        Eine gefilterte Liste als Feed
+        Eine gefilterte Liste
       </h2>
-      <p class="mt-1 text-sm text-ink-secondary">
-        Jede Liste der Entwürfe lässt sich auch so abonnieren, wie sie
-        gefiltert ist, etwa nur ein Thema auf der
-        <NuxtLink :to="BUND_DRAFTS_PATH" class="link-inline">Liste der Entwürfe des Bundes</NuxtLink>
-        oder nur Verordnungen auf der
-        <NuxtLink :to="LAENDER_DRAFTS_PATH" class="link-inline">Liste der Entwürfe der Länder</NuxtLink>.
-        Sind Filter gesetzt, steht oben auf der Liste „{{ SUBSCRIBE_DE.listFeed }}: {{ SUBSCRIBE_DE.feedLink }}“.
-        Das gibt es nur für eine Liste, die bis heute reicht: In einem
-        abgeschlossenen Zeitraum kommt nichts Neues hinzu. Die Sortierung
-        der Liste gilt im Feed nicht. Er zeigt die {{ RSS_MAX_ITEMS }} neuesten Einträge, den
-        neuesten zuerst; ein Entwurf mit laufender Frist fällt dabei nie heraus.
-      </p>
+      <div class="mt-1 space-y-2 text-sm text-ink-secondary">
+        <p>
+          Jede Liste der Entwürfe lässt sich auch so abonnieren, wie sie
+          gefiltert ist, etwa nur ein Thema auf der
+          <NuxtLink :to="BUND_DRAFTS_PATH" class="link-inline">Liste der Entwürfe des Bundes</NuxtLink>
+          oder nur Verordnungen auf der
+          <NuxtLink :to="LAENDER_DRAFTS_PATH" class="link-inline">Liste der Entwürfe der Länder</NuxtLink>.
+          Sind Filter gesetzt, stehen oben auf der Liste die Links dazu.
+          Das gibt es nur für eine Liste, die bis heute reicht: In einem
+          abgeschlossenen Zeitraum kommt nichts Neues hinzu.
+        </p>
+        <p>
+          Der Kalender trägt die Fristen der gefilterten Liste ein. Wird eine
+          Frist verlängert, rückt der Termin nach, sobald das Programm die
+          Adresse wieder abfragt; ein Feed-Reader zeigt einen Eintrag
+          dagegen meist so weiter, wie er zuerst erschien. Bleibt unter den
+          Filtern kein Entwurf in Begutachtung übrig, etwa bei
+          Staatsverträgen, gibt es nur den Feed.
+        </p>
+        <p>
+          Ein Thema vergibt das Parlament manchmal erst Tage, nachdem ein
+          Entwurf eingelangt ist. Bis dahin fehlt er im Abo dieses Themas. Wer
+          nichts übersehen will, wählt auf der Liste „{{ TOPIC_DE.none }}“
+          dazu; im Kalender verschwindet ein solcher Entwurf wieder, wenn er
+          ein anderes Thema bekommt.
+        </p>
+        <p>
+          Der Feed zeigt die {{ RSS_MAX_ITEMS }} neuesten Einträge, den neuesten zuerst, wie
+          auch immer die Liste sortiert ist; ein Entwurf mit laufender Frist
+          fällt dabei nie heraus.
+        </p>
+      </div>
     </section>
 
     <ProseSection id="wie" heading="Was die Links tun">

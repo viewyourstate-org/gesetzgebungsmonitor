@@ -46,7 +46,7 @@ const lede = computed(() => (props.land ? landListLedeDe(props.land) : LAENDER_L
             {{ lede }}
           </p>
           <div class="mt-2">
-            <!-- A Land's list: its own calendar and feed; every Land's, and one whose drafts are not read: the way to `/abonnieren`. -->
+            <!-- A Land's list: its own calendar and feed; every Land's: its list's; one whose drafts are not read: the way to `/abonnieren`. -->
             <SubscribeLinks :source="subscribable" :feed="feed" :anchor="SUBSCRIBE_LAENDER_ANCHOR" />
           </div>
         </header>

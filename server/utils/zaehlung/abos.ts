@@ -35,12 +35,12 @@ export type AboQuelle =
   | { quelle: 'bund'; ressort?: { code: string; bekannt: boolean } }
   | { quelle: 'parlament'; art?: VorlagenFeedPart }
   | { quelle: LandCode }
-  /* A list's feed (`?liste=`, 22.12.2026) by its list alone: its filters
-   * are not part of the key, so the keys stay a closed set of eleven. */
+  /* A list's feed (`?liste=`, 22.12.2026) or calendar (27.12.2026) by its
+   * list alone: its filters are not part of the key, so the keys stay a
+   * closed set of eleven each. Which filters a feed carried is counted
+   * apart (`filter.ts`); a calendar's are not counted, and
+   * `/datenschutz#zaehlung` says so by naming the feeds alone. */
   | { quelle: 'liste'; liste: ListFeedListe }
-
-/** The key's start for a list's feed: its subscriber counts are not kept (`abonnentenGelten`). */
-export const LISTEN_FEED_PREFIX = 'feed:liste/'
 
 export function aboSchluessel(art: AboArt, abo: AboQuelle): string {
   if (abo.quelle === 'bund') {
@@ -59,12 +59,12 @@ export function merkeAbo(event: H3Event, art: AboArt, abo: AboQuelle): void {
 
 /**
  * Whether a feed service's subscriber count is kept for a key. Not for a
- * list's feed: every filter is an address of its own, and a service states
+ * list's: every filter is an address of its own, and a service states
  * its subscribers per address, so a median per day under the one key of
  * the list would mix the counts of different subscriptions.
  */
 export function abonnentenGelten(key: string): boolean {
-  return !key.startsWith(LISTEN_FEED_PREFIX)
+  return !/^(?:feed|kalender):liste\//.test(key)
 }
 
 /** The key the route set, or null for any other request. */

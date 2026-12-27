@@ -90,7 +90,7 @@ function aboName(row: ZugriffeAbo): string {
       if (row.teil === 'regierungsvorlagen' || row.teil === 'antraege') return `Parlament, ${SUBSCRIBE_DE[row.teil]}`
       return 'Parlament'
     }
-    // A list's feed (22.12.2026), its filters summed under its list's name.
+    // A list's feed (22.12.2026) or calendar (27.12.2026), its filters summed under its list's name.
     if (row.quelle === 'liste') {
       const liste = listFeedListeOf(row.teil)
       return liste ? `Liste „${listFeedNameDe(liste)}“` : 'Liste'
@@ -417,8 +417,8 @@ const KLASSE_ENTFALLEN = new Set(['so-funktionierts', 'eu-wege', 'datenlage'])
                     <td :class="TD" class="text-right text-ink-muted">{{ formatNumberDe(row.bots) }}</td>
                     <td :class="TD" class="text-right">
                       <template v-if="row.abonnenten !== null">{{ formatNumberDe(row.abonnenten) }}</template>
-                      <!-- A list's feed (`feed:liste/…`) keeps no subscriber figure (`abonnentenGelten`): every filter is an address of its own. -->
-                      <template v-else><span aria-hidden="true">–</span><span class="sr-only">{{ row.art === 'feed' && row.quelle === 'liste' ? 'nicht gespeichert' : 'keine Angabe' }}</span></template>
+                      <!-- A list's feed or calendar keeps no subscriber figure (`abonnentenGelten`): every filter is an address of its own. -->
+                      <template v-else><span aria-hidden="true">–</span><span class="sr-only">{{ row.quelle === 'liste' ? 'nicht gespeichert' : 'keine Angabe' }}</span></template>
                     </td>
                   </tr>
                 </tbody>

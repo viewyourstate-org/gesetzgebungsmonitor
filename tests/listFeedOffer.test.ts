@@ -5,12 +5,12 @@
  */
 import { describe, expect, it } from 'vitest'
 import { draftFiltersFromQuery } from '../shared/utils/draftList/filters'
-import { feedFiltersBeyondCalendar, feedListeOf, listFeedOfferOf, ministryFeedPathOf, runningGpOf } from '../shared/utils/draftList/feedOffer'
+import { feedListeOf, listCalendarOfferOf, listFeedOfferOf, ministryFeedPathOf, runningGpOf } from '../shared/utils/draftList/feedOffer'
 import { listFiltersOfQuery } from '../shared/utils/draftList/pageFilters'
 import { GP_STARTS, gpOfDay, intToRoman, romanToInt } from '../shared/utils/gp'
-import { LAND_CODES } from '../shared/utils/laender'
+import { LAND_CODES, LAND_DRAFTS_MISSING } from '../shared/utils/laender'
 import { landPeriodsOf, landtagValue } from '../shared/utils/periodCalendar'
-import { listFeedUrlOf } from '../app/composables/useFeedUrls'
+import { listCalendarUrlsOf, listFeedUrlOf } from '../app/composables/useFeedUrls'
 
 const TODAY = '2026-12-22'
 const BUND = { bund: true, laender: [] }
@@ -33,8 +33,8 @@ describe('listFeedOfferOf', () => {
   })
 
   it('offers every Land\'s whole list without a filter: it has no source line', () => {
-    expect(offer({}, ALLE)).toEqual({ kind: 'link', query: { liste: 'laender' }, whole: true })
-    expect(offer({ status: 'open' }, ALLE)).toEqual({ kind: 'link', query: { liste: 'laender', status: 'open' } })
+    expect(offer({}, ALLE)).toEqual({ kind: 'link', query: { liste: 'laender' }, whole: true, calendar: true })
+    expect(offer({ status: 'open' }, ALLE)).toEqual({ kind: 'link', query: { liste: 'laender', status: 'open' }, calendar: true })
   })
 
   it('takes the order for no filter', () => {
@@ -45,9 +45,10 @@ describe('listFeedOfferOf', () => {
     expect(offer({ thema: 'Bildung', status: 'open', sort: 'stellungnahmen' })).toEqual({
       kind: 'link',
       query: { liste: 'bund', status: 'open', thema: 'Bildung' },
+      calendar: true,
     })
-    expect(offer({ begutachtung: 'ohne' }, SBG)).toEqual({ kind: 'link', query: { liste: 'sbg', begutachtung: 'ohne' } })
-    expect(offer({ status: 'open' }, ALLE)).toEqual({ kind: 'link', query: { liste: 'laender', status: 'open' } })
+    expect(offer({ begutachtung: 'ohne' }, SBG)).toEqual({ kind: 'link', query: { liste: 'sbg', begutachtung: 'ohne' }, calendar: false })
+    expect(offer({ status: 'open' }, ALLE)).toEqual({ kind: 'link', query: { liste: 'laender', status: 'open' }, calendar: true })
   })
 
   it('offers the running Bund period, and a sentence for one that has ended', () => {
@@ -122,27 +123,67 @@ describe('listFeedUrlOf', () => {
   })
 })
 
-describe('feedFiltersBeyondCalendar', () => {
-  const listOffer = (query: Record<string, string>, sources: Parameters<typeof listFeedOfferOf>[1] = BUND) =>
-    listFeedOfferOf(listFiltersOfQuery(query, sources), sources, TODAY)
-  const listOfferOf = (query: Record<string, string | string[]>) => listFeedOfferOf(listFiltersOfQuery(query, BUND), BUND, TODAY)
+describe('listCalendarOfferOf', () => {
+  const calendarOf = (query: Record<string, string | string[]>, sources: Parameters<typeof listFeedOfferOf>[1] = BUND, ministry?: string) =>
+    listCalendarOfferOf(listFeedOfferOf(listFiltersOfQuery(query, sources), sources, TODAY), ministry)
 
-  it('is false without a filter, and on every Land\'s whole list', () => {
-    expect(feedFiltersBeyondCalendar(listOffer({}))).toBe(false)
-    expect(feedFiltersBeyondCalendar(listOffer({}, SBG))).toBe(false)
-    expect(feedFiltersBeyondCalendar(listOffer({}, ALLE))).toBe(false)
+  it('is the source\'s own without a filter', () => {
+    expect(calendarOf({})).toEqual({ kind: 'source', all: false })
+    expect(calendarOf({}, SBG)).toEqual({ kind: 'source', all: false })
   })
 
-  it('is true for a filter the calendar does not follow, and for a closed span', () => {
-    expect(feedFiltersBeyondCalendar(listOffer({ status: 'open' }, SBG))).toBe(true)
-    expect(feedFiltersBeyondCalendar(listOffer({ gp: OLD_GP }))).toBe(true)
+  it('is the list\'s, at the feed\'s query, under a filter the source\'s does not follow', () => {
+    expect(calendarOf({ thema: 'Bildung' })).toEqual({ kind: 'list', query: { liste: 'bund', thema: 'Bildung' }, whole: false })
+    expect(calendarOf({ status: 'open' }, SBG)).toEqual({ kind: 'list', query: { liste: 'sbg', status: 'open' }, whole: false })
+    expect(calendarOf({ norm: 'verordnung' }, ALLE)).toEqual({ kind: 'list', query: { liste: 'laender', norm: 'verordnung' }, whole: false })
   })
 
-  it('is false for a ministry alone, whose calendar holds the same drafts, and true with a filter beside it', () => {
-    expect(feedFiltersBeyondCalendar(listOffer({ ministry: 'BMJ' }), 'BMJ')).toBe(false)
-    expect(feedFiltersBeyondCalendar(listOffer({ ministry: 'BMJ', thema: 'Bildung' }), 'BMJ')).toBe(true)
+  it('is every Land\'s whole list without a filter: it has no source of its own', () => {
+    expect(calendarOf({}, ALLE)).toEqual({ kind: 'list', query: { liste: 'laender' }, whole: true })
+  })
+
+  it('stays the ministry\'s for a ministry alone, whose calendar holds the same drafts', () => {
+    expect(calendarOf({ ministry: 'BMJ' }, BUND, 'BMJ')).toEqual({ kind: 'source', all: false })
+    expect(calendarOf({ ministry: 'BMJ', thema: 'Bildung' }, BUND, 'BMJ').kind).toBe('list')
     // A second kind beside „Ministerien" brings rows the ministry's calendar does not hold.
-    expect(feedFiltersBeyondCalendar(listOfferOf({ ministry: 'BMJ', wer: ['ministerien', 'klubs'] }), 'BMJ')).toBe(true)
-    expect(feedFiltersBeyondCalendar(listOfferOf({ ministry: 'BMJ', wer: ['ministerien', 'ausschuesse'] }), 'BMJ')).toBe(true)
+    expect(calendarOf({ ministry: 'BMJ', wer: ['ministerien', 'klubs'] }, BUND, 'BMJ').kind).toBe('list')
+  })
+
+  it('is the source\'s, all of its Fristen, where the filtered list can hold none', () => {
+    const SOURCE_ALL = { kind: 'source', all: true }
+    for (const query of [
+      { norm: 'staatsvertrag' },
+      { begutachtung: 'ohne' },
+      { wer: 'klubs' },
+      { wer: 'ausschuesse' },
+      { station: 'rv' },
+      { station: 'parlament' },
+      { station: 'bgbl' },
+      { status: 'closed' },
+      { wer: 'klubs', nachher: 'neu' },
+    ] as Record<string, string>[]) expect(calendarOf(query), JSON.stringify(query)).toEqual(SOURCE_ALL)
+    expect(calendarOf({ begutachtung: 'unzugeordnet' }, SBG)).toEqual(SOURCE_ALL)
+    // „Begutachtung" and the governments' own drafts can.
+    for (const query of [{ station: 'begutachtung' }, { wer: 'ministerien' }, { begutachtung: 'mit' }, { norm: 'andere' }, { eu: 'umsetzung' }, { q: 'Steuer' }] as Record<string, string>[]) {
+      expect(calendarOf(query).kind, JSON.stringify(query)).toBe('list')
+    }
+  })
+
+  it('is the source\'s for a span that has ended', () => {
+    expect(calendarOf({ gp: OLD_GP, thema: 'Bildung' })).toEqual({ kind: 'source', all: true })
+  })
+
+  it('is none of a Land whose Gesetzesentwürfe are not read: it would stay empty', () => {
+    for (const land of LAND_DRAFTS_MISSING) {
+      expect(calendarOf({ q: 'Jagd' }, { bund: false, laender: [land] }).kind, land).toBe('source')
+    }
+  })
+})
+
+describe('listCalendarUrlsOf', () => {
+  it('leads to one address: webcal for a calendar app, the same behind Google\'s link', () => {
+    const urls = listCalendarUrlsOf('https://example.test', { liste: 'bund', thema: ['Bildung', 'Soziales'] })
+    expect(urls.webcalUrl).toBe('webcal://example.test/kalender.ics?liste=bund&thema=Bildung&thema=Soziales')
+    expect(new URL(urls.googleCalUrl).searchParams.get('cid')).toBe(urls.webcalUrl)
   })
 })

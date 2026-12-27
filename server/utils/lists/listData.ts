@@ -74,14 +74,19 @@ export interface ListData {
  * The data of a list for filters as the page holds them on arrival
  * (`listFiltersOfQuery`), on the server, from the endpoints' functions
  * (`LIST_ANSWERS`). `budgetMs` replaces the budget per source, for a test.
+ *
+ * `only` names the answers the caller reads: a list's calendar needs the
+ * drafts alone (`listCalendar.ts`), so the laws and motions the page shows
+ * beside them are not asked, and stand as `off`.
  */
 export async function listDataFor(
   filters: ListRowsFilters,
   sources: { bund: boolean; laender: readonly LandCode[] },
   answers: ListAnswerFunctions,
-  options: { budgetMs?: number } = {},
+  options: { budgetMs?: number; only?: readonly (keyof ListRequestSet)[] } = {},
 ): Promise<ListData> {
   const budgetMs = options.budgetMs ?? LIST_SOURCE_BUDGET_MS
+  const { only } = options
   const listSources: ListSources = sources
   const asked = new Map<string, Promise<ListAnswer<unknown>>>()
 
@@ -103,7 +108,7 @@ export async function listDataFor(
     const names = (Object.keys(requests) as (keyof ListRequestSet | 'basis')[]).filter((k): k is keyof ListRequestSet => k !== 'basis')
     const entries = await Promise.all(names.map(async (name): Promise<[string, ListAnswer<unknown>]> => {
       const request = requests[name]
-      return [name, request.wanted ? await ask(name, sentQuery(request.query)) : { state: 'off' }]
+      return [name, request.wanted && (!only || only.includes(name)) ? await ask(name, sentQuery(request.query)) : { state: 'off' }]
     }))
     const data = Object.fromEntries(entries) as unknown as ListRowsData
     const list = listRowsOf(f, listSources, data)

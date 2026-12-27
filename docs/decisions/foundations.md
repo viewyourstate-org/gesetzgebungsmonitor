@@ -231,16 +231,23 @@ Land is read from: the head of its file in `server/utils/laender/`.
 - **One source per subscription** (`?quelle=`): the Bund at the bare address,
   each Land, and `parlament`. A new kind gets a source of its own, so nothing
   arrives unasked in an existing subscription.
-- **A list of drafts has a feed of exactly its rows** (maintainer;
-  `/feed.xml?liste=bund|laender|<Land>&<the list's query>`,
-  `server/utils/lists/listFeed.ts`). An exception to „one source per
-  subscription": the reader chose the filters. RSS only, and not for the EU's
+- **A list of drafts has a feed of exactly its rows, and a calendar of those
+  with a Frist** (maintainer; `/feed.xml` and `/kalender.ics` with
+  `?liste=bund|laender|<Land>&<the list's query>`,
+  `server/utils/lists/listFeed.ts`, `listCalendar.ts`). An exception to „one
+  source per subscription": the reader chose the filters. Not for the EU's
   lists or the Anliegen.
-  - **Only a list whose span runs to today has one** (maintainer), else 404:
+  - **Only a list whose span runs to today has them** (maintainer), else 404:
     an old period gets no new row, and each subscription would keep its
     period's answers in memory.
-  - What the list cannot show stands in the channel's description, in the
-    page's own gap sentences.
+  - What the list cannot show stands in the description, in the page's own
+    gap sentences.
+- **A calendar is a 503 where a source of it failed or a filter could not be
+  applied**, never an answer without that part: a calendar app replaces its
+  whole set of events with each answer and would delete the rest, while on an
+  error it keeps what it has. A feed may say the same in a sentence. A single
+  entry that did not read is no error, which would hold back the others; the
+  description names it.
 
 ## Language models
 

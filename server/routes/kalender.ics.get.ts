@@ -12,6 +12,10 @@
  * by the feed's rule (`scopeToRessort`), under the ministry's name. A
  * well-formed code with nothing in it is an empty calendar, not an error,
  * as in the feed: a quiet ministry is no broken subscription.
+ *
+ * `?liste=bund|laender|<Land>` with a list's query (27.12.2026) is that
+ * list's calendar, its rows with a Frist (`server/utils/lists/listCalendar.ts`);
+ * it takes none of the parameters above.
  */
 import { LAND_NAME } from '#shared/utils/laender'
 import { dedupeDraftList } from '../utils/parliament/draftList'
@@ -20,6 +24,11 @@ import { RESSORT_RE, scopeToRessort } from '../utils/ressortScope'
 import { merkeAbo } from '../utils/zaehlung/abos'
 
 export default defineEventHandler(async (event) => {
+  if (getQuery(event).liste !== undefined) {
+    // Loaded here, as in `feed.xml.get.ts`: the source calendars need none of the list's answers.
+    const { listCalendarResponse } = await import('../utils/lists/listCalendar')
+    return listCalendarResponse(event)
+  }
   const siteUrl = useRuntimeConfig(event).public.siteUrl
   const source = feedSourceOf(event)
   // Parliament's open items publish no Frist: nothing a calendar could hold.

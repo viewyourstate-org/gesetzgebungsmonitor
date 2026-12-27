@@ -1,9 +1,11 @@
 /**
  * The feed of a list of drafts (22.12.2026, maintainer's decision: „exactly
- * the list"): `/feed.xml?liste=bund|laender|<Land>&<the list's query>`.
- * Which lists have one, the address the list links (`listFeedQuery`), the
- * names its channel carries and its copy. Pure, so the route, the list's
- * link and the tests decide one address alike.
+ * the list"): `/feed.xml?liste=bund|laender|<Land>&<the list's query>`, and
+ * since 27.12.2026 its calendar at the same query (`/kalender.ics?liste=…`,
+ * `listHoldsFristen`): what is said here of the feed's address holds for
+ * both. Which lists have one, the address the list links (`listFeedQuery`),
+ * the names its channel carries and its copy. Pure, so the routes, the
+ * list's links and the tests decide one address alike.
  *
  * A feed exists only for a list whose span runs to today (maintainer,
  * 22.12.2026): an old period never gets a new row, and every subscription
@@ -15,15 +17,15 @@
  */
 import type { LandCode } from '../../types'
 import { draftStationLabel } from '../draftStations'
-import { LAND_CODES } from '../laender'
+import { LAND_CODES, LAND_NAME } from '../laender'
 import { BUND_DRAFTS_PATH, LAENDER_DRAFTS_PATH, LEVEL_PAGE_NAME_DE, landListNameDe, landListPath } from '../levelPaths'
 import { type LandPeriodCalendars, LAND_PERIODS, landtagValue, periodViewFor, runningLandPeriod } from '../periodCalendar'
 import { SITE_NAME_INTRODUCED_DE } from '../siteName'
 import { TOPIC_NONE } from '../topics'
-import { listLevelOf } from './facets'
+import { draftRowsOf, listLevelOf } from './facets'
 import { activeFilterChips } from './filterChips'
 import { type DraftFilterValues, draftUrlQuery } from './filters'
-import type { ListSources } from './requests'
+import { listRequestsOf, type ListSources } from './requests'
 import { TOPIC_DE } from './topics'
 
 /** The parameter that names the list: its presence makes `/feed.xml` a list's feed. */
@@ -84,6 +86,21 @@ export function listFeedRunsToday(
     return !f.landtag || (!!running && f.landtag === landtagValue(view.land, running.id))
   }
   return !f.gp || f.gp === currentGp
+}
+
+/**
+ * Whether the filters leave a row that can carry a Frist still running:
+ * what a list's calendar is for (27.12.2026). Only a draft in its
+ * Begutachtung has one, so the view holds drafts, the governments' own among
+ * them (`draftRowsOf`), and no station tab but „Begutachtung" stands. By the
+ * filters alone, never by an answer: an address either has a calendar or
+ * has none, whatever is open today.
+ */
+export function listHoldsFristen(f: DraftFilterValues, sources: ListSources): boolean {
+  if (f.status === 'closed' || f.nachher) return false
+  if (f.stations.length && !f.stations.includes('begutachtung')) return false
+  const rows = draftRowsOf(listRequestsOf(f, sources).basis.viewBySources)
+  return sources.bund ? rows.ris : rows.laender
 }
 
 /**
@@ -174,6 +191,18 @@ export function listFeedFilterLabelsDe(
     ...f.thema.map((t) => (t === TOPIC_NONE ? TOPIC_DE.none : t)),
     ...(f.q ? [LIST_FEED_DE.search(f.q)] : []),
   ]
+}
+
+/**
+ * The name of a list's calendar (27.12.2026), after the source calendars'
+ * („Begutachtungsfristen", „Begutachtungsfristen – Land Tirol"): whose
+ * Fristen, the Bund's unnamed as there, then the filters. Without the
+ * site's name, which a calendar app's narrow list of calendars would show
+ * in place of the filters.
+ */
+export function listCalendarNameDe(liste: ListFeedListe, labels: readonly string[]): string {
+  const scope = liste === 'bund' ? null : liste === 'laender' ? 'Länder' : `Land ${LAND_NAME[liste]}`
+  return ['Begutachtungsfristen', scope, labels.join(' · ')].filter(Boolean).join(' – ')
 }
 
 /** The feed's words. */

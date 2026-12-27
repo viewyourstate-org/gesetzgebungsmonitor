@@ -50,7 +50,7 @@ export interface ZugriffeHerkunft {
  */
 export interface ZugriffeAbo {
   art: 'feed' | 'kalender'
-  /** `bund`, `parlament`, a Land's code, or `liste` for a list's feed. */
+  /** `bund`, `parlament`, a Land's code, or `liste` for a list's feed or calendar. */
   quelle: string
   /**
    * For `bund`, the ministry's code, or `andere` for a code the route found
@@ -69,7 +69,8 @@ export interface ZugriffeAbo {
    * Subscribers feed services stated in their user agent: for each service
    * the median of its statements on its newest day within the last seven,
    * summed over the services. Null when no service stated one, and always
-   * for a list's feed, whose addresses differ by filter (`abonnentenGelten`).
+   * for a list's feed or calendar, whose addresses differ by filter
+   * (`abonnentenGelten`).
    */
   abonnenten: number | null
 }

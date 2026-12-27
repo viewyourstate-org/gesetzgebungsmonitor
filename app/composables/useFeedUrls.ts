@@ -4,7 +4,7 @@ import { ministryFeedPathOf } from '#shared/utils/draftList/feedOffer'
 import { todayIso } from '#shared/utils/format'
 
 /**
- * Subscription URLs for the deadline calendar and the RSS feed.
+ * The ways to one calendar, by its address's query.
  *
  * The calendar must be SUBSCRIBED, not imported — a plain https link makes
  * browsers download the .ics, which imports a never-updating snapshot.
@@ -12,19 +12,24 @@ import { todayIso } from '#shared/utils/format'
  * Calendar needs its render?cid= deep link; the bare address remains for
  * manual entry (visible, selectable — works without any protocol handler).
  */
+function calendarUrlsOf(siteUrl: string, query: string) {
+  const icsUrl = `${siteUrl}/kalender.ics${query}`
+  const webcalUrl = icsUrl.replace(/^https?:\/\//, 'webcal://')
+  const googleCalUrl = `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcalUrl)}`
+  /** Address without protocol, for display + manual copy. */
+  const icsDisplayUrl = icsUrl.replace(/^https?:\/\//, '')
+  return { icsUrl, webcalUrl, googleCalUrl, icsDisplayUrl }
+}
+
+/** Subscription URLs for a source's deadline calendar and its RSS feed. */
 export function feedUrlsOf(siteUrl: string, source: SourceCode, ministry?: string) {
   // One source per subscription (25.10.2026): the Bund at the bare address, a Land with `?quelle=`;
   // one ministry of the Bund's with `?ressort=` (11.12.2026: the calendar too, not the feed alone).
   // The ministry's feed is the Bund's list filtered to it since 22.12.2026
   // (`ministryFeedPathOf`); `/feed.xml?ressort=` still answers, offered nowhere.
   const query = source !== 'bund' ? `?quelle=${source}` : ministry ? `?ressort=${encodeURIComponent(ministry)}` : ''
-  const icsUrl = `${siteUrl}/kalender.ics${query}`
-  const webcalUrl = icsUrl.replace(/^https?:\/\//, 'webcal://')
-  const googleCalUrl = `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcalUrl)}`
-  /** Address without protocol, for display + manual copy. */
-  const icsDisplayUrl = icsUrl.replace(/^https?:\/\//, '')
   const feedUrl = source === 'bund' && ministry ? ministryFeedPathOf(ministry, todayIso()) : `/feed.xml${query}`
-  return { icsUrl, webcalUrl, googleCalUrl, icsDisplayUrl, feedUrl }
+  return { ...calendarUrlsOf(siteUrl, query), feedUrl }
 }
 
 /**
@@ -35,4 +40,9 @@ export function feedUrlsOf(siteUrl: string, source: SourceCode, ministry?: strin
  */
 export function listFeedUrlOf(query: Record<string, string | string[]>): string {
   return `/feed.xml${queryStringOf(query)}`
+}
+
+/** The calendar of a list as it stands (`listCalendarOfferOf`, 27.12.2026), at the feed's query. */
+export function listCalendarUrlsOf(siteUrl: string, query: Record<string, string | string[]>) {
+  return calendarUrlsOf(siteUrl, queryStringOf(query))
 }
