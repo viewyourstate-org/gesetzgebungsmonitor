@@ -43,7 +43,13 @@ import { landLawStations, landStations, markedStation, regulationStations, type 
 export interface EntryPathDot {
   id: StationId
   name: string
-  state: Station['state']
+  /**
+   * The rail's state, or `unknown`: the row cannot say whether the text got
+   * here (`unknownAfter`). A hollow dot at the end of a dotted line, and
+   * „Unbekannt" to everyone who does not see it. Never „not reached": that
+   * is a claim, and this is the lack of one.
+   */
+  state: Station['state'] | 'unknown'
   trail?: Station['trail']
   /** The station the text is on, by the rail's rule (`markedStation`). */
   marked: boolean
@@ -54,6 +60,22 @@ export type EntryPath = readonly EntryPathDot[]
 const dotsOf = (stations: Station[]): EntryPath => {
   const marked = markedStation(stations)
   return stations.map(({ id, name, state, trail }) => ({ id, name, state, ...(trail ? { trail } : {}), marked: id === marked }))
+}
+
+/**
+ * The way as far as it is proven: the rail's stations up to `last` as the
+ * rail has them, every later one unknown. For a row that carries less than
+ * its page, and for a rail that itself says nothing past a station
+ * (`Station.joinEnd`). The mark stays on the proven part, by the rail's rule
+ * (`markedStation`): nothing unknown is where the text stands.
+ */
+export function unknownAfter(stations: Station[], last: StationId): EntryPath {
+  const end = stations.findIndex((s) => s.id === last)
+  if (end < 0) return dotsOf(stations)
+  return [
+    ...dotsOf(stations.slice(0, end + 1)),
+    ...stations.slice(end + 1).map(({ id, name }) => ({ id, name, state: 'unknown' as const, marked: false })),
+  ]
 }
 
 /* ------------------------------------------------------------------ *
@@ -268,7 +290,7 @@ export const dotShapeOf = (d: EntryPathDot): 'marked' | 'reached' | 'hollow' =>
 
 /** The line from one dot to the next, as the rail's `railOf`. */
 export const lineShapeOf = (d: EntryPathDot, next: EntryPathDot): 'reached' | 'pale' | 'unknown' =>
-  d.trail === 'unknown' ? 'unknown' : d.trail !== 'not-walked' && isReached(next) ? 'reached' : 'pale'
+  d.trail === 'unknown' || next.state === 'unknown' ? 'unknown' : d.trail !== 'not-walked' && isReached(next) ? 'reached' : 'pale'
 
 /** The strip in one sentence per state, for everyone who does not see it: the rail's words, the stations' names. */
 export function entryPathDe(path: EntryPath): string {
@@ -281,6 +303,6 @@ export function entryPathDe(path: EntryPath): string {
     said('Derzeit', isUnderWay),
     said('Ausstehend', (d) => d.state === 'open' || (d.state === 'current' && !isUnderWay(d))),
     said('Nicht erreicht', (d) => d.state === 'never' && d.trail !== 'unknown'),
-    said('Unbekannt', (d) => d.trail === 'unknown'),
+    said('Unbekannt', (d) => d.trail === 'unknown' || d.state === 'unknown'),
   ].filter((s) => s !== null).join(' ')
 }

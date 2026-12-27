@@ -43,6 +43,7 @@ import {
   pathOfRis,
   pathOfTreaty,
   pathOfVorlage,
+  unknownAfter,
 } from '../app/utils/entryPath'
 import { landAntragStations } from '../app/utils/landAntraege'
 import { landLawStations, landStations, markedStation, regulationStations, type Station, stations, vorlageStations } from '../app/utils/spine'
@@ -480,6 +481,21 @@ describe('entryPathDe', () => {
   it('speaks of a Land in the Land\'s words', () => {
     const c = { land: 'ooe', kind: 'gesetz', active: false, startedAt: '2026-01-05', deadline: '2026-02-16', stage: { station: 'rv', label: '', detail: null, date: '2026-03-01' } } as LandConsultation
     expect(entryPathDe(pathOfLand(c)!)).toBe('Erreicht: Entwurf, Begutachtung, Regierungsvorlage. Derzeit: Landtag. Ausstehend: Landesgesetzblatt.')
+  })
+})
+
+describe('what a row cannot prove', () => {
+  it('is drawn and said as unknown past the last station it knows, and never marked', () => {
+    // The page's rail awaits the Vorlage; a row that read no list for it knows the Begutachtung and nothing after.
+    const path = unknownAfter(page(), 'begutachtung')
+    expect(path.map((d) => d.state)).toEqual(['done', 'done', 'unknown', 'unknown', 'unknown'])
+    expect(path.find((d) => d.marked)?.id).toBe('begutachtung')
+    expect(drawn(path)).toBe('X-*?o?o?o')
+    expect(entryPathDe(path)).toBe('Erreicht: Entwurf, Begutachtung. Unbekannt: Regierungsvorlage, Parlament, Bundesgesetzblatt.')
+  })
+
+  it('leaves a way alone whose last known station is its last', () => {
+    expect(unknownAfter(page(), 'bgbl')).toEqual(pathOfDraft(row({ chain: NO_VORLAGE })))
   })
 })
 
