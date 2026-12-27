@@ -8,7 +8,8 @@ import { formatDateDe } from '#shared/utils/format'
 import { LAND_NAMES_LGBL, landPassedTextMissing, landtagPairOf, landVoteGapDe } from '#shared/utils/laender'
 import { risSource } from '#shared/utils/provenance'
 import { LAND_ADDRESSES, type LandAddresses } from '#shared/utils/quellenAdressen'
-import { afterFristDe, landFirstTextToLgbl, landRouteNumberDe } from '~/utils/spine'
+import { afterFristDe, landFirstTextToLgbl } from '~/utils/spine'
+import { landAmendmentsRow } from '~/utils/landAmendmentRows'
 import { LAND_GAP_ROWS_DE, landEnactedRow, landFurtherLaws, landLgblCertainDe, landLgblFoundDe, landStageGapOf, landVorlageGap, type LandGap } from '~/utils/landDraftFacts'
 
 /**
@@ -109,28 +110,6 @@ const recordCreditDe = computed(() => {
 })
 
 const rvStep = computed(() => props.view.rv?.step ?? null)
-/* How the Vorlage is cited: from the record's own words — „Beilage
-   1454/2026" (Oberösterreich), „Nr 148 der Beilagen (6. Session der 16. GP)"
-   (Salzburg) — or, on a law's page from RIS, by the number RIS gives
-   („Nr. 36", „EZ 1409/1", as the rail writes it, `landLawStations`). */
-const vorlageName = computed(() => {
-  const label = rvStep.value?.label ?? ''
-  const ooe = /Beilage\s+(\d+\/\d{4})/.exec(label)?.[1]
-  if (ooe) return `Beilage ${ooe}`
-  const sbg = /(Nr\s+\d+ der Beilagen(?: \([^)]*\))?)/.exec(label)?.[1]
-  if (sbg) return sbg
-  // Steiermark: „EZ 1409/1", the Landtag's Einlagezahl (`stmkChainOf`).
-  const stmk = /\bEZ\s+\d+(?:\/\d+)?/.exec(label)?.[0]
-  if (stmk) return stmk
-  // Burgenland: „Zahl 2100-0343", until 2025 „Zahl 22 - 1992".
-  const bgld = /\bZahl \d+ ?- ?\d+/.exec(label)?.[0]
-  if (bgld) return bgld
-  // Vorarlberg: „Nr. 162/2026", the number of the Beilage.
-  const vbg = /\bNr\. \d+\/\d{4}$/.exec(label)?.[0]
-  if (vbg) return vbg
-  const n = props.law?.route?.kind === 'vorlage' ? props.law.route.number : null
-  return n ? landRouteNumberDe(n) : null
-})
 const rvFacts = computed<Fact[]>(() => {
   const step = rvStep.value
   if (!step) return []
@@ -221,7 +200,9 @@ const landtagFacts = computed<Fact[]>(() => {
     ...(props.law && props.law.route?.kind !== 'vorlage' ? [{ key: 'weg', title: 'Eingebracht' }] : []),
     ...(l?.committee || l?.report ? [{ key: 'ausschuss', title: 'Im Ausschuss' }] : []),
     ...(l?.committeeVote ? [{ key: 'abstimmung-ausschuss', title: 'Abstimmung im Ausschuss', text: l.committeeVote }] : []),
+    ...(amendmentRows.value.ausschuss ? [amendmentRows.value.ausschuss] : []),
     ...(l?.motions.length ? [{ key: 'antraege', title: l.motions.length > 1 ? 'Anträge' : 'Antrag' }] : []),
+    ...(amendmentRows.value.landtag ? [amendmentRows.value.landtag] : []),
     // With its vote, or with the reason for its absence: never an empty row.
     ...(ofProject.value && decided.value && !date ? [{ key: 'tag', title: LAND_GAP_ROWS_DE.decisionDay }] : []),
     ...(decided.value ? [{ key: 'abstimmung', title: 'Abstimmung', text: l?.decision?.vote ?? undefined }] : []),
@@ -229,6 +210,12 @@ const landtagFacts = computed<Fact[]>(() => {
     ...(props.law?.materials || props.law?.materialsText ? [{ key: 'materialien', title: 'Unterlagen des Landtags' }] : []),
   ]
 })
+/* The motions to change the text, where the record is read motion by motion (`LandLandtag.amendments`, Salzburg): the committee's beside its report, the plenary's before the vote. */
+const amendmentRows = computed(() => ({
+  ausschuss: landAmendmentsRow(props.landtag?.amendments, 'ausschuss'),
+  landtag: landAmendmentsRow(props.landtag?.amendments, 'landtag'),
+}))
+const shownAmendmentRows = computed(() => Object.values(amendmentRows.value).filter((row) => row !== null))
 /* Why the Beschluss stands without its vote, in the Land's terms. */
 const voteGap = computed(() => (decided.value && !props.landtag?.decision?.vote
   ? landVoteGapDe(props.land, props.landtag ?? { report: null, decision: null }, fromRis.value, props.chainGap?.station === 'parlament' && props.chainGap.kind === 'unavailable')
@@ -237,7 +224,7 @@ const voteGap = computed(() => (decided.value && !props.landtag?.decision?.vote
    „und Antrag, GZ 396/2026" (`linkText`, the end of its label). */
 const reportName = computed(() => {
   const r = props.landtag?.report
-  return r ? (r.linkText ?? r.label.replace(/^Ausschussbericht,?\s*/, '')) : null
+  return r ? (r.linkText ?? r.documentName.number) : null
 })
 /* „Initiativantrag 547" — how a law came in where it was no Vorlage, in RIS's words. */
 const antragName = computed(() => {
@@ -270,12 +257,13 @@ function withheldLinkDe(to: 'zur Regierungsvorlage' | 'zum Initiativantrag'): st
         <template v-if="ofProject && !rvStep.date && landtagRecord" #value-eingelangt>
           im <ExternalLink :href="landtagRecord.href" class="link-inline">{{ landtagRecord.label }}</ExternalLink>
         </template>
+        <!-- By the name its reader gives (`LandDocumentName`): „Regierungsvorlage, Beilage 1454/2026". -->
         <template #value-vorlage>
           <ExternalLink v-if="rvStep.url" :href="rvStep.url" class="link-inline">
-            Regierungsvorlage<template v-if="vorlageName">, {{ vorlageName }}</template>
+            {{ rvStep.documentName.label }}
           </ExternalLink>
-          <p v-else-if="vorlageName">Regierungsvorlage, {{ vorlageName }}</p>
-          <GapNote v-if="vorlageGap" :kind="vorlageGap.kind" :text="vorlageGap.text" :class="vorlageName ? 'text-ink-secondary' : ''" />
+          <p v-else-if="rvStep.documentName.number">{{ rvStep.documentName.label }}</p>
+          <GapNote v-if="vorlageGap" :kind="vorlageGap.kind" :text="vorlageGap.text" :class="rvStep.documentName.number ? 'text-ink-secondary' : ''" />
           <!-- Its Erläuterungen where the source files them beside it
                (Steiermark's Beilage, `LandProcedureStep.explanations`):
                the Vorlage's, under the Vorlage and its credit, never among
@@ -364,6 +352,13 @@ function withheldLinkDe(to: 'zur Regierungsvorlage' | 'zum Initiativantrag'): st
               <LandStepText :step="m" />
             </li>
           </ul>
+        </template>
+        <!-- One line per motion; under what is known, what is not, and why, as under „Im Parlament" (`ParliamentStationSection`). -->
+        <template v-for="row in shownAmendmentRows" :key="row.key" #[`value-${row.key}`]>
+          <div class="space-y-1.5">
+            <p v-for="(line, i) in row.lines" :key="i">{{ line }}</p>
+            <GapNote v-for="gap in row.gaps" :key="gap.text" :kind="gap.kind" :text="gap.text" />
+          </div>
         </template>
         <template v-if="voteGap" #value-abstimmung>
           <GapNote :text="voteGap" class="text-ink-secondary" />

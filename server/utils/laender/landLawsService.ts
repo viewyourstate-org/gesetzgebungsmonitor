@@ -17,6 +17,7 @@
 import type {
   LandCode,
   LandConsultation,
+  LandDocumentName,
   LandDraftDetail,
   LandLandtag,
   LandLaw,
@@ -35,6 +36,7 @@ import { DERIVED_ANALYSIS_TTL_S, SETTLED_TTL_S } from '../cache/ttl'
 import { createSlots } from '../upstream/slots'
 import { upstreamText } from '../upstream/fetch'
 import { fetchLgblIndex, lgblRecord, type LgblRecord } from './lgblIndex'
+import { landDocumentName } from './documentName'
 import { landLawsOfLgbl } from './landKonsLaws'
 import { lgblReading } from './lgblText'
 import { fetchLandPage, landJoins } from './sources'
@@ -229,8 +231,8 @@ const salzburgLawLandtag = defineCachedFunction(
     const value = await salzburgLandtag(record, reads)
     return { value, complete: reads.complete }
   },
-  // -2 since 08.12.2026: a split vote keeps the names of the deputies without a Klub (`checkedVote`).
-  { name: 'land-law-sbg-landtag-2', base: DERIVED_CACHE, getKey: (nr: string) => nr.replace(/\D+/g, '-'), maxAge: DERIVED_ANALYSIS_TTL_S, swr: false, validate: onlyComplete },
+  // -3 since 27.12.2026: the motions one by one (`LandAmendment`).
+  { name: 'land-law-sbg-landtag-3', base: DERIVED_CACHE, getKey: (nr: string) => nr.replace(/\D+/g, '-'), maxAge: DERIVED_ANALYSIS_TTL_S, swr: false, validate: onlyComplete },
 )
 
 /** A draft's further law on its own page: the draft, how many laws it has, and the numbers of the others. */
@@ -315,26 +317,27 @@ async function firstTextOf(land: LandCode, law: LandLaw, periode: string | null)
   if (!r?.url) return null
   const station = r.kind === 'vorlage' ? 'rv' as const : 'antrag' as const
   const word = r.kind === 'vorlage' ? 'Regierungsvorlage' : 'Initiativantrag'
-  if (land === 'sbg') return { station, label: `${word}${salzburgBeilage(r.number, r.url, periode)}`, url: r.url }
+  if (land === 'sbg') return { station, documentName: salzburgBeilage(word, r.number, r.url, periode), url: r.url }
   if (land === 'ooe') {
     const pdf = ooeBeilagePdf(await fetchLandPage(r.url), r.url, r.kind)
-    // „Regierungsvorlage, Beilage 632/2023" — the Landtag's own citation, which „Zitieren" reads (`landTextCiteDe`).
-    return pdf ? { station, label: r.number && /^\d+\/\d{4}$/.test(r.number) ? `${word}, Beilage ${r.number}` : word, url: pdf } : null
+    // „Regierungsvorlage, Beilage 632/2023": the Landtag's own citation.
+    const cited = r.number && /^\d+\/\d{4}$/.test(r.number) ? `Beilage ${r.number}` : null
+    return pdf ? { station, documentName: landDocumentName(word, cited, true), url: pdf } : null
   }
   return null
 }
 
 /**
- * „, Nr 547 der Beilagen (4. Session der 17. GP)" — how Salzburg's Landtag
- * cites a Beilage (`salzburgLandtag`), the session read off the PDF's
- * address; without session or period only „, Nr. 547", which „Zitieren"
- * does not cite: the numbers start again each session.
+ * „Initiativantrag, Nr 547 der Beilagen (4. Session der 17. GP)" — how
+ * Salzburg's Landtag cites a Beilage (`salzburgLandtag`), the session read
+ * off the PDF's address; without session or period only „Nr. 547", which
+ * „Zitieren" does not cite: the numbers start again each session.
  */
-function salzburgBeilage(number: string | null, url: string, periode: string | null): string {
-  if (!number) return ''
+function salzburgBeilage(kind: string, number: string | null, url: string, periode: string | null): LandDocumentName {
   const session = /\/(\d+)Session\//.exec(url)?.[1]
   const gp = periode?.replace(/\.$/, '')
-  return session && gp ? `, Nr ${number} der Beilagen (${session}. Session der ${gp}. GP)` : `, Nr. ${number}`
+  if (!number || !session || !gp) return landDocumentName(kind, number ? `Nr. ${number}` : null)
+  return { label: `${kind}, Nr ${number} der Beilagen (${session}. Session der ${gp}. GP)`, number: `Nr ${number} der Beilagen`, citable: true }
 }
 
 /**
@@ -367,8 +370,8 @@ export function lawAsDraftDetail(d: LandLawDetail): LandDraftDetail {
     procedure: d.firstText
       ? [
           d.firstText.station === 'rv'
-            ? { date: null, label: d.firstText.label, url: d.firstText.url, station: 'rv' as const }
-            : { date: null, label: d.firstText.label, url: d.firstText.url, kind: 'antrag' as const },
+            ? { date: null, label: d.firstText.documentName.label, documentName: d.firstText.documentName, url: d.firstText.url, station: 'rv' as const }
+            : { date: null, label: d.firstText.documentName.label, documentName: d.firstText.documentName, url: d.firstText.url, kind: 'antrag' as const },
           ...d.procedure.filter((s) => s.station !== 'rv' && s.kind !== 'antrag'),
         ]
       : d.procedure.filter((s) => s.station !== 'rv' && s.kind !== 'antrag'),

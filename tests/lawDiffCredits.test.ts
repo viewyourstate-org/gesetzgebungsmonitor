@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { LawDiffResponse, Publisher, ReasoningDiffResponse } from '#shared/types'
-import { lawDiffCredits } from '../app/utils/lawDiffCredits'
+import { lawDiffCredits, reasoningDocFor } from '../app/utils/lawDiffCredits'
 
 const link = (label: string) => ({ label, url: `https://example.org/${encodeURIComponent(label)}` })
 
@@ -28,6 +28,13 @@ describe('lawDiffCredits', () => {
   it('credits nothing for a comparison that is not there', () => {
     expect(lawDiffCredits(null, null, meRv, 0)).toEqual({ sources: [], sides: [] })
     expect(lawDiffCredits(diff('parlament', 'parlament', { available: false }), null, meRv, 0).sources).toEqual([])
+  })
+
+  it('gives each side its Erläuterungen by their place in the answer, whatever they are called, and none where nothing was compared', () => {
+    expect(reasoningDocFor(reasoning(3), 'me')?.label).toBe('ME-Erl')
+    expect(reasoningDocFor(reasoning(0, 1), 'rv')?.label).toBe('RV-Erl')
+    expect(reasoningDocFor(reasoning(0), 'rv')).toBeNull()
+    expect(reasoningDocFor(null, 'rv')).toBeNull()
   })
 
   it('names no publisher at the links where one publisher stands behind the line', () => {

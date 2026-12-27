@@ -36,6 +36,11 @@ export const LAND_CODES: readonly LandCode[] = ['bgld', 'ktn', 'noe', 'ooe', 'sb
  */
 export const LAND_ROUTE_IN_RIS: readonly LandCode[] = ['bgld', 'ooe', 'sbg', 'stmk', 'vbg', 'w']
 
+/** How a Land law's route number is cited (RIS's field): „EZ 1409/1" as it stands, a bare number as „Nr. 36". */
+export function landRouteNumberDe(number: string): string {
+  return /^EZ\b/.test(number) ? number : `Nr. ${number}`
+}
+
 export const LAND_NAME: Record<LandCode, string> = {
   bgld: 'Burgenland',
   ktn: 'Kärnten',

@@ -8,9 +8,10 @@
 import { describe, expect, it } from 'vitest'
 import type { LandConsultation, LandLaw, LandProcedureStep, LandStage } from '../shared/types'
 import { landStationAnchors, landStationView } from '../app/utils/landStationView'
-import { landFirstTextToLgbl, landLawStations, landRouteNumberDe, landStations, landStatusDe } from '../app/utils/spine'
+import { landFirstTextToLgbl, landLawStations, landStations, landStatusDe } from '../app/utils/spine'
+import { landRouteNumberDe } from '../shared/utils/laender'
 
-const rv: LandProcedureStep = { date: '2026-04-22', label: 'Regierungsvorlage, GZ 135/2026, eingebracht', url: 'https://example.org/rv.pdf', station: 'rv' }
+const rv: LandProcedureStep = { date: '2026-04-22', label: 'Regierungsvorlage, GZ 135/2026, eingebracht', documentName: { label: 'Regierungsvorlage, GZ 135/2026', number: 'GZ 135/2026' }, url: 'https://example.org/rv.pdf', station: 'rv' }
 const committee: LandProcedureStep = { date: '2026-05-06', label: 'Sitzung des Ausschusses', url: null }
 const plenary: LandProcedureStep = { date: '2026-05-20', label: 'Annahme im Landtag', url: null, station: 'parlament' }
 const lgblStep: LandProcedureStep = { date: '2026-05-22', label: 'Kundmachung im Landesgesetzblatt LGBl. Nr. 39/2026', url: 'https://example.org/lgbl', station: 'bgbl' }
@@ -89,7 +90,7 @@ const lawStage: LandStage = { station: 'bgbl', label: 'Kundgemacht', detail: 'LG
 describe('a Land law page', () => {
   it('gives the Vorlage its own section, as the draft page does (Salzburg, LGBl. Nr. 96/2017)', () => {
     const procedure: LandProcedureStep[] = [
-      { date: null, label: 'Regierungsvorlage, Nr 36 der Beilagen (6. Session der 15. GP)', url: 'https://example.org/036.pdf', station: 'rv' },
+      { date: null, label: 'Regierungsvorlage, Nr 36 der Beilagen (6. Session der 15. GP)', documentName: { label: 'Regierungsvorlage, Nr 36 der Beilagen (6. Session der 15. GP)', number: 'Nr 36 der Beilagen', citable: true }, url: 'https://example.org/036.pdf', station: 'rv' },
       { date: '2017-10-04', label: 'Ausschussbericht, Nr 59 der Beilagen (6. Session der 15. GP)', url: 'https://example.org/059.pdf' },
       { date: '2017-10-04', label: 'Beschluss des Salzburger Landtages, mehrstimmig', url: null, station: 'parlament' },
       { date: '2017-10-25', label: 'Kundmachung, LGBl. Nr. 96/2017', url: 'https://example.org/lgbl', station: 'bgbl' },
@@ -98,12 +99,13 @@ describe('a Land law page', () => {
     expect(landStationAnchors(view)).toEqual({ rv: '#regierungsvorlage', parlament: '#landtag', bgbl: '#landesgesetzblatt' })
     expect(view.record).toHaveLength(4)
     const rail = landLawStations(law({ kind: 'vorlage', number: '36', url: 'https://example.org/036.pdf' }), procedure)
-    expect(rail.map((s) => s.id)).toContain('rv')
+    // The Landtag's number for the Vorlage, not RIS's.
+    expect(rail.find((s) => s.id === 'rv')?.facts).toEqual(['Nr 36 der Beilagen'])
   })
 
   it('keeps an Initiativantrag under „Im Landtag": no section of its own, so its row does not link', () => {
     const procedure: LandProcedureStep[] = [
-      { date: null, label: 'Initiativantrag, Nr. 547', url: null, kind: 'antrag' },
+      { date: null, label: 'Initiativantrag, Nr. 547', documentName: { label: 'Initiativantrag, Nr. 547', number: 'Nr. 547' }, url: null, kind: 'antrag' },
       { date: '2017-10-25', label: 'Kundmachung, LGBl. Nr. 96/2017', url: 'https://example.org/lgbl', station: 'bgbl' },
     ]
     const view = landStationView({ procedure, stage: lawStage, page: 'law', recordFrom: 'ris' })

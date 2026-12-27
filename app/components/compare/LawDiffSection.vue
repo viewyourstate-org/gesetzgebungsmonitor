@@ -31,7 +31,7 @@ import { NO_WORD_DIFF_DE, readsSideBySide, splitSegments } from '~/utils/diffSid
 import { layoutNotes, unitLayoutNotes } from '~/utils/layoutNotes'
 import { displayId, extraHeading, renumberedFrom, unitName } from '#shared/utils/unitName'
 import { droppedLawsNote, mergedLawsNote, outsideDraftNote } from '~/utils/lawPackage'
-import { lawDiffCredits } from '~/utils/lawDiffCredits'
+import { lawDiffCredits, reasoningDocFor } from '~/utils/lawDiffCredits'
 import { lawUnitIndex, type ComparisonUnit } from '~/utils/comparisonUnits'
 import { reasoningComparisonNote, reasoningGapNote } from '~/utils/reasoningNotes'
 import {
@@ -198,7 +198,7 @@ const reasoningNote = computed(() => reasoningComparisonNote(reasoning.value, re
 /* The Vorlage's Erläuterungen as cited, „ErläutRV 297 BlgNR 28. GP" — read
  * off the address of the document the reasoning came from (21.10.2026). */
 const erlRv = computed(() => {
-  const src = reasoning.value?.sources?.find((x) => /Regierungsvorlage/.test(x.label)) ?? null
+  const src = reasoningDocFor(reasoning.value, 'rv')
   const b = beilageOfUrl(src?.url)
   const cited = b ? blgNrDe('ErläutRV', b.citation, b.gp) : null
   return cited && src ? { cited, url: src.url } : null

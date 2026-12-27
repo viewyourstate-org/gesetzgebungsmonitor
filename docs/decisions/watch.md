@@ -100,6 +100,7 @@ by** is what would tell us in production:
 | `bgldLandtag.ts` `FILED_RE`, `PASSED_RE` | The marks in a file's name („(Vert)", „(fertig)") renamed: the step loses its link, and the text the Landtag passed drops out of the comparison | By hand: `pnpm harness:bgld-landtag` |
 | `oberoesterreich.ts` | Changed section ids on the Landtag's page empty the Stellungnahmen and the steps | – |
 | `ooeVerordnungen.ts` | A file overwritten by a draft no page lists any more is shown as the older draft's; a revised version whose „Hinweis" is worded anew stands as a draft of its own | – |
+| `texts/salzburgMotions.ts` | A committee's report brings a motion in new words: its line is missing, beside others or alone. The three outcomes and the §§ fall back to a gap | – |
 | `salzburg.ts` grouping | An annex titled anew („… - Anlage/TGÜ") becomes a draft of its own | – |
 | `steiermark.ts` `STATEMENT_WORD_RE`, `OFFICIAL_RE` | A changed scheme of labels miscounts Stellungnahmen (no submitter's title is shown: an unknown label is „Weitere Beilage"); without `datEvaluation` running drafts turn `fristUnknown` | – |
 | `stmkLandtag.ts` `LAW_TEXT_RE` | The Beilage „Gesetzestext" renamed: the step loses its link, and the text the Landtag passed drops out of the comparison | – |

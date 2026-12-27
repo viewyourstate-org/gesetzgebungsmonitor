@@ -807,7 +807,7 @@ describe('landStations — a Land\'s draft', () => {
 
   it('draws Vorarlberg\'s way without the days its pages do not give: the Vorlage by its number, the Beschluss as such (26.12.2026)', () => {
     const steps = [
-      { date: null, label: 'Regierungsvorlage, Nr. 143/2026', url: 'https://vorarlberg.at/rv', station: 'rv' as const },
+      { date: null, label: 'Regierungsvorlage, Nr. 143/2026', documentName: { label: 'Regierungsvorlage, Nr. 143/2026', number: 'Nr. 143/2026' }, url: 'https://vorarlberg.at/rv', station: 'rv' as const },
       { date: null, label: 'Gesetzesbeschluss, Nr. 143/2026', url: 'https://vorarlberg.at/gb', station: 'parlament' as const },
     ]
     const list = landStations(land({ land: 'vbg', stage: stage({ station: 'parlament', label: 'Im Landtag beschlossen' }) }), null, steps)
@@ -842,7 +842,7 @@ describe('landStations — a Land\'s draft', () => {
   })
 
   it('keeps the steps a page has where nobody can say what became of the draft, and says whose gap it is', () => {
-    const rv = { date: null, label: 'Regierungsvorlage, Nr. 7/2026', url: 'https://vorarlberg.at/rv', station: 'rv' as const }
+    const rv = { date: null, label: 'Regierungsvorlage, Nr. 7/2026', documentName: { label: 'Regierungsvorlage, Nr. 7/2026', number: 'Nr. 7/2026' }, url: 'https://vorarlberg.at/rv', station: 'rv' as const }
     const beschluss = { date: null, label: 'Gesetzesbeschluss, Nr. 7/2026', url: 'https://vorarlberg.at/gb', station: 'parlament' as const }
     const list = landStations(land({ land: 'vbg', stage: 'unknown', stageGap: 'noLaw' }), null, [rv, beschluss])
     expect(list.map((s) => [s.id, s.state, s.facts])).toEqual([
@@ -903,7 +903,7 @@ describe('landStations — a Land\'s draft', () => {
 
   it('ends at the Landtag that voted the Vorlage down (Burgenland)', () => {
     const refused = land({ land: 'bgld', stage: stage({ station: 'rv', label: 'Im Landtag abgelehnt', date: '2026-07-03', refused: true }) })
-    const steps = [{ date: '2026-05-20', label: 'Regierungsvorlage, Zahl 2100-0100, eingebracht', url: null, station: 'rv' as const }]
+    const steps = [{ date: '2026-05-20', label: 'Regierungsvorlage, Zahl 2100-0100, eingebracht', documentName: { label: 'Regierungsvorlage, Zahl 2100-0100', number: 'Zahl 2100-0100' }, url: null, station: 'rv' as const }]
     const list = landStations(refused, null, steps)
     expect(list[2]!.facts[0]).toMatch(/^20\.05\.2026/)
     expect(list[3]).toMatchObject({ state: 'current', facts: ['abgelehnt am 03.07.2026'] })
@@ -926,7 +926,7 @@ describe('landStations — a Land\'s draft', () => {
   it('dates every reached row from its own step, and names a Vorlage before the Fristende', () => {
     const s = stage({ station: 'bgbl', detail: 'LGBl. Nr. 57/2026', date: '2026-07-30' })
     const steps = [
-      { label: 'Einlangen Regierungsvorlage Beilage 1390/2026', date: '2026-06-08', url: null, station: 'rv' as const },
+      { label: 'Einlangen Regierungsvorlage Beilage 1390/2026', documentName: { label: 'Regierungsvorlage, Beilage 1390/2026', number: 'Beilage 1390/2026', citable: true as const }, date: '2026-06-08', url: null, station: 'rv' as const },
       { label: 'Antrag angenommen - mehrstimmig', date: '2026-07-09', url: null, station: 'parlament' as const },
       { label: 'Kundmachung im Landesgesetzblatt LGBI. Nr. 57/2026', date: '2026-07-30', url: null, station: 'bgbl' as const },
     ]
@@ -961,7 +961,7 @@ describe('landStations — a Land\'s draft', () => {
   it('draws five rows for a Kundmachung the texts decided, from what RIS links to it', () => {
     const s = stage({ station: 'bgbl', detail: 'LGBl. Nr. 11/2026', date: '2026-02-18', via: 'suche', certainBy: 'vorlage' })
     const steps = [
-      { label: 'Regierungsvorlage, Nr 258 der Beilagen (4. Session der 17. GP)', date: null, url: 'https://www.salzburg.gv.at/x/258.pdf', station: 'rv' as const },
+      { label: 'Regierungsvorlage, Nr 258 der Beilagen (4. Session der 17. GP)', documentName: { label: 'Regierungsvorlage, Nr 258 der Beilagen (4. Session der 17. GP)', number: 'Nr 258 der Beilagen', citable: true as const }, date: null, url: 'https://www.salzburg.gv.at/x/258.pdf', station: 'rv' as const },
       { label: 'Ausschussbericht, Nr 291 der Beilagen (4. Session der 17. GP)', date: '2026-02-04', url: 'https://www.salzburg.gv.at/x/291.pdf' },
       { label: 'Beschluss des Salzburger Landtages', date: '2026-02-04', url: null, station: 'parlament' as const },
       { label: 'Kundmachung, LGBl. Nr. 11/2026', date: '2026-02-18', url: null, station: 'bgbl' as const },

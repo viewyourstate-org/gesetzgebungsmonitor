@@ -51,8 +51,9 @@
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { LaenderResponse, LandCode, LandDraftDetail, LandTextStation } from '../../shared/types'
+import type { LaenderResponse, LandCode, LandTextStation } from '../../shared/types'
 import { argPair } from '../lib/args'
+import { savedLandDetail } from '../lib/savedLandDetail'
 import { DERIVED_CACHE } from '../../server/utils/cache/base'
 import { pagesOfBytes } from '../../server/utils/laender/texts/read'
 import { diffUnitKey } from '../../shared/utils/diffKey'
@@ -143,7 +144,7 @@ for (const item of items) {
   const number = item.id.slice(item.id.indexOf('-') + 1)
   const file = `${EU}/server/${sha1(`/api/laender/${item.land}/${encodeURIComponent(number)}`)}.json`
   if (!existsSync(file)) continue
-  const detail = JSON.parse(readFileSync(file, 'utf8')) as LandDraftDetail
+  const detail = savedLandDetail(file)
 
   // The Erläuterungen, as the draft page reads them.
   const e: ExplanationsLine = { land: item.land, draft: item.id, state: 'gelesen', reason: null, entries: [] }

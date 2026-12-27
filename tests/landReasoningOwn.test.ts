@@ -29,7 +29,7 @@ const detail = {
       { title: 'Regierungsvorlage, Erläuterungen', url: RV_ERL },
     ],
   },
-  procedure: [{ station: 'rv', url: RV, label: 'Regierungsvorlage' }],
+  procedure: [{ station: 'rv', url: RV, label: 'Regierungsvorlage', documentName: { label: 'Regierungsvorlage' } }],
   comparisons: [['entwurf', 'rv']],
 } as unknown as LandDraftDetail
 

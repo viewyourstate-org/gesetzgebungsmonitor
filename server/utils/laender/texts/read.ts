@@ -4,7 +4,7 @@
  * comparison of a Land's draft goes through (`landLawDiffService`).
  */
 import { gapDe } from '#shared/utils/gaps'
-import type { LandAnnexRef, LandDocument, LandLawUnread, LandTextDocument } from '#shared/types'
+import type { LandAnnexRef, LandDocument, LandDocumentName, LandLawUnread, LandTextDocument } from '#shared/types'
 import { isClosedUrl } from '#shared/utils/closedSources'
 import { safeExternalUrl } from '#shared/utils/safeExternalUrl'
 import type { LawUnit } from '../../lawtext/lawUnits'
@@ -12,7 +12,6 @@ import { UpstreamRefusedError, upstreamBytes, upstreamText, type UpstreamPolicy 
 import { landDraftUnits } from '../landLawDiff'
 import { lgblReading } from '../lgblText'
 import { isStmkDocumentUrl, stmkDocumentBytes } from '../steiermark'
-import { documentLinkParts } from '../session'
 import { STATEMENT_WORD_RE } from '../statements'
 import { isVbgUrl, readVbg } from '../vorarlberg'
 import { isBgldLandtagUrl, readBgldLandtag } from '../bgldLandtagStore'
@@ -379,14 +378,17 @@ export async function readLgbl(xmlUrl: string | null): Promise<ReadText> {
   return { units, text: xml.replace(/<[^>]+>/g, ' '), ...(unread.length ? { unread } : {}) }
 }
 
-export function pdfSource(label: string, url: string, publisher: string, pagesOf?: PagesReader): TextSource {
-  return { document: { label, url, publisher }, read: () => readPdf(url, pagesOf) }
+const textDocument = (name: LandDocumentName, url: string, publisher: string): LandTextDocument =>
+  ({ label: name.label, url, publisher, ...(name.citable ? { citable: true } : {}) })
+
+export function pdfSource(name: LandDocumentName, url: string, publisher: string, pagesOf?: PagesReader): TextSource {
+  return { document: textDocument(name, url, publisher), read: () => readPdf(url, pagesOf) }
 }
 
 /**
  * The text a Landtag passed (`plenum`, 12.12.2026): Tirol's „Gesetz nach
- * Beschlussfassung im Landtag am …", named by the document's own title
- * where its address carries it (`documentLinkParts`). Read without a
+ * Beschlussfassung im Landtag am …", Steiermark's Beilage „Gesetzestext"
+ * under its Beschluss, each by the name its reader gives. Read without a
  * scan's text recognition (`withoutOcr`): a scanned decided text has no
  * text the monitor reads, and the comparison says „Nicht lesbar" as for
  * any text without a unit of law (`compareReadTexts`); a scanned page
@@ -394,13 +396,9 @@ export function pdfSource(label: string, url: string, publisher: string, pagesOf
  * without the Landtag's certification after the law (`withoutCertification`),
  * every page with text cut after it said as a page not read (`droppedPages`).
  */
-export function plenumSource(url: string, publisher: string, pagesOf: PagesReader = pdfPages, stepLabel?: string): TextSource {
-  // Tirol's link names the text („Gesetz nach Beschlussfassung im Landtag am …"); Steiermark's
-  // only its Beilage („Gesetzestext"), and the step names the Beschluss (17.12.2026).
-  const linked = documentLinkParts(url)?.label
-  const label = (linked && !/^Gesetzestext$/i.test(linked) ? linked : stepLabel ?? linked) ?? 'Beschluss des Landtags'
+export function plenumSource(name: LandDocumentName, url: string, publisher: string, pagesOf: PagesReader = pdfPages): TextSource {
   return {
-    document: { label, url, publisher },
+    document: textDocument(name, url, publisher),
     read: async () => {
       const visible = await pagesOf(url, { withoutOcr: true })
       const { pages, droppedPages } = withoutCertification(visible)

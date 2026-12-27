@@ -39,18 +39,6 @@ export type LandDraftRecord = Omit<LandDraftDetail, 'comparisons'>
 /* Kärnten and Vorarlberg publish their Vorlagen and the Landtag's Beschlüsse on the Land's own pages (`kaernten.ts`, `vbgVorhaben.ts`). */
 const LANDTAG: Record<LandCode, string> = { bgld: 'Burgenländischer Landtag', ktn: 'Land Kärnten', noe: 'NÖ Landtag', ooe: 'Oö. Landtag', sbg: 'Salzburger Landtag', stmk: 'Landtag Steiermark', t: 'Tiroler Landtag', vbg: 'Land Vorarlberg', w: 'Wiener Landtag' }
 
-/**
- * „Regierungsvorlage, Beilage 980/2024" from Oberösterreich's step; Salzburg's
- * step is already named so; Tirol's „Regierungsvorlage, GZ 135/2026,
- * eingebracht" and Kärnten's „…, beschlossen in der 78. Regierungssitzung am
- * 08.09.2026" name the document without what happened to it.
- */
-function vorlageLabel(label: string): string {
-  const ooe = /Beilage\s+\d+\/\d{4}/.exec(label)?.[0]
-  if (ooe) return `Regierungsvorlage, ${ooe}`
-  return label.replace(/,\s*(?:eingebracht|beschlossen in der .+)$/, '')
-}
-
 /** A text whose step files Anlagen apart: carried, so the comparison says it compares without them and links each (`annexesUnread`). */
 function withAnnexes(source: TextSource, step: LandProcedureStep): TextSource {
   const annexes = (step.annexes ?? []).flatMap((a) => {
@@ -81,16 +69,16 @@ export function textSources(land: LandCode, detail: LandDraftRecord, pagesOf?: P
 
   const rv = detail.procedure?.find((s) => s.station === 'rv')
   const rvUrl = rv?.url ? safeExternalUrl(rv.url) : null
-  if (rv && rvUrl) out.rv = withExplanations(withAnnexes(pdfSource(vorlageLabel(rv.label), rvUrl, LANDTAG[land], pagesOf), rv), rv, LANDTAG[land])
+  if (rv && rvUrl) out.rv = withExplanations(withAnnexes(pdfSource(rv.documentName, rvUrl, LANDTAG[land], pagesOf), rv), rv, LANDTAG[land])
 
   // An Initiativantrag's text, where the procedure names one as a step of its own (a law's page).
   const antrag = detail.procedure?.find((s) => s.kind === 'antrag')
   const antragUrl = antrag?.url ? safeExternalUrl(antrag.url) : null
-  if (antrag && antragUrl) out.antrag = pdfSource(antrag.label, antragUrl, LANDTAG[land], pagesOf)
+  if (antrag && antragUrl) out.antrag = pdfSource(antrag.documentName, antragUrl, LANDTAG[land], pagesOf)
 
   const report = detail.landtag?.report
   const reportUrl = report?.url ? safeExternalUrl(report.url) : null
-  if (report && reportUrl && LAND_COMMITTEE_TEXT[land] === 'inReport') out.ausschuss = pdfSource(report.label, reportUrl, LANDTAG[land], pagesOf)
+  if (report && reportUrl && LAND_COMMITTEE_TEXT[land] === 'inReport') out.ausschuss = pdfSource(report.documentName, reportUrl, LANDTAG[land], pagesOf)
 
   // The text the Landtag passed, where the plenary's step links it: Tirol's
   // „Gesetz nach Beschlussfassung im Landtag am …" (`parseTirolRecord`) until
@@ -99,7 +87,7 @@ export function textSources(land: LandCode, detail: LandDraftRecord, pagesOf?: P
   // Landtagsbeschluss with its „Gesetzestext" since 17.12.2026 (`stmkChainOf`).
   const plenary = LAND_PLENUM_TEXT[land] ? detail.procedure?.find((s) => s.station === 'parlament') : undefined
   const plenaryUrl = plenary?.url ? safeExternalUrl(plenary.url) : null
-  if (plenary && plenaryUrl) out.plenum = withAnnexes(plenumSource(plenaryUrl, LANDTAG[land], pagesOf, plenary.documentName ?? plenary.label), plenary)
+  if (plenary && plenaryUrl) out.plenum = withAnnexes(plenumSource(plenary.documentName ?? { label: 'Beschluss des Landtags' }, plenaryUrl, LANDTAG[land], pagesOf), plenary)
 
   // Named by the Land, but not in RIS (Burgenland's before 2015, `LandEnacted.from`; Vorarlberg's of the last days, `LandStage.from`): its text is not read.
   const stage = detail.enacted?.from === 'land' ? null : detail.draft.stage

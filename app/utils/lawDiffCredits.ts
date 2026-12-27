@@ -26,8 +26,8 @@ const REASONING_DE: Partial<Record<LawStationId, string>> = {
   rv: 'Erläuterungen zur Regierungsvorlage',
 }
 
-/** A side's Erläuterungen for the credit line — only where the comparison of them ran. */
-function reasoningDocFor(reasoning: ReasoningDiffResponse | null | undefined, station: LawStationId): TraceLink | null {
+/** A side's Erläuterungen, for the credit line and for „Zitieren" at a Begründung — only where the comparison of them ran. */
+export function reasoningDocFor(reasoning: ReasoningDiffResponse | null | undefined, station: LawStationId): TraceLink | null {
   /* The two Erläuterungen, one per side. The service sends them as
    * [Entwurf, Regierungsvorlage] (`reasoningDiffService`), and only where both
    * were found. */

@@ -153,18 +153,18 @@ describe('a unit of a Land’s comparison, and a § of a Textgegenüberstellung'
 
   it('cites each of a Land’s texts in the record’s own words', () => {
     expect(landTextCiteDe('entwurf', { label: 'Begutachtungsentwurf', url: pdf }, citeAs)).toEqual({ cited: citeAs, url: pdf })
-    expect(landTextCiteDe('rv', { label: 'Regierungsvorlage, Beilage 898/2024', url: pdf }, citeAs)?.cited).toBe('Regierungsvorlage, Beilage 898/2024')
-    expect(landTextCiteDe('rv', { label: 'Regierungsvorlage, Nr 148 der Beilagen (6. Session der 16. GP)', url: pdf }, citeAs)?.cited).toBe('Regierungsvorlage, Nr 148 der Beilagen (6. Session der 16. GP)')
-    expect(landTextCiteDe('ausschuss', { label: 'Ausschussbericht Beilage 951/2024', url: pdf }, citeAs)?.cited).toBe('Ausschussbericht Beilage 951/2024')
+    expect(landTextCiteDe('rv', { label: 'Regierungsvorlage, Beilage 898/2024', citable: true, url: pdf }, citeAs)?.cited).toBe('Regierungsvorlage, Beilage 898/2024')
+    expect(landTextCiteDe('rv', { label: 'Regierungsvorlage, Nr 148 der Beilagen (6. Session der 16. GP)', citable: true, url: pdf }, citeAs)?.cited).toBe('Regierungsvorlage, Nr 148 der Beilagen (6. Session der 16. GP)')
+    expect(landTextCiteDe('ausschuss', { label: 'Ausschussbericht Beilage 951/2024', citable: true, url: pdf }, citeAs)?.cited).toBe('Ausschussbericht Beilage 951/2024')
     expect(landTextCiteDe('lgbl', { label: 'LGBl. Nr. 95/2024', url: 'https://www.ris.bka.gv.at/eli/lgbl/OB/2024/95' }, citeAs)?.cited).toBe('LGBl. Nr. 95/2024')
     expect(landTextCiteDe('geltend', { label: 'Textgegenüberstellung', url: pdf }, citeAs)?.cited).toBe(`Textgegenüberstellung zu ${citeAs}`)
   })
 
   it('cites no Land text without a number to cite it by, an address, or the draft’s citation', () => {
     expect(landTextCiteDe('rv', { label: 'Regierungsvorlage, GZ 135/2026', url: pdf }, citeAs)).toBeNull()
-    // An Initiativantrag only by a number that names one Beilage.
-    expect(landTextCiteDe('antrag', { label: 'Initiativantrag, Beilage 703/2023', url: pdf }, citeAs)?.cited).toBe('Initiativantrag, Beilage 703/2023')
-    expect(landTextCiteDe('antrag', { label: 'Initiativantrag, Nr 547 der Beilagen (4. Session der 17. GP)', url: pdf }, citeAs)?.cited).toBe('Initiativantrag, Nr 547 der Beilagen (4. Session der 17. GP)')
+    // An Initiativantrag only by a name its reader calls citable.
+    expect(landTextCiteDe('antrag', { label: 'Initiativantrag, Beilage 703/2023', citable: true, url: pdf }, citeAs)?.cited).toBe('Initiativantrag, Beilage 703/2023')
+    expect(landTextCiteDe('antrag', { label: 'Initiativantrag, Nr 547 der Beilagen (4. Session der 17. GP)', citable: true, url: pdf }, citeAs)?.cited).toBe('Initiativantrag, Nr 547 der Beilagen (4. Session der 17. GP)')
     expect(landTextCiteDe('antrag', { label: 'Initiativantrag, Nr. 547', url: pdf }, citeAs)).toBeNull()
     expect(landTextCiteDe('lgbl', { label: 'LGBl. Nr. 95/2024', url: null }, citeAs)).toBeNull()
     expect(landTextCiteDe('entwurf', { label: 'Begutachtungsentwurf', url: pdf }, '')).toBeNull()

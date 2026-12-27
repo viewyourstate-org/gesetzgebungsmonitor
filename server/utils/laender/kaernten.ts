@@ -41,6 +41,7 @@
 import type { LandConsultation, LandDocument, LandLandtag, LandProcedureStep, LandStage, LandStatement } from '#shared/types'
 import { safeExternalUrl } from '#shared/utils/safeExternalUrl'
 import { decodeEntities } from '../parliament/htmlText'
+import { landDocumentName } from './documentName'
 import { LandEntryError, LandSourceError } from './gate'
 import { lgblWords, type LgblEntry } from './lgblSearch'
 import { landStatement } from './statements'
@@ -398,7 +399,7 @@ export function ktnChainOf(
     .sort((a, b) => a.stueck - b.stueck)[0]
   const beschluss = vorlage ? beschluesse.find((b) => b.akt === vorlage.akt && b.stueck === vorlage.stueck) : undefined
   const procedure: LandProcedureStep[] = []
-  if (vorlage) procedure.push({ date: vorlage.date, label: `Regierungsvorlage, beschlossen in der ${vorlage.sitting}`, url: vorlage.url, station: 'rv' })
+  if (vorlage) procedure.push({ date: vorlage.date, label: `Regierungsvorlage, beschlossen in der ${vorlage.sitting}`, documentName: landDocumentName('Regierungsvorlage'), url: vorlage.url, station: 'rv' })
   if (beschluss) procedure.push({ date: beschluss.date, label: `Gesetzesbeschluss in der ${beschluss.sitting}`, url: beschluss.url, station: 'parlament' })
   const lgbl = beschluss && index ? ktnKundmachung(beschluss, draft.title, index) : null
   // The Kundmachung is the monitor's finding, not a step of the Land's record: it stands as the stage only.

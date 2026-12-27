@@ -405,12 +405,12 @@ async function measure(land: LandCode, m: LandAntragRead, ties: Tie[]): Promise<
       procedureFrom: 'ris',
       periode: t.law.route?.period ?? null,
       comparisons: [['antrag', 'lgbl']],
-      firstText: { station: 'antrag', label: `Initiativantrag ${m.number}`, url: filedUrl },
+      firstText: { station: 'antrag', documentName: { label: `Initiativantrag ${m.number}` }, url: filedUrl },
       text: null,
       unreadText: [],
     }
     const sources = textSources(land, lawAsDraftDetail(detail))
-    const a = sources.antrag ?? (vbgPdf ? pdfSource(`Initiativantrag ${m.number}`, vbgPdf, 'Vorarlberger Landtag', scriptPages) : undefined)
+    const a = sources.antrag ?? (vbgPdf ? pdfSource({ label: `Initiativantrag ${m.number}` }, vbgPdf, 'Vorarlberger Landtag', scriptPages) : undefined)
     const b = sources.lgbl
     if (!a || !b) {
       row.pairs.push({ law: t.law, tie: t.by, lgbl: { kind: 'not', reason: !a ? 'Adresse des Antragstexts nicht auf der Liste der Quellen (safeExternalUrl)' : 'keine Kundmachung' } })
@@ -435,7 +435,7 @@ async function measure(land: LandCode, m: LandAntragRead, ties: Tie[]): Promise<
     row.pairs.push({ law: t.law, tie: t.by, lgbl: outcomeOf(r, filedRead.units?.length ?? 0) })
   }
   if (m.decidedTextUrl && filedRead && filedSource) {
-    const p = plenumSource(m.decidedTextUrl, 'Landtag')
+    const p = plenumSource({ label: 'Beschluss des Landtags' }, m.decidedTextUrl, 'Landtag')
     try {
       const passedRead = await p.read()
       row.passed = outcomeOf(compareReadTexts('antrag', 'plenum', [filedRead, passedRead], [filedSource.document, p.document]), filedRead.units?.length ?? 0)
