@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import type { LandLawOfDraft } from '../shared/types'
 import { LAND_NAMES_LGBL } from '../shared/utils/laender'
-import { landDocumentGapRows, landFristElsewhere, landFristElsewhereRows, landFristGapRows, landFurtherLaws, landLgblFoundDe, landNoteRows, landReplacedArticleDe, landSecondLawDe, landStageGapOf, landTguDocument, landVorlageGap } from '../app/utils/landDraftFacts'
+import { landDocumentGapRows, landFristElsewhere, landFristElsewhereRows, landFristGapRows, landFurtherLaws, landLgblFoundDe, landNoteRows, landReplacedArticleDe, landSecondLawDe, landStageGapOf, landTguDocument, landTguGap, landVorlageGap } from '../app/utils/landDraftFacts'
 
 describe('landFristElsewhere — Steiermark’s Frist on the Landtag’s page', () => {
   const draft = (over: Record<string, unknown>) => ({ deadline: null, startedAt: '2026-11-20', ...over }) as Parameters<typeof landFristElsewhere>[0]
@@ -42,6 +42,12 @@ describe('landTguDocument — the Land’s own Textgegenüberstellung', () => {
     expect(landTguDocument([{ title: 'TGÜ zum Entwurf', url: 'https://example.invalid/t.pdf' }])?.title).toBe('TGÜ zum Entwurf')
     expect(landTguDocument([{ title: 'Regierungsvorlage samt Textgegenüberstellung', url: 'https://example.invalid/rv.pdf' }])).toBeNull()
     expect(landTguDocument([])).toBeNull()
+  })
+
+  // Burgenland names every one it attaches in its list (27.12.2026); of no other Land is that read.
+  it('says whose gap a missing one is: the Land\'s where its list proves it, else the monitor\'s', () => {
+    expect(landTguGap('bgld')).toEqual({ kind: 'notPublished', text: 'Das Land hat diesem Entwurf keine beigelegt.' })
+    for (const land of ['sbg', 'stmk', 'ooe', 'vbg'] as const) expect(landTguGap(land).kind).toBe('unreadable')
   })
 })
 

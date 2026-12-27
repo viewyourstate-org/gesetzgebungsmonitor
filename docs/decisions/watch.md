@@ -95,6 +95,7 @@ by** is what would tell us in production:
 | Place | If the format changes | Watched by |
 |---|---|---|
 | `burgenland.ts` `parseBgldPage`, `niederoesterreich.ts` `parseNoeList` | One entry in a new form beside readable ones is skipped | – |
+| `landDraftFacts.ts` `LISTS_EVERY_TGU` | A Textgegenüberstellung Burgenland attaches inside the draft's file or under a new title: „Nicht veröffentlicht" stands beside it | – |
 | `burgenland.ts` `OUTCOME_RE` | A line on the outcome that names neither Beschluss nor LGBl leaves the draft to the title search | By hand: `pnpm harness:bgld-archive` |
 | `bgldLandtag.ts` `FILED_RE`, `PASSED_RE` | The marks in a file's name („(Vert)", „(fertig)") renamed: the step loses its link, and the text the Landtag passed drops out of the comparison | By hand: `pnpm harness:bgld-landtag` |
 | `oberoesterreich.ts` | Changed section ids on the Landtag's page empty the Stellungnahmen and the steps | – |

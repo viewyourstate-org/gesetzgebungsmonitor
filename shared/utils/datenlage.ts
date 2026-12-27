@@ -143,7 +143,8 @@ const LAND_STATE: Record<LandCode, Record<CoverageRow, StateAndText>> = {
     kundmachung: ['partial', 'das Archiv nennt zu abgeschlossenen Gesetzes- und Verordnungsentwürfen fast immer Beschluss und Gesetzblatt; wo die Angabe fehlt oder das genannte Gesetzblatt zu einem anderen Entwurf gehört, sucht der Monitor im RIS', 'derived'],
     // datenlage-pruefung.md, measured 14.11.2026: 6 of 130 Gesetzesentwürfe in the period of
     // GP XXVII (2019–2024) carry one, none of the 111 in the periods of GP XXVI and XXVIII.
-    // Read again 27.12.2026: none since 30.09.2024, so there is no reader for the six.
+    // Read again 27.12.2026: none since 30.09.2024, so there is no reader for the six. Each
+    // is named in the Land's list, so a page without one says so (`landTguGap`).
     tgu: ['partialNone', 'selten beigelegt'],
     // The register holds the Vorlage of all 146 laws since 2022 and the text the Landtag passed
     // of 128 of the 141 decided (`pnpm harness:bgld-landtag`, 27.12.2026); neither names the draft.

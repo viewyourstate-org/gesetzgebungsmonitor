@@ -9,7 +9,7 @@ import { LAND_HOST, LAND_NAME, landDraftPath, landPublicationNote, landPublisher
 import { RIS_KIND_LABEL } from '#shared/utils/risConsultations'
 import { citeLineDe } from '#shared/utils/citations'
 import { formatDateDe, todayIso } from '#shared/utils/format'
-import { LAND_GAP_ROWS_DE, landFristElsewhere, landFristElsewhereRows, landDocumentGapRows, landFristGapRows, landNoteRows, landTguDocument, type LandGap, type LandGapRow } from '~/utils/landDraftFacts'
+import { landFristElsewhere, landFristElsewhereRows, landDocumentGapRows, landFristGapRows, landNoteRows, landTguDocument, landTguGap, type LandGap, type LandGapRow } from '~/utils/landDraftFacts'
 import { sourceClosedOf } from '~/utils/notFollowed'
 import type { EuTimelineContext } from '~/utils/euRecht'
 import { fristFact, fristStateDe } from '~/utils/deadlines'
@@ -140,6 +140,7 @@ const tguDocument = computed(() => landTguDocument(draft.value?.documents ?? [])
    where it stands; where the monitor finds none among the documents, the
    row holds that gap (12.12.2026, `landDraftFacts.ts`). */
 const TGU_ROW: Fact[] = [{ key: 'tgu', title: 'Textgegenüberstellung des Landes' }]
+const tguGap = computed(() => landTguGap(props.land))
 /** Where the documents stand when the monitor may not read them (`documentsElsewhere`): the row the Stellungnahmen use. */
 const DOCUMENTS_ELSEWHERE_ROW: Fact[] = [{ key: 'veroeffentlicht', title: 'Veröffentlichung' }]
 
@@ -397,7 +398,7 @@ useSeoMeta({ ogTitle: () => draft.value?.title ?? 'Entwurf', ogType: 'article' }
           <FactList :facts="TGU_ROW">
             <template #value-tgu>
               <p v-if="tguDocument">im Dokument <ExternalLink :href="tguDocument.url" class="link-inline">{{ tguDocument.title }}</ExternalLink></p>
-              <GapNote v-else kind="unreadable" :text="LAND_GAP_ROWS_DE.tguNotFound" />
+              <GapNote v-else :kind="tguGap.kind" :text="tguGap.text" />
             </template>
           </FactList>
         </PageSubsection>

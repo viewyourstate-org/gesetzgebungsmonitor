@@ -108,6 +108,7 @@ export const LAND_GAP_ROWS_DE = {
   furtherLawStageUnknown: 'wie weit dieses Gesetz ist.',
   furtherLawLgblUnread: 'ob das Gesetz kundgemacht ist.',
   tguNotFound: 'der Monitor fand sie unter den Dokumenten zu diesem Entwurf nicht.',
+  tguNotAttached: 'Das Land hat diesem Entwurf keine beigelegt.',
   statementsNotPublished: 'die Stellungnahmen zu diesem Entwurf.',
   /**
    * Files that bundle Stellungnahmen (`LandDraftDetail.statementBundles`): beside listed ones,
@@ -242,6 +243,20 @@ export function landVorlageGap(o: { url: string | null; withheld: string | null;
  */
 export function landTguDocument(documents: readonly LandDocument[]): LandDocument | null {
   return documents.find((d) => /gegenüberstellung|\bTGÜ/i.test(d.title) && !/^Regierungsvorlage\b/.test(d.title)) ?? null
+}
+
+/**
+ * The Länder whose list names every Textgegenüberstellung they attach, so
+ * that a list without one proves the gap theirs (27.12.2026, maintainer).
+ * Burgenland: seven under its 1,166 drafts since 2007, each named in its
+ * document's title; read were 727 of the draft files since 2014, and none
+ * holds one the list does not name.
+ */
+const LISTS_EVERY_TGU: ReadonlySet<LandCode> = new Set(['bgld'])
+
+/** The row where `landTguDocument` finds none: the Land's gap where its list proves it, else the monitor's. */
+export function landTguGap(land: LandCode): LandGap {
+  return LISTS_EVERY_TGU.has(land) ? { kind: 'notPublished', text: DE.tguNotAttached } : { kind: 'unreadable', text: DE.tguNotFound }
 }
 
 /** What became of a draft where nobody can say, as the row under „Im Landesgesetzblatt" (`LandConsultation.stageGap`). */
