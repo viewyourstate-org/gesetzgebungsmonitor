@@ -71,6 +71,17 @@ export const RIS_KIND_HINT: Record<RisConsultationKind, string | null> = {
 }
 
 /**
+ * Why the page of a Gesetzesentwurf that only RIS lists stops at the
+ * Begutachtung, once its Frist is over (27.12.2026): the row in „Die
+ * Begutachtung" (lead word „Nicht im Monitor"), for the stations its bar
+ * leaves open (`risLawStations`, app/utils/spine.ts, has the why).
+ */
+export const RIS_LAW_GAP_DE = {
+  title: 'Was wurde aus dem Entwurf?',
+  text: 'der Weg dieses Entwurfs nach der Begutachtung. Der Monitor folgt einem Gesetzesentwurf über den Ministerialentwurf, den das Parlament dazu führt, und zu diesem Entwurf führt das Parlament keinen.',
+} as const
+
+/**
  * The one fact a row of this kind owes the reader — and it changes with the
  * state, because the question does: while the Frist runs it is where a
  * Stellungnahme goes, afterwards it is why no count stands where the

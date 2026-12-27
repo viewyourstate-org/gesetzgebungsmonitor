@@ -83,10 +83,11 @@ const draftRowsNew = (): EntryView[] => {
   ]
 }
 
-const risRowsNew = (): EntryView[] => (['gesetz', 'verordnung'] as const).flatMap((kind) => [
-  viewOfRis(risConsultation({ kind, active: true, startedAt: TODAY, deadline: '2099-01-01' })),
-  viewOfRis(risConsultation({ kind, active: false, outcome: { state: 'kundgemacht', nummer: 'BGBl. II Nr. 50/2026', datum: TODAY, url: null, days: 12 } as RisConsultation['outcome'] })),
-])
+const risRowsNew = (): EntryView[] => [
+  ...(['gesetz', 'verordnung'] as const).map((kind) => viewOfRis(risConsultation({ kind, active: true, startedAt: TODAY, deadline: '2099-01-01' }))),
+  // A Verordnung's only: the search for a Kundmachung reads Teil II and skips every other record (`getBgblOutcomesForGp`).
+  viewOfRis(risConsultation({ kind: 'verordnung', active: false, outcome: { state: 'kundgemacht', nummer: 'BGBl. II Nr. 50/2026', datum: TODAY, url: null, days: 12 } as RisConsultation['outcome'] })),
+]
 
 const vorlageRowsNew = (): EntryView[] => (['regierungsvorlage', 'ausschussantrag', 'bundesratsantrag'] as const).flatMap((kind) =>
   (['none', 'committee', 'unknown', 'draft'] as const).flatMap((c) => ([undefined, 'rv', 'parlament'] as const).map((station) => viewOfVorlage({

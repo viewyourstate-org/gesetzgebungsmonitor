@@ -63,10 +63,10 @@ export function euInitiativeTrackOf(actType: string | null | undefined): Track {
 }
 
 /** A directive needs a national act; anything else applies by itself or binds whom it names. */
-const isDirective = (actType: string | null | undefined) => actType === 'PROP_DIR' || actType === 'DIR' || actType === 'DIR_DEL' || actType === 'DIR_IMPL'
+export const isDirective = (actType: string | null | undefined) => actType === 'PROP_DIR' || actType === 'DIR' || actType === 'DIR_DEL' || actType === 'DIR_IMPL'
 
 /** The stages of „Konsultation": before the Commission proposes or drafts anything. */
-const CONSULTATION_STAGES = new Set(['INIT_PLANNED', 'ROADMAP', 'PLANNING_WORKFLOW', 'OPC_LAUNCHED'])
+export const CONSULTATION_STAGES = new Set(['INIT_PLANNED', 'ROADMAP', 'PLANNING_WORKFLOW', 'OPC_LAUNCHED'])
 /** The stages of the Commission's own station: its draft act, its adopted proposal or act. */
 const COMMISSION_STAGES = new Set(['ISC_WORKFLOW', 'ADOPTION_WORKFLOW'])
 

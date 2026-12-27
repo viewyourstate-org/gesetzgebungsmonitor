@@ -30,6 +30,7 @@ import {
   bundesratFactsOf,
   anliegenRowsInView,
 } from '../app/utils/anliegenView'
+import { pathOfAnliegen } from '../app/utils/entryPath'
 
 const FIXTURES: [name: string, kind: AnliegenKind][] = [
   ['XXVIII-BI-5', 'buergerinitiative'],
@@ -172,6 +173,7 @@ describe('the row’s words', () => {
         tone: 'neutral',
         actionable: true,
       },
+      path: pathOfAnliegen(rowOf('XXVIII-PET-13')),
     })
   })
 

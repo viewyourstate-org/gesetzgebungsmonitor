@@ -66,6 +66,7 @@ import { formatDateDe, formatNumberDe } from '#shared/utils/format'
 import { type CustomSpan, type DateWindow, customSpanOf, inDateWindow, orderedRange, windowDatesDe } from '#shared/utils/periodCalendar'
 import { matchesQuery } from '#shared/utils/textMatch'
 import type { EntryState, EntryView, SecondCount } from './entryView'
+import { pathOfAnliegen } from './entryPath'
 import type { DoorAction, PageDoor } from './pageDoors'
 import type { RowRecord } from './parliamentRecord'
 import { committeeHearingShown } from './committeeHearing'
@@ -2403,5 +2404,6 @@ export function anliegenRowView(row: AnliegenRow): EntryView {
     participation: rowCountState(row, 'statements'),
     secondCount: anliegenSupportCount(row),
     state: anliegenRowStand(row),
+    path: pathOfAnliegen(row),
   }
 }

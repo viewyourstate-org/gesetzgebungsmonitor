@@ -59,7 +59,7 @@ const loadingNow = computed(() => !!props.state && 'loading' in props.state)
           </div>
           <EuCountCell v-for="cell in [row.drafts, row.measures]" :key="cell.said" :cell="cell" />
           <div class="flex md:entry-col-state md:justify-end">
-            <EntryState :state="row.state" />
+            <EntryState :state="row.state" :path="row.way" />
           </div>
         </NuxtLink>
       </li>

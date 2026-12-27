@@ -12,6 +12,7 @@ import {
   procedureStatusDe,
   railSpeech,
   regulationStations,
+  risStations,
   stationFacts,
   stations,
   voteLineDe,
@@ -714,6 +715,34 @@ describe('regulationStations — the Verordnung path', () => {
     for (const o of [null, outcome({ state: 'unbekannt' })]) {
       expect(last(o)).toMatchObject({ state: 'open', facts: [] })
     }
+  })
+})
+
+describe('risStations — a Gesetzesentwurf that only RIS lists (27.12.2026)', () => {
+  const ended = { kind: 'gesetz', startedAt: '2026-01-05', deadline: '2026-02-16', active: false } as const
+
+  it('has a Ministerialentwurf\'s stations while the Frist runs, all three after it ahead', () => {
+    const list = risStations({ ...ended, active: true }, null)
+    const me = stations(draft({ active: true, gpEnded: false, enactment: null }))
+    expect(list.map((s) => [s.id, s.name, s.state])).toEqual(me.map((s) => [s.id, s.name, s.state]))
+    expect(stationFacts(list[1]!)).toEqual(['05.01.–16.02.2026', 'Volle Frist: 6 Wochen'])
+    // „ausstehend" once, at the next station, as on a Ministerialentwurf's bar.
+    const said = (l: typeof list) => railSpeech(l).slice(2).map(({ silent, lines }) => ({ silent, lines }))
+    expect(said(list)).toEqual(said(me))
+    expect(said(list)[0]!.lines).toEqual([{ day: null, facts: ['ausstehend'] }])
+  })
+
+  it('says once that the way is not in the monitor when the Frist is over, and neither „ausstehend" nor „nicht erreicht"', () => {
+    const list = risStations(ended, null)
+    expect(list.map((s) => s.state)).toEqual(['done', 'done', 'open', 'open', 'open'])
+    const speech = railSpeech(list)
+    expect(speech[2]).toMatchObject({ silent: false, lines: [{ day: null, facts: ['Nicht im Monitor'] }], announce: null })
+    expect(speech.slice(3)).toEqual([{ silent: true, lines: [], announce: null }, { silent: true, lines: [], announce: null }])
+  })
+
+  it('has the Verordnung\'s three for a Verordnung, and none for an untyped record', () => {
+    expect(risStations({ ...ended, kind: 'verordnung' }, null)).toEqual(regulationStations(ended, null))
+    expect(risStations({ ...ended, kind: 'unbestimmt' }, null)).toEqual([])
   })
 })
 

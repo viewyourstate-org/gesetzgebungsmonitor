@@ -66,7 +66,7 @@ const loadingNow = computed(() => !!props.state && 'loading' in props.state)
           </div>
           <EuCountCell :cell="row.supporters" />
           <div class="flex md:entry-col-state md:justify-end">
-            <EntryState :state="row.state" />
+            <EntryState :state="row.state" :path="row.way" />
           </div>
         </NuxtLink>
       </li>

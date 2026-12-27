@@ -166,10 +166,13 @@ export interface Station extends RailFacts {
    */
   trail?: 'not-walked' | 'unknown'
   /**
-   * Only on the current row of a Land's draft where the monitor's own join
-   * stopped (`LandStage.joined`, Kärnten and Steiermark): what lies past it
-   * was not found, not pending, so the rows behind it say nothing — not
-   * even „ausstehend" to a screen reader (`railSpeech`).
+   * On the row where the monitor stops following the text: the current row
+   * of a Land's draft where the monitor's own join stopped
+   * (`LandStage.joined`, Kärnten and Steiermark), and since 27.12.2026 the
+   * Regierungsvorlage of a closed law that only RIS lists
+   * (`risLawStations`). What lies past it was not found or not looked for,
+   * not pending, so the rows behind it say nothing — not even „ausstehend"
+   * to a screen reader (`railSpeech`).
    */
   joinEnd?: true
 }
@@ -1842,6 +1845,20 @@ export function regulationStations(
           : { state: 'open', facts: [] }
 
   return [
+    ...risRecordStations(r),
+    {
+      id: 'bgbl',
+      // Not „Bundesgesetzblatt II": the citation under it says which part.
+      name: 'Bundesgesetzblatt',
+      comparison: null,
+      ...bgbl,
+    },
+  ]
+}
+
+/** The two stations a RIS record proves by itself, on the bar of a Verordnung and of a law alike. */
+function risRecordStations(r: Pick<RisConsultation, 'startedAt' | 'deadline' | 'active'>): [Station, Station] {
+  return [
     {
       id: 'entwurf',
       name: 'Entwurf',
@@ -1855,18 +1872,58 @@ export function regulationStations(
       name: 'Begutachtung',
       state: r.active ? 'current' : 'done',
       // No count beside the Frist: nobody publishes who filed on these —
-      // the card says so once, under the bar, instead of a „0" here.
+      // the page says so once, in „Die Begutachtung", instead of a „0" here.
       ...fristLineDe(r.startedAt, r.deadline, r.active),
       comparison: null,
     },
-    {
-      id: 'bgbl',
-      // Not „Bundesgesetzblatt II": the citation under it says which part.
-      name: 'Bundesgesetzblatt',
-      comparison: null,
-      ...bgbl,
-    },
   ]
+}
+
+/**
+ * The bar of a Gesetzesentwurf that only RIS lists: the five stations of a
+ * Bundesgesetz, under a Ministerialentwurf's names (`stations`).
+ *
+ * It had none until 27.12.2026, on the argument that none of the three
+ * after the Begutachtung can be read for it. The maintainer turned that
+ * round: the way is known, what the monitor cannot follow on it is drawn and
+ * said to be unknown, not left out.
+ *
+ * WHY IT CANNOT BE FOLLOWED: the Vorlage of a draft is read from Parliament's
+ * record of its Ministerialentwurf, and a record stands on this page because
+ * the join found none (`risOnly.ts`). Nothing else ties the two: titles and
+ * wording give no safe join (`skippedLaws.ts`).
+ *
+ * WHILE THE FRIST RUNS the three lie ahead as on a Ministerialentwurf's bar.
+ * That is the order of the route, not a finding, and Parliament logs many
+ * drafts days after RIS does (`risJoin.ts`): this one may yet get the page
+ * that follows it. ONCE IT IS OVER „bisher keine" would claim an absence
+ * nobody looked for, so the Regierungsvorlage says „Nicht im Monitor", the
+ * two behind it say nothing (`joinEnd`), and the sentence with the reason
+ * stands in „Die Begutachtung" (`RIS_LAW_GAP_DE`). Rejected: silence from
+ * the Begutachtung on, three bare names that read as a page not finished.
+ */
+export function risLawStations(r: Pick<RisConsultation, 'startedAt' | 'deadline' | 'active'>): Station[] {
+  return [
+    ...risRecordStations(r),
+    {
+      id: 'rv',
+      name: 'Regierungsvorlage',
+      state: 'open',
+      comparison: null,
+      ...(r.active ? { facts: ['ausstehend'] } : { facts: [GAP_LEAD_DE.outOfScope], joinEnd: true }),
+    },
+    { id: 'parlament', name: 'Parlament', state: 'open', facts: [], comparison: null },
+    { id: 'bgbl', name: 'Bundesgesetzblatt', state: 'open', facts: [], comparison: null },
+  ]
+}
+
+/** The bar of a RIS record's page, by what the record is; empty for an untyped one, whose route nobody knows. */
+export function risStations(
+  r: Pick<RisConsultation, 'kind' | 'startedAt' | 'deadline' | 'active'>,
+  outcome: BgblOutcome | null,
+): Station[] {
+  if (r.kind === 'unbestimmt') return []
+  return r.kind === 'gesetz' ? risLawStations(r) : regulationStations(r, outcome)
 }
 
 /**
