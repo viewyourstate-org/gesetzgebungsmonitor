@@ -72,9 +72,10 @@ are paired and when a change is editorial stands at the functions of
   `pairOtherTexts`). Apart, as „entfallen" and „neu", nothing said that both
   are about the same Absatz; marked words would claim a rewriting that the
   texts do not show. In return the place has to be certain and the only one.
-  Rejected: a pill of their own, one more word to learn. Whatever counts or explains changes takes such a pair as
-  the two it is (`asChanges`): the Begründungen, „neu" at an Antrag, the
-  figures of the change rate.
+  Rejected: a pill of their own, one more word to learn. What stands beside
+  the comparison counts such a place as it does, an Antrag's row among them;
+  the Begründungen and the change rate take it as the two it is
+  (`asChanges`), one text gone and one new.
 
 ## The Begründungen
 

@@ -162,8 +162,8 @@ describe('afterMovingEntryFor', () => {
     const periods = ANTRAG_AFTER_MOVING.XXVIII!
     const motions = periods.ausschussantrag!
     const antraege = periods.initiativantrag!
-    // 817 d.B.: 10 → 23, 16 new in plenary (`--ausschuss`, 22.12.2026).
-    expect(afterMovingEntryFor('XXVIII', 'ausschussantrag', 817, null)).toMatchObject({ kind: 'compared', inserted: 16 })
+    // 817 d.B.: 10 → 23, 15 new in plenary (`--ausschuss`, 27.12.2026).
+    expect(afterMovingEntryFor('XXVIII', 'ausschussantrag', 817, null)).toMatchObject({ kind: 'compared', inserted: 15 })
     // A number both kinds hold names two items: each reads its own entry.
     const both = Object.keys(motions.entries).find((inr) => inr in antraege.entries)
     if (both) expect(afterMovingEntryFor('XXVIII', 'ausschussantrag', Number(both), null)).toBe(motions.entries[both])

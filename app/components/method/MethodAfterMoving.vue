@@ -36,11 +36,9 @@ defineProps<{
       zweiten Zahl nicht mitgezählt. Was im Einzelnen geändert wurde oder
       entfallen ist, und ob im Ausschuss oder im Nationalrat, zeigt der
       Vergleich auf der Seite des Antrags.
-      „Neu“ heißt: Diese Anweisung stand nicht im Antrag. Zeigt der
-      Vergleich an einer Stelle zwei verschiedene Texte als „geändert“, zählt
-      hier der spätere als neu und der frühere als entfallen. Ob eine neue
-      Anweisung eine neue Regel bringt oder etwas Formales wie ein Zitat oder
-      das Inkrafttreten, sagt die Zahl nicht; das zeigt der Text. Ein Ausschussantrag ist
+      „Neu“ heißt: Diese Anweisung stand nicht im Antrag. Ob sie eine neue
+      Regel bringt oder etwas Formales wie ein Zitat oder das Inkrafttreten,
+      sagt die Zahl nicht; das zeigt der Text. Ein Ausschussantrag ist
       schon der Text des Ausschusses: Was bei ihm neu ist, kam im
       Nationalrat oder erst mit dem Bundesgesetzblatt dazu.
       <template v-if="list">

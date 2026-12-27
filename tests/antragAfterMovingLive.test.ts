@@ -137,8 +137,8 @@ describe('outcomeOfDiff', () => {
     expect(afterMovingFromOutcomes({ ausschuss: absent, plenum: absent, bgbl: o }, null)).toMatchObject({ kind: 'compared', to: 'bgbl', unitsMoved: 3, unitsNow: 4, inserted: 1 })
   })
 
-  it('counts another text in a dropped one\'s place as a new and a dropped one', () => {
-    expect(outcomeOfDiff(diff('antrag', 'bgbl', { total: 4, inserted: 1, otherText: 1 }), 'antrag', 'bgbl')).toMatchObject({ stats: { total: 5, changed: 0, inserted: 2, removed: 1 }, fromUnits: 3, toUnits: 4, inserted: [{ change: 'inserted' }, { change: 'inserted' }] })
+  it('counts another text in a dropped one\'s place as the comparison names it, a change', () => {
+    expect(outcomeOfDiff(diff('antrag', 'bgbl', { total: 4, inserted: 1, otherText: 1 }), 'antrag', 'bgbl')).toMatchObject({ stats: { total: 4, changed: 1, inserted: 1, removed: 0 }, fromUnits: 3, toUnits: 4, inserted: [{ change: 'inserted' }] })
   })
 })
 
