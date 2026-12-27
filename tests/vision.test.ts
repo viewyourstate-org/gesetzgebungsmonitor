@@ -1103,7 +1103,11 @@ describe('the page\'s rules for its words', () => {
   it('says that one can take part, never that everyone may: in two Länder the law names the Landesbürger alone', () => {
     // `shared/utils/rechtslage.ts`, „who". The requests too: the offices they go to know their own law.
     const copy = `${all}\n${read('app/utils/visionPrompt.ts')}`
-    expect(copy).not.toMatch(/(\balle|jede und jeder)\b[^.?!'`]{0,60}Stellung (zu )?nehmen/)
+    const wer = String.raw`\b(alle|jede und jeder|jede:r|wer will)\b`
+    const nimmt = String.raw`(Stellung (zu )?nehmen|nimmt[^.?!'\x60]{0,30}Stellung)`
+    const everyone = new RegExp(`${wer}[^.?!'\`]{0,60}${nimmt}|${nimmt} kann ${wer}`, 'i')
+    for (const said of ['Alle können dazu Stellung nehmen.', 'Stellung nehmen kann jede und jeder.', 'öffentlich, wer will, nimmt schriftlich dazu Stellung.']) expect(said).toMatch(everyone)
+    expect(copy).not.toMatch(everyone)
   })
 
   it('says nothing it has not checked, and keeps the gap words to the monitor\'s own gaps', () => {

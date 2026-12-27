@@ -142,7 +142,7 @@ export const VISION_WEGE_DE = {
     stationen: [
       { name: 'Gesetz einer anderen Ebene', text: 'manchmal: eine EU-Richtlinie oder ein Bundesgesetz, das umzusetzen ist', manchmal: true },
       { name: 'Entwurf', text: 'vom Ministerium oder der Landesregierung' },
-      { name: 'Begutachtung', text: 'Der Entwurf ist öffentlich, wer will, nimmt schriftlich dazu Stellung.', mitreden: MITREDEN },
+      { name: 'Begutachtung', text: 'Der Entwurf ist öffentlich, und man kann schriftlich dazu Stellung nehmen.', mitreden: MITREDEN },
       { name: 'Regierungsvorlage', text: 'Die Regierung legt den Entwurf dem Parlament oder dem Landtag vor.' },
     ],
   },
