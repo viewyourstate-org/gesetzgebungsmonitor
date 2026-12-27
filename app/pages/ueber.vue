@@ -145,8 +145,8 @@ const contact = useContact()
       <p>
         Neue Entwürfe und ihre Fristen lassen sich ohne Registrierung als
         Kalender oder RSS-Feed abonnieren, für den Bund und jedes Land{{ EXCEPT_CLOSED_DE }}
-        einzeln, eine gefilterte Liste auch als eigenen RSS-Feed, mit dem
-        Kalender oder Feed-Reader, den man ohnehin nutzt:
+        einzeln oder für eine gefilterte Liste, mit dem Kalender oder
+        Feed-Reader, den man ohnehin nutzt:
         <NuxtLink to="/abonnieren" class="link-inline">{{ PAGE_NAME_DE['/abonnieren'] }}</NuxtLink>.
       </p>
     </ProseSection>
