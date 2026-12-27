@@ -17,8 +17,7 @@
  * `entryView.ts` is a list's bundle. Pure: no Nuxt auto-imports.
  */
 import type { DraftStation } from '#shared/types'
-import type { EntryPath } from './entryPath'
-import type { StationId } from './spine'
+import type { EntryPath, EntryPathDot } from './entryPath'
 
 /** What reached a station inside the window (`isWithinNewWindow`). */
 export interface NewMark {
@@ -38,7 +37,7 @@ export interface NewMark {
  * Gazette's, which only waits for it; and nothing later makes a running
  * Begutachtung new.
  */
-const NEW_AT: Record<DraftStation, readonly StationId[]> = {
+const NEW_AT: Record<DraftStation, readonly EntryPathDot['id'][]> = {
   begutachtung: ['begutachtung'],
   rv: ['rv', 'parlament'],
   parlament: ['parlament'],

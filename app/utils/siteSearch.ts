@@ -49,7 +49,7 @@ export interface SearchHit {
   /** What it is and which one: „Ministerialentwurf 132/ME", „Öffentliche Konsultation · Richtlinie". */
   detail: string | null
   state: EntryState
-  /** The row's way (`EntryView.path`); absent on the EU's rows. */
+  /** The row's way: `EntryView.path`, on the EU's rows `way`. */
   path?: EntryPath | null
 }
 
@@ -191,8 +191,8 @@ export interface EuSearchAnswer {
   hits: SearchHit[] | null
 }
 
-const hit = (key: string, to: string, title: string, detail: string | null, state: EntryState): SearchHit =>
-  ({ key, to, href: null, title, detail, state })
+const hit = (r: { key: string; path: string; state: EntryState; way: EntryPath | null }, title: string, detail: string | null): SearchHit =>
+  ({ key: r.key, to: r.path, href: null, title, detail, state: r.state, path: r.way })
 
 /** „Jetzt offen: Rückmeldung an die Kommission" — its default tab, „Alle". */
 export function fensterSearch(view: EuFensterView | null, q: string): EuSearchAnswer {
@@ -201,7 +201,7 @@ export function fensterSearch(view: EuFensterView | null, q: string): EuSearchAn
     hits: view?.tabs
       ? view.tabs.alle
           .filter((r) => matchesQuery(r.haystack, q))
-          .map((r) => hit(r.key, r.path, r.title, [r.stage, r.act].filter(Boolean).join(' · '), r.state))
+          .map((r) => hit(r, r.title, [r.stage, r.act].filter(Boolean).join(' · ')))
       : null,
   }
 }
@@ -211,7 +211,7 @@ export function eciSearch(view: EuEciListView | null, q: string): EuSearchAnswer
   return {
     group: searchGroup('eci'),
     hits: view?.rows
-      ? view.rows.filter((r) => matchesQuery(r.haystack, q)).map((r) => hit(r.key, r.path, r.title, 'Europäische Bürgerinitiative', r.state))
+      ? view.rows.filter((r) => matchesQuery(r.haystack, q)).map((r) => hit(r, r.title, 'Europäische Bürgerinitiative'))
       : null,
   }
 }
@@ -227,7 +227,7 @@ export function umsetzungSearch(view: EuUmsetzungView | null, q: string): EuSear
     hits: view?.tabs
       ? [...view.tabs.laufend, ...view.tabs.abgelaufen]
           .filter((r) => !r.commission && matchesQuery(r.haystack, q))
-          .map((r) => hit(r.key, r.path, r.label, r.subject, r.state))
+          .map((r) => hit(r, r.label, r.subject))
       : null,
   }
 }
@@ -248,7 +248,7 @@ export function actSearch(
 ): [EuSearchAnswer, EuSearchAnswer] {
   const ready = !!data?.builtAt
   const matching = (acts: readonly EuActSummary[]) => acts.filter((a) => matchesQuery(euActHaystack(a), q))
-  const rowHit = (r: ReturnType<typeof euActsRows>[number]) => hit(r.key, r.path, r.label, r.subject, r.state)
+  const rowHit = (r: ReturnType<typeof euActsRows>[number]) => hit(r, r.label, r.subject)
   return [
     { group: searchGroup('akte'), hits: ready ? euActsRows({ acts: matching(data!.acts) }).map(rowHit) : null },
     { group: searchGroup('wiederholt'), hits: ready ? euRestatingRows({ restatingOnly: matching(data!.restatingOnly) }, today).map(rowHit) : null },

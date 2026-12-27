@@ -8,7 +8,7 @@
  *
  * Pure module: auto-imported in `app/`, imported relatively by vitest.
  */
-import type { EuMarker } from '../types/eu'
+import type { EuAdoptedBy, EuMarker } from '../types/eu'
 import { euPagePath, type EuActPageKind } from './pagePaths'
 
 /**
@@ -214,4 +214,21 @@ export function euActSubject(title: string | null): string | null {
   const m = DATED_RE.exec(stripped)
   const subject = (m ? stripped.slice(m.index + m[0].length) : stripped).trim()
   return subject || null
+}
+
+/**
+ * Who adopted an act, by its official title: the title's head names the
+ * institution before the day („Richtlinie (EU) 2022/2555 des Europäischen
+ * Parlaments und des Rates vom …"), on all 225 titles of the map of GP
+ * XXVIII (27.12.2026). For a list's row, which holds the title and not the
+ * Cellar's authors, by which the act's page decides (`adoptedByOf`).
+ * `unbekannt` without a title or with any other head, two institutions the
+ * page has no name for included.
+ */
+export function euActAdopter(title: string | null): EuAdoptedBy {
+  const dated = title ? DATED_RE.exec(title) : null
+  const head = dated ? title!.slice(0, dated.index) : ''
+  if (/\sdes\sEuropäischen\sParlaments\sund\sdes\sRates$/.test(head)) return 'parlament-rat'
+  if (/(?<!\sund)\sdes\sRates$/.test(head)) return 'rat'
+  return /(?<!\sund)\sder\sKommission$/.test(head) ? 'kommission' : 'unbekannt'
 }

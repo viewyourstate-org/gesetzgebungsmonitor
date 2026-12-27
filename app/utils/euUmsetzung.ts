@@ -28,6 +28,7 @@
 import type { EuUmsetzungResponse, EuUmsetzungRow } from '#shared/types'
 import { EU_MEMBER_STATE_NAME_DE, euActSubject } from '#shared/utils/eu'
 import { formatDateDe } from '#shared/utils/format'
+import { type EntryPath, pathOfEuAct } from './entryPath'
 import type { EntryState } from './entryView'
 import { countCell, draftsWhoseDe, wordCell, type EuCountCell } from './euCountCell'
 
@@ -48,6 +49,8 @@ export interface EuUmsetzungRowView {
   measures: EuUmsetzungCell
   /** The deadline in the lists' state box: grey on every row, a date and nothing else. */
   state: EntryState
+  /** The stations of the directive's page (`entryPath.ts`), over the state in its box. */
+  way: EntryPath
   /** For the sort: the ISO deadline. */
   deadline: string
   /** A delegated or implementing directive of the Commission: behind the chip, off by default. */
@@ -117,6 +120,7 @@ const DE = {
 export const EU_UMSETZUNG_DE = DE
 
 function rowOf(r: EuUmsetzungRow): EuUmsetzungRowView {
+  const commission = r.form === 'delegierte-richtlinie' || r.form === 'durchfuehrungsrichtlinie'
   const subject = euActSubject(r.title)
   const word = (said: string, value: string): EuUmsetzungCell => wordCell(value, `${said}: ${value}`)
   const n = r.drafts ? r.drafts.bund + r.drafts.laender : 0
@@ -139,8 +143,9 @@ function rowOf(r: EuUmsetzungRow): EuUmsetzungRowView {
     drafts,
     measures,
     state: { label: DE.state.label, detail: DE.state.detail(formatDateDe(r.deadline)), tone: 'inactive', actionable: false },
+    way: pathOfEuAct({ kind: 'richtlinie', title: r.title, commission }),
     deadline: r.deadline,
-    commission: r.form === 'delegierte-richtlinie' || r.form === 'durchfuehrungsrichtlinie',
+    commission,
     haystack: [r.label, subject ?? '', r.celex].join(' '),
   }
 }

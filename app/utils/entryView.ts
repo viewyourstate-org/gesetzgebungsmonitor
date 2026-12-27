@@ -80,7 +80,7 @@ import { LAW_ROUTE_DE } from '#shared/utils/lawRoutes'
 import { lawMoversDe } from '#shared/utils/searchHaystack'
 import { antragMoversDe, committeeMoverDe } from './movers'
 import type { NewMark } from './entryNew'
-import { type EntryPath, pathOfAntrag, pathOfDraft, pathOfLand, pathOfLandAntrag, pathOfLandLaw, pathOfLaw, pathOfRis, pathOfTreaty, pathOfVorlage } from './entryPath'
+import { type EntryPath, pathOfAntrag, pathOfDraft, pathOfLand, pathOfLandAntrag, pathOfLandLaw, pathOfLaw, pathOfRis, pathOfSearchVorlage, pathOfTreaty, pathOfVorlage } from './entryPath'
 
 /**
  * Zone 3 — what was filed in this Verfahren.
@@ -300,8 +300,7 @@ export interface EntryView {
    * The stations of the row's way, drawn in the Stand box (`entryPath.ts`):
    * what the row's own data does not settle is drawn as unknown (27.12.2026).
    * Null where the row leads to another item's page or its page has no
-   * station bar; absent on the kinds without one: an Anliegen's and the EU's
-   * rows, a hit of the full text no list row stands for.
+   * station bar. The EU's rows carry theirs as `way` in their own views.
    */
   path?: EntryPath | null
 }
@@ -659,7 +658,8 @@ export function viewOfDraft(
  *    the same on ~200 rows of the corpus, which on its own would be
  *    decoration; but in the list those rows stand between drafts that say
  *    something else, and the empty cell would be the one variant read as a
- *    defect.
+ *    defect. The strip above the words draws what would follow as unknown
+ *    where no Kundmachung was found (27.12.2026, `pathOfRis`).
  */
 export function viewOfRis(c: RisConsultation): EntryView {
   return {
@@ -813,6 +813,7 @@ export function viewOfSearchVorlage(v: SearchVorlage): EntryView {
     state: v.open === true
       ? openVorlageState(v.date)
       : { label: 'Im Nationalrat eingelangt', detail: v.date ? formatDateDe(v.date) : null, tone: 'inactive', actionable: false },
+    path: pathOfSearchVorlage(v),
   }
 }
 

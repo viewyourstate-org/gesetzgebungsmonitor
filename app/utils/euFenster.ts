@@ -36,7 +36,9 @@ import { euInitiativePath } from '#shared/utils/eu'
 import { actTypeDe, windowStageDe } from '#shared/utils/euPortal'
 import { formatDateWeekdayDe, fristLabel } from '#shared/utils/format'
 import { deadlineTone } from './deadlines'
+import { type EntryPath, pathOfEuInitiative } from './entryPath'
 import type { EntryState } from './entryView'
+import { CONSULTATION_STAGES, euInitiativeTrackOf, isDirective } from './euInitiative'
 import { EU_RAIL_DE } from './euRail'
 
 export type EuFensterTab = 'alle' | 'konsultation' | 'vorschlag' | 'rechtsakt'
@@ -119,6 +121,8 @@ export interface EuFensterRowView {
   act: string | null
   /** The closing day in the lists' state box: the days left, the day, and the tone of a Frist that is close — as a draft's row. */
   state: EntryState
+  /** The stations of the initiative's page (`entryPath.ts`), over the state in its box: the same on both rows of an initiative with two windows. */
+  way: EntryPath
   tab: Exclude<EuFensterTab, 'alle'> | null
   /** For the sort: the ISO closing day; null where none. */
   end: string | null
@@ -142,6 +146,13 @@ function rowOf(i: EuOpenInitiative, w: EuWindow): EuFensterRowView {
     state: w.end
       ? { label: fristLabel(w.end, true), detail: `bis ${formatDateWeekdayDe(w.end)}`, tone: deadlineTone(w.end, true), actionable: true }
       : { label: DE.state.open, detail: DE.state.noEnd, tone: 'neutral', actionable: true },
+    way: pathOfEuInitiative({
+      track: euInitiativeTrackOf(i.actType),
+      directive: isDirective(i.actType),
+      consulting: i.windows.some((o) => CONSULTATION_STAGES.has(o.stage)),
+      // Every other window stands at the Commission's own station on the page, one of an unknown stage too.
+      proposed: i.windows.some((o) => !CONSULTATION_STAGES.has(o.stage)),
+    }),
     tab: TAB_OF_STAGE[w.stage] ?? null,
     end: w.end ?? null,
     haystack: [title, stage, act ?? '', i.reference ?? '', String(i.id), ...i.topics].join(' '),

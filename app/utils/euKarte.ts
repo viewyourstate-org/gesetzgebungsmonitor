@@ -20,6 +20,7 @@ import { formatDateDe } from '#shared/utils/format'
 import { gapDe } from '#shared/utils/gaps'
 import { LAND_DRAFTS_CLOSED, LAND_DRAFTS_MISSING_GAPS_DE, LAND_NAME, landShortTitle } from '#shared/utils/laender'
 import { PUBLISHER_NAME_DE, eurLexSource, parliamentProcedureSource, risSource, type SourceEntry } from '#shared/utils/provenance'
+import { type EntryPath, pathOfEuAct } from './entryPath'
 import { viewOfRow, type EntryState, type EntryView } from './entryView'
 import { countCell, draftsWhoseDe, type EuCountCell } from './euCountCell'
 import { SUPERSCRIPT, dateRangeDe, dayOf, edgeAlign, laneBarOf, type EuChartView } from './euRecht'
@@ -89,6 +90,8 @@ export interface EuActsRowView {
    * transposed in time is nothing the monitor can see.
    */
   state: EntryState
+  /** The stations of the act's page (`entryPath.ts`), over the state in its box. */
+  way: EntryPath
   /** „1 Entwurf des Bundes · 3 Entwürfe der Länder" (`countsDe`); under the acts drafts only restate „wiederholt in …" (`restatingCountsDe`). */
   counts: string
   /** The Länder with an implementing draft, by name, in display order. */
@@ -113,6 +116,7 @@ function actsRowOf(a: EuActSummary, counts: string): EuActsRowView {
     path: a.path,
     subject: euActSubject(a.title),
     state: actStateOf(a),
+    way: pathOfEuAct(a),
     counts,
     lands,
     drafts: countCell(a.counts.bund + a.counts.laender, said, draftsWhoseDe(a.counts.bund, a.counts.laender)),

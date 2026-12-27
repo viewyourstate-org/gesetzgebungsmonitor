@@ -4,8 +4,10 @@
  *
  * THE RAIL DECIDES, THE ROW DRAWS WHAT IT CAN PROVE. The stations, their
  * order and their states are the page rail's (`spine.ts`,
- * `landAntraege.ts`), and `tests/entryPath.test.ts` holds the two together:
- * a dot here is the page's dot, or unknown. A row carries less than its
+ * `landAntraege.ts`; for an Anliegen and the EU's items the rails of their
+ * own, at the end of this file), and `tests/entryPath.test.ts` and
+ * `tests/entryPathOther.test.ts` hold the two together: a dot here is the
+ * page's dot, or unknown. A row carries less than its
  * page, and a row whose page has a station bar has its strip all the same
  * (maintainer, 27.12.2026): what the row's own data does not settle is drawn
  * `unknown`, never left out and never drawn as not reached or as awaited,
@@ -30,10 +32,15 @@
  * Nothing sorts, filters or counts by it. Pure module: no Nuxt auto-imports.
  */
 import type {
+  AnliegenRow,
+  AnliegenState,
   AntragRow,
   ClosedOutcome,
   DraftChain,
   DraftSummary,
+  EciOpenRow,
+  EuActHead,
+  EuAdoptedBy,
   FederalLaw,
   LandAntrag,
   LandAntragJoin,
@@ -42,19 +49,25 @@ import type {
   LandLaw,
   OpenVorlage,
   RisConsultation,
+  SearchVorlage,
   TreatyRow,
 } from '#shared/types'
 import { budgetExemptReason } from '#shared/utils/budgetExempt'
 import { draftStationLabel } from '#shared/utils/draftStations'
+import { euActAdopter } from '#shared/utils/eu'
 import { gpHasEnded } from '#shared/utils/gp'
 import { vorlageOfParliamentUrl } from '#shared/utils/secondRound'
+import type { AnliegenStepId } from './anliegenView'
+import type { EuInitiativeTrack } from './euInitiative'
+import type { EuRailStationId } from './euRail'
 import { itemCopyDe } from './itemKind'
 import { landAntragStations } from './landAntraege'
-import { landLawStations, landStations, markedStation, regulationStations, type Station, type StationId } from './spine'
+import { landLawStations, landStations, markedStation, risStations, type Station, type StationId } from './spine'
 
 /** One station of the way: what the rail of the row's page knows of it, without its facts. */
 export interface EntryPathDot {
-  id: StationId
+  /** The station's id on its rail: `SpineRail`'s, an Anliegen's (`AnliegenRail`) or the EU's (`EuRail`). */
+  id: StationId | AnliegenStepId | EuRailStationId
   name: string
   /**
    * The rail's state, or `unknown`: the row cannot say whether the text got
@@ -165,11 +178,25 @@ export function pathOfDraft(draft: DraftSummary, outcome?: Parameters<typeof aft
   ])
 }
 
-/** A record of RIS: a Verordnung alone has a rail on its page, and once its Frist is over a strip only with its Kundmachung. */
+/**
+ * A record of RIS, by the function of its page. Null for an untyped one,
+ * whose page draws no way either.
+ *
+ * Once the Frist is over, only a Kundmachung that was found settles what
+ * lies past the Begutachtung; without one the way is unknown from there
+ * (27.12.2026; until then such a row had no strip). A law's page stops there
+ * too (`risLawStations`). A Verordnung's page marks the Bundesgesetzblatt
+ * and says in a sentence how far our search reaches, `ausstehend` as well as
+ * `keine`; the strip has one word for it, „Ausstehend", which would say in
+ * every such row what the column leaves to the page on purpose
+ * (`viewOfRis`). So its mark stays on the Begutachtung.
+ */
 export function pathOfRis(c: RisConsultation): EntryPath | null {
-  if (c.kind !== 'verordnung') return null
-  const outcome = c.outcome ?? null
-  return c.active || (outcome?.state === 'kundgemacht' && outcome.nummer) ? dotsOf(regulationStations(c, outcome)) : null
+  const rail = risStations(c, c.outcome)
+  if (!rail.length) return null
+  // A Verordnung's only: the search reads Teil II, where no law is promulgated (`getBgblOutcomesForGp`).
+  const promulgated = c.kind === 'verordnung' && c.outcome?.state === 'kundgemacht' && c.outcome.nummer !== null
+  return c.active || promulgated ? dotsOf(rail) : unknownAfter(rail, 'begutachtung')
 }
 
 /**
@@ -356,11 +383,12 @@ export function pathOfLandAntrag(a: LandAntrag, join?: LandAntragJoin | null): E
 
 /**
  * Whether the text got to this station. `current` at the Vorlage or the
- * Gazette is the station the text waits for („bisher keine …"); at the
- * Begutachtung or in the house it is under way there. The rail says the
+ * Gazette is the station the text waits for („bisher keine …"); at every
+ * other it is under way there: at the Begutachtung, in the house, and at
+ * the station an EU item stands at (`markedOnLast`). The rail says the
  * difference in its facts, the strip in the line that leads to the dot.
  */
-const isUnderWay = (d: EntryPathDot): boolean => d.state === 'current' && (d.id === 'begutachtung' || d.id === 'parlament')
+const isUnderWay = (d: EntryPathDot): boolean => d.state === 'current' && d.id !== 'rv' && d.id !== 'bgbl'
 const isReached = (d: EntryPathDot): boolean => d.state === 'done' || isUnderWay(d)
 
 /** How a dot is drawn: the rail's three (`SpineRail`). */
@@ -384,4 +412,184 @@ export function entryPathDe(path: EntryPath): string {
     said('Nicht erreicht', (d) => d.state === 'never' && d.trail !== 'unknown'),
     said('Unbekannt', (d) => d.trail === 'unknown' || d.state === 'unknown'),
   ].filter((s) => s !== null).join(' ')
+}
+
+/* ------------------------------------------------------------------ *
+ * The two other rails: an Anliegen's and the EU's (27.12.2026)
+ * ------------------------------------------------------------------ */
+
+/**
+ * Neither rail is built of `Station`s, so these ways are written dot by dot,
+ * by one rule: the page's dot where the row proves it, else unknown. A
+ * station the page draws only on some items (a Fachausschuss, an Erste
+ * Lesung) stands here as unknown while the row cannot rule it out, and is
+ * left out once it can. The names are the rails' own, as literals: their
+ * modules carry a page's whole copy, and every list would load it for five
+ * words (`tests/entryPathOther.test.ts` holds the two together).
+ */
+type OtherDot = Omit<EntryPathDot, 'marked'>
+
+const reachedDot = (id: OtherDot['id'], name: string): OtherDot => ({ id, name, state: 'done' })
+/** Dotted on both sides, so that a proven station behind it does not vouch for the way there. */
+const unknownDot = (id: OtherDot['id'], name: string): OtherDot => ({ id, name, state: 'unknown', trail: 'unknown' })
+const dotWhere = (known: boolean, id: OtherDot['id'], name: string): OtherDot => known ? reachedDot(id, name) : unknownDot(id, name)
+
+/**
+ * The mark on the last station reached, both rails' rule.
+ *
+ * An Anliegen's stays `done`: its state says that it got there, not whether
+ * it is still there („Erreicht" is true of one the committee has finished
+ * with, „Derzeit" would not be). An EU item STANDS AT its station, as its
+ * page marks it (`EuRailStation.current`): `current`, heard as „Derzeit:
+ * Umsetzung". „Erreicht: … Umsetzung" could be taken for a transposition
+ * that happened, which the monitor never says of a directive.
+ */
+const markedOnLast = (dots: OtherDot[], standsThere = false): EntryPath => {
+  const last = dots.reduce((at, d, i) => (d.state === 'done' ? i : at), -1)
+  return dots.map((d, i) => ({ ...d, ...(standsThere && i === last ? { state: 'current' as const } : {}), marked: i === last }))
+}
+
+/**
+ * What an Anliegen's state proves of the committee and of the house (the
+ * Nationalrat, or the Bundesrat): reached, not reached, or neither. `null`:
+ * the page draws no such station (`bundesratSteps`).
+ *
+ * `in-behandlung` proves the house untouched and nothing of the committee.
+ * That the item's last step is younger than its arrival proves neither: a
+ * new Petition carries „Vorgesehen für den Ausschuss …" up to four months
+ * before the Zuweisung (6 of 24 records read, 27.12.2026). An ending in the
+ * committee says nothing of the plenary's step on its Sammelbericht, which
+ * the page then marks.
+ */
+const ANLIEGEN_AFTER: Record<AnliegenState['kind'] | 'unread', readonly [committee: 'reached' | 'unknown', house: 'reached' | 'never' | 'unknown' | null]> = {
+  unread: ['unknown', 'unknown'],
+  'in-behandlung': ['unknown', 'never'],
+  'ohne-erledigung-periode-beendet': ['unknown', 'never'],
+  uebernommen: ['unknown', 'unknown'],
+  'kenntnisnahme-ausschuss': ['reached', 'unknown'],
+  weitergeleitet: ['reached', 'unknown'],
+  'weitergeleitet-bericht': ['reached', 'unknown'],
+  volksanwaltschaft: ['reached', 'unknown'],
+  // Only where no plenary step follows it (`anliegenStateOf`).
+  abstandnahme: ['reached', 'never'],
+  'bericht-zur-kenntnis': ['reached', 'reached'],
+  'volksbegehren-kenntnisnahme': ['reached', 'reached'],
+  'bundesrat-bericht-zur-kenntnis': ['reached', 'reached'],
+  uebermittelt: ['reached', null],
+  zurueckgezogen: ['reached', null],
+}
+
+/**
+ * An Anliegen, against `anliegenRail`. A forwarded one is in its
+ * Fachausschuss, as the row says in words beside the strip („Im
+ * Fachausschuss"); the page marks that station on all 46 forwarded items
+ * read (27.12.2026). The committees are called what the row's own state
+ * calls them (`anliegenRowStateWordsDe`), „Ausschuss" and „Fachausschuss":
+ * which one it is, only the page knows for a Volksbegehren and a Petition an
+ * den Bundesrat, and a full name fills three lines of the box.
+ */
+export function pathOfAnliegen({ root, state }: Pick<AnliegenRow, 'root' | 'state'>): EntryPath {
+  const kind = state?.kind ?? 'unread'
+  const [committee, plenary] = ANLIEGEN_AFTER[kind]
+  // Agreed only where the plenary voted on the Übermittlung (`anliegenStateOf`).
+  const agreed = state?.kind === 'volksanwaltschaft' && state.agreed
+  const [house, houseName] = root.kind === 'petition-bundesrat' ? ['bundesrat', 'Bundesrat'] as const : ['nationalrat', 'Nationalrat'] as const
+  const forwarded = kind === 'weitergeleitet' || kind === 'weitergeleitet-bericht'
+  const mayBeForwarded = forwarded || ((kind === 'unread' || kind === 'uebernommen') && (root.kind === 'petition' || root.kind === 'buergerinitiative'))
+  const vb = root.kind === 'volksbegehren'
+  return markedOnLast([
+    // Every Volksbegehren that arrived had its Eintragung (`registrationStep`).
+    ...(vb ? [reachedDot('eintragung', 'Eintragung')] : []),
+    reachedDot('eingebracht', vb ? 'Eingelangt' : 'Eingebracht'),
+    ...(vb ? [unknownDot('erste-lesung', 'Erste Lesung')] : []),
+    dotWhere(committee === 'reached', 'ausschuss', 'Ausschuss'),
+    ...(plenary === null ? [] : [plenary === 'never' ? { id: house, name: houseName, state: plenary } : dotWhere(agreed || plenary === 'reached', house, houseName)]),
+    ...(mayBeForwarded ? [dotWhere(forwarded, 'fachausschuss', 'Fachausschuss')] : []),
+  ])
+}
+
+const DECIDED_BY: Record<Exclude<EuAdoptedBy, 'kommission'>, string> = { 'parlament-rat': 'Parlament und Rat', rat: 'Rat', unbekannt: 'Verfahren' }
+
+/**
+ * An EU act, against `euRailView`. An adopted act was proposed, decided and
+ * published, so all but the Konsultation is reached; whether there was one,
+ * the page asks the Commission's portal. Who decided is read from the title
+ * (`euActAdopter`) or the act's form: an act of the Commission has neither
+ * proposal nor procedure on its rail. Where neither tells, what lies before
+ * the Amtsblatt is unknown.
+ */
+export function pathOfEuAct(a: Pick<EuActHead, 'kind' | 'title'> & { commission?: boolean }): EntryPath {
+  const by = a.commission ? 'kommission' : euActAdopter(a.title)
+  const published = [
+    reachedDot('amtsblatt', 'Amtsblatt'),
+    reachedDot('wirkung', a.kind === 'richtlinie' || a.kind === 'rahmenbeschluss' ? 'Umsetzung' : 'Geltung'),
+  ]
+  if (by === 'kommission') return markedOnLast(published, true)
+  const known = by !== 'unbekannt'
+  return markedOnLast([
+    unknownDot('konsultation', 'Konsultation'),
+    dotWhere(known, 'vorschlag', 'Vorschlag'),
+    dotWhere(known, 'beschluss', DECIDED_BY[by]),
+    ...published,
+  ], true)
+}
+
+const OWN_STATION: Record<EuInitiativeTrack, string> = { gesetz: 'Vorschlag', kommission: 'Rechtsakt der Kommission', sonstiges: 'Annahme durch die Kommission' }
+
+/**
+ * An initiative of the Commission with an open window, against
+ * `euInitiativeView`. A row holds its open windows and nothing else of the
+ * portal: a window proves its own station. Not the station before it (the
+ * page may have found no consultation), nor that the Commission has not
+ * proposed yet while one runs. After the Commission the page itself says
+ * „Nicht im Monitor".
+ */
+export function pathOfEuInitiative(i: { track: EuInitiativeTrack; directive: boolean; consulting: boolean; proposed: boolean }): EntryPath {
+  return markedOnLast([
+    dotWhere(i.consulting, 'konsultation', 'Konsultation'),
+    dotWhere(i.proposed, 'vorschlag', OWN_STATION[i.track]),
+    ...(i.track === 'gesetz' ? [unknownDot('beschluss', DECIDED_BY['parlament-rat'])] : []),
+    ...(i.track === 'sonstiges' ? [] : [unknownDot('amtsblatt', 'Amtsblatt'), unknownDot('wirkung', i.directive ? 'Umsetzung' : 'Geltung')]),
+  ], true)
+}
+
+/**
+ * A European Citizens' Initiative of the list, against
+ * `euBuergerinitiativeView`: the register's list holds what is in collection
+ * (`ONGOING`), and that settles the whole way. Null for any other status.
+ */
+export function pathOfEci(r: Pick<EciOpenRow, 'status'>): EntryPath | null {
+  if (r.status !== 'ONGOING') return null
+  const ahead = (id: EuRailStationId, name: string): OtherDot => ({ id, name, state: 'open' })
+  return markedOnLast([
+    reachedDot('registrierung', 'Registrierung'),
+    reachedDot('sammlung', 'Sammlung'),
+    ahead('pruefung', 'Prüfung'),
+    ahead('einreichung', 'Einreichung'),
+    ahead('antwort', 'Antwort der Kommission'),
+  ], true)
+}
+
+/* ------------------------------------------------------------------ *
+ * A hit of the full text (27.12.2026)
+ * ------------------------------------------------------------------ */
+
+/**
+ * A Regierungsvorlage or a treaty's Vorlage that no other row of the list
+ * stands for (`viewOfSearchVorlage`), against its page's `vorlageStations`.
+ * The search asked for no Begutachtung, so that station is unknown. What
+ * follows is the page's only while the Vorlage waits in a period that still
+ * runs. List 101's status says no more than that the house has acted: a
+ * Vorlage passed, rejected, withdrawn or sent back to the committee has one
+ * word in the row (`stationFor`), and so has one of an older period.
+ */
+export function pathOfSearchVorlage(v: SearchVorlage): EntryPath {
+  const waiting = v.station === 'rv' && !gpHasEnded(v.gp, null)
+  const stations = [
+    at('begutachtung', draftStationLabel('begutachtung'), 'never', 'unknown'),
+    at('rv', itemCopyDe({ itemKind: v.itemKind }).word, 'done'),
+    parlament('current'),
+    bgbl('open'),
+  ]
+  return waiting ? dotsOf(stations) : unknownAfter(stations, 'rv')
 }

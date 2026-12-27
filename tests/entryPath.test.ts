@@ -50,7 +50,7 @@ import {
   unknownAfter,
 } from '../app/utils/entryPath'
 import { landAntragStations } from '../app/utils/landAntraege'
-import { landLawStations, landStations, markedStation, regulationStations, type Station, type StationId, stations, vorlageStations } from '../app/utils/spine'
+import { landLawStations, landStations, markedStation, risStations, type Station, stations, vorlageStations } from '../app/utils/spine'
 import { viewOfDraft, viewOfLaw, viewOfRow } from '../app/utils/entryView'
 import { hitOfEntry } from '../app/utils/siteSearch'
 import { viewAdmitsOpenVorlage } from '../shared/utils/draftList/view'
@@ -69,7 +69,7 @@ const isUnknown = (d: EntryPath[number]) => d.state === 'unknown' || d.trail ===
  * `reached` names the stations at which the row says „Erreicht" where this
  * page knows the text is still there: the weaker word, allowed case by case.
  */
-function expectSame(path: EntryPath | null, rail: Station[], { reached = [] }: { reached?: StationId[] } = {}) {
+function expectSame(path: EntryPath | null, rail: Station[], { reached = [] }: { reached?: EntryPath[number]['id'][] } = {}) {
   if (!path) throw new Error('the row has no strip')
   const onPage = (d: EntryPath[number]) => rail.find((s) => s.id === d.id)
   expect(path.filter(onPage).map((d) => d.id)).toEqual(rail.map((s) => s.id))
@@ -300,23 +300,47 @@ describe('a record of RIS', () => {
     state, nummer: state === 'kundgemacht' ? 'BGBl. II Nr. 50/2026' : null, datum: state === 'kundgemacht' ? '2026-03-20' : null, url: null, days: null,
   })
   const ended = { kind: 'verordnung', active: false, startedAt: '2026-01-05', deadline: '2026-02-16' } as const
+  const gesetz = { ...ended, kind: 'gesetz' } as const
+  /** Every state our search can leave a record without a Kundmachung in, not having looked included. */
+  const notFound = [outcome('ausstehend'), outcome('keine'), outcome('unbekannt'), null, undefined]
 
   it('draws a Verordnung\'s three stations while its Frist runs and once it is promulgated', () => {
     const running = risConsultation({ ...ended, active: true })
-    expectSame(pathOfRis(running), regulationStations(running, outcome('unbekannt')))
+    expectSame(pathOfRis(running), risStations(running, outcome('unbekannt')))
     expect(drawn(pathOfRis(running))).toBe('X-* o')
     const promulgated = risConsultation({ ...ended, outcome: outcome('kundgemacht') })
-    expectSame(pathOfRis(promulgated), regulationStations(ended, outcome('kundgemacht')))
+    expectSame(pathOfRis(promulgated), risStations(ended, outcome('kundgemacht')))
     expect(drawn(pathOfRis(promulgated))).toBe('X-X-*')
   })
 
-  it('draws nothing where our search found no Kundmachung, or did not look', () => {
-    for (const state of ['ausstehend', 'keine', 'unbekannt'] as const) expect(pathOfRis(risConsultation({ ...ended, outcome: outcome(state) }))).toBeNull()
-    expect(pathOfRis(risConsultation({ ...ended }))).toBeNull()
+  it('leaves the Bundesgesetzblatt unknown where our search found no Kundmachung, or did not look', () => {
+    for (const found of notFound) {
+      const path = pathOfRis(risConsultation({ ...ended, outcome: found }))
+      expect(path).toEqual(unknownAfter(risStations(ended, found ?? null), 'begutachtung'))
+      expect(drawn(path)).toBe('X-*?o')
+      expect(entryPathDe(path!)).toBe('Erreicht: Entwurf, Begutachtung. Unbekannt: Bundesgesetzblatt.')
+    }
   })
 
-  it('draws nothing for a record whose page has no rail', () => {
-    expect(pathOfRis(risConsultation({ kind: 'gesetz', active: true }))).toBeNull()
+  it('draws a Gesetz as its Ministerialentwurf would be drawn while the Frist runs', () => {
+    const path = pathOfRis(risConsultation({ ...gesetz, active: true }))
+    expectSame(path, risStations({ ...gesetz, active: true }, null))
+    // The stations, names and states of a Ministerialentwurf's page, which the record gets where Parliament lists it.
+    expect(path?.map(({ id, name, state }) => [id, name, state])).toEqual(page({ active: true }).map(({ id, name, state }) => [id, name, state]))
+    expect(drawn(path)).toBe('X-* o o o')
+  })
+
+  it('knows nothing of a Gesetz after its Begutachtung, whatever the search for a Kundmachung says', () => {
+    // A Kundmachung in Teil II is no law's: the search skips such a record, and the strip would not believe it either.
+    for (const found of [...notFound, outcome('kundgemacht')]) {
+      const path = pathOfRis(risConsultation({ ...gesetz, outcome: found }))
+      expect(drawn(path)).toBe('X-*?o?o?o')
+      expect(entryPathDe(path!)).toBe('Erreicht: Entwurf, Begutachtung. Unbekannt: Regierungsvorlage, Parlament, Bundesgesetzblatt.')
+    }
+  })
+
+  it('draws nothing for an untyped record, whose page has no rail', () => {
+    for (const active of [true, false]) expect(pathOfRis(risConsultation({ ...ended, kind: 'unbestimmt', active }))).toBeNull()
   })
 })
 

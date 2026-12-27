@@ -8,12 +8,12 @@ import { originTokens, withOrigin } from '~/utils/origin'
 import type { BgblLawsResponse, BgblOutcome, DraftDocument, RisConsultationDetail, RisDocumentFormats } from '#shared/types'
 import type { ComparisonId, StationId } from '~/utils/spine'
 import { risDraftPath } from '#shared/utils/procedureRoot'
-import { RIS_ID_RE, RIS_KIND_HINT } from '#shared/utils/risConsultations'
+import { RIS_ID_RE, RIS_KIND_HINT, RIS_LAW_GAP_DE } from '#shared/utils/risConsultations'
 import { citeLineDe } from '#shared/utils/citations'
 import type { Fact } from '~/components/ui/FactList.vue'
 import { ministryLinkFor } from '~/components/draft/MinistryLinks.vue'
 import { fristMedianDays, fristRowFact, fristStateDe } from '~/utils/deadlines'
-import { allRoutesLink, regulationStations, regulationStatusDe } from '~/utils/spine'
+import { allRoutesLink, regulationStatusDe, risStations } from '~/utils/spine'
 import type { EuTimelineContext } from '~/utils/euRecht'
 import { todayIso } from '#shared/utils/format'
 import { VORBLATT_LEAD_LINK_DE, VORBLATT_LEAD_LINK_TEXT_DE, vorblattLead } from '~/utils/summaryLead'
@@ -31,7 +31,7 @@ import { risSource, type SourceEntry } from '#shared/utils/provenance'
  * data. The difference is real and stays visible — in the page, not in the
  * path.
  *
- * WHAT THIS PAGE DELIBERATELY DOES NOT HAVE: the five-station bar, the Stellungnahmen
+ * WHAT THIS PAGE DELIBERATELY DOES NOT HAVE: the Stellungnahmen
  * panel, the submitter counts, the ME→RV comparison. Not one of them is
  * "missing" in the sense of not built yet — they cannot exist here, because
  * every one of them is fed by a parliamentary Gegenstand and there is none.
@@ -39,6 +39,9 @@ import { risSource, type SourceEntry } from '#shared/utils/provenance'
  * publishes who filed". So the page says that once, plainly, and then gives
  * what the procedure does publish: the documents, and where a Stellungnahme
  * goes.
+ * (Until 27.12.2026 a Gesetz's five-station bar stood in this list. Its two
+ * first stations are the record's own, and the rest is said to be unknown,
+ * `risLawStations`.)
  *
  * The Erläuterungen sit ABOVE the draft text, against the document order at
  * RIS. That is the reading order the persona described: the Allgemeiner Teil
@@ -141,10 +144,6 @@ const ledeClamped = computed(() => (lede.value?.length ?? 0) > LONG_TITLE_CLAMP_
 /* „Verordnungsentwurf „…"" — what the „Zitieren" buttons name the record as. */
 const citeAs = computed(() => (data.value ? `${RIS_KIND_LABEL[data.value.kind]} „${data.value.title}“` : ''))
 
-/* Only a Verordnung has a path the monitor follows to its end. A Gesetz
-   without a Gegenstand would need the five stations, and none of the three
-   after the Begutachtung can be read for it; `unbestimmt` has no path to
-   draw at all. Those two keep the card in words. */
 /* The Verordnung's geltende Fassung, once it is kundgemacht — for
    „Im Bundesgesetzblatt" (21.10.2026). Client-side and lazy like the outcome:
    the RIS search must not hold up the page. */
@@ -154,8 +153,10 @@ const { data: fassung } = await useFetch<BgblLawsResponse>(
   { lazy: true, server: false, enabled: kundgemacht, watch: [kundgemacht] },
 )
 
-const stationList = computed(() =>
-  data.value?.kind === 'verordnung' ? regulationStations(data.value, outcome.value) : [])
+/* A Verordnung's three stations or a law's five; only `unbestimmt` has no
+   path to draw and keeps the card in words. A law had none until 27.12.2026
+   (`risLawStations` says why, and what its last three claim). */
+const stationList = computed(() => (data.value ? risStations(data.value, outcome.value) : []))
 /* Where the draft comes from, as Entwurf facts (`utils/origin.ts`). */
 const spineStations = computed(() => withOrigin(stationList.value, originTokens(euRecht.value)))
 
@@ -168,6 +169,15 @@ const fristFacts = computed<Fact[]>(() => {
   if (!d || !d.deadline) return []
   return [fristRowFact(d.startedAt, d.deadline, d.active)]
 })
+
+/* The frame of „Die Begutachtung": the Frist, and on a closed law the gap
+   behind it (27.12.2026), the last row here because no section follows that
+   could hold it. Not while the Frist runs: nothing is due then, and
+   Parliament may yet list the draft (`risLawStations`). */
+const begutachtungFacts = computed<Fact[]>(() => [
+  ...fristFacts.value,
+  ...(data.value?.kind === 'gesetz' && !data.value.active ? [{ key: 'weiterer-weg', title: RIS_LAW_GAP_DE.title }] : []),
+])
 
 /* Whose practice the bar's median is: the Verordnungen', else the
    Ministerialentwürfe' (`DraftFristChart`'s `kind`). */
@@ -376,10 +386,15 @@ const doors = computed<PageDoor[]>(() => {
            Since the BGBl-II match of 19.09.2026 it is followed, so the
            argument had lapsed and the card was the counter the draft page
            dropped on 18.09.2026, standing in for rows it never drew
-           (`regulationStations`). A Gesetz or an untyped record has no
-           path here that can be read to its end: its card is the heading
-           alone. Its dates sentence and kind hint stood under that heading
-           until 15.11.2026 and moved to the sections (`ProcedureCard`, (1)).
+           (`regulationStations`).
+
+           A LAW HAS ITS FIVE since 27.12.2026 (maintainer). Until then it
+           had none, on the argument that its path cannot be read to its
+           end here; the bar now draws the path and says where the monitor
+           stops following it (`risLawStations`). An untyped record names
+           no route: its card is the heading alone. Its dates sentence and
+           kind hint stood under that heading until 15.11.2026 and moved to
+           the sections (`ProcedureCard`, (1)).
 
            The link leads to the overview of all paths (`/wege`, since
            14.11.2026): „why three stations and not five" is answered there,
@@ -542,15 +557,19 @@ const doors = computed<PageDoor[]>(() => {
         <!-- „Wie lang war die Begutachtungsfrist?" is the frame's row: the range and the bar
              against the Regelfall and the period's median
              (`DraftFristChart`), as on the draft page. -->
-        <div v-if="fristFacts.length">
-          <FactList :facts="fristFacts">
+        <div v-if="begutachtungFacts.length">
+          <FactList :facts="begutachtungFacts">
             <template #value-frist-dauer>
               <DraftFristChart :start="data.startedAt" :deadline="data.deadline" :kind="fristKind" />
+            </template>
+            <template #value-weiterer-weg>
+              <GapNote kind="outOfScope" :text="RIS_LAW_GAP_DE.text" />
             </template>
           </FactList>
           <!-- The dates are the RIS record's, the bar's median is ours
                (`FRIST_SOURCES`, `medianShown`). -->
           <SectionCredits
+            v-if="fristFacts.length"
             :sources="FRIST_SOURCES"
             :marked="false"
             :own="medianShown ? 'Median' : undefined"

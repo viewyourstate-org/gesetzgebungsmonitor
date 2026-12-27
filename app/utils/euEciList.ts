@@ -29,6 +29,7 @@ import { euCitizensInitiativePath } from '#shared/utils/eu'
 import { formatDateWeekdayDe, formatNumberDe, fristLabel } from '#shared/utils/format'
 import { gapDe } from '#shared/utils/gaps'
 import { deadlineTone } from './deadlines'
+import { type EntryPath, pathOfEci } from './entryPath'
 import type { EntryState } from './entryView'
 import { countCell, wordCell, type EuCountCell } from './euCountCell'
 
@@ -114,6 +115,8 @@ export interface EuEciRowView {
   supporters: EuCountCell
   /** The last day in the lists' state box, as a draft's open Frist; a plain box where it could not be read. */
   state: EntryState
+  /** The stations of the initiative's page (`entryPath.ts`), over the state in its box. */
+  way: EntryPath | null
   /** The gap sentence where the day could not be read; null otherwise. */
   gap: string | null
   /** For the sort: the ISO last day; null where none. */
@@ -138,6 +141,7 @@ function rowOf(r: EciOpenRow): EuEciRowView | null {
     state: r.deadline
       ? { label: fristLabel(r.deadline, true), detail: `bis ${formatDateWeekdayDe(r.deadline)}`, tone: deadlineTone(r.deadline, true), actionable: true }
       : { label: pending ? DE.state.pending : DE.state.unread, detail: null, tone: 'neutral', actionable: true },
+    way: pathOfEci(r),
     gap: r.deadline ? null : pending ? DE.pending : DE.unreadDay,
     end: r.deadline ?? null,
     supportersCount: r.supporters,
