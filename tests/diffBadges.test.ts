@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import type { LawDiffUnit } from '../shared/types'
 import { BADGE_CLASS, BADGE_ORDER, type DiffBadge, GUTTER_CLASS, badgeCounts, badgeLabels, lawUnitBadge, noBadgeCounts, paragraphBadge } from '../app/utils/diffBadges'
 
 const counts = (over: Partial<Record<string, number>> = {}) => ({
   unchanged: 0,
   changed: 0,
-  otherText: 0,
   editorial: 0,
   inserted: 0,
   removed: 0,
@@ -20,11 +20,10 @@ describe('badgeLabels', () => {
   it('says the same thing about the others either way', () => {
     const a = badgeLabels('entfallen')
     const b = badgeLabels('entfällt')
-    for (const badge of ['changed', 'otherText', 'editorial', 'unchanged', 'inserted'] as const) {
+    for (const badge of ['changed', 'editorial', 'unchanged', 'inserted'] as const) {
       expect(a[badge]).toBe(b[badge])
     }
     expect(a.changed).toBe('geändert')
-    expect(a.otherText).toBe('ersetzt')
     expect(a.editorial).toBe('redaktionell')
     expect(a.unchanged).toBe('unverändert')
     expect(a.inserted).toBe('neu')
@@ -48,10 +47,10 @@ describe('badgeCounts', () => {
 })
 
 describe('lawUnitBadge', () => {
-  it('tells another text at a place from a changed one', () => {
+  it('tells an editorial change from another, and calls another text at a place a change', () => {
     expect(lawUnitBadge({ change: 'changed', editorial: false })).toBe('changed')
     expect(lawUnitBadge({ change: 'changed', editorial: true })).toBe('editorial')
-    expect(lawUnitBadge({ change: 'changed', editorial: false, otherText: true })).toBe('otherText')
+    expect(lawUnitBadge({ change: 'changed', editorial: false, otherText: true } as LawDiffUnit)).toBe('changed')
   })
 })
 

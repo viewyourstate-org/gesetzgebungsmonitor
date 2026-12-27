@@ -532,7 +532,7 @@ describe('diffLawUnits: the renumbering trap', () => {
     const changed = units.find((u) => u.change === 'changed')!
     expect(changed.fromId).toBe('§3')
     expect(changed.segments!.some((s) => s.type === 'removed' && s.text === 'sechs')).toBe(true)
-    expect(summarizeDiff(units)).toEqual({ total: 5, unchanged: 3, changed: 1, editorial: 0, otherText: 0, inserted: 1, removed: 0 })
+    expect(summarizeDiff(units)).toEqual({ total: 5, unchanged: 3, changed: 1, editorial: 0, inserted: 1, removed: 0 })
     expect(changed.editorial).toBe(false)
   })
 
@@ -1144,7 +1144,7 @@ describe('pairOtherTexts — two other texts at one place (27.12.2026)', () => {
     const units = pairOtherTexts([unit('Z1', 'unchanged', 'In § 1 wird "a" durch "b" ersetzt.'), dropped, added])
     expect(units).toHaveLength(2)
     expect(units[1]).toMatchObject({ id: 'Z8', fromId: 'Z7', change: 'changed', otherText: true, editorial: false, segments: null, fromText: dropped.fromText, toText: added.toText })
-    expect(summarizeDiff(units)).toEqual({ total: 2, unchanged: 1, changed: 1, editorial: 0, otherText: 1, inserted: 0, removed: 0 })
+    expect(summarizeDiff(units)).toEqual({ total: 2, unchanged: 1, changed: 1, editorial: 0, inserted: 0, removed: 0 })
     expect(asChanges(units).slice(1)).toEqual([dropped, added])
   })
 
@@ -1176,7 +1176,7 @@ describe('pairOtherTexts — two other texts at one place (27.12.2026)', () => {
       parseLawUnits(novelle('In &sect;&nbsp;40 Abs.&nbsp;9 entf&auml;llt der zweite Satz.')),
       parseLawUnits(novelle('&sect;&nbsp;40 Abs.&nbsp;9 lautet: "(9) Die Beh&ouml;rde entscheidet binnen vier Wochen ab Einlangen aller Unterlagen."')),
     )
-    expect(summarizeDiff(units)).toMatchObject({ total: 2, unchanged: 1, otherText: 1, inserted: 0, removed: 0 })
+    expect(summarizeDiff(units)).toMatchObject({ total: 2, unchanged: 1, changed: 1, inserted: 0, removed: 0 })
   })
 })
 

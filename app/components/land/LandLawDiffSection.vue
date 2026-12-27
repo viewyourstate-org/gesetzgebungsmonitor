@@ -592,6 +592,7 @@ const hasUnits = computed(() => units.value.length > 0)
                 :to-text="b.unit.toText"
                 :from-label="FROM_LABEL"
                 :to-label="TO_LABEL"
+                :other-text="b.unit.otherText"
                 :table="b.unit.table"
               >
                 <!-- Not held word for word against the draft: the Bund's pill

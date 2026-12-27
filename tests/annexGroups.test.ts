@@ -68,7 +68,7 @@ describe('groupAnnexRows', () => {
     ], all)
     // `gld ?? para`, and `para` is inherited from the row that opened the §:
     // the rows of one § share a key whether or not they open it.
-    expect(groups[0]!.counts).toEqual({ unchanged: 0, changed: 1, editorial: 1, otherText: 0, inserted: 1, removed: 0 })
+    expect(groups[0]!.counts).toEqual({ unchanged: 0, changed: 1, editorial: 1, inserted: 1, removed: 0 })
     expect(kindCounts).toEqual(groups[0]!.counts)
   })
 
@@ -120,7 +120,7 @@ describe('groupAnnexRows', () => {
     const rows = [article('A'), row('§ 1', { law: 'A', proposed: 'Verwaltungsstrafe' }), row('§ 2', { law: 'A', change: 'inserted' })]
     const { groups, kindCounts } = groupAnnexRows(rows, { matches: (r) => r.proposed.includes('Verwaltungsstrafe'), hidden: [] })
     expect(groups[0]!.rows.map((r) => r.para)).toEqual(['§ 1'])
-    expect(kindCounts).toEqual({ unchanged: 0, changed: 1, editorial: 0, otherText: 0, inserted: 0, removed: 0 })
+    expect(kindCounts).toEqual({ unchanged: 0, changed: 1, editorial: 0, inserted: 0, removed: 0 })
   })
 
   it('hides whole §§ by their pill, and leaves the legend counting them', () => {
@@ -391,7 +391,7 @@ describe('groupAnnexRows — a § whose standing text the annex leaves out', () 
 
   it('is „geändert", not „neu": the elision says the rest of it stands', () => {
     const { groups, kindCounts } = groupAnnexRows(stvo, all)
-    expect(groups[0]!.counts).toEqual({ unchanged: 0, changed: 1, editorial: 0, otherText: 0, inserted: 0, removed: 0 })
+    expect(groups[0]!.counts).toEqual({ unchanged: 0, changed: 1, editorial: 0, inserted: 0, removed: 0 })
     expect(kindCounts.changed).toBe(1)
     // … and the elision lines still do not print.
     expect(groups[0]!.rows.map((r) => r.proposed)).toEqual(['(4a) Neu …'])

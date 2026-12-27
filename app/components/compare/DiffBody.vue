@@ -28,7 +28,7 @@ const props = defineProps<{
   /** The pill's word — the sections differ in one (`badgeLabels`). */
   label: string
   change: LawUnitChange
-  /** The word diff; null where it stopped at its ceiling (`NO_WORD_DIFF_DE`) or another text stands at the place (`otherText`). */
+  /** The word diff; null where it stopped at its ceiling (`NO_WORD_DIFF_DE`) or another text stands at the place. */
   segments: LawDiffSegment[] | null
   /** The two columns (`splitSegments`). */
   from: LawDiffSegment[]
@@ -42,6 +42,8 @@ const props = defineProps<{
   fromLabel: string
   toLabel: string
   terms?: Partial<Record<DiffBadge, TermKey>>
+  /** Of a changed one: two other texts at one place (`LawDiffUnit.otherText`). */
+  otherText?: boolean
   /** Either text came from a table (`LawDiffUnit.table`): compared as a run of words, and said so. */
   table?: boolean
 }>()
@@ -110,18 +112,18 @@ const GONE_TEXT_CLASS = 'rounded bg-status-critical/10 px-2 py-1'
          and there are no segments to inline. Then the sentence says so, and
          both sides stand unmarked (`splitSegments`): marked whole they
          claimed every word changed (19.11.2026). Where another text stands at
-         the place („ersetzt"), each stands on the ground of a text gone or
+         the place (`otherText`), each stands on the ground of a text gone or
          new as a whole, under its version's name. -->
     <template v-else-if="change === 'changed'">
-      <GapNote v-if="!segments && badge !== 'otherText'" class="mb-1 text-xs text-ink-secondary" :text="NO_WORD_DIFF_DE" />
+      <GapNote v-if="!segments && !otherText" class="mb-1 text-xs text-ink-secondary" :text="NO_WORD_DIFF_DE" />
       <SideBySide :from-label="fromLabel" :to-label="toLabel">
         <template #from>
-          <div class="space-y-1.5 hyphens-auto text-ink" :class="badge === 'otherText' && GONE_TEXT_CLASS">
+          <div class="space-y-1.5 hyphens-auto text-ink" :class="otherText && GONE_TEXT_CLASS">
             <p v-for="(block, i) in fromBlocks" :key="i"><DiffText :segments="block" side="from" /></p>
           </div>
         </template>
         <template #to>
-          <div class="space-y-1.5 hyphens-auto text-ink" :class="badge === 'otherText' && NEW_TEXT_CLASS">
+          <div class="space-y-1.5 hyphens-auto text-ink" :class="otherText && NEW_TEXT_CLASS">
             <p v-for="(block, i) in toBlocks" :key="i"><DiffText :segments="block" side="to" /></p>
           </div>
         </template>

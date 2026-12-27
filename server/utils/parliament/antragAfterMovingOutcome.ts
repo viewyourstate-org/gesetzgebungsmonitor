@@ -51,7 +51,7 @@ export type StationOutcome =
 /**
  * The answer of `getRootLawDiff` for `from` → `to`, as an outcome, counted per
  * change (`asChanges`): „neu" says that the Antrag did not carry the text, and
- * of a text in a dropped one's place („ersetzt") that is as true as of any other.
+ * of a text in a dropped one's place (`otherText`) that is as true as of any other.
  */
 export function outcomeOfDiff(r: LawDiffResponse, from: LawStationId, to: LawStationId): StationOutcome {
   if (r.available) {
