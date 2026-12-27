@@ -97,7 +97,10 @@ describe('anliegenStateOf — one decision for the headline and the row', () => 
   // The states of the recorded items, with the data the words need.
   it('decides the recorded items’ states', () => {
     const state = (name: string) => { const d = detail(name); return anliegenStateOf(d.root, d.course, d.periodEnded) }
-    expect(state('XXVIII-BI-5')).toEqual({ kind: 'kenntnisnahme-ausschuss', date: '2025-06-26' })
+    // The plenary took note of the Sammelbericht that reports the committee's Kenntnisnahme; before that, the committee's day.
+    expect(state('XXVIII-BI-5')).toEqual({ kind: 'bericht-zur-kenntnis', date: '2025-09-24' })
+    const bi5 = detail('XXVIII-BI-5')
+    expect(anliegenStateOf(bi5.root, { ...bi5.course, plenary: null }, false)).toEqual({ kind: 'kenntnisnahme-ausschuss', date: '2025-06-26' })
     expect(state('XXVIII-BI-1')).toEqual({ kind: 'weitergeleitet', committee: 'Bildungsausschuss', date: '2025-04-03' })
     expect(state('XXVIII-PET-13')).toEqual({ kind: 'in-behandlung' })
     expect(state('XXVIII-I-98')).toEqual({ kind: 'volksbegehren-kenntnisnahme', date: '2025-09-24' })
