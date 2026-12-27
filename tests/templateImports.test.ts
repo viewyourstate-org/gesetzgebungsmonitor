@@ -99,6 +99,12 @@ const GLOBALS = new Set([
   '$attrs', '$el', '$emit', '$event', '$props', '$refs', '$slots',
 ])
 
+/**
+ * Vue's built-in components that a template here uses. The template compiler
+ * imports them itself (`isBuiltInComponent`), so no generated file lists them.
+ */
+const BUILT_IN = new Set(['Transition'])
+
 /** Reserved words the tokenizer will hand back; none of them is a binding. */
 const KEYWORDS = new Set([
   'async', 'await', 'break', 'case', 'catch', 'class', 'const', 'continue', 'default', 'delete',
@@ -288,7 +294,7 @@ function scan(): { unresolved: Unresolved[]; checked: number; templates: number 
     }
     for (const tag of componentTags(template)) {
       checked++
-      if (!known(tag)) unresolved.push({ file, name: tag, where: `<${tag}>` })
+      if (!known(tag) && !BUILT_IN.has(tag)) unresolved.push({ file, name: tag, where: `<${tag}>` })
     }
   }
   return { unresolved, checked, templates }

@@ -75,6 +75,14 @@ describe('a Land draft page', () => {
     expect(landStationView({ procedure: [rv], stage: { station: 'rv', label: 'Regierungsvorlage', detail: null, date: '2026-04-22' } })).toMatchObject({ landtag: false, landtagDecided: false })
   })
 
+  it('links the station where the monitor\'s join stopped into the chapter that says why (Steiermark)', () => {
+    const view = landStationView({ procedure: [rv], stage: { station: 'rv', label: 'Regierungsvorlage', detail: null, date: '2026-04-22', joined: true } })
+    expect(landStationAnchors(view)).toEqual({ rv: '#regierungsvorlage' })
+    expect(landStationAnchors(view, { station: 'parlament' })).toEqual({ rv: '#regierungsvorlage', parlament: '#landtag' })
+    // No Vorlage found: the rail then has no such row, and the link waits for one.
+    expect(landStationAnchors(landStationView({ procedure: null, stage: null }), { station: 'rv' })).toEqual({ rv: '#regierungsvorlage' })
+  })
+
   it('gives a Kundmachung without its number a section that says so, with its day', () => {
     const view = landStationView({ procedure: [rv, plenary, lgblStep], stage: { ...kundgemacht, detail: null, url: null } })
     expect(view.lgbl).toEqual({ kundmachung: null, date: '2026-05-22' })

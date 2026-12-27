@@ -1,9 +1,15 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import type { DraftDetail, LandAntrag, LandConsultation } from '#shared/types'
+import type { AnliegenRailRow } from '../app/utils/anliegenView'
+import type { EuRailStation } from '../app/utils/euRail'
 import type { PageDoor } from '../app/utils/pageDoors'
-import { chapterInView, inPageOrder } from '../app/utils/chapterNav'
+import { chapterInView, chapterNavRows, chapterNavShown, inPageOrder } from '../app/utils/chapterNav'
+import { landAntragStations } from '../app/utils/landAntraege'
 import { compactHeadingOf, doorActionsIn, doorGroupActions, doorSections, doorStationsShown, doorsIn } from '../app/utils/pageDoors'
+import { RAIL_DOT, RAIL_SEGMENT, type RailMark, anliegenMarks, euMarks, spineMarks } from '../app/utils/railMarks'
+import { landStations, stations } from '../app/utils/spine'
 
 /**
  * Every detail page stands on one skeleton (05.12.2026,
@@ -96,8 +102,9 @@ describe('the detail pages', () => {
 describe('the navigation beside the column (`ChapterNav`)', () => {
   it('is drawn by the skeleton alone, and every chapter registers itself', () => {
     const DETAIL = join(ROOT, 'app/components/detail')
-    expect(read(join(DETAIL, 'DetailPage.vue'))).toContain('<ChapterNav :chapters="chapters" />')
+    expect(read(join(DETAIL, 'DetailPage.vue'))).toContain('<ChapterNav :chapters="chapters" :marks="marks" :head-end="headEnd" />')
     expect(read(join(DETAIL, 'DetailPage.vue'))).toContain('provide(DETAIL_CHAPTERS, chapters)')
+    expect(read(join(DETAIL, 'DetailPage.vue'))).toContain('provide(DETAIL_RAIL, rail)')
     expect(read(join(DETAIL, 'DetailSection.vue'))).toContain('chapters?.add(chapter)')
     expect(read(join(DETAIL, 'DetailSection.vue'))).toContain('chapters?.delete(chapter)')
     const drawnBy = readdirSync(join(ROOT, 'app'), { encoding: 'utf8', recursive: true })
@@ -114,6 +121,155 @@ describe('the navigation beside the column (`ChapterNav`)', () => {
     })
     const chapters = new Set([chapter('entwurf', 0), chapter('bundesgesetzblatt', 4), chapter('parlament', 3), chapter('begutachtung', 1)])
     expect(inPageOrder(chapters).map((c) => c.id)).toEqual(['entwurf', 'begutachtung', 'parlament', 'bundesgesetzblatt'])
+  })
+
+  it('shows once the state card is gone, and never for a single chapter', () => {
+    expect(chapterNavShown(5, false)).toBe(false)
+    expect(chapterNavShown(5, true)).toBe(true)
+    expect(chapterNavShown(1, true)).toBe(false)
+  })
+})
+
+/* ------------------------------------------------------------------ *
+ * The marks of the rail, on the card and in the margin
+ * ------------------------------------------------------------------ */
+
+/** The marks as one line: `X` reached, `*` marked, `o` hollow; `-` walked, ` ` pale, `?` unknown between them. */
+const drawn = (marks: readonly { dot: RailMark['dot'] | null; segment: RailMark['segment'] }[]) =>
+  marks.map((m) => (m.dot ? { marked: '*', reached: 'X', hollow: 'o' }[m.dot] : '.') + (m.segment ? { walked: '-', pale: ' ', unknown: '?' }[m.segment] : '')).join('')
+
+/** Only what `stations()` reads. */
+const draft = (over: Record<string, unknown> = {}) => stations({
+  arrivedAt: '2026-05-04',
+  deadline: '2026-06-15',
+  active: false,
+  gpEnded: false,
+  handoff: null,
+  textEvolution: [],
+  statements: { total: 12, organisations: 12, privatePersons: 0, nonPublic: 0, organisationList: [] },
+  enactment: null,
+  ...over,
+} as unknown as DraftDetail)
+
+const LAW = {
+  rvCitation: '594 d.B.', rvUrl: 'https://www.parlament.gv.at/gegenstand/XXVIII/I/594', rvTextUrl: null, rvDate: '2026-08-05', furtherRv: [],
+  bgblNumber: 'Bundesgesetzblatt I Nr. 69/2026', bgblRisUrl: null, amendedIn: [], committeeReport: null, plenaryAmendments: null,
+  houseStatus: '5', houseStatusText: 'Beschlossen', vote: null, filingOpen: false, rvGpEnded: false, notPromulgated: null, successor: null,
+}
+/** Kärnten's join found the Vorlage and no Beschluss: the rail says nothing past the Landtag (`joinEnd`). */
+const JOIN_ENDS = landStations({
+  land: 'ktn', active: false, startedAt: '2026-01-10', deadline: '2026-02-20',
+  stage: { station: 'rv', label: 'Regierungsvorlage', detail: null, date: '2026-04-22', url: null, joined: true },
+} as unknown as LandConsultation)
+/** The Begutachtung cannot be told, the Regierungsvorlage was not on its way. */
+const MOTION = landAntragStations({ state: 'committee', date: '2026-10-01', number: '547' } as unknown as LandAntrag, null)
+
+const RAILS = [
+  { name: 'a law made', list: draft({ enactment: LAW }), line: 'X-X-X-X-*' },
+  { name: 'a running Frist', list: draft({ active: true }), line: 'X-* o o o' },
+  { name: 'a motion with an unknown Begutachtung', list: MOTION, line: 'o?o * o' },
+  { name: 'a Land\'s join that ends', list: JOIN_ENDS, line: 'X-X-X-* o' },
+]
+
+describe('the marks of a rail (`railMarks.ts`)', () => {
+  it.each(RAILS)('are the ones the rail\'s own states give: $name', ({ list, line }) => {
+    expect(drawn(spineMarks(list))).toBe(line)
+  })
+
+  it.each(RAILS)('stand in the margin as on the card, under the card\'s names: $name', ({ list }) => {
+    const marks = spineMarks(list, { begutachtung: '#begutachtung' })
+    const chapters = [{ id: 'begutachtung', heading: 'Die Begutachtung' }]
+    const rows = chapterNavRows(marks, chapters, () => false)
+    expect(drawn(rows)).toBe(drawn(marks))
+    expect(rows.map((r) => r.name)).toEqual(list.map((s) => s.name))
+    expect(rows.filter((r) => r.href).map((r) => r.name)).toEqual(['Begutachtung'])
+  })
+
+  it('keep the ring of a second station the text is at, behind the marked one', () => {
+    const st = (id: string, state: string) => ({ id, name: id, state, facts: [], comparison: null }) as unknown as ReturnType<typeof landStations>[number]
+    // A Vorlage in the house while the Frist still runs: the mark is the first `current`, the line into the second is ink.
+    expect(drawn(spineMarks([st('entwurf', 'done'), st('begutachtung', 'current'), st('rv', 'done'), st('parlament', 'current'), st('bgbl', 'open')]))).toBe('X-*-X-o o')
+  })
+
+  it('follow the rails of an Anliegen and of an EU act', () => {
+    const step = (id: string, state: string, marked = false) => ({ id, name: id, state, marked, href: null }) as unknown as AnliegenRailRow
+    expect(drawn(anliegenMarks([step('eingebracht', 'done'), step('ausschuss', 'current', true), step('nationalrat', 'open')]))).toBe('X-* o')
+    const st = (id: string, over: Partial<EuRailStation> = {}) => ({ id, name: id, current: false, anchor: `#eu-${id}`, ...over }) as unknown as EuRailStation
+    expect(drawn(euMarks([st('vorschlag'), st('beschluss'), st('wirkung', { current: true })]))).toBe('X-X-*')
+    const pending = euMarks([st('konsultation'), st('vorschlag', { current: true }), st('beschluss', { ahead: true }), st('wirkung', { ahead: true })])
+    expect(drawn(pending)).toBe('X-* o o')
+    // A station ahead has no section, so nothing to link to.
+    expect(pending.map((m) => m.href)).toEqual(['#eu-konsultation', '#eu-vorschlag', null, null])
+  })
+
+  it('are drawn from the one table wherever they stand, and every rail hands its own to the margin', () => {
+    for (const rail of ['draft/SpineRail', 'anliegen/AnliegenRail', 'eu/EuRail']) {
+      const text = read(join(ROOT, 'app/components', `${rail}.vue`))
+      expect(text, rail).toContain('RAIL_DOT[dot]')
+      expect(text, rail).toContain('RAIL_SEGMENT[segment]')
+      expect(text, rail).toContain('useDetailRail(() => marks.value)')
+      expect(text, rail).not.toMatch(/border-ink bg-|border-baseline|bg-hairline/)
+    }
+    const margin = read(join(ROOT, 'app/components/detail/ChapterNav.vue'))
+    expect(margin).toContain('RAIL_DOT[row.dot]')
+    expect(margin).toContain('RAIL_SEGMENT[row.segment]')
+  })
+
+  it('reach 3:1 on the paper of the margin, where the card\'s greys would not (WCAG 1.4.11)', () => {
+    const theme = read(join(ROOT, 'app/assets/css/theme.css'))
+    const luminance = (token: string) => {
+      const hex = new RegExp(`--color-${token}: #([0-9a-f]{6});`).exec(theme)![1]!
+      const [r, g, b] = [0, 2, 4].map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)) as [number, number, number]
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    const contrast = (a: string, b: string) => {
+      const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number]
+      return (hi + 0.05) / (lo + 0.05)
+    }
+    // The greys of the shared classes, and what the margin makes of them.
+    expect(RAIL_DOT.hollow).toContain('border-baseline')
+    expect(RAIL_SEGMENT.pale + RAIL_SEGMENT.unknown).toMatch(/bg-hairline.*border-hairline/)
+    expect(read(join(ROOT, 'app/components/detail/ChapterNav.vue'))).toContain('[--color-baseline:var(--color-fill-mid)] [--color-hairline:var(--color-fill-mid)]')
+    expect(contrast('fill-mid', 'page')).toBeGreaterThanOrEqual(3)
+    expect(contrast('ink', 'page')).toBeGreaterThanOrEqual(3)
+    expect(contrast('mark', 'ink')).toBeGreaterThanOrEqual(3)
+    expect(contrast('baseline', 'page')).toBeLessThan(3)
+    expect(contrast('hairline', 'page')).toBeLessThan(3)
+  })
+})
+
+describe('the rows of the margin (`chapterNavRows`)', () => {
+  const mark = (id: string, href: string | null = null): RailMark => ({ id, name: `Station ${id}`, href, dot: 'reached', segment: 'walked' })
+  const chapter = (id: string, ...inside: string[]) => ({ id, heading: `Kapitel ${id}`, inside })
+  const rowsOf = (marks: RailMark[], ...chapters: ReturnType<typeof chapter>[]) => chapterNavRows(marks, chapters, (c, id) => c.inside.includes(id))
+
+  it('are the stations, each with the chapter its link leads to', () => {
+    const rows = rowsOf([mark('entwurf', '#entwurf'), mark('bgbl')], chapter('entwurf'))
+    expect(rows.map((r) => [r.name, r.href, r.chapter?.id ?? null])).toEqual([['Station entwurf', '#entwurf', 'entwurf'], ['Station bgbl', null, null]])
+  })
+
+  it('count a link into a chapter as that chapter\'s (Parliament\'s steps)', () => {
+    const [row] = rowsOf([mark('parlament', '#im-bundesrat')], chapter('parlament', 'im-ausschuss', 'im-bundesrat'))
+    expect(row).toMatchObject({ href: '#im-bundesrat', chapter: { id: 'parlament' } })
+  })
+
+  it('give a chapter to one station only: the one that links to its top', () => {
+    // A motion after the committee's own Begutachtung: both rows lead into „Im Parlament".
+    const rows = rowsOf([mark('begutachtung', '#stellungnahmen'), mark('parlament', '#parlament')], chapter('parlament', 'stellungnahmen'))
+    expect(rows.map((r) => r.chapter?.id ?? null)).toEqual([null, 'parlament'])
+    // Two links into one chapter and none to its top: the first.
+    const inside = rowsOf([mark('a', '#eins'), mark('b', '#zwei')], chapter('kapitel', 'eins', 'zwei'))
+    expect(inside.map((r) => r.chapter?.id ?? null)).toEqual(['kapitel', null])
+  })
+
+  it('list a chapter that is no station without a dot, on the side of the stations where it stands', () => {
+    const rows = rowsOf([mark('landtag', '#landtag'), mark('lgbl', '#lgbl')], chapter('gesetz'), chapter('landtag'), chapter('lgbl'), chapter('weiteres'))
+    expect(rows.map((r) => r.name)).toEqual(['Kapitel gesetz', 'Station landtag', 'Station lgbl', 'Kapitel weiteres'])
+    expect(rows[0]).toMatchObject({ href: '#gesetz', dot: null, segment: null, chapter: { id: 'gesetz' } })
+  })
+
+  it('are the chapters alone where the card has no rail', () => {
+    expect(rowsOf([], chapter('entwurf'), chapter('begutachtung')).map((r) => [r.name, r.dot])).toEqual([['Kapitel entwurf', null], ['Kapitel begutachtung', null]])
   })
 })
 

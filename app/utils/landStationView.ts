@@ -1,4 +1,4 @@
-import type { LandEnacted, LandProcedureStep, LandStage, LandStageGap } from '#shared/types'
+import type { LandChainGap, LandEnacted, LandProcedureStep, LandStage, LandStageGap } from '#shared/types'
 import { LAND_STAGE_GAP_DE } from '#shared/utils/laender'
 import type { StationId } from './spine'
 import { SECTION_ID } from './detailPage'
@@ -122,11 +122,17 @@ export function landStationView(input: LandStationInput): LandStationView {
   }
 }
 
-/** The rail's links into the chapters the view renders, and only those. */
-export function landStationAnchors(v: LandStationView): Partial<Record<StationId, string>> {
+/**
+ * The rail's links into the chapters the page renders, and only those. The
+ * chapter that says where the monitor's join stopped (`chainGap`) is one of
+ * them since 27.12.2026: until then the row „Landtag · kein Beschluss
+ * gefunden" led nowhere, though „Im Landtag" stood below it with the
+ * reason, and the margin would have listed the two apart (`ChapterNav`).
+ */
+export function landStationAnchors(v: LandStationView, chainGap?: Pick<LandChainGap, 'station'> | null): Partial<Record<StationId, string>> {
   return {
-    ...(v.rv ? { rv: `#${SECTION_ID.rv}` } : {}),
-    ...(v.landtag ? { parlament: `#${SECTION_ID.landtag}` } : {}),
+    ...(v.rv || chainGap?.station === 'rv' ? { rv: `#${SECTION_ID.rv}` } : {}),
+    ...(v.landtag || chainGap?.station === 'parlament' ? { parlament: `#${SECTION_ID.landtag}` } : {}),
     ...(v.lgbl ? { bgbl: `#${SECTION_ID.lgbl}` } : {}),
   }
 }
