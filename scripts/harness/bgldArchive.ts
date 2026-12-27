@@ -48,11 +48,24 @@
  *    read; 714 of the numbers are in RIS, 385 are from before 2015. Eight are
  *    replaced (`--texts`): each replacement holds 0.69–0.90 of the draft's
  *    five-word runs, the number the Land names at most 0.22.
- *  - Entwurf → Landesgesetzblatt (`--details`, then `landStations.ts
- *    --server`), the drafts whose PDF is on disk: 205 of 205 pairs compared;
- *    units 2,844: 1,084 unchanged, 1,296 changed, 289 new, 175 gone. Two
- *    random samples of 20 pairs, read by eye against both documents: in the
- *    first four with a false mark, two of them cured since; in the second two.
+ *
+ * MEASURED 27.12.2026, Entwurf → Landesgesetzblatt (`--details`, then
+ * `landStations.ts --server`): 683 of 693 pairs compared; units 9,551: 3,886
+ * unchanged, 4,629 changed, 653 new, 383 gone. Three random samples of 20
+ * pairs with a marked unit, none of them read before, each after the causes
+ * found in the one before were cured (but for the Anlage, below), read by eye
+ * against both documents: five, three and three pairs with a false mark. Of
+ * the third, not cured:
+ *  - LGBl. Nr. 34/2017, § 2: the title runs over two lines, and the second is
+ *    read as the first words of the §;
+ *  - LGBl. Nr. 32/2017, Z 1: „Nach dem Eintrag im Inhaltsverzeichnis zu
+ *    § 157j …" is not known as an instruction about the Inhaltsverzeichnis,
+ *    so it stands as gone beside the one that says the same;
+ *  - LGBl. Nr. 89/2016, Z 3: „Die Bestimmung des bisherigen § 4 erhält die
+ *    Absatzbezeichnung (1)" stands as gone beside „Dem bisherigen Wortlaut
+ *    des § 4 wird die Absatzbezeichnung (1) vorangestellt; …".
+ * An Anlage behind the last § or under „Die Anlage lautet:" stands as gone in
+ * 13 of the 683.
  */
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
