@@ -7,6 +7,8 @@
 // an upstream as slow as the real one, both set over port + 1000 (/?age=<hours>&lag=<ms>), and no request to a host
 // other than Parliament's and RIS's — a Land is never asked for a measurement, what the cache lacks of it fails and is
 // logged („NOT IN THE CACHE <host>"). The port answers how many requests to a source are open.
+// OFFLINE=1 (bots.sh, 27.12.2026) asks nobody at all: what the cache lacks is answered as a 404 and logged with its
+// address. `down=1` over the same port makes every source take the request and never answer.
 import { existsSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import v8 from 'node:v8'
@@ -26,14 +28,23 @@ if (!process.env.HARNESS_CACHE) {
 const { installFetchCache } = await import(pathToFileURL(`${WT}/scripts/lib/harnessCache.ts`).href)
 const port = Number(process.env.PORT ?? 3111)
 const VISITORS = process.env.VISITORS === '1'
+const OFFLINE = process.env.OFFLINE === '1'
 const later = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+/** A source that takes the request and never answers: it ends when the caller gives up. */
+const silent = (signal) => new Promise((_, reject) => {
+  if (!signal) return
+  const giveUp = () => reject(signal.reason)
+  if (signal.aborted) giveUp()
+  else signal.addEventListener('abort', giveUp, { once: true })
+})
 const urlOf = (input) => String(typeof input === 'string' || input instanceof URL ? input : input.url)
 if (VISITORS) {
   const net = globalThis.fetch
   globalThis.fetch = async (input, init) => {
     const { hostname } = new URL(urlOf(input))
-    if (/(?:^|\.)(?:parlament|bka)\.gv\.at$/.test(hostname)) return net(input, init)
-    console.log(`NOT IN THE CACHE ${hostname}`)
+    if (!OFFLINE && /(?:^|\.)(?:parlament|bka)\.gv\.at$/.test(hostname)) return net(input, init)
+    console.log(`NOT IN THE CACHE ${hostname}${OFFLINE ? ` ${urlOf(input)} ${String(init?.body ?? '').slice(0, 160)}` : ''}`)
+    if (OFFLINE) return new Response('', { status: 404 })
     await later(1000)
     throw new TypeError('fetch failed')
   }
@@ -42,6 +53,7 @@ installFetchCache(process.env.HARNESS_CACHE)
 if (VISITORS) {
   let aheadMs = 0
   let lagMs = 0
+  let down = false
   let open = 0
   const RealDate = Date
   globalThis.Date = class extends RealDate {
@@ -58,6 +70,7 @@ if (VISITORS) {
   globalThis.fetch = async (input, init) => {
     open++
     try {
+      if (down) await silent(init?.signal)
       await later(lagMs)
       return await cached(input, init)
     } finally {
@@ -68,6 +81,7 @@ if (VISITORS) {
     const set = new URL(req.url, 'http://localhost').searchParams
     if (set.has('age')) aheadMs += Number(set.get('age')) * 3_600_000
     if (set.has('lag')) lagMs = Number(set.get('lag'))
+    if (set.has('down')) down = set.get('down') === '1'
     res.end(String(open))
   }).listen(port + 1000, '127.0.0.1')
 }

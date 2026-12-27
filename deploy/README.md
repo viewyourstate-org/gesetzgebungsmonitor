@@ -75,7 +75,10 @@ cache: `pnpm harness:memory <worktree with a build> <outdir> <cache copy>`, then
 The figures of one run alone say little. Before a deploy that changes a cache
 or how a list is read, run `pnpm harness:memory:visitors <worktree with a build>
 <outdir> <cache copy>` as well, about a minute: twenty readers at expired
-caches, which is what once filled the heap.
+caches, which is what once filled the heap. Before one that changes what a
+draft's page reads, `pnpm harness:memory:bots` with the same arguments, under
+two minutes: bots at a steady rate while the sources are slow, which filled it
+the next time.
 
 **When the site moves to another domain,** the order matters: from the
 moment the new build runs, every page of the former host answers a permanent
