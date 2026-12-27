@@ -20,7 +20,7 @@ import type { LawDiffSegment, LawUnitChange } from '#shared/types'
 import { FIGURE_NOT_COMPARED_DE, TABLE_AS_TEXT_DE, hasFigure } from '#shared/utils/figureMark'
 import { absaetze } from '~/utils/absaetze'
 import { BADGE_CLASS, type DiffBadge, GUTTER_CLASS, PILL_CLASS } from '~/utils/diffBadges'
-import { NO_WORD_DIFF_DE, OTHER_TEXT_DE } from '~/utils/diffSides'
+import { NO_WORD_DIFF_DE } from '~/utils/diffSides'
 import type { TermKey } from '~/utils/terms'
 
 const props = defineProps<{
@@ -28,7 +28,7 @@ const props = defineProps<{
   /** The pill's word — the sections differ in one (`badgeLabels`). */
   label: string
   change: LawUnitChange
-  /** The word diff; null where it stopped at its ceiling (`NO_WORD_DIFF_DE`) or another text stands at the place (`OTHER_TEXT_DE`). */
+  /** The word diff; null where it stopped at its ceiling (`NO_WORD_DIFF_DE`) or another text stands at the place (`otherText`). */
   segments: LawDiffSegment[] | null
   /** The two columns (`splitSegments`). */
   from: LawDiffSegment[]
@@ -70,6 +70,10 @@ const toBlocks = computed(() => absaetze(props.to.filter((s) => s.type !== 'remo
 const unchangedBlocks = computed(() => plain(props.unchangedText ?? props.toText))
 const insertedBlocks = computed(() => plain(props.toText))
 const removedBlocks = computed(() => plain(props.fromText))
+
+/** The ground of a text that is new, or gone, as a whole. */
+const NEW_TEXT_CLASS = 'rounded bg-status-good/15 px-2 py-1'
+const GONE_TEXT_CLASS = 'rounded bg-status-critical/10 px-2 py-1'
 </script>
 
 <template>
@@ -105,19 +109,19 @@ const removedBlocks = computed(() => plain(props.fromText))
          thoroughly to read inline, or the word diff stopped at its ceiling
          and there are no segments to inline. Then the sentence says so, and
          both sides stand unmarked (`splitSegments`): marked whole they
-         claimed every word changed (19.11.2026). Unmarked too where another
-         text stands at the place (`OTHER_TEXT_DE`). -->
+         claimed every word changed (19.11.2026). Where another text stands at
+         the place („ersetzt"), each stands on the ground of a text gone or
+         new as a whole, under its version's name. -->
     <template v-else-if="change === 'changed'">
-      <p v-if="badge === 'otherText'" class="mb-1 text-xs text-ink-secondary">{{ OTHER_TEXT_DE }}</p>
-      <GapNote v-else-if="!segments" class="mb-1 text-xs text-ink-secondary" :text="NO_WORD_DIFF_DE" />
+      <GapNote v-if="!segments && badge !== 'otherText'" class="mb-1 text-xs text-ink-secondary" :text="NO_WORD_DIFF_DE" />
       <SideBySide :from-label="fromLabel" :to-label="toLabel">
         <template #from>
-          <div class="space-y-1.5 hyphens-auto text-ink">
+          <div class="space-y-1.5 hyphens-auto text-ink" :class="badge === 'otherText' && GONE_TEXT_CLASS">
             <p v-for="(block, i) in fromBlocks" :key="i"><DiffText :segments="block" side="from" /></p>
           </div>
         </template>
         <template #to>
-          <div class="space-y-1.5 hyphens-auto text-ink">
+          <div class="space-y-1.5 hyphens-auto text-ink" :class="badge === 'otherText' && NEW_TEXT_CLASS">
             <p v-for="(block, i) in toBlocks" :key="i"><DiffText :segments="block" side="to" /></p>
           </div>
         </template>
@@ -125,10 +129,10 @@ const removedBlocks = computed(() => plain(props.fromText))
     </template>
     <!-- Only one side has a text; a column to hold nothing beside it would be
          a column about our layout, not about the law. -->
-    <div v-else-if="change === 'inserted'" class="space-y-1.5 hyphens-auto rounded bg-status-good/15 px-2 py-1 text-sm leading-relaxed text-ink">
+    <div v-else-if="change === 'inserted'" class="space-y-1.5 hyphens-auto text-sm leading-relaxed text-ink" :class="NEW_TEXT_CLASS">
       <p v-for="(block, i) in insertedBlocks" :key="i">{{ block }}</p>
     </div>
-    <div v-else-if="change === 'removed'" class="space-y-1.5 hyphens-auto rounded bg-status-critical/10 px-2 py-1 text-sm leading-relaxed text-ink">
+    <div v-else-if="change === 'removed'" class="space-y-1.5 hyphens-auto text-sm leading-relaxed text-ink" :class="GONE_TEXT_CLASS">
       <p v-for="(block, i) in removedBlocks" :key="i">{{ block }}</p>
     </div>
     <GapNotes :notes="[figure && FIGURE_NOT_COMPARED_DE, table && TABLE_AS_TEXT_DE]" class="mt-1 text-xs text-ink-secondary" />
