@@ -2122,7 +2122,7 @@ function landRows(
     if (i <= reached) return { state: 'done', ...reachedFacts(id) }
     if (d.active || i > reached + 1) return { state: 'open', facts: [] }
     // The Landtag voted it down: no station after it is pending.
-    if (known?.refused) return { state: 'current', joinEnd: true, facts: [known.date ? `abgelehnt am ${formatDateDe(known.date)}` : 'abgelehnt'] }
+    if (known?.refused) return { state: 'current', joinEnd: true, day: dayDe(known.date), facts: ['abgelehnt'] }
     const ris = { href: risLgblSearchUrl(d.land), label: 'im RIS nachsehen' }
     if (!known && s === 'unknown') {
       return { state: 'current', joinEnd: true, facts: [gapLabelDe('Stand', landStageGapKind(d.stageGap))], source: { lead: null, ...ris } }
