@@ -28,14 +28,19 @@ export function isLandWayUnread(d: LandWay, stations: readonly DraftStation[] = 
   return !stations.length || stations.includes('begutachtung') || !!REGISTERS[d.land]?.gives.some((s) => stations.includes(s))
 }
 
+/** The Länder of these rows whose register was not read and could move one of them (`isLandWayUnread`). */
+export function landsWayUnread(rows: readonly LandWay[], stations: readonly DraftStation[] = []): LandCode[] {
+  const unread = new Set(rows.filter((d) => isLandWayUnread(d, stations)).map((d) => d.land))
+  return LAND_CODES.filter((land) => unread.has(land))
+}
+
 /**
  * The sentence for a list's rows, without its lead word (`unavailable`);
  * null where every register that could place one was read. `rows`: those the
  * list holds under every control but the station, which is `stations`.
  */
 export function landtagUnreadDe(rows: readonly LandWay[], stations: readonly DraftStation[] = []): string | null {
-  const unread = new Set(rows.filter((d) => isLandWayUnread(d, stations)).map((d) => d.land))
-  const registers = LAND_CODES.flatMap((land) => (unread.has(land) ? REGISTERS[land] ?? [] : []))
+  const registers = landsWayUnread(rows, stations).flatMap((land) => REGISTERS[land] ?? [])
   if (!registers.length) return null
   const drafts = `Entwürfe aus ${listDe(registers.map((r) => r.from))}`
   const effect = !stations.length || stations.includes('begutachtung') ? `${drafts} schon weiter sein können, als hier steht` : `hier ${drafts} fehlen können`

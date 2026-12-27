@@ -724,8 +724,8 @@ const headGaps = computed(() => mergeListGaps([...gaps.value, ...titlesOnly.valu
 /** Whether the full text quotes a passage anywhere on the page, its own rows or the list's: then its credit line stands. */
 const fullTextQuotes = computed(() => [...hitByKey.value.values()].some((h) => h.snippet !== null))
 
-/* No rows on a list none of whose Länder's drafts is read (24.12.2026,
- * `nothingRead`): never „Keine Entwürfe gefunden" of drafts nobody read.
+/* No rows on a list none of whose Länder's drafts, or their way through the
+ * Landtag, is read (`nothingRead`): never „Keine Entwürfe gefunden" of what nobody read.
  * What the filters did look through are the laws, where the view holds them. */
 const emptyNotice = computed(() => ({
   title: !nothingRead.value ? 'Keine Entwürfe gefunden' : landLawsRead.value ? 'Keine Gesetze gefunden' : nothingReadDe.value,

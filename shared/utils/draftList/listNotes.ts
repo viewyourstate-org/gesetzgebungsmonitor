@@ -140,14 +140,19 @@ export function listNotesOf(list: ListRows, filters: ListRowsFilters, sources: L
    * read (24.12.2026, `LAND_DRAFTS_CLOSED`), which is no failure. */
   const noDraftsRead = noSourceReadable(bund, chosenLaender, unreadableLaender)
   const nothingReadable = noDraftsRead && unreadableLaender.some((s) => s.state !== 'outOfScope')
-  const nothingRead = noDraftsRead && !nothingReadable
+  /* Nor under a later station while every chosen Landtag's register is
+   * unread (27.12.2026): the drafts are read, what would place one there is not. */
+  const noWayRead = stations.length > 0 && !stations.includes('begutachtung') && noSourceReadable(bund, chosenLaender, list.wayUnreadLaender)
+  const nothingRead = (noDraftsRead && !nothingReadable) || noWayRead
   /* Its running Verordnungsentwürfe: they are read and name no Frist, so
    * nobody can say which are open. Under „Verordnungen" that is the gap. */
   const withoutFrist = verordnungen ? listedUnreadableLaender.filter((s) => s.state === 'outOfScope' && LAND_LAW_DRAFTS_CLOSED.includes(s.land)).map((s) => s.land) : []
   /** The words in the rows' place where nothing is read (`nothingRead`), by what of the chosen Länder is missing. */
-  const nothingReadDe = !unreadableLaender.every((s) => LAND_LAW_DRAFTS_CLOSED.includes(s.land))
-    ? gapLabelDe('Entwürfe', 'outOfScope')
-    : verordnungen ? gapLabelDe('Begutachtungsfrist', 'notPublished') : gapLabelDe('Gesetzesentwürfe', 'outOfScope')
+  const nothingReadDe = (() => {
+    if (noWayRead) return gapLabelDe('Regierungsvorlagen', 'unavailable')
+    if (!unreadableLaender.every((s) => LAND_LAW_DRAFTS_CLOSED.includes(s.land))) return gapLabelDe('Entwürfe', 'outOfScope')
+    return verordnungen ? gapLabelDe('Begutachtungsfrist', 'notPublished') : gapLabelDe('Gesetzesentwürfe', 'outOfScope')
+  })()
 
   /* The chosen Länder whose sources cannot answer „Ohne Entwurf": their
    * laws step back, and the list names them. */

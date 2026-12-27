@@ -47,6 +47,7 @@ const NOW = new Date('2026-12-20T10:00:00+01:00')
 const LISTS: Record<string, { bund: boolean; laender: LandCode[] }> = {
   bund: { bund: true, laender: [] },
   sbg: { bund: false, laender: ['sbg'] },
+  bgld: { bund: false, laender: ['bgld'] },
   laender: { bund: false, laender: [...LAND_CODES] },
 }
 
@@ -285,6 +286,18 @@ describe('listNotesOf — the feed\'s path says the page\'s gap sentences', () =
       expect(said({ station: 'rv' }, 'bgld', 'stmk')).toEqual(['Gerade nicht abrufbar: die Regierungsvorlagen des Burgenländischen Landtags und des Landtags Steiermark, weshalb hier Entwürfe aus dem Burgenland und der Steiermark fehlen können.'])
       expect(said({ station: 'parlament' }, 'bgld', 'stmk')).toEqual(['Gerade nicht abrufbar: die Regierungsvorlagen des Burgenländischen Landtags, weshalb hier Entwürfe aus dem Burgenland fehlen können.'])
       expect(said({ station: 'bgbl' }, 'stmk')).toEqual([])
+    })
+
+    it('finds nothing missing under a later station while every chosen Land\'s register is unread', () => {
+      const words = (query: Parameters<typeof feedRows>[2], list = 'bgld') => {
+        const { notes, result } = feedRows(list, 'ok', query, unread('bgld'))
+        return notes.nothingRead && !result.rows.length ? notes.nothingReadDe : null
+      }
+      expect(words({ station: 'rv' })).toBe('Regierungsvorlagen: gerade nicht abrufbar')
+      // The other Länder were asked; a search no unread draft answers is no gap; at the Begutachtung the drafts stand.
+      expect(words({ station: 'rv' }, 'laender')).toBeNull()
+      expect(words({ station: 'rv', q: 'Raumordnung' })).toBeNull()
+      expect(words({ station: 'begutachtung' })).toBeNull()
     })
 
     it('says nothing where another control leaves the drafts out', () => {

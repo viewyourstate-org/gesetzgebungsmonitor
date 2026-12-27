@@ -45,7 +45,7 @@ import { antragRow, antragRowKey, compareRowsByStatements, compareRowsForStation
 import { joinLandAntraege, LAND_ANTRAEGE_READ, landAntragRowKey } from '../landAntraege'
 import { inDateWindow, landtagValue } from '../periodCalendar'
 import { implementsEuLaw } from '../eu'
-import { landtagUnreadDe } from '../landtagUnread'
+import { landsWayUnread, landtagUnreadDe } from '../landtagUnread'
 import { antragHaystack, federalLawHaystack, landAntragHaystack, openVorlageHaystack, treatyHaystack } from '../searchHaystack'
 import { matchesQuery } from '../textMatch'
 import { topicMatches } from '../topics'
@@ -453,7 +453,9 @@ export function listRowsOf(filters: ListRowsFilters, sources: ListSources, data:
    * of the drafts it holds under every control but the station: a register
    * would give them one, so the station's tab cannot leave them out in
    * silence. */
-  const landtagUnread = landtagUnreadDe(underEu((laenderData?.items ?? []).filter(landAdmitsAt(stations)), !laenderEuMissing).standing, stations)
+  const landUnderStation = underEu((laenderData?.items ?? []).filter(landAdmitsAt(stations)), !laenderEuMissing).standing
+  const landtagUnread = landtagUnreadDe(landUnderStation, stations)
+  const wayUnreadLaender = landsWayUnread(landUnderStation, stations)
 
   /**
    * The third row kind, since 18.09.2026: a Regierungsvorlage that never had a
@@ -978,6 +980,7 @@ export function listRowsOf(filters: ListRowsFilters, sources: ListSources, data:
     landEntriesWithoutNumber,
     landUnreadEntries,
     landtagUnread,
+    wayUnreadLaender,
     vorlagenInView,
     openVorlagenBeforeTopic,
     openVorlagen,
