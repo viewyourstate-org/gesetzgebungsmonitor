@@ -43,6 +43,25 @@ describe('the heading of a §', () => {
   })
 })
 
+describe('the heading of a § set as a paragraph', () => {
+  const law = (...second: string[]) => read(enacting, head('para', '§ 1<br />Ziele'), abs('Erstens.'), ...second, abs('Zweitens.'), head('para', '§ 3<br />Schluss'), abs('Drittens.')).map(([, id, heading, text]) => [id, heading, text])
+  const whole = [['§1', 'Ziele', 'Erstens.'], ['§2', 'Begriffe', 'Zweitens.'], ['§3', 'Schluss', 'Drittens.']]
+  const centred = (text: string, typ: string) => `<absatz typ="${typ}" halign="c"><b>${text}</b></absatz>`
+
+  it('is one, with the title below it (Burgenland LGBl. Nr. 47/2022, § 30, and 29/2026, § 2)', () => {
+    expect(law(centred('§ 2', 'erltext'), centred('Begriffe', 'erltext'))).toEqual(whole)
+    expect(law(centred('§ 2', 'satz'), head('para', 'Begriffe'))).toEqual(whole)
+  })
+
+  it('is none out of turn, nor in a table or a Novelle', () => {
+    expect(law(centred('§ 7', 'satz')).map(([id]) => id)).toEqual(['§1', '§3'])
+    expect(law(`<table><tr><td>${centred('§ 2', 'tabtext')}</td></tr></table>`).map(([id]) => id)).toEqual(['§1', '§3'])
+    const text = read(changes('Erste Gesetz'), abs('1. § 1 lautet:', 'novao1'), head('para', '„§ 1'), abs('Neu.'), centred('§ 2', 'satz'), abs('Neu.“'))
+    expect(text.map(([, id]) => id)).toEqual(['Z1'])
+    expect(text[0]![3]).toContain('§ 2 Neu.')
+  })
+})
+
 describe('the Artikel', () => {
   const names = (...xml: string[]) => lgblUnits(`<abschnitt>${xml.join('')}</abschnitt>`).map((u) => u.article)
 
@@ -104,6 +123,21 @@ describe('an instruction', () => {
     expect(novelle(first).map(([, id]) => id)).toEqual(['Z1', 'Z2'])
   })
 
+  it.each([
+    ['a sentence (Burgenland LGBl. Nr. 100/2023)', abs('<i>1. In § 5 Abs. 2 wird das Wort </i>„alt“<i> durch das Wort </i>„neu“<i> ersetzt.</i>', 'satz')],
+    ['an explanation, its number set apart by a tab (LGBl. Nr. 59/2018)', abs('1.<tab position="53.4" />Im Inhaltsverzeichnis lauten die Eintragungen zu §§ 5 und 6:', 'erltext')],
+    ['a heading that says all of it (LGBl. Nr. 56/2018)', head('g2', '<n><i>1. In der Überschrift zu § 5 wird das Zitat</i> „A“ <i>durch das Zitat</i> „B“ <i>ersetzt</i>.</n>')],
+  ])('is one under the type of %s', (_type, first) => {
+    const units = read(changes('Erste Gesetz'), first, abs('2. § 6 entfällt.', 'novao2'))
+    expect(units.map(([, id]) => id)).toEqual(['Z1', 'Z2'])
+    expect(units[0]![2]).toMatch(/^(?:In|Im) /)
+  })
+
+  it('is none out of turn, however it reads', () => {
+    const item = abs('4. In § 9 Abs. 1 wird das Wort „alt“ durch das Wort „neu“ ersetzt.', 'satz')
+    expect(read(changes('Erste Gesetz'), abs('1. § 5 lautet:', 'novao1'), abs('„§ 5 Neu:'), item, abs('Ende.“'), abs('2. § 6 entfällt.', 'novao2')).map(([, id]) => id)).toEqual(['Z1', 'Z2'])
+  })
+
   it('keeps the note on a § it quotes, and leaves the one on a division with the division\'s heading (Salzburg LGBl. Nr. 98/2022, Z 84, and 98/2017, Artikel II Z 21)', () => {
     const note = head('para', '(Verfassungsbestimmung)')
     const text = (...above: string[]) => read(changes('Erste Gesetz'), abs('1. § 5 lautet:', 'novao1'), ...above, note, head('para', '§ 5'), abs('Neu.“'))[0]![3]
@@ -124,6 +158,12 @@ describe('the words', () => {
 
   it('keep a raised 2 as its sign (`raisedPowers.ts`)', () => {
     expect(read(enacting, head('para', '§ 1<br />Ziele'), abs('Höchstens 30 m<super>2</super>.'))[0]![3]).toBe('Höchstens 30 m².')
+  })
+
+  it('keep a formula and a number in one piece where RIS\'s markup cuts them (Burgenland, 27.12.2026)', () => {
+    // LGBl. Nr. 70/2021 raises the 2 of „CO2", LGBl. Nr. 95/2019 closes a link inside the year.
+    expect(read(enacting, head('para', '§ 1<br />Ziele'), abs('Der CO<super>2</super>- oder O<super>2</super>-Gehalt.'))[0]![3]).toBe('Der CO2- oder O2-Gehalt.')
+    expect(read(enacting, head('para', '§ 1<br />Ziele'), abs('<link href="https://www.ris.bka.gv.at/" target="_blank">BGBl. I Nr. 104/201</link>8 gilt.'))[0]![3]).toBe('BGBl. I Nr. 104/2018 gilt.')
   })
 
   it('closes up a word broken over two lines of a table cell, and leaves „und" behind a hyphen', () => {

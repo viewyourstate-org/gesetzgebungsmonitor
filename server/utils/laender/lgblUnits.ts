@@ -55,6 +55,30 @@ function paragraphHeadings(xml: string): string {
     (typ !== 'para' && /^[„"]?\s*§\s*\d/.test(text) ? `<ueberschrift typ="para"${attrs}>${inner}</ueberschrift>` : null))
 }
 
+/**
+ * A § heading RIS types as a paragraph (27.12.2026): Burgenland's „§ 30" and
+ * the title under it, centred and bold like every § above them, are two
+ * `erltext` in LGBl. Nr. 47/2022, and „§ 2" is a `satz` in LGBl. Nr. 29/2026.
+ * Both §§ ran into the one before them, and stood as „entfallen" against the
+ * draft. Read as a heading only where nothing else stands in the paragraph
+ * and the number is the next after the last § heading's; a table's cells
+ * have types of their own.
+ */
+function mistypedParagraphs(xml: string): string {
+  let last: number | null = null
+  return xml.replace(/<ueberschrift typ="[^"]+"[^>]*>([\s\S]*?)<\/ueberschrift>|<absatz typ="(?:satz|erltext)"[^>]*halign="c"[^>]*>([\s\S]*?)<\/absatz>(?:\s*<absatz typ="erltext"[^>]*halign="c"[^>]*>([\s\S]*?)<\/absatz>)?/g,
+    (element: string, heading: string | undefined, paragraph: string | undefined, below: string | undefined) => {
+      const number = /^§\s*(\d+)([a-z]*)\.?/.exec(risPlainText(heading ?? paragraph!))
+      if (heading !== undefined) {
+        if (number) last = Number(number[1])
+        return element
+      }
+      if (!number || number[2] || !PARAGRAPH_NUMBER_RE.test(risPlainText(paragraph!)) || last === null || Number(number[1]) !== last + 1) return element
+      last = Number(number[1])
+      return `<ueberschrift typ="para">§ ${last}</ueberschrift>${below === undefined ? '' : `<ueberschrift typ="para">${below}</ueberschrift>`}`
+    })
+}
+
 /** „Artikel II" of the heading „Artikel II Änderung des …": what an Artikel is told by. */
 export const articleDesignation = (heading: string): string | null => /^Artikel\s+(?:\d+|[IVXLC]+)[a-z]?(?![\p{L}\d])/u.exec(heading)?.[0] ?? null
 
@@ -215,6 +239,49 @@ const enacted = (part: string): string =>
 const closedUpWords = (xml: string): string =>
   xml.replace(/(\p{Ll})-<\/absatz>\s*<absatz typ="tabtextz?"[^>]*>(?=\p{Ll})(?!(?:und|oder|bzw|sowie|bis)(?!\p{L}))/gu, '$1')
 
+/**
+ * A formula and a number RIS's markup cuts in two (27.12.2026): „CO2" with
+ * its 2 raised where the formula lowers it (Burgenland LGBl. Nr. 70/2021),
+ * and „BGBl. I Nr. 104/2018" with the link's end inside the year (LGBl. Nr.
+ * 95/2019). Read as „CO 2" and „104/201 8", both stood as changed beside the
+ * draft's.
+ */
+const inOnePiece = (xml: string): string =>
+  xml.replace(/(?<=(?<![\p{L}\d])(?:CO|NO|SO|O|N|CH|NH))<super>(\d)<\/super>/gu, '$1').replace(/(?<=\d)<\/link>(\d+)/g, '$1</link>')
+
+/**
+ * An instruction RIS types as a sentence, an explanation or a heading, told
+ * by what it says and by its number (27.12.2026): Burgenland LGBl. Nr.
+ * 100/2023, Z 1 and 2, 59/2018, Z 1, and 56/2018, Z 1, were read as nothing,
+ * so the comparison showed the draft's as „entfallen" or, where the draft has
+ * none, nothing at all. Only where its number is the next in its law and the
+ * next instruction does not carry it: a quoted item that reads like one
+ * („4. In § 9 wird …") is out of turn.
+ */
+const MISTYPED_INSTRUCTION_RE = /^(\d+)([a-z]?)\.\s*(?:(?:Im|In|Dem|Den|Nach|Vor|Der|Die|Das)\s|§).*\s(?:laute[tn]|eingefügt|angefügt|ersetzt|entfällt|entfallen|vorangestellt)(?![\p{L}\d])/u
+const NUMBER_RE = /^(\d+)[a-z]?\./
+function instructionsInTurn(xml: string): string {
+  let last = 0
+  return xml.replace(/<(absatz|ueberschrift) typ="([^"]+)"[^>]*>([\s\S]*?)<\/\1>/g, (element: string, tag: string, typ: string, inner: string, at: number) => {
+    const text = risPlainText(inner)
+    if (typ === 'promkleinlsatz' || (tag === 'ueberschrift' && /^Artikel\b/.test(text))) {
+      last = 0
+      return element
+    }
+    if (typ === 'novao1' || typ === 'novao2') {
+      last = Number(NUMBER_RE.exec(text)?.[1] ?? last)
+      return element
+    }
+    if (typ !== 'satz' && typ !== 'erltext' && !(tag === 'ueberschrift' && DIVISION_TYPES.has(typ))) return element
+    const [, digits, letter] = MISTYPED_INSTRUCTION_RE.exec(text) ?? []
+    if (!digits || Number(digits) !== last + (letter ? 0 : 1)) return element
+    const next = /<absatz typ="novao[12]"[^>]*>([\s\S]*?)<\/absatz>/.exec(xml.slice(at + element.length))
+    if (next && NUMBER_RE.exec(risPlainText(next[1]!))?.[0] === `${digits}${letter}.`) return element
+    last = Number(digits)
+    return `<absatz typ="novao1">${inner.replace(/(\d[a-z]?\.)\s*<tab\b[^>]*>/, '$1 ')}</absatz>`
+  })
+}
+
 /** „1. Im Inhaltsverzeichnis lautet der Eintrag zu § 118a:" */
 const INSTRUCTION_LINE_RE = /^\d+[a-z]?\.\s*(?:Im|In)\s.*\slaute[tn]\s[^:]*:$/
 
@@ -242,8 +309,8 @@ function mistypedInstructions(xml: string): string {
  * document).
  */
 export function lgblBlocks(xml: string): TextBlock[] {
-  const words = raisedPowers(closedUpWords(mistypedInstructions(withoutSignature(xml))))
-  const headings = joinedTitles(restoreLostSigns(notesOnHeadings(otherArtHeadings(markOwnArticles(paragraphHeadings(words))))))
+  const words = raisedPowers(inOnePiece(closedUpWords(mistypedInstructions(instructionsInTurn(withoutSignature(xml))))))
+  const headings = joinedTitles(restoreLostSigns(notesOnHeadings(otherArtHeadings(markOwnArticles(paragraphHeadings(mistypedParagraphs(words)))))))
   return parseRisXml(atArticles(headings).map((part) => {
     const from = amendsFrom(part)
     return enacted(part.slice(0, from)) + part.slice(from)
