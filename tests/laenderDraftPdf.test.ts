@@ -358,6 +358,19 @@ describe('diffLandDraft — the draft against the Landesgesetzblatt', () => {
     expect(changes(novelle('1. In Anhang I (Schilder), Punkt 1.2, entfällt das Warnzeichen „Warnung vor Stoffen“.'), novelle('1. In Anhang 1 (Schilder), Punkt 1.2, entfällt das Warnzeichen „Warnung vor Stoffen“.'))).toEqual(['Z1→Z1 changed'])
   })
 
+  it('knows a place that is no §, and the § an instruction inserts (27.12.2026)', () => {
+    // LGBl. Nr. 28/2017 and 23/2022: the Inhaltsverzeichnis, whatever § its entry names.
+    expect(changes(novelle('1. Das Inhaltsverzeichnis wird wie folgt geändert: Der Eintrag zu § 5 lautet „§ 5 (entfallen)“.'), novelle('1. Im Inhaltsverzeichnis lautet der Eintrag zu § 5 „§ 5 (entfallen)“.'))).toEqual(['Z1→Z1 changed'])
+    // LGBl. Nr. 4/2020 and 9/2022: the Anlage, without a number and behind another's.
+    expect(changes(novelle('1. Die Anlage der Verordnung über die Flächenwidmungspläne, LGBl. Nr. 2/2016, wird durch die Anlage der vorliegenden Verordnung ersetzt.'), novelle('1. Die Anlage in der Fassung der Verordnung LGBl. Nr. 2/2016 wird durch die Anlage zur vorliegenden Verordnung ersetzt.'))).toEqual(['Z1→Z1 changed'])
+    expect(changes(novelle('1. Die Anlage 2 wird angefügt.'), novelle('1. Nach der Anlage 1 wird die Anlage 2 angefügt.'))).toEqual(['Z1→Z1 changed'])
+    // LGBl. Nr. 23/2022: a division, by its numbers in either order.
+    const title = '„Genehmigungs- und Anzeigeverfahren für die Errichtung von Anlagen“'
+    expect(changes(novelle('1. Die Überschrift zum 2. Hauptstück Erzeugungsanlagen 1. Abschnitt lautet:', title), novelle('1. Die Überschrift zum 1. Abschnitt des 2. Hauptstückes lautet:', title))).toEqual(['Z1→Z1 changed'])
+    // LGBl. Nr. 86/2016: „Nach § 2 wird folgender § 2a eingefügt" is about § 2a.
+    expect(changes(novelle('1. § 2a wird eingefügt und lautet:', '„Der Regionalverband Leithaauen-Neusiedlersee wird aufgelöst.“'), novelle('1. Nach § 2 wird folgender § 2a eingefügt:', '„§ 2a', 'Der Regionalverband LEITHAAUEN Neusiedlersee wird aufgelöst.“'))).toEqual(['Z1→Z1 changed'])
+  })
+
   it('takes, of several at one place, the two that are most alike', () => {
     // LGBl. Nr. 26/2016, § 290.
     expect(changes(

@@ -1076,29 +1076,46 @@ function mergePairs(units: readonly LawDiffUnit[], pairs: readonly { r: LawDiffU
   return units.filter((u) => !gone.has(u)).map((u) => merged.get(u) ?? u)
 }
 
-/** An Anhang or Anlage an instruction addresses by its number, where it names no §: „Anhang I" and „Anhang 1" are one. */
+/** An Anhang or Anlage an instruction addresses by its number: „Anhang I" and „Anhang 1" are one, and „Nach der Anlage 1 wird die Anlage 2 angefügt" is about the second. */
 const ANNEX_PLACE_RE = /\bAn(?:hang|lage)\s+(\d+|[IVX]+)\b/
+const BEHIND_ANNEX_RE = /^Nach\s+(?:de[mr]\s+)?An(?:hang|lage)\s+(?:\d+|[IVX]+)\s/
 const ROMAN_DIGITS: Record<string, number> = { I: 1, V: 5, X: 10 }
 const arabic = (n: string) => (/^\d/.test(n) ? n : String([...n].reduce((sum, d, i) => sum + (ROMAN_DIGITS[d]! < (ROMAN_DIGITS[n[i + 1] ?? ''] ?? 0) ? -ROMAN_DIGITS[d]! : ROMAN_DIGITS[d]!), 0)))
-/** What an instruction appends or inserts has a place of its own: „Dem § 11a wird folgender Abs. 8 angefügt". */
+/** The divisions an instruction names, „1. Abschnitt des 2. Hauptstückes" and „2. Hauptstück … 1. Abschnitt" alike. */
+const DIVISION_PLACE_RE = /(?<![\p{L}\d])(\d+[a-z]?|[IVX]+)\.\s*(Unterabschnitt|Abschnitt|Hauptstück|Teil)/gu
+/** What an instruction appends or inserts has a place of its own: „Dem § 11a wird folgender Abs. 8 angefügt", „Nach § 2 wird folgender § 2a eingefügt". */
 const NEW_ABSATZ_RE = /\bfolgender?n?\s+Abs\.\s*(\d+[a-z]*)/
+const NEW_PARAGRAPH_RE = new RegExp(String.raw`\bfolgender?\s+§\s*(${PARAGRAPH_NUMBER})(?!\p{L})`, 'u')
 
-/** The place of a removed or inserted unit: the § itself, or what the instruction addresses. */
-function unitPlace(u: LawDiffUnit): Place | null {
+/** The place of an instruction about no §, an Anlage or a division, as far as it names one. */
+function placeBesideTheLaw(heading: string): Place[] {
+  const annex = ANNEX_PLACE_RE.exec(heading.replace(BEHIND_ANNEX_RE, ''))
+  if (annex) return [{ para: `Anhang ${arabic(annex[1]!)}` }]
+  const divisions = [...heading.matchAll(DIVISION_PLACE_RE)].map((m) => `${m[2]} ${arabic(m[1]!)}`)
+  if (divisions.length) return [{ para: divisions.sort().join(' ') }]
+  return /^(?:In der |Die |Der )An(?:lage|hang)\b/.test(heading) ? [{ para: 'Anlage' }] : []
+}
+
+/**
+ * The place of a removed or inserted unit: the § itself, or what the
+ * instruction addresses. Two where it inserts a § behind another.
+ */
+function unitPlaces(u: LawDiffUnit): Place[] {
   const id = u.change === 'removed' ? u.fromId ?? u.id : u.id
-  if (!/^Z\d/.test(id)) return { para: id }
-  const place = placeOf(u.heading)
-  if (!place) {
-    const annex = ANNEX_PLACE_RE.exec(u.heading ?? '')
-    return annex ? { para: `Anhang ${arabic(annex[1]!)}` } : null
-  }
-  const added = place.abs ? null : NEW_ABSATZ_RE.exec(u.heading ?? '')
-  return added ? { ...place, abs: added[1]! } : place
+  if (!/^Z\d/.test(id)) return [{ para: id }]
+  const heading = u.heading ?? ''
+  // Whatever § its entry is about: „Im Inhaltsverzeichnis lautet der Eintrag zu § 5".
+  if (/^(?:\S+\s+){0,2}Inhaltsverzeichnis(?:ses)?\b/.test(heading)) return [{ para: 'Inhaltsverzeichnis' }]
+  const place = placeOf(heading)
+  if (!place) return placeBesideTheLaw(heading)
+  const absatz = place.abs ? null : NEW_ABSATZ_RE.exec(heading)
+  const paragraph = NEW_PARAGRAPH_RE.exec(heading)
+  return [absatz ? { ...place, abs: absatz[1]! } : place, ...(paragraph ? [{ para: paragraph[1]! }] : [])]
 }
 
 /** Within one §: one of the two may name its place less closely; what both name must agree. */
 function placesAgree(a: Place, b: Place): boolean {
-  return (!a.abs || !b.abs || a.abs === b.abs) && (!a.fine || !b.fine || a.fine === b.fine)
+  return a.para === b.para && (!a.abs || !b.abs || a.abs === b.abs) && (!a.fine || !b.fine || a.fine === b.fine)
 }
 
 /**
@@ -1108,7 +1125,8 @@ function placesAgree(a: Place, b: Place): boolean {
  * § 13 Abs. 1 entfällt der letzte Satz" are one instruction, „§ 5" and „§ 5
  * Abs. 1" one place corrected; `diffAtSamePlace` needs the address letter for
  * letter and leaves both as gone and new. And a § of a new law, whose place is
- * its number: „§ 5" with an Absatz added stood as gone and as new.
+ * its number: „§ 5" with an Absatz added stood as gone and as new. And what
+ * names no § at all, the Inhaltsverzeichnis, an Anlage, a division.
  *
  * As alike as `diffAtSamePlace` asks (`SAME_PLACE_SIMILARITY`), a § also by
  * containment, and each the other's most alike; a tie pairs nothing. Two
@@ -1124,18 +1142,18 @@ function placesAgree(a: Place, b: Place): boolean {
 export function pairAtAgreeingPlace(units: readonly LawDiffUnit[], words: DiffOptions = {}): LawDiffUnit[] {
   const open = (change: 'removed' | 'inserted') => units.filter((u) => u.change === change)
     .flatMap((unit) => {
-      const place = unitPlace(unit)
-      return place ? [{ unit, place, words: compareWords((change === 'removed' ? unit.fromText : unit.toText) ?? '') }] : []
+      const places = unitPlaces(unit)
+      return places.length ? [{ unit, places, words: compareWords((change === 'removed' ? unit.fromText : unit.toText) ?? '') }] : []
     })
   const removed = open('removed')
   const inserted = open('inserted')
   const candidates: { r: LawDiffUnit; i: LawDiffUnit; s: number }[] = []
   for (const r of removed) {
     for (const i of inserted) {
-      if ((r.unit.article ?? '') !== (i.unit.article ?? '') || r.place.para !== i.place.para) continue
+      if ((r.unit.article ?? '') !== (i.unit.article ?? '') || !r.places.some((p) => i.places.some((q) => p.para === q.para))) continue
       const s = tokenSimilarity(r.words, i.words)
       const isParagraph = !/^Z\d/.test(i.unit.id)
-      const same = placesAgree(r.place, i.place)
+      const same = r.places.some((p) => i.places.some((q) => placesAgree(p, q)))
         ? s >= SAME_PLACE_SIMILARITY || (isParagraph && wordContainment(r.words, i.words) >= SAME_PLACE_CONTAINED)
         : s >= SAME_INSTRUCTION_SIMILARITY
       if (same) candidates.push({ r: r.unit, i: i.unit, s })
