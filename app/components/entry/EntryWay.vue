@@ -11,8 +11,7 @@ import type { EntryPath } from '~/utils/entryPath'
  *
  * THE STRIP OPENS THE LINE, AT THE TITLE'S EDGE, so the strips of a list
  * start under each other. „Neu" in front of it would push in exactly the new
- * rows' strips, and the chip has the marked dot's look: before the first dot
- * it would read as one more station.
+ * rows' strips.
  *
  * „NEU" STANDS BEHIND THE STATION IT IS ABOUT (27.12.2026, maintainer), on a
  * row whose current station was reached inside the last week. The rule of
@@ -30,12 +29,16 @@ import type { EntryPath } from '~/utils/entryPath'
  * with the row, so it works in every list that renders one. Colour without a
  * word would break the design rule, and the date alone is not scannable.
  *
- * THE CHIP IS THE MARKED DOT WITH A WORD IN IT: `mark` inside an ink edge,
- * so the two read as one sign. The highlighter, because „Neu" says „look at
- * this" (theme.css); not blue, which means „you can do something here", and
- * the chip is no target. The ink edge carries it on the row at rest and
- * hovered, where the yellow alone stays under 3:1
- * (`tests/entryStateBox.test.ts` computes both).
+ * THE CHIP WEARS THE MARKED DOT'S YELLOW AND NO EDGE (27.12.2026,
+ * maintainer): `mark`, the highlighter, because „Neu" says „look at this"
+ * (theme.css); not blue, which means „you can do something here", and the
+ * chip is no target. The word says it, at 13:1 on the yellow
+ * (`tests/entryStateBox.test.ts` computes it); the fill is a highlight and
+ * no boundary a reader has to make out, so it owes no 3:1 against the row.
+ * Rejected: an ink edge around it, which read as a button and was the
+ * loudest thing in the row; `mark-wash`, the pale yellow, on which three
+ * letters barely part from the white row (1.1:1) and whose fill has the
+ * hovered row's own lightness.
  */
 const props = defineProps<{
   path?: EntryPath | null
@@ -51,7 +54,7 @@ const line = computed(() => standLineOf(props.path, props.newMark))
        screen reader hears „Neu: Begutachtung." before the way's description.
        A name too long for the line wraps; the dots never shrink. -->
   <div v-if="line" class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs leading-tight text-ink">
-    <span v-if="line.chip" class="order-last rounded-sm border border-ink bg-mark px-1 text-[11px] font-medium">{{ line.chip }}<span class="sr-only">{{ line.chip === 'Neu' ? ': ' : '. ' }}</span></span>
+    <span v-if="line.chip" class="order-last rounded-sm bg-mark px-1 py-px text-[11px] font-medium">{{ line.chip }}<span class="sr-only">{{ line.chip === 'Neu' ? ': ' : '. ' }}</span></span>
     <span v-if="line.name">{{ line.name }}<span class="sr-only">. </span></span>
     <EntryPathStrip v-if="path" :path="path" class="order-first" />
   </div>

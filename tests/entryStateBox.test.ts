@@ -280,7 +280,7 @@ describe('contrast of the chip and the name, computed from the tokens', () => {
     .flatMap(([name, rgb]) => [{ name, rgb }, { name: `${name}, hovered`, rgb: over(token('ink'), hover, rgb) }])
   const chip = /<span v-if="line\.chip" class="([^"]+)"/.exec(way)![1]!.split(' ')
   const line = /<div v-if="line" class="([^"]+)"/.exec(way)![1]!.split(' ')
-  const colour = (prefix: 'bg' | 'border' | 'text', classes: string[]) =>
+  const colour = (prefix: 'bg' | 'text', classes: string[]) =>
     token(classes.map((c) => new RegExp(`^${prefix}-(ink|ink-secondary|mark|mark-wash|surface)$`).exec(c)?.[1]).find((c) => c)!)
 
   it('reads the word in the chip at 7:1 and the name on every ground at 7:1', () => {
@@ -290,15 +290,9 @@ describe('contrast of the chip and the name, computed from the tokens', () => {
     for (const g of grounds) expect(contrast(ink, g.rgb), g.name).toBeGreaterThanOrEqual(7)
   })
 
-  it('sets the chip off every ground by its edge at 3:1, which its yellow alone does not', () => {
-    for (const g of grounds) {
-      expect(contrast(colour('border', chip), g.rgb), g.name).toBeGreaterThanOrEqual(3)
-      expect(contrast(colour('bg', chip), g.rgb), g.name).toBeLessThan(3)
-    }
-  })
-
-  it('wears the marked dot\'s own fill and edge', () => {
+  it('is a highlight in the marked dot\'s own yellow, without an edge', () => {
     const dot = /marked: '([^']+)'/.exec(read('app/components/entry/EntryPathStrip.vue'))![1]!.split(' ')
-    expect([colour('bg', chip), colour('border', chip)]).toEqual([colour('bg', dot), colour('border', dot)])
+    expect(colour('bg', chip)).toEqual(colour('bg', dot))
+    expect(chip.filter((c) => c.startsWith('border'))).toEqual([])
   })
 })
