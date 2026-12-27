@@ -312,6 +312,21 @@ describe('a division heading without its full stop or with a colon', () => {
   })
 })
 
+describe('a list of what comes into force that names the Inhaltsverzeichnis', () => {
+  it('keeps the line that begins with a §, also where it says what falls away (Burgenland LGBl. Nr. 61/2025, Z 53; 27.12.2026)', () => {
+    const units = landDraftUnits([page('Der Landtag hat beschlossen:', 'Das X-Gesetz, LGBl. Nr. 1/2020, wird wie folgt geändert:', '1. Dem § 29 wird folgender Abs. 6 angefügt:', '„(6) In der Fassung des Gesetzes LGBl. Nr. xx/xxxx treten in Kraft:', '1. der Titel, das Inhaltsverzeichnis und § 27 mit 1. Jänner 2024; gleichzeitig entfallen §§ 17 und 18,', '§ 20 Abs. 4, das 2. Hauptstück samt Überschrift sowie § 24 Z 5;', '2. § 5 Abs. 1 mit 1. Jänner 2025.“')])!
+    expect(units.map((u) => u.id)).toEqual(['Z1'])
+    expect(units[0]!.text).toContain('entfallen §§ 17 und 18, § 20 Abs. 4, das 2. Hauptstück samt Überschrift sowie § 24 Z 5;')
+  })
+})
+
+describe('a cross-reference to a division, wrapped onto a line of its own', () => {
+  it('is no heading where its title stands in brackets (Burgenland LGBl. Nr. 95/2019; 27.12.2026)', () => {
+    const units = landDraftUnits([page('Der Landtag hat beschlossen:', '§ 1', 'Anwendung', 'Für Vertragsbedienstete gelten der 6. Abschnitt (Recht auf Erholungsurlaub), der', '7. Abschnitt (Dienstfreistellungen), der 8. Abschnitt (sonstige Urlaube) und der 9. Abschnitt (Recht auf', 'Karenz) sinngemäß.', '§ 2', 'Inkrafttreten', 'Diese Verordnung tritt am 1. Jänner in Kraft.')])!
+    expect(units[0]!.text).toBe('Für Vertragsbedienstete gelten der 6. Abschnitt (Recht auf Erholungsurlaub), der 7. Abschnitt (Dienstfreistellungen), der 8. Abschnitt (sonstige Urlaube) und der 9. Abschnitt (Recht auf Karenz) sinngemäß.')
+  })
+})
+
 describe('a suspended compound at the end of a line', () => {
   it('keeps its hyphen before „bzw." as before „und" (Burgenland LGBl. Nr. 65/2024, § 14; 27.12.2026)', () => {
     const units = landDraftUnits([page('Der Landtag hat beschlossen:', '§ 14', 'Dienstprüfung', '(1) Die Prüfung in einer niedrigeren Verwendungs-', 'bzw. Entlohnungsgruppe wird angerechnet.', '(2) Die Dienst-', 'prüfung entfällt.')])!

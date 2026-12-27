@@ -276,9 +276,12 @@ const opensInstruction = (para: string): boolean =>
  * lines under it are. One that only names it lists what comes into force,
  * „1. das Inhaltsverzeichnis, § 5 Abs. 2," / „§ 7 mit 1. Jänner 2025;"
  * (26.12.2026: 16 drafts of Steiermark, Salzburg and Burgenland had lost up
- * to 178 words of that list, read as entries).
+ * to 178 words of that list, read as entries). Nor where the list says what
+ * falls away with it: „1. der Titel, das Inhaltsverzeichnis, …" (Burgenland
+ * LGBl. Nr. 61/2025, Z 53; 27.12.2026), and not „1. im Inhaltsverzeichnis
+ * wird …", an instruction (Salzburg 32075).
  */
-const amendsContents = (para: string): boolean => /Inhaltsverzeichnis/.test(para) && saysInstruction(para)
+const amendsContents = (para: string): boolean => /Inhaltsverzeichnis/.test(para) && !/^\d+[a-z]?\.\s+(?:das|der|die)\s/.test(para) && saysInstruction(para)
 
 /** How many quotes a text opens minus how many it closes; a quote can close with the English mark, „…” (26.12.2026: two drafts of Oberösterreich lost instructions behind one). */
 function quoteDepth(text: string): number {
@@ -314,8 +317,11 @@ const DIVISION_UNSTOPPED_RE = /^\d{1,2} (?:Abschnitt|Unterabschnitt|Hauptstück|
    or a repeated „2. ABSCHNITT"), 3 instructions kept anyway, and 11 running
    text — each going on in lower case, none of the headings. Old against new
    over those PDFs and Tirol 2026-135's two: 7 change, every change text
-   restored, no block lost, no heading kept. */
-const DIVISION_RUNNING_RE = /^[„"»]?(?:\d+[a-z]?|[IVXL]+[a-z]?)\.\s*(?:[Aa]bschnitt|ABSCHNITT|[Uu]nterabschnitt|UNTERABSCHNITT|[Hh]auptstück|HAUPTSTÜCK|[Tt]eil|TEIL)\s+\p{Ll}/u
+   restored, no block lost, no heading kept. Nor one that names the division's
+   title in brackets and goes on behind a comma: „7. Abschnitt
+   (Dienstfreistellungen), der 8. Abschnitt …" (Burgenland LGBl. Nr. 95/2019;
+   27.12.2026). */
+const DIVISION_RUNNING_RE = /^[„"»]?(?:\d+[a-z]?|[IVXL]+[a-z]?)\.\s*(?:[Aa]bschnitt|ABSCHNITT|[Uu]nterabschnitt|UNTERABSCHNITT|[Hh]auptstück|HAUPTSTÜCK|[Tt]eil|TEIL)\s+(?:\p{Ll}|\([^)]*\),)/u
 /* A Roman numeral and a title on the same line („IVa. Umsetzungshinweis,
    Verweisungen auf das Unionsrecht", „VIIa. ABSCHNITT") — case-sensitive
    (12.11.2026): under the `i` the first pattern needs, „lit. a, …" and „lt.
