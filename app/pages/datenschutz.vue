@@ -32,8 +32,8 @@
  *     feed and the calendar the subscription (server/utils/zaehlung/abos.ts)
  *     and the subscribers a listed feed service states in its user agent
  *     (`abonnentenLautDienst`, server/utils/zaehlung/bots.ts), never for a
- *     list's feed (`abonnentenGelten`, abos.ts: every filter is an address
- *     of its own); a list's feed also by each filter value on its own from
+ *     list's feed or calendar (`abonnentenGelten`, abos.ts: every filter is
+ *     an address of its own); a list's feed also by each filter value on its own from
  *     a closed set, never the combination (22.12.2026,
  *     `filterZaehlSchluessel`, server/utils/zaehlung/filter.ts), the search
  *     term only as `gesetzt`; no address, no user agent, no cookie is
@@ -204,7 +204,8 @@ const landtageRead = listDe(LAND_CODES
         festen Liste. Manche Feeddienste wie Feedly nennen in dieser
         Angabe, wie viele bei ihnen den Feed abonniert haben; diese Zahl wird je
         Dienst, Abonnement und Tag gespeichert, die Angabe selbst nicht. Bei
-        den Feeds einer Liste wird auch die Zahl nicht gespeichert.
+        den Feeds und Kalendern einer Liste wird auch die Zahl nicht
+        gespeichert.
       </p>
       <p>
         Die Zahlen sind öffentlich unter
@@ -261,6 +262,11 @@ const landtageRead = listDe(LAND_CODES
         Personen abonniert haben, lässt sich daraus nicht ablesen. Gespeichert
         wird nur, was manche Feeddienste selbst über die Zahl ihrer Abonnements
         angeben (siehe Zählung).
+      </p>
+      <p>
+        Bei Google Kalender ruft Google die Adresse ab, nicht das eigene
+        Gerät. In ihr stehen die gewählten Filter und, wenn einer gesetzt ist,
+        der Suchbegriff. Es gelten dann die Bestimmungen von Google.
       </p>
     </ProseSection>
 

@@ -389,8 +389,8 @@ const KLASSE_ENTFALLEN = new Set(['so-funktionierts', 'eu-wege', 'datenlage'])
               und zählen deshalb als Programme. Manche nennen dabei die Zahl
               ihrer Abonnenten. Die letzte Spalte zählt die jüngste Angabe jedes
               Dienstes aus den letzten sieben Tagen zusammen; prüfen lässt sie
-              sich nicht. Bei den Feeds einer Liste wird sie nicht gespeichert;
-              dort steht ein Strich.
+              sich nicht. Bei den Feeds und Kalendern einer Liste wird sie
+              nicht gespeichert; dort steht ein Strich.
             </p>
             <GapNote v-if="!stats.nachQuelle.ministerienLesbar" :text="MINISTERIEN_GAP" class="mt-2 text-sm" />
             <p v-if="!stats.nachQuelle.zeilen.length">

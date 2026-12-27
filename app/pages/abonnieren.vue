@@ -203,17 +203,18 @@ const MINISTRY_GAP = gapDe(
           Der Kalender trägt die Fristen der gefilterten Liste ein. Wird eine
           Frist verlängert, rückt der Termin nach, sobald das Programm die
           Adresse wieder abfragt; ein Feed-Reader zeigt einen Eintrag
-          dagegen meist so weiter, wie er zuerst erschien. Bleibt unter den
-          Filtern kein Entwurf in Begutachtung übrig, etwa bei
-          Staatsverträgen, gibt es nur den Feed.
+          dagegen meist so weiter, wie er zuerst erschien. Zu Filtern, die
+          nicht nach laufenden Begutachtungen suchen, etwa „Staatsverträge“
+          oder „Regierungsvorlage“, gibt es nur den Feed.
         </p>
         <p>
           Ein Thema vergibt das Parlament manchmal erst Tage, nachdem ein
           Entwurf eingelangt ist. Bis dahin fehlt er im Abo dieses Themas. Wer
-          nichts übersehen will, wählt auf der Liste „{{ TOPIC_DE.none }}“
+          auch diese Entwürfe sehen will, wählt auf der Liste „{{ TOPIC_DE.none }}“
           dazu; im Kalender verschwindet ein solcher Entwurf wieder, wenn er
           ein anderes Thema bekommt.
         </p>
+        <GapNote kind="outOfScope" text="ein Thema bei Verordnungsentwürfen. Sie fehlen in jedem Abo eines Themas." />
         <p>
           Der Feed zeigt die {{ RSS_MAX_ITEMS }} neuesten Einträge, den neuesten zuerst, wie
           auch immer die Liste sortiert ist; ein Entwurf mit laufender Frist

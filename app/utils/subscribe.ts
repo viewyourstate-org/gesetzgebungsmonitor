@@ -83,5 +83,5 @@ export const SUBSCRIBE_DE = {
   /** The feed line's one link, after its label, as the calendar line's links follow theirs. */
   feedLink: 'RSS-Feed',
   /** In its place where the list's span has ended: nothing new would arrive. */
-  listFeedClosed: 'Diese gefilterte Liste gibt es nicht als Feed: In einem abgeschlossenen Zeitraum kommt nichts Neues hinzu.',
+  listFeedClosed: 'Diese gefilterte Liste gibt es weder als Kalender noch als Feed: In einem abgeschlossenen Zeitraum kommt nichts Neues hinzu.',
 } as const
