@@ -334,7 +334,7 @@ const TOC_ENTRY_RE = /^[„"»]?§{1,2}\s*\d+[a-z]*(?:\s+\S|[“"«]?$)/
 const BARE_PARAGRAPH_RE = /^§\s*(\d+[a-z]*)\.?$/
 
 /** A suspended compound part („Arbeits- und …") keeps its hyphen and its space. */
-const CONJUNCTION_RE = /^(?:und|oder|bzw\.|sowie|bis)\b/
+const CONJUNCTION_RE = /^(?:(?:und|oder|sowie|bis)\b|bzw\.)/
 
 function joinLines(a: string, b: string): string {
   if (!a.endsWith('-') || a.endsWith(' -')) return `${a} ${b}`
@@ -683,7 +683,9 @@ export function lawBlocksFromPdfPages(pages: readonly string[]): TextBlock[] | n
       const continues = titled && !OPENS_RE.test(line) && !isDivision(line) && !BARE_PARAGRAPH_RE.test(line) &&
         !/^Inhaltsverzeichnis$/i.test(line) &&
         !/^(?:Das|Die|Der|Dieses|Diese)\s/.test(line) && !line.endsWith(':')
-      if ((!titled && ARTICLE_TITLE_RE.test(line) && !line.endsWith(':')) || continues) {
+      // Or the bare name of the law its clause goes on to change: „Flurverfassungs-Landesgesetz" (Burgenland LGBl. Nr. 63/2018, Artikel II; 27.12.2026).
+      const isName = /^(?:Das|Die|Der) /.test(body[i + 1] ?? '') && body[i + 1]!.slice(4).startsWith(`${line}, `)
+      if ((!titled && (ARTICLE_TITLE_RE.test(line) || isName) && !line.endsWith(':')) || continues) {
         article.text = joinLines(article.text, line)
         continue
       }
@@ -728,8 +730,10 @@ export function lawBlocksFromPdfPages(pages: readonly string[]): TextBlock[] | n
          a noun. No test of the number's order — a table of contents echoed
          before the law numbers below the § before it too, and refused it
          swallowed the law's real §§ (two Salzburg Grundverkehrsgesetz
-         drafts). Measured over 922 cached law PDFs: 34234 alone changes. */
-      if (bare && para !== null && lastLineAt === i - 1 && lastLine !== null && RUNS_ON_RE.test(lastLine)) {
+         drafts). Measured over 922 cached law PDFs: 34234 alone changes.
+         Nor where a title and „(1)" follow it (27.12.2026): the last item of
+         Burgenland's § 4 before it ends in a comma (LGBl. Nr. 50/2021). */
+      if (bare && para !== null && lastLineAt === i - 1 && lastLine !== null && RUNS_ON_RE.test(lastLine) && !titleLinesToAbsatz(body, i + 1)) {
         beforePrev = beforeLast
         beforeLast = para
         prevLine = lastLine

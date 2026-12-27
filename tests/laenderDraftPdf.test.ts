@@ -292,8 +292,27 @@ describe('lawBlocksFromPdfPages — a Land draft from its PDF', () => {
     expect(wrapped.map((u) => u.id)).toEqual(['§81', '§82'])
     expect(wrapped.map((u) => u.text)).toEqual(whole.map((u) => u.text))
     expect(diffLandDraft(wrapped, whole).map((u) => `${u.id} ${u.change}`)).toEqual(['§81 unchanged', '§82 unchanged'])
+    // Behind a list whose last item ends in a comma it is a §, with its title and its „(1)" below (Burgenland LGBl. Nr. 50/2021, § 5; 27.12.2026).
+    expect(landDraftUnits([page('Der Landtag hat beschlossen:', '§ 4', 'Aufgaben', 'Der Ausschuss entscheidet über', '1. die Gültigkeit der Stimmzettel,', '2. die Zuweisung der Mandate an die wahlwerbenden Gruppen,',
+      '§ 5', 'Wahlliste', '(1) Zum Zwecke der Wahl ist eine Liste zu führen.')])!.map((u) => [u.id, u.heading])).toEqual([['§4', 'Aufgaben'], ['§5', 'Wahlliste']])
     // A § title above its „§ 1" ends in a noun: still a §.
     expect(landDraftUnits([page('Der Salzburger Landtag hat beschlossen:', 'Ziel', '§ 1', 'Dieses Gesetz regelt das Dienstrecht.', 'Begriffsbestimmungen', '§ 2', '(1) Text.')])!.map((u) => u.id)).toEqual(['§1', '§2'])
+  })
+})
+
+describe('a suspended compound at the end of a line', () => {
+  it('keeps its hyphen before „bzw." as before „und" (Burgenland LGBl. Nr. 65/2024, § 14; 27.12.2026)', () => {
+    const units = landDraftUnits([page('Der Landtag hat beschlossen:', '§ 14', 'Dienstprüfung', '(1) Die Prüfung in einer niedrigeren Verwendungs-', 'bzw. Entlohnungsgruppe wird angerechnet.', '(2) Die Dienst-', 'prüfung entfällt.')])!
+    expect(units[0]!.text).toContain('Verwendungs- bzw. Entlohnungsgruppe')
+    expect(units[0]!.text).toContain('Die Dienstprüfung entfällt.')
+  })
+})
+
+describe('the title of an Artikel that is the law\'s bare name', () => {
+  it('is read, for the clause under it names the same law (Burgenland LGBl. Nr. 63/2018, Artikel II; 27.12.2026)', () => {
+    const units = landDraftUnits([page('Der Landtag hat beschlossen:', 'Artikel I', 'Änderung des Bgld. Bodenschutzgesetzes', 'Das Bgld. Bodenschutzgesetz, LGBl. Nr. 87/1990, wird wie folgt geändert:', '1. § 14 entfällt.',
+      'Artikel II', 'Flurverfassungs-Landesgesetz', 'Das Flurverfassungs-Landesgesetz, LGBl. Nr. 40/1970, wird wie folgt geändert:', '1. § 107a entfällt.')])!
+    expect(units.map((u) => [u.article, u.id])).toEqual([['Artikel I Änderung des Bgld. Bodenschutzgesetzes', 'Z1'], ['Artikel II Flurverfassungs-Landesgesetz', 'Z1']])
   })
 })
 
