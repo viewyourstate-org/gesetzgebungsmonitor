@@ -532,13 +532,15 @@ Stand je Land: `docs/decisions/laender.md`, „A Landtag's vote", und
   beiden Regierungsparteien". Auch der Beschluss des Landtags in PALLAST
   nennt sie; dort liest sie der Monitor seit 17.12.2026.
 - **Vorarlberg:** Die Einträge des LIS nennen „Status: Angenommen", keine
-  Abstimmung (130/2026). Das Protokoll der Sitzung vom 7. Juni 2023, das
-  neueste im Verzeichnis, nennt sie: „Das sind sämtliche Abgeordneten, mit
+  Abstimmung (130/2026). Das Protokoll der Sitzung vom 7. Juni 2023
+  nennt sie: „Das sind sämtliche Abgeordneten, mit
   Ausnahme, der Abgeordneten, der FPÖ, und damit ist die Beilage 74/2023 in
   zweiter Lesung, mehrheitlich, angenommen", ebenso in dritter Lesung;
   „einstimmig angenommen" bei anderen Beilagen. Das PDF liegt bei
   `agi-imc.de` (der Host antwortet auf `robots.txt` mit 404), eingebettet in
-  den Eintrag des LIS. Neuere Protokolle führt das Verzeichnis nicht; im
+  den Eintrag des LIS. Das neueste Protokoll im
+  Verzeichnis ist das vom 15. November 2023; zur Periode seit November 2024
+  führt es keines (27.12.2026). Im
   selben Verzeichnis stehen Protokolle der Landesversammlung von 1919. Die
   Aussendungen des Landtagspräsidenten kündigen eine Sitzung an, ohne ihre
   Abstimmungen.
@@ -557,7 +559,7 @@ Stand je Land: `docs/decisions/laender.md`, „A Landtag's vote", und
 - **Wien:** ob Petitionen als Vorgang stehen.
 - **Abstimmungen, Kärnten:** ob die Protokolle des Landtags sie nennen.
 - **Abstimmungen, Vorarlberg:** wo der Landtag seine Protokolle seit Ende
-  2023 veröffentlicht; das LIS führt sie bis Juni 2023.
+  2023 veröffentlicht; das LIS führt sie bis 15. November 2023.
 - **Zahlen:** Sie sind die Zahlen, die das Register über seiner Liste nennt,
   an dem Tag; nachgezählt wurde keine.
 

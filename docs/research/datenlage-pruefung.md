@@ -24,7 +24,7 @@ Länder); gelesen am 14.11.2026.
 | Steiermark · Archiv | Gelesen: Die „Plattform Landesrecht" des Landes nennt für Gesetzesentwürfe ein Archiv von November 2000 bis 16.12.2019 und die laufende Periode. Die Grenze Juni 2015 ist die des Monitors. |
 | Steiermark · Verordnungsentwürfe | Gelesen: Das Land führt sie auf der „Plattform Landesrecht" ab 2008 (Archiv August 2004 bis 2007) mit Geschäftszahl, Fristende und Dokumenten; die Liste zeigte 43 Einträge. |
 | Steiermark · Stellungnahmen | Gelesen: „Alle Stellungnahmen zu Entwürfen werden gemäß Art. 68 Abs. 4 L-VG veröffentlicht"; bei Verordnungen „nach Ablauf der Begutachtungsfrist vollständig und unverändert" (§ 2 Abs. 4 Volksrechtegesetz). |
-| Burgenland · Textgegenüberstellung | Gemessen: Sechs Gesetzesentwürfe tragen eine (Fristenden 21.06.2022 bis 30.09.2024; fünf als eigenes Dokument, einer im Sammeldokument), von 130 im Zeitraum der GP XXVII. Im Zeitraum der GP XXVI keiner von 71, der GP XXVIII keiner von 40. |
+| Burgenland · Textgegenüberstellung | Gemessen: Sechs Gesetzesentwürfe tragen eine (Fristenden 21.06.2022 bis 30.09.2024; fünf als eigenes Dokument, einer im Sammeldokument), von 130 im Zeitraum der GP XXVII. Im Zeitraum der GP XXVI keiner von 71, der GP XXVIII keiner von 40. Am 27.12.2026 nachgesehen: Von 40 Entwürfen seit Oktober 2024 ließen sich 39 öffnen, keiner trägt eine; ein Leser für die sechs lohnt nicht. |
 | Tirol · Kundmachung | Gemessen: Für Gesetze nennt sie der Landtag. Für die 17 Verordnungsentwürfe nennt sie niemand; die Titelsuche findet 3. |
 | Oberösterreich · Frist, Kundmachung | Gemessen: Alle 7 Verordnungsentwürfe ohne Beginn; die Titelsuche findet für 1 von 7 ein Landesgesetzblatt. |
 | Burgenland, Niederösterreich, Vorarlberg · Frist | Gemessen: Kein Entwurf dieser drei trägt einen Beginn (581, 8 und 3 Entwürfe). |
@@ -32,6 +32,7 @@ Länder); gelesen am 14.11.2026.
 | Kärnten · Frist | Gemessen: Alle 73 abgeschlossenen Gesetzesentwürfe im Zeitraum der GP XXVII ohne Beginn und Frist; 30 stehen in keinem Zeitraum. Das Ende der Frist nennt das Archiv nur für 2021 (gelesen 14.12.2026, unten). |
 | Wien · Weg | Gelesen: Die Seite verweist für „alle seit 1978 eingebrachten Gesetzesentwürfe" pauschal auf die Informationsdatenbank des Landtages, ohne Verknüpfung je Entwurf. |
 | Niederösterreich · Archiv, Weg, Stellungnahmen | Gelesen („Allgemeine Informationen – Bürgerbegutachtung"): Die Liste führt „alle derzeit aktuellen" Begutachtungen, ein Archiv hat sie nicht. „Ein Gesetzesentwurf wird nach Abschluss des Begutachtungsverfahrens in den Landtag eingebracht", einzusehen unter den Landtagsvorlagen, ohne Verknüpfung je Entwurf. Stellungnahmen „werden auf der Website des NÖ Landtages veröffentlicht", die von Privatpersonen mit Namen nur nach Zustimmung. |
+| Niederösterreich · Textgegenüberstellung | Gelesen am 27.12.2026: Sechs Entwürfe laufen, alle für Verordnungen, keiner trägt eine Textgegenüberstellung. Ein Leser ließe sich an keinem Dokument messen; möglich wird er mit dem nächsten Gesetzesentwurf, der eine trägt. |
 
 ## Erhebung 04.12.2026: Steiermark, Vorarlberg, Burgenland
 
@@ -105,7 +106,8 @@ nur: „Der Beginn und das Ende der Veröffentlichung müssen dauerhaft
 nachvollziehbar sein" (ALReg-G § 4 Abs. 3). Die Erläuterungen dreier
 Verordnungen im RIS (LGBl. Nr. 84/2025, 85/2025, 23/2026) erwähnen die Auflage
 nicht. Das Verzeichnis der Informationen nach dem IFG auf data.gv.at führt
-keinen Verordnungsentwurf Vorarlbergs.
+keinen Verordnungsentwurf Vorarlbergs. Auch am 27.12.2026 stand keiner dort
+(17 Einträge).
 
 **Umfang.** 820 Verordnungen vom 11.02.2015 bis 19.10.2026, 707 davon der
 Landesregierung, rund 70 im Jahr. Nach dem Titel fallen 77 der Raumplanung und

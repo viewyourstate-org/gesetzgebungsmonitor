@@ -225,7 +225,7 @@ describe('a cell\'s mark and words', () => {
     expect(of('stmk').way).toEqual({ source: 'none', derived: true, text: 'Vorlage und Beschluss, über Titel und Geschäftszahl: die Vorlage trägt oft die der Begutachtung mit einer späteren Nummer; die Listen zeigen die Vorlage, wo sie kein Gesetzblatt finden; den Beschluss zeigt nur die Seite des Entwurfs' })
     expect(of('stmk').kundmachung).toEqual({ source: 'none', derived: true, text: 'wo der Monitor den Beschluss des Landtags kennt, am Beschlussdatum, das das RIS dem Gesetzblatt gibt; sonst über den Titel' })
     expect(of('stmk').texts).toEqual({ source: 'published', monitor: 'all', text: 'Vorlage, Landtag, Gesetz; Vorlage und Beschluss tragen den Gesetzestext als Word-Dokument; ob der Bericht des Ausschusses einen Text trägt, ist nicht erhoben' })
-    expect(of('vbg').verordnungen).toEqual({ source: 'partial', monitor: 'none', text: 'das Gesetz verlangt es für Landesraumpläne und einige Verordnungen des Naturschutzes, vier Wochen auf dem Veröffentlichungsportal; am 04.12.2026 stand keiner dort' })
+    expect(of('vbg').verordnungen).toEqual({ source: 'partial', monitor: 'none', text: 'das Gesetz verlangt es für Landesraumpläne und einige Verordnungen des Naturschutzes, vier Wochen auf dem Veröffentlichungsportal; am 04.12. und am 27.12.2026 stand keiner dort' })
     // No cell is „nicht erhoben“ since, „Abstimmung" included: every Land
     // was surveyed before it came (05.12.2026).
     for (const source of DATENLAGE_SOURCES) for (const [step, c] of Object.entries(source.cells)) expect(c.source, `${source.key} · ${step}`).not.toBe('unknown')

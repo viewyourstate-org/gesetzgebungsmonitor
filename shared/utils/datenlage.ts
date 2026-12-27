@@ -143,6 +143,7 @@ const LAND_STATE: Record<LandCode, Record<CoverageRow, StateAndText>> = {
     kundmachung: ['partial', 'das Archiv nennt zu abgeschlossenen Gesetzes- und Verordnungsentwürfen fast immer Beschluss und Gesetzblatt; wo die Angabe fehlt oder das genannte Gesetzblatt zu einem anderen Entwurf gehört, sucht der Monitor im RIS', 'derived'],
     // datenlage-pruefung.md, measured 14.11.2026: 6 of 130 Gesetzesentwürfe in the period of
     // GP XXVII (2019–2024) carry one, none of the 111 in the periods of GP XXVI and XXVIII.
+    // Read again 27.12.2026: none since 30.09.2024, so there is no reader for the six.
     tgu: ['partialNone', 'selten beigelegt'],
     // The register holds the Vorlage of all 146 laws since 2022 and the text the Landtag passed
     // of 128 of the 141 decided (`pnpm harness:bgld-landtag`, 27.12.2026); neither names the draft.
@@ -202,7 +203,8 @@ const LAND_STATE: Record<LandCode, Record<CoverageRow, StateAndText>> = {
     // „Geltende Fassung" and „Vorgeschlagene Fassung", the right one keeping the old words
     // struck through (13 strike rules, 625 struck characters, no colour). The Land keeps no
     // archive, so the document goes with the draft at the end of the Frist; on 04.12.2026
-    // none of its five running drafts, all Verordnungsentwürfe, carried one. So „teilweise".
+    // none of its five running drafts, all Verordnungsentwürfe, carried one, nor any of the six
+    // on 27.12.2026. So „teilweise", and nothing to measure a reader on.
     tgu: ['partialNone', 'nicht jedem Entwurf beigelegt und nach Fristende vom Netz; zweispaltig, das Gestrichene steht durchgestrichen in der rechten Spalte'],
     // As the archive: the list of 14.12.2026 keeps no draft past its Frist, so no later text
     // can be tied to it.
@@ -385,9 +387,10 @@ const LAND_STATE: Record<LandCode, Record<CoverageRow, StateAndText>> = {
     // datenlage-pruefung.md, „Erhebung 04.12.2026" 3: Raumplanungsgesetz § 6 Abs. 5–6 and
     // Gesetz über Naturschutz und Landschaftsentwicklung § 46a Abs. 2 require drafts of
     // Landesraumpläne and some Verordnungen to stand four weeks on the Veröffentlichungsportal
-    // for comment; on 04.12.2026 none stood there (16 entries, all in the page), and an entry
+    // for comment; none stood there on 04.12.2026 (16 entries, all in the page) nor on
+    // 27.12.2026 (17), and an entry
     // leaves at its end (five central pages, read the same morning).
-    verordnungen: ['partialNone', 'das Gesetz verlangt es für Landesraumpläne und einige Verordnungen des Naturschutzes, vier Wochen auf dem Veröffentlichungsportal; am 04.12.2026 stand keiner dort'],
+    verordnungen: ['partialNone', 'das Gesetz verlangt es für Landesraumpläne und einige Verordnungen des Naturschutzes, vier Wochen auf dem Veröffentlichungsportal; am 04.12. und am 27.12.2026 stand keiner dort'],
     // 23 closed ones, kept „kürzlich", for a span the Land does not state. The list began with
     // LGBl. Nr. 29/2025 and held every law since; LGBl. Nr. 21/2025, once in Begutachtung, was
     // off it (23.12.2026): one proven gap (vision.md, „What makes the fill";
@@ -525,10 +528,11 @@ const LAND_VOTE: Record<LandCode, StateAndText> = {
   // Landtag's no of 15.12.2026 the monitor reads none of it, the committee's row included.
   t: ['closed', 'die Landtagsevidenz nennt beim Gegenstand die Abstimmung im Ausschuss, die im Plenum allenfalls in den Protokollen dort; der Landtag lässt Programme sie nicht lesen'],
   // landtagsregister.md, „Abstimmungen" (05.12.2026): the protocol of the sitting of
-  // 07.06.2023, the newest in the LIS, gives the vote in second and third reading with the
+  // 07.06.2023 gives the vote in second and third reading with the
   // Klubs: „Das sind sämtliche Abgeordneten, mit Ausnahme der Abgeordneten der FPÖ, und damit
   // ist die Beilage 74/2023 in zweiter Lesung mehrheitlich angenommen". The LIS items give
-  // „Status: Angenommen" and no vote; protocols after June 2023 are not in the LIS.
+  // „Status: Angenommen" and no vote; the newest protocol in the LIS is of 15.11.2023, and the
+  // period since November 2024 has none (27.12.2026).
   vbg: ['publishedNone', 'das Protokoll der Sitzung nennt die Abstimmung in zweiter und dritter Lesung, mit den Klubs, die nicht zustimmen; gelesen an einer Sitzung von 2023, neuere Protokolle führt das Verzeichnis des Landtags nicht'],
   // landtagsregister.md, Wien: a Beschlussantrag in the Infodat carries „Erledigung" and a
   // comment with the parties' voting. Not read; and the draft leaves the web with the
