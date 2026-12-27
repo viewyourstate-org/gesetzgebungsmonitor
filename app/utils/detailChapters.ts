@@ -1,4 +1,5 @@
-import type { InjectionKey } from 'vue'
+import type { InjectionKey, ShallowRef } from 'vue'
+import type { RailMark } from './railMarks'
 
 /** A chapter as `DetailSection` registers it. `id` and `heading` are getters there, so a chapter that is renamed is read anew. */
 export interface Chapter {
@@ -15,3 +16,6 @@ export interface Chapter {
  * and their type check knows no `HTMLElement`.
  */
 export const DETAIL_CHAPTERS: InjectionKey<Set<Chapter>> = Symbol('detail-chapters')
+
+/** Reads the marks of the rail in the page's state card, for the same navigation: the rail puts it here (`useDetailRail`). Null on a page whose card has none. */
+export const DETAIL_RAIL: InjectionKey<ShallowRef<(() => readonly RailMark[]) | null>> = Symbol('detail-rail')

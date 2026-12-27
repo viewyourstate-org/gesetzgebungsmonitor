@@ -80,8 +80,9 @@
  * in the HTML.
  */
 import type { ComparisonId, Station, StationId } from '~/utils/spine'
-import { markedStation, railSpeech } from '~/utils/spine'
+import { railSpeech } from '~/utils/spine'
 import { RAIL_LINE_HANGING, RAIL_STATION_LINK } from '~/utils/railLink'
+import { RAIL_DOT, RAIL_SEGMENT, spineMarks } from '~/utils/railMarks'
 import { listSeparatorDe } from '~/utils/geltendeFassung'
 
 const props = defineProps<{
@@ -133,24 +134,10 @@ const props = defineProps<{
 const STATION = RAIL_STATION_LINK
 const LINK = 'link-inline'
 
-const marked = computed(() => markedStation(props.stations))
-
-/**
- * The segment into the next station. Ink once that station has been
- * reached, so the line and the dots can never disagree about how far the
- * text got — except out of the Begutachtung of a law without a draft
- * (`trail`): the path did not run through it (pale, `not-walked`), or
- * nobody can tell whether it did (pale and dashed, `unknown`). The dashed
- * one is a 2px left border on the same 2px-wide box, so the rail keeps its
- * geometry; every other station's line is drawn as before. Neither takes a
- * warning colour, because „ohne Begutachtung" is a fact of the procedure and
- * no reproach, and neither says it alone: the facts and `trailWord` do.
- */
-function railOf(s: Station, next: Station): string {
-  if (s.trail === 'not-walked') return 'bg-hairline'
-  if (s.trail === 'unknown') return 'border-l-2 border-dashed border-hairline'
-  return next.state === 'done' || next.state === 'current' ? 'bg-ink' : 'bg-hairline'
-}
+/* Each station's dot and the segment into the next (`railMarks.ts`), which
+   the page's margin repeats once the card has scrolled away (`ChapterNav`). */
+const marks = computed(() => spineMarks(props.stations, props.anchors))
+useDetailRail(() => marks.value)
 
 /**
  * Everything a row shows, decided here so the template only places it.
@@ -173,14 +160,12 @@ const rows = computed(() => props.stations.map((s, i) => {
   // A motion's „Was ändert der Entwurf?" on „Parlament" (16.11.2026,
   // `Station.arrivalComparison`): the same contract, before the station's own.
   const arrivalHref = s.arrivalComparison ? props.comparisonAnchors?.[s.arrivalComparison.id] : undefined
-  const next = props.stations[i + 1]
+  const { dot, segment, href: section } = marks.value[i]!
   return {
     id: s.id,
     name: s.name,
     current: s.state === 'current',
-    dot: s.id === marked.value
-      ? 'border-ink bg-mark'
-      : s.state === 'done' ? 'border-ink bg-ink' : 'border-baseline bg-surface',
+    dot: RAIL_DOT[dot],
     nameClass: reached(s.state) ? 'font-medium text-ink' : 'text-ink-secondary',
     // The facts are the content, the name is navigation — so the facts
     // carry full ink at the station the text reached, and read at the same
@@ -188,7 +173,7 @@ const rows = computed(() => props.stations.map((s, i) => {
     // 12px grey beside a 14px blue link, which decided every row's contest
     // for attention in favour of the link.
     factClass: reached(s.state) ? 'text-ink' : 'text-ink-secondary',
-    href: props.anchors?.[s.id],
+    href: section,
     lines,
     comparison: href && s.comparison ? { href, question: s.comparison.question } : null,
     arrivalComparison: arrivalHref && s.arrivalComparison ? { href: arrivalHref, question: s.arrivalComparison.question } : null,
@@ -202,10 +187,7 @@ const rows = computed(() => props.stations.map((s, i) => {
        „nicht erreicht" for a known „ohne Begutachtung", „unbekannt" where
        nobody can tell, nothing where one took place. */
     trailWord: s.trail === 'not-walked' ? 'nicht erreicht' : s.trail === 'unknown' ? 'unbekannt' : null,
-    // The segment into the next station is ink once that station has been
-    // reached, so the line and the dots can never disagree about how far
-    // the text got. The last station has nothing to connect to.
-    rail: next ? railOf(s, next) : null,
+    rail: segment && RAIL_SEGMENT[segment],
   }
 }))
 </script>

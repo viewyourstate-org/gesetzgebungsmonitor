@@ -1,8 +1,16 @@
 /**
- * The two rules of the navigation beside a detail page's column
- * (`ChapterNav`): the order of its links, and the chapter it marks.
+ * The rules of the navigation beside a detail page's column (`ChapterNav`):
+ * when it shows, the rows it lists, and the chapter it marks.
  * Pure module, no DOM types: the tests run it without one.
  */
+import type { RailMark } from './railMarks'
+
+/**
+ * It shows once the page's head, the state card included, has left the
+ * window at its top, and only where there is a choice: one chapter is no
+ * navigation.
+ */
+export const chapterNavShown = (chapters: number, headPassed: boolean): boolean => headPassed && chapters > 1
 
 /** What the order asks of a chapter's element. */
 interface Placed { compareDocumentPosition(other: Placed): number }
@@ -16,6 +24,48 @@ const FOLLOWING = 4
  */
 export const inPageOrder = <T extends { readonly el: Placed }>(chapters: Iterable<T>): T[] =>
   [...chapters].sort((a, b) => (a.el.compareDocumentPosition(b.el) & FOLLOWING ? -1 : 1))
+
+/** One row: a station of the state card's rail, or a chapter that is none (no `dot`). */
+export interface NavRow<C> extends Pick<RailMark, 'name' | 'href' | 'segment'> {
+  key: string
+  dot: RailMark['dot'] | null
+  /** The chapter the row stands for, marked while it is in view; null for a station without one. */
+  chapter: C | null
+}
+
+/**
+ * The stations in the rail's order and under its names. A chapter that is no
+ * station stands below them (a draft's further laws), or above them where it
+ * opens the page (a Land's law's „Das Gesetz"): there the row in view would
+ * otherwise start at the bottom and jump to the top. Without a rail, the
+ * chapters alone.
+ *
+ * A CHAPTER BELONGS TO ONE STATION, or two rows would be in view at once:
+ * the station that links to its top, else the first one that links into it.
+ * A motion's Begutachtung links to the committee's Stellungnahmen inside
+ * „Im Parlament", which is the station „Parlament"'s.
+ */
+export function chapterNavRows<C extends { readonly id: string; readonly heading: string }>(
+  marks: readonly RailMark[],
+  /** In page order. */
+  chapters: readonly C[],
+  /** Whether the chapter contains the element with this id. */
+  contains: (chapter: C, id: string) => boolean,
+): NavRow<C>[] {
+  const stationOf = new Map(chapters.map((c) => [
+    c,
+    marks.find((m) => m.href === `#${c.id}`) ?? marks.find((m) => m.href?.startsWith('#') && contains(c, m.href.slice(1))),
+  ]))
+  const stations = marks.map(({ id, ...mark }): NavRow<C> => ({
+    ...mark,
+    key: `station-${id}`,
+    chapter: chapters.find((c) => stationOf.get(c)?.id === id) ?? null,
+  }))
+  const others = (list: readonly C[]) => list.filter((c) => !stationOf.get(c)).map((c): NavRow<C> =>
+    ({ key: c.id, name: c.heading, href: `#${c.id}`, dot: null, segment: null, chapter: c }))
+  const first = Math.max(chapters.findIndex((c) => stationOf.get(c)), 0)
+  return [...others(chapters.slice(0, first)), ...stations, ...others(chapters.slice(first))]
+}
 
 /**
  * The line a chapter's top passes to become the one in view, as a share of

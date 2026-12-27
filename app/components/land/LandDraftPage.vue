@@ -206,7 +206,7 @@ const enactedLaw = computed(() => (data.value?.enacted?.by === 'landtag' ? { rou
 const stationAnchors = computed<Partial<Record<StationId, string>>>(() => ({
   entwurf: `#${SECTION_ID.entwurf}`,
   begutachtung: `#${SECTION_ID.begutachtung}`,
-  ...landStationAnchors(stationView.value),
+  ...landStationAnchors(stationView.value, data.value?.chainGap),
 }))
 
 /* The page's one door, while the Frist runs — the RIS page's card

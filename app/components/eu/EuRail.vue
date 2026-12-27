@@ -6,11 +6,12 @@
  * this component holds none).
  *
  * The national rail's grammar (`SpineRail`), deliberately not its code: the
- * same list, row, dot, segment and wash, so the two rails read as one
- * language, but the national one's types and rules (silence after the next
- * outstanding station, comparisons, trails) mean nothing for an act that is
- * in the Official Journal by definition. Vertical at every width, for the
- * reasons `SpineRail` gives.
+ * same list, row and wash, so the two rails read as one language, but the
+ * national one's types and rules (silence after the next outstanding
+ * station, comparisons, trails) mean nothing for an act that is in the
+ * Official Journal by definition. The dots and segments come from one place
+ * (`railMarks.ts`, since 27.12.2026, when the page's margin began to repeat
+ * them). Vertical at every width, for the reasons `SpineRail` gives.
  *
  * ONE mark: the yellow dot and the wash on the station the act is on — for
  * an adopted act the last one. Every station before it was reached, so
@@ -27,6 +28,7 @@
  */
 import type { EuRailStation } from '~/utils/euRail'
 import { RAIL_LINE_HANGING } from '~/utils/railLink'
+import { RAIL_DOT, RAIL_SEGMENT, euMarks } from '~/utils/railMarks'
 import { stationLines } from '~/utils/spine'
 
 const props = defineProps<{
@@ -42,7 +44,14 @@ const STATION = [
   '[@media(hover:none)]:underline [@media(hover:none)]:decoration-baseline',
 ].join(' ')
 
-const rows = computed(() => props.stations.map((s) => ({ ...s, lines: stationLines(s) })))
+/* The dots and segments, which the page's margin repeats once the card has scrolled away (`ChapterNav`). */
+const marks = computed(() => euMarks(props.stations))
+useDetailRail(() => marks.value)
+
+const rows = computed(() => props.stations.map((s, i) => {
+  const { dot, segment } = marks.value[i]!
+  return { ...s, lines: stationLines(s), dot: RAIL_DOT[dot], rail: segment && RAIL_SEGMENT[segment] }
+}))
 </script>
 
 <template>
@@ -51,7 +60,7 @@ const rows = computed(() => props.stations.map((s) => ({ ...s, lines: stationLin
        link's overlay sized to the row. -->
   <ol :aria-label="label" class="isolate flex flex-col">
     <li
-      v-for="(s, i) in rows"
+      v-for="s in rows"
       :key="s.id"
       class="group relative -mx-2 flex gap-3 rounded-md px-2 py-2"
       :aria-current="s.current ? 'step' : undefined"
@@ -71,15 +80,15 @@ const rows = computed(() => props.stations.map((s) => ({ ...s, lines: stationLin
            `SpineRail` draws an outstanding station. The geometry is
            `SpineRail`'s. -->
       <span
-        v-if="i < rows.length - 1"
+        v-if="s.rail"
         aria-hidden="true"
         class="pointer-events-none absolute -bottom-3.5 left-3.25 top-6.5 z-10 w-0.5"
-        :class="rows[i + 1]?.ahead ? 'bg-hairline' : 'bg-ink'"
+        :class="s.rail"
       />
       <span
         aria-hidden="true"
         class="pointer-events-none relative z-10 mt-1.5 box-border size-3 shrink-0 rounded-full border-2"
-        :class="s.current ? 'border-ink bg-mark' : s.ahead ? 'border-baseline bg-surface' : 'border-ink bg-ink'"
+        :class="s.dot"
       />
       <!-- `flex-1`: a hanging line measured to its content breaks too early (`SpineRail`). -->
       <div class="min-w-0 flex-1 text-sm">

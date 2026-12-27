@@ -29,6 +29,7 @@
  */
 import type { AnliegenRailRow } from '~/utils/anliegenView'
 import { RAIL_STATION_LINK } from '~/utils/railLink'
+import { RAIL_DOT, RAIL_SEGMENT, anliegenMarks } from '~/utils/railMarks'
 
 const props = defineProps<{
   rows: AnliegenRailRow[]
@@ -37,17 +38,19 @@ const props = defineProps<{
 
 const reached = (row: AnliegenRailRow) => row.state === 'done' || row.state === 'current'
 
+/* The dots and segments, which the page's margin repeats once the card has scrolled away (`ChapterNav`). */
+const marks = computed(() => anliegenMarks(props.rows))
+useDetailRail(() => marks.value)
+
 const view = computed(() => props.rows.map((row, i) => {
-  const next = props.rows[i + 1]
+  const { dot, segment } = marks.value[i]!
   return {
     ...row,
     current: row.state === 'current',
-    dot: row.marked
-      ? 'border-ink bg-mark'
-      : reached(row) ? 'border-ink bg-ink' : 'border-baseline bg-surface',
+    dot: RAIL_DOT[dot],
     nameClass: reached(row) ? 'font-medium text-ink' : 'text-ink-secondary',
     factClass: reached(row) ? 'text-ink' : 'text-ink-secondary',
-    rail: next ? (reached(next) ? 'bg-ink' : 'bg-hairline') : null,
+    rail: segment && RAIL_SEGMENT[segment],
   }
 }))
 </script>

@@ -2,8 +2,9 @@
 import type { AsyncDataRequestStatus } from '#app'
 import type { PageDoor } from '~/utils/pageDoors'
 import { doorSections, doorStationsShown } from '~/utils/pageDoors'
-import { type Chapter, DETAIL_CHAPTERS } from '~/utils/detailChapters'
+import { type Chapter, DETAIL_CHAPTERS, DETAIL_RAIL } from '~/utils/detailChapters'
 import { DETAIL_DOORS } from '~/utils/detailPage'
+import type { RailMark } from '~/utils/railMarks'
 
 /**
  * The skeleton of every detail page (05.12.2026): the page of one draft of
@@ -15,7 +16,8 @@ import { DETAIL_DOORS } from '~/utils/detailPage'
  *   link, the header (`#header`), the state card (`#state`), the door
  *   cards of the open windows (`doors`), notes on a window that is closed
  *   (`#notes`), then the chapters (default slot), each a `DetailSection`.
- *   Beside the column, on a wide screen: the chapters' links (`ChapterNav`).
+ *   Beside the column, on a wide screen and once the state card has
+ *   scrolled away: its stations in small, as links (`ChapterNav`).
  *
  * Until then every page kind wrote this frame itself, and they drifted:
  * two widths, an `<article>` on some, the second door on some, three
@@ -73,6 +75,11 @@ const showStation = computed(() => doorStationsShown(doors.value))
 
 const chapters = shallowReactive(new Set<Chapter>())
 provide(DETAIL_CHAPTERS, chapters)
+/* The rail in `#state` puts its marks here (`useDetailRail`). */
+const rail = shallowRef<(() => readonly RailMark[]) | null>(null)
+provide(DETAIL_RAIL, rail)
+const marks = computed(() => rail.value?.() ?? [])
+const headEnd = useTemplateRef<HTMLElement>('headEnd')
 
 /* A door whose section does not render would lose its second card without
    a word; in development the page says so in the console. */
@@ -110,6 +117,8 @@ if (import.meta.dev && import.meta.client) {
           <template v-else>
             <slot name="header" :data="d" />
             <slot name="state" :data="d" />
+            <!-- The lower edge of the state card, or of the header on a page without one. It takes no room. -->
+            <div ref="headEnd" aria-hidden="true" />
             <DoorCard
               v-for="(door, n) in doors"
               :key="door.id"
@@ -121,7 +130,7 @@ if (import.meta.dev && import.meta.client) {
             </DoorCard>
             <slot name="notes" :data="d" />
             <!-- Here for the keyboard: after the page's action, before what it leads to. It is placed by the root. -->
-            <ChapterNav :chapters="chapters" />
+            <ChapterNav :chapters="chapters" :marks="marks" :head-end="headEnd" />
             <slot :data="d" />
           </template>
         </article>
