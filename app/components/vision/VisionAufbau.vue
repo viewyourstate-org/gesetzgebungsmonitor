@@ -60,7 +60,7 @@ const BILDER = [
           <g v-for="(_, i) in b.blaetter" :key="i" :transform="`translate(${i * (BLATT.w + BLATT.gap)} 0)`">
             <rect :width="BLATT.w" :height="BLATT.h" rx="4" class="fill-surface stroke-baseline" vector-effect="non-scaling-stroke" />
           </g>
-          <!-- One stroke through all ten: one query. -->
+          <!-- One stroke through all ten: one program reads them. -->
           <rect v-if="b.key === 'ziel'" v-bind="marke(ZIEL.frist)" x="0" :width="BREITE" class="fill-mark" />
           <g v-for="(blatt, i) in b.blaetter" :key="i" :transform="`translate(${i * (BLATT.w + BLATT.gap)} 0)`" class="fill-ink">
             <rect v-if="b.key === 'heute'" v-bind="marke(blatt.frist)" class="fill-mark" />

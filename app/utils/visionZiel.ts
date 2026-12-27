@@ -35,7 +35,7 @@ export const VISION_NUTZEN_DE = {
    */
   aufbau: {
     heute: { name: 'Heute', zahl: '10', text: 'Websites, und jede ist anders gebaut. Wo ', marke: 'das Ende der Frist', danach: ' steht, muss man auf jeder neu herausfinden.' },
-    ziel: { name: 'Ziel', zahl: '1', text: 'Suche genügt, weil jede Angabe bei allen zehn am selben Platz steht.', marke: '', danach: '' },
+    ziel: { name: 'Ziel', zahl: '1', text: 'Programm genügt, weil jede Angabe bei allen zehn am selben Platz steht.', marke: '', danach: '' },
   },
   // One shared structure is no central office, and the RIS is the proof: run
   // by the Bund, filled by each Land with what it decided itself.
