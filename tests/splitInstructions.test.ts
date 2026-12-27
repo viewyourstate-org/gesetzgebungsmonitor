@@ -92,6 +92,24 @@ describe('one instruction in one text, two in the other', () => {
     expect(units[1]!.toText).toContain('Funktionsdauer')
   })
 
+  it('knows a § of a few words where the later text holds them word for word (LGBl. Nr. 56/2023, § 2)', () => {
+    const held = 'Der Verband trägt den Namen Gemeindebedienstetenverband Bocksdorf-Heugraben. Der Sitz des Gemeindeverbandes ist Bocksdorf.'
+    const against = (sitz: string) => compareReadTexts('entwurf', 'lgbl', [law('§ 3', 'Sitz', sitz), law('§ 2', 'Name und Sitz', held)], [document, document]).units
+      .map((u) => [unitMovedFrom(u), unitDesignation(u), u.change])
+    expect(against('Der Sitz des Gemeindeverbandes ist Bocksdorf.')).toEqual([[null, '§ 1', 'unchanged'], ['§ 3', '§ 2', 'changed']])
+    expect(against('Der Sitz des Gemeindeverbandes ist Rohr.')).toEqual([[null, '§ 1', 'unchanged'], [null, '§ 2', 'inserted'], [null, '§ 3', 'removed']])
+  })
+
+  it('knows the heading an instruction gives a § where the other text writes the § anew under it (LGBl. Nr. 3/2015, § 38)', () => {
+    const dienste = '(1) Ambulante Dienste, teilstationäre Dienste und stationäre Dienste bedürfen einer Bewilligung der Landesregierung.'
+    const after = (title: string) => ['1. § 38 lautet:', '„§ 38', title, `${dienste}“`, '2. § 9 entfällt.']
+    const before = ['1. Die Überschrift des § 38 lautet:', '„Bewilligungspflichtige Sozialeinrichtungen“', '2. § 38 Abs. 1 lautet:', `„${dienste}“`, '3. § 9 entfällt.']
+    const units = compared(before, after('Bewilligungspflichtige Sozialeinrichtungen'))
+    expect(units.map((u) => [unitMovedFrom(u), unitDesignation(u), u.change])).toEqual([['Z 1 und Z 2', 'Z 1', 'changed'], ['Z 3', 'Z 2', 'unchanged']])
+    // Another heading there is another heading.
+    expect(compared(before, after('Bewilligungen')).map((u) => u.change)).toContain('removed')
+  })
+
   it('finds a sentence whose words the word diff shares out between itself and the next (LGBl. Nr. 57/2023, § 4)', () => {
     const [inKraft, alt] = ['Die Verordnung tritt mit dem der Kundmachung folgenden Monatsersten in Kraft.', 'Die Verordnung der Landesregierung vom 19. Dezember 1990 über die Bildung des Gemeindeverbandes wird aufgehoben.']
     const units = compareReadTexts('entwurf', 'lgbl', [law('§ 4', 'Aufhebung', alt, '§ 5', 'Inkrafttreten', inKraft), law('§ 4', 'Inkrafttreten', `${inKraft} ${alt}`)], [document, document]).units

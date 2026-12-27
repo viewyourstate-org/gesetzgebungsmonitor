@@ -29,6 +29,8 @@ import { compareWords, diffTokens, isEditorialChange, tokenSimilarity } from '..
 
 /** Fewer words than this say too little about where they came from. */
 const MIN_WORDS = 8
+/** Unless the other text holds a § of a new law word for word: „Der Sitz des Gemeindeverbandes ist Bocksdorf." (LGBl. Nr. 56/2023). */
+const MIN_WORDS_VERBATIM = 5
 
 const isInstruction = (id: string) => /^Z\d/.test(id)
 const numbersIn = (text: string): string[] => text.match(new RegExp(PARAGRAPH_NUMBER, 'g')) ?? []
@@ -45,6 +47,13 @@ function paragraphsOf(line: string | null): Set<string> {
 /** What an instruction announces; what it does, behind its address, where it announces nothing. */
 const saidBy = (text: string): string[] =>
   compareWords(/:\s+(\S[\s\S]*)$/.exec(text)?.[1] ?? text.replace(/^.*?\s(?=(?:wird|werden|entfällt|entfallen|lautet|lauten)\s)/, ''))
+
+/**
+ * „Die Überschrift des § 38 lautet: „Bewilligungspflichtige
+ * Sozialeinrichtungen"" is said in two words, and by the other text's „§ 38
+ * lautet:" right behind its number (LGBl. Nr. 3/2015).
+ */
+const HEADING_RE = new RegExp(String.raw`^Die Überschrift (?:des|zu|zum) (§\s*${PARAGRAPH_NUMBER}) lautet:\s+(\S[\s\S]*)$`)
 
 type Side = 'from' | 'to'
 const otherSide = (side: Side): Side => (side === 'to' ? 'from' : 'to')
@@ -96,14 +105,19 @@ export function joinSplitInstructions(units: readonly LawDiffUnit[]): LawDiffUni
       if ((left.change !== 'removed' && left.change !== 'inserted') || gone.has(left) || joined.has(left)) continue
       // An inserted instruction is one the draft may hold; a removed one, the later text.
       const own: Side = left.change === 'inserted' ? 'to' : 'from'
-      const words = isInstruction(left.id) ? saidBy(textOf(left, own)) : compareWords(textOf(left, own))
-      if (words.length < MIN_WORDS) continue
+      const text = textOf(left, own)
+      const heading = isInstruction(left.id) ? HEADING_RE.exec(text) : null
+      const words = isInstruction(left.id) ? saidBy(text) : compareWords(text)
+      // What the other text has to hold word for word, where that is all there is to know it by.
+      const verbatim = heading ? compareWords(`${heading[1]} ${heading[2]}`) : words.length < MIN_WORDS ? words : null
+      if (!heading && words.length < (isInstruction(left.id) ? MIN_WORDS : MIN_WORDS_VERBATIM)) continue
       let best: { host: LawDiffUnit; share: number } | null = null
       for (const host of hosts) {
         if (host.change === left.change || gone.has(host) || !atOnePlace(left, own, host)) continue
         const whole = compareWords(textOf(host, otherSide(own)))
         // Of two left over, the longer one holds the other.
         if (host.change !== 'changed' && whole.length <= words.length) continue
+        if (verbatim && !` ${whole.join(' ')} `.includes(` ${verbatim.join(' ')} `)) continue
         const share = heldIn(whole, words)
         if (share < SAME_PLACE_CONTAINED || share <= (best?.share ?? 0)) continue
         if (host.change === 'changed' && heldIn(markedWords(host, otherSide(own)), words) < MARKED_SHARE) continue
