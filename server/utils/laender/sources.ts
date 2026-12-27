@@ -35,7 +35,7 @@ import { DAY_SCALE_TTL_S, DAY_STALE_S, DERIVED_ANALYSIS_TTL_S, LIST_STALE_S, SET
 import { storageKeyOf } from '../cache/key'
 import { isWaitingForFresh, staleWithin } from '../cache/stale'
 import { keepIncompleteFor, type Gathered } from '../cache/gathered'
-import { withinBudget } from '../http/budget'
+import { settleWithinBudget, withinBudget, type Settled } from '../http/budget'
 import {
   SALZBURG_FILING_EMAIL,
   SALZBURG_LISTS,
@@ -95,7 +95,7 @@ import {
 } from './kaernten'
 import { TIROL_LIST, TIROL_NUMBER_RE, TIROL_VO_PAGE, parseTirolList, parseTirolVoSearch, tirolFilingEmail, tirolLandtagPage, tirolVoOf, TIROL_VO_REGISTER, type TirolVoDraft } from './tirol'
 import { BGLD_CURRENT, BGLD_FILING_EMAIL, BGLD_FIRST_YEAR, BGLD_NUMBER_RE, BGLD_ORIGIN, bgldArchiveUrl, bgldNextPage, bgldUnidYear, parseBgldPage, type BgldEntry } from './burgenland'
-import { bgldFindsByTitle, bgldListStages, bgldUnreadGap, bgldWayOf, readBgldVorlagen, type BgldFind, type BgldRegister } from './bgldLandtag'
+import { bgldFindsByTitle, bgldListStages, bgldListUnread, bgldUnreadGap, bgldWayOf, readBgldVorlagen, type BgldFind, type BgldRegister } from './bgldLandtag'
 import { FailureHold } from './antraege/outcome'
 import { bgldStoredReads } from './bgldLandtagStore'
 import { bgldStands, type BgldStand } from './bgldKundmachung'
@@ -112,6 +112,7 @@ import {
   stmkLandtagIndexOf,
   stmkLandtagRowsOf,
   stmkListStages,
+  stmkListUnread,
   stmkSkipsRead,
   stmkStageOn,
   stmkVorlageFinds,
@@ -276,7 +277,8 @@ interface LandReader {
    * laid on (`readLaenderInWindow`), where the page's stage comes from a
    * join the reader does not run per row (Steiermark's chain index,
    * `stmkListStages`, 17.12.2026). Never a request per row; never more than
-   * the page says.
+   * the page says. While what it reads is not in, the rows it could place
+   * say so (`LandConsultation.landtagUnread`).
    */
   listStages?: (rows: LandConsultation[]) => Promise<LandConsultation[]>
   /**
@@ -1047,6 +1049,10 @@ function bgldMerged(...lists: BgldEntry[][]): BgldEntry[] {
   return lists.flat().filter((e) => !seen.has(e.draft.id) && !!seen.add(e.draft.id))
 }
 
+/** Why the register of a Landtag is not in, as a list's rows carry it. */
+const landtagUnreadOf = (read: Exclude<Settled<unknown>, { state: 'answered' }>): NonNullable<LandConsultation['landtagUnread']> =>
+  (read.state === 'pending' ? 'pending' : 'unavailable')
+
 /* What became of a draft in the Landtag (27.12.2026, `bgldLandtag.ts`). */
 
 /** A failed read of the register held for half an hour, as a motions' register: no visitor starts it again. A block pauses by itself (`BGLD_LANDTAG_PACER`). */
@@ -1077,13 +1083,19 @@ const bgldRegisterFailed = (err: unknown) => {
   return null
 }
 
-/** Null where the register is not in within `budgetMs`. It is waited for alone: the first read takes a quarter of an hour, and a request that held the drafts and the index beside it would keep 2 MB for as long. */
-async function bgldMatch(drafts: () => Promise<readonly LandConsultation[]>, budgetMs: number): Promise<BgldMatch | null> {
-  const register = await withinBudget(bgldRegister().catch(bgldRegisterFailed), budgetMs)
+/** The register, a failed read said in the log. */
+const bgldRegisterRead = () => bgldRegister().catch((err: unknown) => {
+  bgldRegisterFailed(err)
+  throw err
+})
+
+/** For a draft's page; null where the register is not in within the budget. It is waited for alone: the first read takes a quarter of an hour, and a request that held the drafts and the index beside it would keep 2 MB for as long. */
+async function bgldMatch(): Promise<BgldMatch | null> {
+  const register = await withinBudget(bgldRegisterRead(), BGLD_CHAIN_BUDGET_MS)
   if (!register) return null
-  const rest = Promise.all([drafts(), fetchLgblIndex('bgld')])
+  const rest = Promise.all([bgldAll(), fetchLgblIndex('bgld')])
     .then(([all, index]): BgldMatch => ({ register, finds: bgldFindsByTitle(all, register), index }))
-  return withinBudget(rest.catch(bgldRegisterFailed), budgetMs)
+  return withinBudget(rest.catch(bgldRegisterFailed), BGLD_CHAIN_BUDGET_MS)
 }
 
 /** The Land's lines under these entries, as a key: a line the Land adds or corrects is another answer at once. */
@@ -1130,10 +1142,14 @@ const burgenland: LandReader = {
   current: async () => (await bgldCurrent()).map((e) => e.draft),
   all: bgldAll,
   /* The rows without a Landesgesetzblatt of the Land's own, by the register
-   * once it is read; the lists start its reading, and wait for nothing. */
+   * once it is read; the lists start its reading, wait for nothing, and say
+   * so till then. Without RIS's index the rows stay as they are: the title
+   * search failed with it, and each says that. */
   listStages: async (rows) => {
-    const match = await bgldMatch(async () => rows, BGLD_LIST_BUDGET_MS)
-    return match ? bgldListStages(rows, match.register, match.finds, match.index) : rows
+    const read = await settleWithinBudget(bgldRegisterRead(), BGLD_LIST_BUDGET_MS)
+    if (read.state !== 'answered') return bgldListUnread(rows, landtagUnreadOf(read))
+    const index = await withinBudget(fetchLgblIndex('bgld').catch(bgldRegisterFailed), BGLD_LIST_BUDGET_MS)
+    return index ? bgldListStages(rows, read.value, bgldFindsByTitle(rows, read.value), index) : rows
   },
   detail: async (number) => {
     if (!BGLD_NUMBER_RE.test(number)) return null
@@ -1175,7 +1191,7 @@ const burgenland: LandReader = {
   chain: async (record) => {
     const { draft, enacted } = record
     if (draft.active || draft.kind !== 'gesetz' || (enacted && enacted.from !== 'ris')) return record
-    const match = await bgldMatch(bgldAll, BGLD_CHAIN_BUDGET_MS)
+    const match = await bgldMatch()
     if (!match) return { ...record, ...bgldUnreadGap(record) }
     const { chain, gap } = bgldWayOf(draft, match.register, match.finds, match.index)
     if (!chain) return gap ? { ...record, chainGap: gap } : record
@@ -1482,9 +1498,9 @@ const STMK_LIST_INDEX_BUDGET_MS = 200
 const steiermark: LandReader = {
   listUrl: STMK_LIST,
   listStages: async (rows) => {
-    const index = await withinBudget(stmkLandtagIndex(), STMK_LIST_INDEX_BUDGET_MS)
-    if (!index) return rows
-    return stmkListStages(rows, index.finds, (id) => {
+    const index = await settleWithinBudget(stmkLandtagIndex(), STMK_LIST_INDEX_BUDGET_MS)
+    if (index.state !== 'answered') return stmkListUnread(rows, landtagUnreadOf(index))
+    return stmkListStages(rows, index.value.finds, (id) => {
       const p = stmkPartsOf(id.slice('stmk-'.length))
       return p ? { period: p.period.key, ref: p.ref } : null
     })

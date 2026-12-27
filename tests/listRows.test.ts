@@ -261,6 +261,41 @@ describe('listNotesOf — the feed\'s path says the page\'s gap sentences', () =
     expect(['begutachtung', 'rv', 'parlament', 'bgbl'].filter((station) => ids({ station }).length)).toEqual(['begutachtung', 'bgbl'])
   })
 
+  /* 27.12.2026: the registers of Burgenland's and Steiermark's Landtag. */
+  describe('while the register of a Landtag is not read', () => {
+    const unread = (...lands: ('bgld' | 'stmk')[]) => (answers: ListRowsData) => {
+      if (answers.laender.state !== 'ok') return
+      const model = answers.laender.value.items[0]!
+      answers.laender.value.items.push(...lands.map((land) => ({ ...model, id: `${land}-77`, land, kind: 'gesetz' as const, title: 'Naturhöhlengesetz', startedAt: '2026-03-01', deadline: '2026-04-01', active: false, stage: undefined, eu: null, landtagUnread: 'pending' as const, path: `/laender/${land}/entwuerfe/77` })))
+    }
+    const said = (query: Parameters<typeof feedRows>[2], ...lands: ('bgld' | 'stmk')[]) => {
+      const { notes } = feedRows('laender', 'ok', query, unread(...lands))
+      const inGaps = notes.gaps.filter((g) => g.id.split('+').includes('landtagUnread')).map((g) => g.text)
+      // `/suche` shows the same rows with the same state.
+      expect(notes.unreadGaps.filter((g) => g.id.split('+').includes('landtagUnread'))).toHaveLength(inGaps.length)
+      return inGaps
+    }
+
+    it('says so once, and not where both are read', () => {
+      expect(said({}, 'bgld', 'stmk')).toEqual(['Gerade nicht abrufbar: die Regierungsvorlagen des Burgenländischen Landtags und des Landtags Steiermark, weshalb Entwürfe aus dem Burgenland und der Steiermark schon weiter sein können, als hier steht.'])
+      expect(said({})).toEqual([])
+    })
+
+    it('says under a later station that the list may be short', () => {
+      expect(said({ station: 'rv' }, 'bgld', 'stmk')).toEqual(['Gerade nicht abrufbar: die Regierungsvorlagen des Burgenländischen Landtags und des Landtags Steiermark, weshalb hier Entwürfe aus dem Burgenland und der Steiermark fehlen können.'])
+      expect(said({ station: 'parlament' }, 'bgld', 'stmk')).toEqual(['Gerade nicht abrufbar: die Regierungsvorlagen des Burgenländischen Landtags, weshalb hier Entwürfe aus dem Burgenland fehlen können.'])
+      expect(said({ station: 'bgbl' }, 'stmk')).toEqual([])
+    })
+
+    it('says nothing where another control leaves the drafts out', () => {
+      expect(said({ q: 'Naturhöhlen' }, 'bgld')).toHaveLength(1)
+      expect(said({ q: 'Raumordnung' }, 'bgld')).toEqual([])
+      expect(said({ norm: 'verordnung' }, 'bgld')).toEqual([])
+      expect(said({ eu: 'umsetzung' }, 'bgld')).toEqual([])
+      expect(said({ begutachtung: 'ohne' }, 'bgld')).toEqual([])
+    })
+  })
+
   it('opens every sentence the page sets with a lead word with that word', () => {
     const all = Object.keys(frozen).flatMap((id) => {
       const { list, data, query } = caseOf(id)

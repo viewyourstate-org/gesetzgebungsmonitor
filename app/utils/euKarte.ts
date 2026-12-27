@@ -14,10 +14,11 @@
  *
  * Pure: the pages render what this returns, the tests read it without one.
  */
-import type { EuActDraft, EuActResponse, EuActSummary, EuActsResponse, EuPublisher, EuStand } from '#shared/types'
+import type { EuActDraft, EuActResponse, EuActSummary, EuActsResponse, EuListRow, EuPublisher, EuStand } from '#shared/types'
 import { euActSubject } from '#shared/utils/eu'
 import { formatDateDe } from '#shared/utils/format'
 import { gapDe } from '#shared/utils/gaps'
+import { landtagUnreadDe } from '#shared/utils/landtagUnread'
 import { LAND_DRAFTS_CLOSED, LAND_DRAFTS_MISSING_GAPS_DE, LAND_NAME, landShortTitle } from '#shared/utils/laender'
 import { PUBLISHER_NAME_DE, eurLexSource, parliamentProcedureSource, risSource, type SourceEntry } from '#shared/utils/provenance'
 import { viewOfRow, type EntryState, type EntryView } from './entryView'
@@ -298,6 +299,12 @@ export function incompleteNotesDe(incomplete: readonly EuPublisher[]): string[] 
   ]
 }
 
+/** The same on one act's page, whose rows show where each draft stands: also the registers of the Landtage not read (`landtagUnreadDe`). */
+export function actIncompleteNotesDe(incomplete: readonly EuPublisher[], drafts: readonly { row: EuListRow }[]): string[] {
+  const landtag = landtagUnreadDe(drafts.flatMap(({ row }) => (row.kind === 'land' ? [row.item] : [])))
+  return [...incompleteNotesDe(incomplete), ...(landtag ? [gapDe('unavailable', landtag)] : [])]
+}
+
 /* ------------------------------------------------------------------ *
  * One act
  * ------------------------------------------------------------------ */
@@ -337,7 +344,7 @@ export interface EuActPageView {
   restating: EntryView[]
   /**
    * The one caveat the page says (06.11.2026): what could not be read, and
-   * the Land that is not (`incompleteNotesDe`). Not the Länder without a
+   * the Land that is not (`actIncompleteNotesDe`). Not the Länder without a
    * draft nor the window — an absence is no finding (rule D6), and what the
    * map reads stands under „Methode".
    */
@@ -496,7 +503,7 @@ export function euActPageView(r: EuActResponse): EuActPageView {
     said: Object.fromEntries(entries.map((e, i) => [e.key, saidDe(r.implementing[i]!)])),
     chart,
     restating: r.restating.map((d) => viewOfRow(d.row)),
-    incomplete: incompleteNotesDe(r.incomplete),
+    incomplete: actIncompleteNotesDe(r.incomplete, [...r.implementing, ...r.restating]),
   }
 }
 

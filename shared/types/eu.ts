@@ -147,8 +147,9 @@ export interface EuActDraft {
   begutachtung: { start: string | null; end: string | null }
   /**
    * Null where the stand could not be read in time — the Bund's station
-   * map is cold after a restart — and the row then shows its dates
-   * without a bar. Never „Heute" for a law that may long be promulgated.
+   * map is cold after a restart, or the register of a Landtag that could
+   * name it (`LandConsultation.landtagUnread`) — and the row then shows its
+   * dates without a bar. Never „Heute" for a law that may long be promulgated.
    */
   stand: EuStand | null
   marker: EuMarker

@@ -112,7 +112,7 @@ export function assembleBundLandMap(inputs: BundLandMapInputs): BundLandMap {
         path: landDraftPath(l.land, l.id),
         title: l.title,
         begutachtung: { start: l.startedAt, end: l.deadline },
-        stand: standOfLand(l.stage, inputs.today),
+        stand: standOfLand(l, inputs.today),
         partial: f.act.partial,
         row: { kind: 'land', key, item: withoutEu(l) },
       })

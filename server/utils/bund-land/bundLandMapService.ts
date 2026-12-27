@@ -38,7 +38,7 @@ import { onCurrentVerdicts, type VerdictsRead } from '../laender/verdicts'
 import { getStationMapForGp } from '../parliament/stationMap'
 import { RIS_API_BASE, risJson, type UpstreamPolicy } from '../upstream/fetch'
 import { landKey } from '../eu/euMapStore'
-import { landNumberOf } from '../eu/euMap'
+import { awaitsLandtag, landNumberOf } from '../eu/euMap'
 import { bgblActFor, getFristClause } from './bgblActService'
 import { assembleBundLandMap, type BundLandMap, type BundLandMapAct, type FederalAct } from './bundLandMap'
 import { bundLandStore, type BundLandStoreFile, type LandAusfuehrungFact } from './bundLandStore'
@@ -178,8 +178,8 @@ async function assembleFromStore(gp: string): Promise<Gathered<BundLandMap | nul
     today: todayIso(),
   })
   // Without the federal search the acts no Land has reached are missing: served, not kept.
-  // While a Land's cold read is under way: kept a minute. A Land that is down is named in the map and kept with it (`eu/euMapService.ts`).
-  const reading = laender.sources.some((s) => s.reading)
+  // While a Land's cold read is under way, or its Landtag's register is being read in: kept a minute. A Land that is down is named in the map and kept with it (`eu/euMapService.ts`).
+  const reading = laender.sources.some((s) => s.reading) || awaitsLandtag(Object.values(map.acts).flatMap((a) => a.drafts))
   return { value: map, complete: federal !== null && !reading, ...(federal !== null && reading ? { pending: true } : {}), verdicts: laender.verdicts }
 }
 

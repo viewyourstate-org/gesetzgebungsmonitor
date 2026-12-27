@@ -215,6 +215,8 @@ export function listNotesOf(list: ListRows, filters: ListRowsFilters, sources: L
     .map((s) => listGapOf(`land-${s.land}-ohne-nummer`, 'outOfScope', withoutNumberListParts(s)))
   /* The entries of a Land's list whose own page did not read. */
   const landUnreadEntriesGaps: ListGap[] = list.landUnreadEntries.flatMap((s) => landUnreadEntryGaps(s.land, s.entries))
+  /* The registers of the Landtage not read, which place the rows that stand. */
+  const landtagGaps: ListGap[] = list.landtagUnread ? [listGapOf('landtagUnread', 'unavailable', [list.landtagUnread])] : []
   const landLawsGaps: ListGap[] = unreadableLandLaws.length
     ? [listGapOf('landLaws', 'unavailable', [landLawsUnreadableDe(unreadableLandLaws.map((s) => s.land))])]
     : []
@@ -233,6 +235,7 @@ export function listNotesOf(list: ListRows, filters: ListRowsFilters, sources: L
     ...landGaps,
     ...landWithoutNumberGaps,
     ...landUnreadEntriesGaps,
+    ...landtagGaps,
   ]
 
   /* What the span and the station tabs cannot hold. */
@@ -375,7 +378,7 @@ export function listNotesOf(list: ListRows, filters: ListRowsFilters, sources: L
     landWithoutNumberGaps,
     landUnreadEntriesGaps,
     /* What was not read, for `/suche`, which shows of the list's sentences these alone. */
-    unreadGaps: mergeListGaps([...fristGaps, ...lawsGaps, ...landLawsGaps, ...landGaps, ...landWithoutNumberGaps, ...landUnreadEntriesGaps]),
+    unreadGaps: mergeListGaps([...fristGaps, ...lawsGaps, ...landLawsGaps, ...landGaps, ...landWithoutNumberGaps, ...landUnreadEntriesGaps, ...landtagGaps]),
     nothingReadable,
     nothingRead,
     nothingReadDe,

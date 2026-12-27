@@ -125,6 +125,14 @@ describe('the act page', () => {
     expect(v.entries).toHaveLength(3)
   })
 
+  it('says that the register of a Landtag is not read, of a draft that stands on the page', () => {
+    const bgld = draft('bgld-1', 'bgld')
+    const unread = { ...bgld, stand: null, row: { ...bgld.row, item: { ...item('bgld-1', 'bgld'), landtagUnread: 'pending' as const } } } as typeof bgld
+    const TEXT = 'Gerade nicht abrufbar: die Regierungsvorlagen des Burgenländischen Landtags, weshalb Entwürfe aus dem Burgenland schon weiter sein können, als hier steht.'
+    expect(bundLandActPageView(response([unread])).incomplete).toContain(TEXT)
+    expect(bundLandActPageView(response([bgld])).incomplete).not.toContain(TEXT)
+  })
+
   it('has no count and no chart without drafts', () => {
     const v = bundLandActPageView(response([]))
     expect(v.count).toBeNull()

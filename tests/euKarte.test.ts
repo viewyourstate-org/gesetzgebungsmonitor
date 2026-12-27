@@ -255,11 +255,19 @@ describe('the stand', () => {
   })
 
   it('Land: Landesgesetzblatt, the Landtag\'s dated Beschluss, else today — unknown where the stage is', () => {
-    expect(standOfLand({ station: 'bgbl', label: 'LGBl.', detail: '57/2026', date: '2026-06-01' }, TODAY)).toEqual({ date: '2026-06-01', label: 'Landesgesetzblatt' })
-    expect(standOfLand({ station: 'parlament', label: 'Beschluss', detail: null, date: '2026-05-01' }, TODAY)).toEqual({ date: '2026-05-01', label: 'Beschluss' })
-    expect(standOfLand({ station: 'parlament', label: 'Landtag', detail: null, date: null }, TODAY)).toEqual({ date: TODAY, label: 'Heute' })
-    expect(standOfLand(null, TODAY)).toEqual({ date: TODAY, label: 'Heute' })
-    expect(standOfLand('unknown', TODAY)).toBeNull()
+    const at = (stage: LandConsultation['stage']) => standOfLand({ land: 'ooe', stage }, TODAY)
+    expect(at({ station: 'bgbl', label: 'LGBl.', detail: '57/2026', date: '2026-06-01' })).toEqual({ date: '2026-06-01', label: 'Landesgesetzblatt' })
+    expect(at({ station: 'parlament', label: 'Beschluss', detail: null, date: '2026-05-01' })).toEqual({ date: '2026-05-01', label: 'Beschluss' })
+    expect(at({ station: 'parlament', label: 'Landtag', detail: null, date: null })).toEqual({ date: TODAY, label: 'Heute' })
+    expect(at(null)).toEqual({ date: TODAY, label: 'Heute' })
+    expect(at('unknown')).toBeNull()
+  })
+
+  it('Land: no „Heute" while the Landtag\'s register that could name a Beschluss is not read', () => {
+    expect(standOfLand({ land: 'bgld', landtagUnread: 'pending' }, TODAY)).toBeNull()
+    expect(standOfLand({ land: 'bgld' }, TODAY)).toEqual({ date: TODAY, label: 'Heute' })
+    // Steiermark's gives a row the Vorlage alone, which is „Heute" too.
+    expect(standOfLand({ land: 'stmk', landtagUnread: 'pending' }, TODAY)).toEqual({ date: TODAY, label: 'Heute' })
   })
 })
 

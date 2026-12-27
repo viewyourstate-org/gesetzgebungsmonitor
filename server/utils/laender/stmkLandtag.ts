@@ -710,6 +710,11 @@ export function stmkListStages<D extends LandConsultation>(
   })
 }
 
+/** A list's rows while the index is not read: each it may give the Vorlage's stage says so. */
+export function stmkListUnread<D extends LandConsultation>(rows: readonly D[], landtagUnread: NonNullable<LandConsultation['landtagUnread']>): D[] {
+  return rows.map((row) => (!row.active && row.kind === 'gesetz' && !row.stage ? { ...row, landtagUnread } : row))
+}
+
 /**
  * The Landesgesetzblatt a Beschluss dates (17.12.2026): the Steiermark
  * kundmacht a law as „Gesetz vom 7. Juli 2026, mit dem …", dated by the

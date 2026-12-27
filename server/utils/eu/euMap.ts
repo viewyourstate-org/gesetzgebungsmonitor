@@ -28,7 +28,6 @@ import type {
   EuStand,
   LandCode,
   LandConsultation,
-  LandStage,
   RisConsultation,
 } from '../../../shared/types'
 import { euActPath } from '../../../shared/utils/eu'
@@ -36,6 +35,7 @@ import { gpOfDay } from '../../../shared/utils/gp'
 import { draftFristStart } from '../../../shared/utils/fristStart'
 import { withinBudget } from '../http/budget'
 import { LAND_CODES, LAND_DRAFTS_MISSING, landDraftPath } from '../../../shared/utils/laender'
+import { isLandWayUnread } from '../../../shared/utils/landtagUnread'
 import { draftPath, risDraftPath } from '../../../shared/utils/procedureRoot'
 import { landKey, meKey, risKey, type EuStoreFile } from './euMapStore'
 
@@ -129,14 +129,20 @@ export function standOfRis(outcome: BgblOutcome | undefined, outcomesRead: boole
 /**
  * Where a Land's draft stands: the Landesgesetzblatt, the Landtag's
  * Beschluss where its stage dates one, else today. Null where the Land's
- * stage could not be read (`'unknown'`).
+ * stage could not be read (`'unknown'`), or the register of its Landtag
+ * that could name either was not (`landtagUnread`).
  */
-export function standOfLand(stage: LandStage | null | 'unknown' | undefined, today: string): EuStand | null {
-  if (stage === 'unknown') return null
+export function standOfLand(draft: Pick<LandConsultation, 'land' | 'stage' | 'landtagUnread'>, today: string): EuStand | null {
+  const { stage } = draft
+  if (stage === 'unknown' || isLandWayUnread(draft, ['parlament', 'bgbl'])) return null
   if (stage?.station === 'bgbl' && stage.date) return { date: stage.date, label: 'Landesgesetzblatt' }
   if (stage?.station === 'parlament' && stage.date) return { date: stage.date, label: 'Beschluss' }
   return { date: today, label: 'Heute' }
 }
+
+/** Whether a row waits for the register of its Landtag, which is still being read in: a map with one is kept a minute, as while a Land's cold read is under way. */
+export const awaitsLandtag = (rows: readonly { row: EuListRow }[]): boolean =>
+  rows.some(({ row }) => row.kind === 'land' && row.item.landtagUnread === 'pending' && isLandWayUnread(row.item))
 
 /**
  * The map: every listed draft whose stored fact is available and carries a
@@ -210,7 +216,7 @@ export function assembleEuMap(inputs: EuMapInputs): EuMap {
       citation: null,
       kind: l.kind,
       begutachtung: { start: l.startedAt, end: l.deadline },
-      stand: standOfLand(l.stage, today),
+      stand: standOfLand(l, today),
     }, { kind: 'land', key: landKey(l.land, landNumberOf(l.id)), item: withoutEu(l) })
   }
 

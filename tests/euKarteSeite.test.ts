@@ -15,6 +15,7 @@ import {
   laneNameOf,
   restatingCountsDe,
 } from '../app/utils/euKarte'
+import type { LandConsultation } from '../shared/types'
 import type { EuActDraft, EuActResponse, EuActsResponse } from '../shared/types/eu'
 import { viewOfRow } from '../app/utils/entryView'
 import { draftSummary } from './helpers/builders'
@@ -254,6 +255,15 @@ describe('euActPageView', () => {
     expect(euActPageView(response({})).incomplete).toEqual(CLOSED)
     // Kärnten is not read, so it is never named as an outage, whatever the map names incomplete.
     expect(incompleteNotesDe(['bund', 'ktn', 'stmk'])).toEqual(['Gerade nicht abrufbar: Bund und Steiermark – Entwürfe von dort können fehlen.', ...CLOSED])
+  })
+
+  it('says that the register of a Landtag is not read, of the drafts that stand on the page', () => {
+    const item: LandConsultation = { id: 'bgld-1', land: 'bgld', kind: 'gesetz', title: 'Bgld. Gesetz', startedAt: null, deadline: '2026-05-01', url: 'https://example.org', documents: [], active: false }
+    const land = (over: Partial<LandConsultation>) => draft({ key: 'land:bgld-1', publisher: 'bgld', stand: null, row: { kind: 'land', key: 'land:bgld-1', item: { ...item, ...over } } })
+    const TEXT = 'Gerade nicht abrufbar: die Regierungsvorlagen des Burgenländischen Landtags, weshalb Entwürfe aus dem Burgenland schon weiter sein können, als hier steht.'
+    expect(euActPageView(response({ implementing: [land({ landtagUnread: 'pending' })] })).incomplete).toContain(TEXT)
+    expect(euActPageView(response({ restating: [land({ landtagUnread: 'unavailable' })] })).incomplete).toContain(TEXT)
+    expect(euActPageView(response({ implementing: [land({})] })).incomplete).not.toContain(TEXT)
   })
 })
 

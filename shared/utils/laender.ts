@@ -287,7 +287,8 @@ export function landPublicationNote(land: LandCode, kind: LandDraftKind | undefi
  * Vorarlberg's page per Gesetzesvorhaben gives Vorlage, Beschluss and
  * Landesgesetzblatt under the draft (`vbgVorhaben.ts`, 26.12.2026), and
  * Burgenland's Landtag Vorlage and Beschluss in its register
- * (`bgldLandtag.ts`, 27.12.2026). Shared by `/entwuerfe` and the homepage's boxes since
+ * (`bgldLandtag.ts`, 27.12.2026); while either register is not read, the list
+ * says so (`landtagUnread.ts`). Shared by `/entwuerfe` and the homepage's boxes since
  * 30.10.2026, so a chip cannot be open in one and dashed in the other. */
 export const LAND_FOLLOWED_STATIONS: Record<LandCode, readonly DraftStation[] | 'all'> = {
   bgld: 'all',
