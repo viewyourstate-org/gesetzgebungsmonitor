@@ -428,7 +428,7 @@ export const BEGUTACHTUNG_DE = {
       lead: 'Wer Stellung nehmen kann',
       entries: [
         { mark: 'full', label: 'alle', text: 'Jede Person kann Stellung nehmen.' },
-        { mark: 'part', label: 'nur ein Teil', text: 'Nur die Personen oder Stellen, die neben dem Zeichen stehen; welche Stellen, steht in der geöffneten Zeile.' },
+        { mark: 'part', label: 'nur ein Teil', text: 'Nur die Personen, die neben dem Zeichen stehen.' },
         { mark: 'practice', label: SHORT_PRACTICE, text: 'Kein gelesener Text regelt es; in der Praxis kann jede Person Stellung nehmen.' },
       ],
     },
@@ -444,8 +444,8 @@ export const BEGUTACHTUNG_DE = {
 /**
  * The short answers drawn as marks in „Begutachtung" (04.12.2026): the
  * first three columns' scale, „Wer Stellung nehmen kann", and „nicht
- * geregelt" wherever it stands. Every other answer stays a word. The two
- * partial answers of „Wer" keep their word beside the mark: grey says
+ * geregelt" wherever it stands. Every other answer stays a word. The
+ * partial answer of „Wer" keeps its word beside the mark: grey says
  * „only some", the word says who.
  */
 export const BEGUTACHTUNG_MARKS: Readonly<Record<string, RechtslageCellMark>> = {
@@ -455,7 +455,6 @@ export const BEGUTACHTUNG_MARKS: Readonly<Record<string, RechtslageCellMark>> = 
   [SHORT_PRACTICE]: { mark: 'practice' },
   alle: { mark: 'full' },
   [SHORT_CITIZENS]: { mark: 'part', word: true },
-  'bestimmte Stellen': { mark: 'part', word: true },
   [SHORT_NOT_REGULATED]: { mark: 'open' },
 }
 
@@ -622,7 +621,7 @@ const LAND: Record<LandCode, Omit<LandRechtslage, 'land' | 'id' | 'name'>> = {
   },
   t: {
     duty: 'required',
-    short: { laws: 'vorgeschrieben', ordinances: SHORT_NOT_REGULATED, motions: SHORT_NOT_REGULATED, who: 'bestimmte Stellen', frist: SHORT_NOT_REGULATED, omission: SHORT_VALID },
+    short: { laws: 'vorgeschrieben', ordinances: SHORT_NOT_REGULATED, motions: SHORT_NOT_REGULATED, who: SHORT_NOT_REGULATED, frist: SHORT_NOT_REGULATED, omission: SHORT_VALID },
     rows: {
       laws: 'jeder Gesetzentwurf der Landesregierung, außer die besondere Dringlichkeit lässt es nicht zu',
       ordinances: NOT_IN_CONSTITUTION,
