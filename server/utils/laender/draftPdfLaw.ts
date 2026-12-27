@@ -297,7 +297,9 @@ const OPENS_RE = /^(?:\d+\.\s?\d+\.\s|\d+\s+(?:Im|In|Dem|Nach|Vor)\s|[„"»]?\d
  * which RIS sets as a heading and `segmentUnits` drops as payload, and the
  * § entries of a table of contents, which RIS sets as `inhaltsvz`.
  */
-const DIVISION_RE = /^[„"»]?(?:\d+[a-z]?|[IVXL]+)\.\s*(?:Abschnitt|Unterabschnitt|Hauptstück|Teil)(?:\s.*)?$/i
+const DIVISION_RE = /^[„"»]?(?:\d+[a-z]?|[IVXL]+)\.\s*(?:Abschnitt|Unterabschnitt|Hauptstück|Teil):?(?:\s.*)?$/i
+/** Without its full stop and alone on its line: „7 Abschnitt" (Burgenland LGBl. Nr. 102/2019; 27.12.2026). */
+const DIVISION_UNSTOPPED_RE = /^\d{1,2} (?:Abschnitt|Unterabschnitt|Hauptstück|Teil)$/
 /* Nor a cross-reference wrapped onto its own line (15.11.2026): „… Soweit
    jedoch Förderungsmaßnahmen nach dem / 4. Unterabschnitt geboten sind, …"
    (Tirol 2026-135, § 7) took the pattern above for a heading, and the reader
@@ -327,7 +329,7 @@ const DIVISION_RUNNING_RE = /^[„"»]?(?:\d+[a-z]?|[IVXL]+[a-z]?)\.\s*(?:[Aa]bs
    over 1.232 cached Land PDFs: 16 change, every change law text restored,
    no line dropped that was kept before. */
 const ROMAN_DIVISION_RE = /^[„"»]?[IVXL]+[a-z]?\.\s+(?!(?:Abschnitt|Unterabschnitt|Hauptstück|Teil)e?s\b|Ordnung\b|Dienstklasse\b)\p{Lu}\D*$/u
-const isDivision = (line: string) => (DIVISION_RE.test(line) || ROMAN_DIVISION_RE.test(line)) && !DIVISION_RUNNING_RE.test(line)
+const isDivision = (line: string) => (DIVISION_RE.test(line) || DIVISION_UNSTOPPED_RE.test(line) || ROMAN_DIVISION_RE.test(line)) && !DIVISION_RUNNING_RE.test(line)
 const TOC_ENTRY_RE = /^[„"»]?§{1,2}\s*\d+[a-z]*(?:\s+\S|[“"«]?$)/
 
 /** A new law's § designation alone on its line („§ 2"); its title follows. */

@@ -300,6 +300,18 @@ describe('lawBlocksFromPdfPages — a Land draft from its PDF', () => {
   })
 })
 
+describe('a division heading without its full stop or with a colon', () => {
+  it('is one all the same (Burgenland LGBl. Nr. 102/2019, „7 Abschnitt" above § 60; 27.12.2026)', () => {
+    const units = landDraftUnits([page('Der Landtag hat beschlossen:', '6. Abschnitt', 'Konsolidierung', '§ 59', 'Bericht', 'Das Gleichgewicht ist zu erreichen.', '7 Abschnitt', 'Schlussbestimmungen', '§ 60', 'Inkrafttreten', 'Diese Verordnung tritt am 1. Jänner in Kraft.')])!
+    expect(units.map((u) => [u.id, u.text])).toEqual([['§59', 'Das Gleichgewicht ist zu erreichen.'], ['§60', 'Diese Verordnung tritt am 1. Jänner in Kraft.']])
+  })
+
+  it('and with a colon behind it (LGBl. Nr. 60/2019, „14. Abschnitt:" above § 50)', () => {
+    const units = landDraftUnits([page('Der Landtag hat beschlossen:', '§ 49', 'Bericht', 'Das Gleichgewicht ist zu erreichen.', '14. Abschnitt:', 'Nachweis der Kenntnisse durch Ablegung einer Prüfung', 'durch eine unabhängige Prüferin', '§ 50', 'Inkrafttreten', 'Diese Verordnung tritt am 1. Jänner in Kraft.')])!
+    expect(units.map((u) => [u.id, u.text])).toEqual([['§49', 'Das Gleichgewicht ist zu erreichen.'], ['§50', 'Diese Verordnung tritt am 1. Jänner in Kraft.']])
+  })
+})
+
 describe('a suspended compound at the end of a line', () => {
   it('keeps its hyphen before „bzw." as before „und" (Burgenland LGBl. Nr. 65/2024, § 14; 27.12.2026)', () => {
     const units = landDraftUnits([page('Der Landtag hat beschlossen:', '§ 14', 'Dienstprüfung', '(1) Die Prüfung in einer niedrigeren Verwendungs-', 'bzw. Entlohnungsgruppe wird angerechnet.', '(2) Die Dienst-', 'prüfung entfällt.')])!
@@ -369,6 +381,15 @@ describe('diffLandDraft — the draft against the Landesgesetzblatt', () => {
     expect(changes(novelle('1. Die Überschrift zum 2. Hauptstück Erzeugungsanlagen 1. Abschnitt lautet:', title), novelle('1. Die Überschrift zum 1. Abschnitt des 2. Hauptstückes lautet:', title))).toEqual(['Z1→Z1 changed'])
     // LGBl. Nr. 86/2016: „Nach § 2 wird folgender § 2a eingefügt" is about § 2a.
     expect(changes(novelle('1. § 2a wird eingefügt und lautet:', '„Der Regionalverband Leithaauen-Neusiedlersee wird aufgelöst.“'), novelle('1. Nach § 2 wird folgender § 2a eingefügt:', '„§ 2a', 'Der Regionalverband LEITHAAUEN Neusiedlersee wird aufgelöst.“'))).toEqual(['Z1→Z1 changed'])
+  })
+
+  it('reads a table\'s leader dots as the space they fill, however few they are (LGBl. Nr. 79/2020, § 3)', () => {
+    const units = (dots: string, sum: string) => landDraftUnits([page('Der Landtag hat beschlossen:', '§ 1', 'Abgabe', '(1) Die Abgabe beträgt', `a) bei einer Fläche bis 70 m²${dots}120,52 Euro`, `b) darüber${dots}${sum} Euro.`)])!
+    const [unit] = diffLandDraft(units(' ......... ', '156,49'), units(' ', '160,00'))
+    expect(unit!.segments!.filter((x) => x.type !== 'equal').map((x) => x.text.trim())).toEqual(['156,49', '160,00'])
+    // The blank a draft leaves in a date stays a blank (Salzburg 32001).
+    const date = (day: string) => landDraftUnits([page('Der Landtag hat beschlossen:', '§ 1', 'Inkrafttreten', `Dieses Gesetz tritt mit ${day} in Kraft.`)])!
+    expect(diffLandDraft(date('........2025'), date('1. September 2025'))[0]!.segments!.some((x) => x.type === 'removed' && x.text.includes('........'))).toBe(true)
   })
 
   it('takes, of several at one place, the two that are most alike', () => {
