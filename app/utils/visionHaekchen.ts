@@ -65,6 +65,7 @@
  * German copy lives here, beside the keys. Pure module.
  */
 import { sourceSlug } from '#shared/utils/laender'
+import { researchMemoUrl } from '#shared/utils/repository'
 import { VISION_CHANGES_PATH, VISION_SOURCE_PARAM, type VisionStelle } from '#shared/utils/visionAddress'
 import { VISION_ANTWORT_STUFEN, VISION_STANDARD_DE } from './visionDatenstruktur'
 import { visionOpenAt } from './visionZeilen'
@@ -911,5 +912,5 @@ export const VISION_LISTE_DE = {
   /** Beside the choice: the address of the chosen list, for who passes it on. */
   link: { was: 'Link', kopieren: 'Link kopieren' },
   /** In the credit line: the row of the memo behind each box, and the rule by which one is ticked. A journalist will not take a tick, or its absence, on our word. */
-  belege: { label: 'Belege zu jedem Kästchen', href: 'https://github.com/viewyourstate-org/begutachtungs-monitor/blob/main/docs/research/vision-bestandsaufnahme.md' },
+  belege: { label: 'Belege zu jedem Kästchen', href: researchMemoUrl('vision-bestandsaufnahme.md') },
 } as const

@@ -109,6 +109,7 @@ import { isClosedUrl } from '#shared/utils/closedSources'
 import { EU_ADDRESSES, LAND_ADDRESSES, landtagRegisterAddress, type LandAddresses, type SourceAddress } from '#shared/utils/quellenAdressen'
 import { LAND_ANTRAEGE_CLOSED, LAND_ANTRAEGE_READ, landRegistersClosedDe, landtageDe } from '#shared/utils/landAntraege'
 import { PAGE_NAME_DE } from '#shared/utils/pageNames'
+import { REPOSITORY_URL } from '#shared/utils/repository'
 import { VISION_GAPS_PATH, VISION_OVERVIEW_PATH } from '#shared/utils/visionAddress'
 
 usePageSeo({
@@ -552,7 +553,7 @@ const TIROL_VERORDNUNGEN = LAND_ADDRESSES.t.verordnungen
       <p>
         Der Quellcode ist unter der
         <ExternalLink
-          href="https://github.com/viewyourstate-org/begutachtungs-monitor"
+          :href="REPOSITORY_URL"
           class="link-inline"
         >AGPL-3.0 veröffentlicht</ExternalLink>.
       </p>

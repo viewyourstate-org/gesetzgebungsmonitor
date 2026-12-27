@@ -188,8 +188,7 @@ Land is read from: the head of its file in `server/utils/laender/`.
   - For good: the line on `/ueber` and the homepage's `alternateName`.
   - Kept on purpose, because a change would break something no reader sees:
     the identifiers in feeds and calendars (`FEED_UID_DOMAIN`), the
-    robots.txt token beside the new one, the server's units and folders, and
-    the repository on GitHub.
+    robots.txt token beside the new one, and the server's units and folders.
 
 ## Caches and memory
 

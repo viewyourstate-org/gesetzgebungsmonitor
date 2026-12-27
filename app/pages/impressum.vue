@@ -42,6 +42,7 @@
  * together.
  */
 import { PAGE_NAME_DE } from '#shared/utils/pageNames'
+import { REPOSITORY_ISSUES_URL, REPOSITORY_URL } from '#shared/utils/repository'
 import { PUBLISHER, boardLineOf } from '~/utils/publisher'
 
 usePageSeo({
@@ -188,7 +189,7 @@ const boardLine = boardLineOf(PUBLISHER.board)
         >{{ contact.email }}</a>
         oder als
         <ExternalLink
-          href="https://github.com/viewyourstate-org/begutachtungs-monitor/issues"
+          :href="REPOSITORY_ISSUES_URL"
           class="link-inline"
         >GitHub-Issue</ExternalLink>.
       </p>
@@ -204,7 +205,7 @@ const boardLine = boardLineOf(PUBLISHER.board)
         <NuxtLink to="/quellen" class="link-inline">Quellen und Lizenzen</NuxtLink>.
         Der Quellcode des Monitors ist unter der
         <ExternalLink
-          href="https://github.com/viewyourstate-org/begutachtungs-monitor"
+          :href="REPOSITORY_URL"
           class="link-inline"
         >AGPL-3.0 veröffentlicht</ExternalLink>.
       </p>

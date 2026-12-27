@@ -3,6 +3,7 @@ import { EXCEPT_CLOSED_DE, LAND_DRAFTS_CLOSED, laenderReadDe } from '#shared/uti
 import { isSiteFeedbackOn } from '#shared/utils/siteFeedback'
 import { REPORT_LABEL_DE } from '~/utils/contact'
 import { PAGE_NAME_DE } from '#shared/utils/pageNames'
+import { REPOSITORY_ISSUES_URL } from '#shared/utils/repository'
 import { PUBLISHER } from '~/utils/publisher'
 import { BUND_DRAFTS_PATH, LEVEL_PAGE_NAME_DE } from '#shared/utils/levelPaths'
 
@@ -341,7 +342,7 @@ const contact = useContact()
         auf jeder Seite (ohne Absender, ohne Antwort),
         per E-Mail oder als
         <ExternalLink
-          href="https://github.com/viewyourstate-org/begutachtungs-monitor/issues"
+          :href="REPOSITORY_ISSUES_URL"
           class="link-inline"
         >GitHub-Issue</ExternalLink>.
         Was aus dem Feedback wird, steht auf der Seite
@@ -355,7 +356,7 @@ const contact = useContact()
         fehlt oder ist schwer zu verstehen: Jeder solche Hinweis hilft, per
         E-Mail oder als
         <ExternalLink
-          href="https://github.com/viewyourstate-org/begutachtungs-monitor/issues"
+          :href="REPOSITORY_ISSUES_URL"
           class="link-inline"
         >GitHub-Issue</ExternalLink>.
         Wo der Monitor selbst vergleicht, zählt oder einordnet, steht unter

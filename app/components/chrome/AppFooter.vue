@@ -65,6 +65,7 @@
 import { isSiteFeedbackOn } from '#shared/utils/siteFeedback'
 import { COOPERATION_DE } from '~/utils/contact'
 import { PAGE_NAME_DE } from '#shared/utils/pageNames'
+import { REPOSITORY_URL } from '#shared/utils/repository'
 import { SITE_FEEDBACK_PATH } from '~/utils/siteFeedback'
 
 const contact = useContact()
@@ -80,7 +81,7 @@ const footerLinks: readonly { label: string; to?: string; href?: string }[] = [
   { label: PAGE_NAME_DE['/impressum'], to: '/impressum' },
   { label: PAGE_NAME_DE['/datenschutz'], to: '/datenschutz' },
   { label: 'Projekt unterstützen', to: '/ueber#support' },
-  { label: 'Quellcode auf GitHub', href: 'https://github.com/viewyourstate-org/begutachtungs-monitor' },
+  { label: 'Quellcode auf GitHub', href: REPOSITORY_URL },
 ]
 </script>
 

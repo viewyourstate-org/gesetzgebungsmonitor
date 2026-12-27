@@ -53,6 +53,7 @@
  */
 
 import { listDe } from '#shared/utils/draftList/listDe'
+import { researchMemoUrl } from '#shared/utils/repository'
 
 /** What an answer to a suggestion can say, in a sentence. As in Croatia and Estonia (`docs/research/mitreden-formate-europa.md`). */
 export const VISION_ANTWORT_STUFEN = ['gefolgt', 'teilweise gefolgt', 'nicht gefolgt', 'zur Kenntnis genommen'] as const
@@ -312,18 +313,15 @@ const BEISPIEL = [
   },
 ] as const
 
-/** Our research memos, in the public repository. */
-const MEMOS = 'https://github.com/viewyourstate-org/begutachtungs-monitor/blob/main/docs/research/'
-
 export const VISION_VORSCHLAG_DE = {
   heading: 'Unser Vorschlag für die gemeinsame Datenstruktur',
   /** What it rests on, before what it is (maintainer, 25.12.2026): without it a proposal of ours read like an idea and not like what we found. It says what was looked at and what came of it, never how much work it was and never „Stand der Technik". Seven states have fixed steps for an answer, not nine: two are known from second hand. */
   recherche: {
     lead: 'Er ist das Ergebnis unserer Recherche. Nachgesehen haben wir:',
     liste: [
-      { wo: 'Beim Bund und in allen neun Ländern', text: 'was sie heute zu einem Gesetz veröffentlichen und in welcher Form.', link: { label: 'Bestandsaufnahme', href: `${MEMOS}vision-bestandsaufnahme.md` } },
-      { wo: 'In der EU und international', text: 'welche Standards es für Gesetze und offene Daten schon gibt und welche unserer Angaben darin schon Platz haben.', link: { label: 'Zuordnung der Felder', href: `${MEMOS}vision-datenstruktur.md` } },
-      { wo: 'In 50 Staaten Europas', text: 'wie man dort bei Gesetzen mitredet und Antwort bekommt. Ein gemeinsames Format dafür haben wir nicht gefunden. In sieben Staaten gibt es aber feste Stufen für die Antwort, und überall sind dieselben drei dabei: gefolgt, teilweise gefolgt, nicht gefolgt. Unser Vorschlag übernimmt diese drei und ergänzt „zur Kenntnis genommen“.', link: { label: 'Vergleich', href: `${MEMOS}mitreden-formate-europa.md` } },
+      { wo: 'Beim Bund und in allen neun Ländern', text: 'was sie heute zu einem Gesetz veröffentlichen und in welcher Form.', link: { label: 'Bestandsaufnahme', href: researchMemoUrl('vision-bestandsaufnahme.md') } },
+      { wo: 'In der EU und international', text: 'welche Standards es für Gesetze und offene Daten schon gibt und welche unserer Angaben darin schon Platz haben.', link: { label: 'Zuordnung der Felder', href: researchMemoUrl('vision-datenstruktur.md') } },
+      { wo: 'In 50 Staaten Europas', text: 'wie man dort bei Gesetzen mitredet und Antwort bekommt. Ein gemeinsames Format dafür haben wir nicht gefunden. In sieben Staaten gibt es aber feste Stufen für die Antwort, und überall sind dieselben drei dabei: gefolgt, teilweise gefolgt, nicht gefolgt. Unser Vorschlag übernimmt diese drei und ergänzt „zur Kenntnis genommen“.', link: { label: 'Vergleich', href: researchMemoUrl('mitreden-formate-europa.md') } },
     ],
   },
   /** `link` leads to our offer to talk (`VISION_MITMACHEN_DE.gespraech`). */
@@ -336,7 +334,7 @@ export const VISION_VORSCHLAG_DE = {
   /** The third column of an opened document, and what stands in it. */
   imRis: { spalte: 'Bereits im RIS', werte: IM_RIS },
   /** The memo's mapping, for who would build it. */
-  technik: { before: 'Für die Technik: ', link: { label: 'welches Feld es im RIS, in ELI und ELI‑DL dafür gibt', href: `${MEMOS}vision-datenstruktur.md` }, after: '.' },
+  technik: { before: 'Für die Technik: ', link: { label: 'welches Feld es im RIS, in ELI und ELI‑DL dafür gibt', href: researchMemoUrl('vision-datenstruktur.md') }, after: '.' },
   beispiel: {
     summary: 'So sähe das als Datei aus',
     text: 'Alles darin ist erfunden.',
