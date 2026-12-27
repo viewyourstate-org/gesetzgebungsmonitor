@@ -136,6 +136,15 @@ export interface LandConsultation {
    * law's; the row and the page name both. Absent where there is none.
    */
   furtherLaws?: LandLawOfDraft[]
+  /**
+   * On a list's row: the register of the Land's Landtag, which could give
+   * this draft a station, was not read (27.12.2026; `LandReader.listStages`).
+   * `pending` while it is still being read in, `unavailable` where its read
+   * failed. Absent, a closed draft without a `stage` was looked for there
+   * and not found. Said once per list, never at the row
+   * (`shared/utils/landtagUnread.ts`).
+   */
+  landtagUnread?: 'pending' | 'unavailable'
   /** With `lgblSearch: 'widerlegt'`: what the search had found, „LGBl. Nr. 30/2026". */
   lgblRefuted?: string
   /** The EU fact's marker, as on `DraftSummary.eu`; absent where the map was not consulted or holds no reading of the draft. */

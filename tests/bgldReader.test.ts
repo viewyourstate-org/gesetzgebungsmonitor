@@ -49,8 +49,12 @@ vi.mock('../server/utils/laender/texts/kundmachung', () => ({
 const STANDS = 'land-bgld-stands'
 const holding = new Set<string>()
 const held = new Map<string, unknown>()
+/** The register of the Landtag, where a test answers for it. */
+const register = vi.fn<() => Promise<unknown>>()
+let registerAnswered = false
 vi.stubGlobal('defineCachedFunction', <A extends unknown[], T>(fn: (...args: A) => Promise<T>, opts: { name: string; getKey?: (...args: A) => string }) =>
   async (...args: A): Promise<T> => {
+    if (registerAnswered && opts.name === 'land-bgld-landtag') return register() as Promise<T>
     if (!holding.has(opts.name)) return fn(...args)
     const key = `${opts.name} ${opts.getKey?.(...args)}`
     if (!held.has(key)) held.set(key, await fn(...args))
@@ -78,6 +82,8 @@ vi.stubGlobal('fetch', vi.fn(async (input: string | URL | Request) => {
 }))
 
 beforeEach(() => {
+  registerAnswered = false
+  register.mockReset()
   held.clear()
   holding.clear()
   holding.add(STANDS)
@@ -233,5 +239,34 @@ describe('landJoins for Burgenland', () => {
     expect(joins.get('5/2015')).toBe(`bgld-${RULES}`)
     expect(joins.get('64/2014')).toBe(`bgld-${BEFORE_RIS}`)
     expect(joins.get('32/2010')).toBe(`bgld-${ORDINANCE}`)
+  })
+})
+
+describe('while the register of the Landtag is not read', () => {
+  /* The archive's laws of 2026 as recorded on 30.10.2026, most of them without the Land's line yet. */
+  beforeEach(() => {
+    registerAnswered = true
+    served.set(bgldArchiveUrl(2026, 'gesetz'), recorded('burgenland-abgeschlossen-gesetz-2026-2026-10-30.html'))
+  })
+  const unread = async () => [...(await onList()).values()].flatMap((d) => (d.landtagUnread ? [d] : []))
+  /** The closed Gesetzesentwürfe of these years no line and no search places. */
+  const unplaced = async () => [...(await onList()).values()].filter((d) => d.kind === 'gesetz' && !d.active && !d.stage && (d.deadline ?? '') > '2022').map((d) => d.id)
+
+  it('says so at the drafts it could place, whether it is still being read in or its read failed', async () => {
+    register.mockReturnValue(new Promise(() => {}))
+    const pending = await unread()
+    expect(pending.length).toBeGreaterThan(0)
+    expect(pending.map((d) => d.id)).toEqual(await unplaced())
+    expect(new Set(pending.map((d) => d.landtagUnread))).toEqual(new Set(['pending']))
+    register.mockRejectedValue(new Error('das Register antwortet nicht'))
+    const failed = await unread()
+    expect(failed.map((d) => d.id)).toEqual(pending.map((d) => d.id))
+    expect(new Set(failed.map((d) => d.landtagUnread))).toEqual(new Set(['unavailable']))
+  })
+
+  it('says nothing once it is read and holds no Vorlage of theirs', async () => {
+    register.mockResolvedValue({ vorlagen: [], unread: [], completeFrom: '2022-01-26' })
+    expect(await unplaced()).not.toEqual([])
+    expect(await unread()).toEqual([])
   })
 })

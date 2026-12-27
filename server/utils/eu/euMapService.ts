@@ -50,6 +50,7 @@ import { readLandEuRecht } from './landEuService'
 import { isVorblattDocument } from './vorblatt'
 import {
   assembleEuMap,
+  awaitsLandtag,
   kundmachungDayPlan,
   landNumberOf,
   lookupKundmachungDays,
@@ -305,11 +306,12 @@ async function runBuild(gp: string): Promise<EuMapBuildReport> {
  * and the map is kept a minute where one failed and seconds where it was
  * still building (`INCOMPLETE_MAP_TTL_MS`, `PENDING_MAP_TTL_MS`). A minute
  * too while a Land's cold read is under way (`LandSourceState.reading`,
- * 26.12.2026). Not where a Kundmachung's day or a Vorlage's Kundmachung went
- * unanswered: that is a soft gap (below). Nor where a Land is down or an
- * entry of it unread: the map names it (`unavailableLands`) and is kept, for
- * each assembly waits out that Land's timeouts again, for as long as it is
- * down.
+ * 26.12.2026), or the register of its Landtag is being read in
+ * (`awaitsLandtag`). Not where a Kundmachung's day or a Vorlage's
+ * Kundmachung went unanswered: that is a soft gap (below). Nor where a Land
+ * is down or an entry of it unread: the map names it (`unavailableLands`)
+ * and is kept, for each assembly waits out that Land's timeouts again, for
+ * as long as it is down.
  */
 async function assembleFromStore(gp: string): Promise<Gathered<EuMap | null> & { verdicts?: VerdictsRead }> {
   const patient = forBuild.delete(gp)
@@ -376,7 +378,7 @@ async function assembleFromStore(gp: string): Promise<Gathered<EuMap | null> & {
   // Calling the map incomplete here would hold it a minute only and
   // re-assemble it, with the wait, every minute while RIS is slow.
   const standsRead = chains !== null && outcomes !== null && risMap !== null
-  const complete = standsRead && !laender.sources.some((s) => s.reading)
+  const complete = standsRead && !laender.sources.some((s) => s.reading) && !awaitsLandtag(map.drafts)
   // Only still building, nothing failed: kept seconds, not the failure's minute.
   const pending = !standsRead && chainsRead.state !== 'failed' && outcomesRead.state !== 'failed' && risMapRead.state !== 'failed'
   return { value: map, complete, ...(pending ? { pending: true } : {}), verdicts: laender.verdicts }
@@ -389,7 +391,8 @@ const cachedEuMap = defineCachedFunction(assembleFromStore, {
   base: DERIVED_CACHE,
   getKey: (gp: string) => gp,
   // Complete: served up to a day old while it reassembles. Without the
-  // stands or a Land still being read: a minute, or seconds while the stands build, never stale past that.
+  // stands, or with a Land or its Landtag's register still being read: a
+  // minute, or seconds while the stands build, never stale past that.
   // Assembled before the last build replaced the store: refused, so the
   // build's read and the next list's assemble against the new store. And
   // once a Land's Kundmachungen are decided otherwise than its rows say.

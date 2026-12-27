@@ -47,7 +47,7 @@ vi.mock('../server/utils/bund-land/landBundesrechtService', () => ({ readLandAus
 vi.mock('../server/utils/bund-land/bgblActService', () => ({ bgblActFor: vi.fn(), getFristClause: vi.fn() }))
 vi.mock('../server/utils/lawtext/draftArticlesService', () => ({ getDraftArticles: vi.fn() }))
 vi.mock('../server/utils/upstream/fetch', () => ({ RIS_API_BASE: 'https://ris.invalid', risJson: vi.fn(async () => ({})) }))
-vi.mock('../server/utils/bund-land/bundLandMap', () => ({ assembleBundLandMap: ({ laender }: { laender: LandConsultation[] }) => ({ rows: laender }) }))
+vi.mock('../server/utils/bund-land/bundLandMap', () => ({ assembleBundLandMap: ({ laender }: { laender: LandConsultation[] }) => ({ rows: laender, acts: { a: { drafts: laender.map((item) => ({ row: { kind: 'land', key: item.id, item } })) } } }) }))
 vi.mock('../server/utils/bund-land/bundLandStore', () => ({ bundLandStore: { load: async () => ({ builtAt: '2026-12-26T03:50:00.000Z', entries: {}, incomplete: [] }) } }))
 
 const { readLaenderInWindow } = vi.mocked(await import('../server/utils/laender/sources'))
@@ -158,5 +158,32 @@ describe.each(Object.entries(KEEPERS))('%s', (_, named) => {
     })
     expect(await read(named)).toBe('LGBl. Nr. 143/2026')
     expect(await read(named)).toBeUndefined()
+  })
+})
+
+/* 27.12.2026: a list waits a moment for the register of a Landtag, which takes minutes after a restart. */
+describe.each(Object.entries(KEEPERS).filter(([name]) => name !== 'the newest laws on /laender'))('%s, a draft\'s Landtag not read', (_, named) => {
+  const readAfterAMinute = async (landtagUnread?: LandConsultation['landtagUnread']) => {
+    const { stage: _stage, ...draft } = DRAFT
+    readLaenderInWindow.mockImplementation(async () => ({ items: [{ ...draft, ...(landtagUnread ? { landtagUnread } : {}) }], sources: [], undated: {}, verdicts: {} }))
+    await named()
+    vi.setSystemTime(Date.now() + 30_000)
+    await named()
+    expect(readLaenderInWindow).toHaveBeenCalledTimes(1)
+    vi.setSystemTime(Date.now() + 31_000)
+    await named()
+    return readLaenderInWindow.mock.calls.length
+  }
+
+  it('is made again after a minute while the register is being read in', async () => {
+    expect(await readAfterAMinute('pending')).toBe(2)
+  })
+
+  it('is kept where its read failed: each assembly would find it so again', async () => {
+    expect(await readAfterAMinute('unavailable')).toBe(1)
+  })
+
+  it('is kept where it was read and the draft not found', async () => {
+    expect(await readAfterAMinute()).toBe(1)
   })
 })

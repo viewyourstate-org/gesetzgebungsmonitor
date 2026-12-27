@@ -16,7 +16,7 @@ import { formatDateDe } from '#shared/utils/format'
 import { EXCEPT_CLOSED_DE, LAND_CODES, LAND_NAME } from '#shared/utils/laender'
 import { viewOfRow, type EntryView } from './entryView'
 import { dayOf, edgeAlign, laneBarOf, type EuChartView } from './euRecht'
-import { incompleteNotesDe, laneNameOf } from './euKarte'
+import { actIncompleteNotesDe, laneNameOf } from './euKarte'
 import type { Station } from './spine'
 
 /** „BGBl. I Nr. 44/2025". */
@@ -238,6 +238,6 @@ export function bundLandActPageView(r: BundLandActResponse): BundLandActPageView
     partial,
     said,
     chart,
-    incomplete: incompleteNotesDe(r.incomplete.filter((p) => p !== 'bund')),
+    incomplete: actIncompleteNotesDe(r.incomplete.filter((p) => p !== 'bund'), drafts),
   }
 }

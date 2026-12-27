@@ -541,11 +541,20 @@ export function bgldUnreadGap(record: Pick<LandDraftDetail, 'enacted' | 'landtag
     : { station: 'rv', kind: 'unavailable', text: BGLD_CHAIN_GAP_DE.unavailable } }
 }
 
-/** A list's rows with the station the register gives them: a closed Gesetzesentwurf without a Landesgesetzblatt its Land names (`bgldWayOf`). */
+/** Whether the register may give a list's row its station: a closed Gesetzesentwurf without a Landesgesetzblatt its Land names. */
+const isPlacedByRegister = (row: LandConsultation) =>
+  !row.active && row.kind === 'gesetz' && row.stage !== 'unknown' && (!row.stage || row.stage.via === 'suche')
+
+/** A list's rows with the station the register gives them (`bgldWayOf`). */
 export function bgldListStages<D extends LandConsultation>(rows: readonly D[], register: BgldRegister, finds: ReadonlyMap<string, BgldFind>, index: readonly LgblEntry[]): D[] {
   return rows.map((row) => {
-    if (row.active || row.kind !== 'gesetz' || row.stage === 'unknown' || (row.stage && row.stage.via !== 'suche')) return row
+    if (!isPlacedByRegister(row)) return row
     const { chain } = bgldWayOf(row, register, finds, index)
     return chain ? { ...row, stage: chain.stage } : row
   })
+}
+
+/** A list's rows while the register is not read: each it may place says so, but none from before its new form, which it would not place either (`isBeforeRegister`). */
+export function bgldListUnread<D extends LandConsultation>(rows: readonly D[], landtagUnread: NonNullable<LandConsultation['landtagUnread']>): D[] {
+  return rows.map((row) => (isPlacedByRegister(row) && !isBeforeRegister(row.deadline) ? { ...row, landtagUnread } : row))
 }
