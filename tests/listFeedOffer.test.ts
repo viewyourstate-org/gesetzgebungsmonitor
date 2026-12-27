@@ -161,6 +161,9 @@ describe('listCalendarOfferOf', () => {
       { station: 'bgbl' },
       { status: 'closed' },
       { wer: 'klubs', nachher: 'neu' },
+      // Under a topic no RIS record stands, and these kinds have nothing else.
+      { norm: 'verordnung', thema: 'Verkehr' },
+      { norm: 'andere', thema: 'ohne' },
     ] as Record<string, string>[]) expect(calendarOf(query), JSON.stringify(query)).toEqual(SOURCE_ALL)
     expect(calendarOf({ begutachtung: 'unzugeordnet' }, SBG)).toEqual(SOURCE_ALL)
     // „Begutachtung" and the governments' own drafts can.

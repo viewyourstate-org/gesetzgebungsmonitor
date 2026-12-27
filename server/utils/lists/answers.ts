@@ -11,7 +11,7 @@
  * same shaping, and the same privacy filtering, which happens below these
  * calls, in the services.
  *
- * Imported by the feed only: a handler imports its own function, so a test
+ * Imported by the feed and the calendar only: a handler imports its own function, so a test
  * that runs one handler does not load the other eight.
  */
 import { laenderAnswer } from '../laender/laenderAnswer'

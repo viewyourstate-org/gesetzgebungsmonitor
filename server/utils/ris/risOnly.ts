@@ -204,7 +204,7 @@ export const getRisOnlyForGp = defineCachedFunction(
  * Feed und Kalender fallen. Die eine Abhilfe darf die andere nicht
  * aufheben.
  */
-export async function getCarryOverRisConsultations(currentGp: string): Promise<RisConsultation[]> {
+export async function getCarryOverRisConsultations(currentGp: string, { orThrow = false } = {}): Promise<RisConsultation[]> {
   if (windowPeriodFor(currentGp) !== currentGp) return []
   const prev = previousGp(currentGp)
   if (!prev) return []
@@ -213,8 +213,9 @@ export async function getCarryOverRisConsultations(currentGp: string): Promise<R
     /* `active` wie überall zur Anfragezeit, nicht aus dem Cache — der
      * Bestand oben ist absichtlich tagunabhängig. */
     return withRisActiveOn(items).filter((item) => item.active)
-  } catch {
-    // Eine Ergänzung darf die Liste, die sie ergänzt, nie mitreißen.
+  } catch (err) {
+    // Eine Ergänzung darf die Liste, die sie ergänzt, nicht mitreißen; ein Kalender ist die Ausnahme (`getCarryOverDrafts`).
+    if (orThrow) throw err
     return []
   }
 }

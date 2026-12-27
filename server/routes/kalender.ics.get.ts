@@ -17,7 +17,7 @@
  * list's calendar, its rows with a Frist (`server/utils/lists/listCalendar.ts`);
  * it takes none of the parameters above.
  */
-import { LAND_NAME } from '#shared/utils/laender'
+import { listCalendarNameDe } from '#shared/utils/draftList/listFeed'
 import { dedupeDraftList } from '../utils/parliament/draftList'
 import { feedSourceOf, landFeedItems } from '../utils/laender/feedSource'
 import { RESSORT_RE, scopeToRessort } from '../utils/ressortScope'
@@ -42,7 +42,7 @@ export default defineEventHandler(async (event) => {
   if (source !== 'bund') {
     merkeAbo(event, 'kalender', { quelle: source })
     const { items, withoutNumber, gap } = await landFeedItems(source, gp)
-    const body = buildIcsCalendar(siteUrl, [], [], items, `Begutachtungsfristen – Land ${LAND_NAME[source]}`, withoutNumber, gap)
+    const body = buildIcsCalendar(siteUrl, [], [], items, listCalendarNameDe(source), withoutNumber, gap)
     return respondWithEtag(event, body, 'text/calendar; charset=utf-8')
   }
   // Verordnungsfristen too — they are deadlines like any other, and this
@@ -55,11 +55,12 @@ export default defineEventHandler(async (event) => {
      * subscription that makes the case: a calendar app replaces the whole
      * event set on every refresh, so without this a Frist still 18 days away
      * would simply have fallen out of the subscriber's calendar on the day
-     * the new period convened (352/ME, 24.10.2024). */
-    getCarryOverDrafts(gp),
+     * the new period convened (352/ME, 24.10.2024). And for the same reason
+     * a period before that cannot be read is an error here. */
+    getCarryOverDrafts(gp, { orThrow: true }),
     // The same for the RIS half, and it is the bigger one: 20 records
     // carried a Frist over the 2019 boundary against 4 Ministerialentwürfe.
-    getCarryOverRisConsultations(gp),
+    getCarryOverRisConsultations(gp, { orThrow: true }),
   ])
   // Both halves get their `active` at request time, never from a cache:
   // `reconcileActive` for list 81, `withRisActiveOn` for the RIS records.
@@ -71,7 +72,7 @@ export default defineEventHandler(async (event) => {
   const scope = code ? scopeToRessort(code, me, ris) : null
   merkeAbo(event, 'kalender', { quelle: 'bund', ressort: code ? { code, bekannt: scope?.name != null } : undefined })
   const body = scope
-    ? buildIcsCalendar(siteUrl, scope.me, scope.ris, [], `Begutachtungsfristen – ${scope.name ?? code}`)
+    ? buildIcsCalendar(siteUrl, scope.me, scope.ris, [], listCalendarNameDe('bund', [scope.name ?? code!]))
     : buildIcsCalendar(siteUrl, me, ris)
 
   return respondWithEtag(event, body, 'text/calendar; charset=utf-8')

@@ -245,9 +245,9 @@ Land is read from: the head of its file in `server/utils/laender/`.
 - **A calendar is a 503 where a source of it failed or a filter could not be
   applied**, never an answer without that part: a calendar app replaces its
   whole set of events with each answer and would delete the rest, while on an
-  error it keeps what it has. A feed may say the same in a sentence. A single
-  entry that did not read is no error, which would hold back the others; the
-  description names it.
+  error it keeps what it has. A feed may say the same in a sentence. An entry
+  past its Frist that did not read is no error, which would hold back the
+  running ones for it; the description names it.
 
 ## Language models
 

@@ -42,9 +42,11 @@ import { getDraftsForGp, reconcileActive } from './drafts'
  * (`rankedPeriod.ts`) liest dieselbe Periode, teilt sich also im
  * Periodenwechsel den Eintrag.
  *
- * Wirft nie: eine Ergänzung darf die Liste, die sie ergänzt, nicht
+ * Wirft nicht: eine Ergänzung darf die Liste, die sie ergänzt, nicht
  * mitreißen. Fällt der Abruf aus, zeigt die Seite die laufende Periode
- * allein — also das, was sie vor dieser Datei gezeigt hat.
+ * allein — also das, was sie vor dieser Datei gezeigt hat. Ein Kalender ist
+ * die Ausnahme (`orThrow`, 27.12.2026): seine App löscht, was in der
+ * Antwort fehlt, und behält bei einem Fehler, was sie hat.
  *
  * UNGEFALTET, mit Absicht: Gefaltet wird nach dem Zusammenführen, beim
  * Aufrufer (`dedupeDraftList` in `/api/drafts`, `/api/dashboard`,
@@ -52,7 +54,7 @@ import { getDraftsForGp, reconcileActive } from './drafts'
  * `foldJointDraft` setzt bei einer einzelnen, schon gefalteten Zeile
  * `coMinistries` neu, aus dieser einen Zeile, also leer.
  */
-export async function getCarryOverDrafts(currentGp: string): Promise<DraftSummary[]> {
+export async function getCarryOverDrafts(currentGp: string, { orThrow = false } = {}): Promise<DraftSummary[]> {
   const prev = previousGp(currentGp)
   if (!prev) return []
   try {
@@ -63,7 +65,8 @@ export async function getCarryOverDrafts(currentGp: string): Promise<DraftSummar
      * beantworten kann. Ein Datensatz ohne Frist bleibt damit draußen,
      * sobald das Flag fällt — über vier beendete Perioden ist das keiner. */
     return items.map(reconcileActive).filter((item) => item.active)
-  } catch {
+  } catch (err) {
+    if (orThrow) throw err
     return []
   }
 }

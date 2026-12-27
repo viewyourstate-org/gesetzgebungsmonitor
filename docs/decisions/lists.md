@@ -245,7 +245,8 @@ and the search answer. How a list loads and words its notes:
   whichever way it came (maintainer; `bundEnactedPreview`), in the
   Bundesgesetzblatt's own order, so which law shows is never a judgement.
 - **The feed and the calendar follow a list's filters** (maintainer;
-  `SubscribeLinks`, `feedOffer.ts`). Where the filtered list can hold no
-  Frist, the calendar stays the source's and its line opens with „Alle
-  Fristen": a filtered calendar that is always empty would read as „nothing
-  open". A closed span has neither, which is no gap and gets no lead word.
+  `SubscribeLinks`, `feedOffer.ts`). Where the filters are not for drafts in
+  Begutachtung (`listHoldsFristen`), the calendar stays the source's and its
+  line opens with „Alle Fristen": a filtered calendar that is always empty
+  would read as „nothing open". A closed span has neither, which is no gap
+  and gets no lead word.

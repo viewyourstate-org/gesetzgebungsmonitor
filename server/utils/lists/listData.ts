@@ -58,13 +58,25 @@ function requestKey(name: string, query: Record<string, unknown>): string {
 /** The answer each of a list's requests gets, by the request's name. */
 export type ListAnswerValues = { [K in keyof ListRowsData]: Extract<ListRowsData[K], { state: 'ok' }>['value'] }
 
+/** What a caller asks of an answer beyond the page's query; no request carries it. */
+export interface ListAnswerOptions {
+  /**
+   * Every running Frist or an error, for a calendar, whose app deletes what
+   * an answer lacks: a period before whose running drafts could not be read
+   * throws, where the page goes on without them, and a Land's draft from
+   * before the span stands while its Frist runs, as in the Land's own
+   * calendar.
+   */
+  everyFrist?: boolean
+}
+
 /** The functions that answer a list's requests, each to a query as the request carries it. */
-export type ListAnswerFunctions = { [K in keyof ListRequestSet]: (query: Record<string, unknown>) => Promise<ListAnswerValues[K]> }
+export type ListAnswerFunctions = { [K in keyof ListRequestSet]: (query: Record<string, unknown>, options?: ListAnswerOptions) => Promise<ListAnswerValues[K]> }
 
 export interface ListData {
   /** The filters the list settled on: those given, with every write-back applied. */
   filters: ListRowsFilters
-  /** The nine answers for those filters: `off` where the list does not ask, else `ok` or `failed`. */
+  /** The nine answers for those filters: `off` where the list does not ask or the caller does not read it (`only`), else `ok` or `failed`. */
   data: ListRowsData
   /** The rows `listRowsOf` reads from them, the write-back empty. */
   list: ListRows
@@ -77,16 +89,17 @@ export interface ListData {
  *
  * `only` names the answers the caller reads: a list's calendar needs the
  * drafts alone (`listCalendar.ts`), so the laws and motions the page shows
- * beside them are not asked, and stand as `off`.
+ * beside them are not asked, and stand as `off`. `everyFrist` goes to each
+ * answer (`ListAnswerOptions`).
  */
 export async function listDataFor(
   filters: ListRowsFilters,
   sources: { bund: boolean; laender: readonly LandCode[] },
   answers: ListAnswerFunctions,
-  options: { budgetMs?: number; only?: readonly (keyof ListRequestSet)[] } = {},
+  options: ListAnswerOptions & { budgetMs?: number; only?: readonly (keyof ListRequestSet)[] } = {},
 ): Promise<ListData> {
   const budgetMs = options.budgetMs ?? LIST_SOURCE_BUDGET_MS
-  const { only } = options
+  const { only, everyFrist } = options
   const listSources: ListSources = sources
   const asked = new Map<string, Promise<ListAnswer<unknown>>>()
 
@@ -94,7 +107,7 @@ export async function listDataFor(
     const key = requestKey(name, query)
     let answer = asked.get(key)
     if (!answer) {
-      const read = (answers[name] as (q: Record<string, unknown>) => Promise<unknown>)(query)
+      const read = (answers[name] as (q: Record<string, unknown>, o: ListAnswerOptions) => Promise<unknown>)(query, { everyFrist })
       answer = withinBudget(read, budgetMs).then((value): ListAnswer<unknown> => (value == null ? { state: 'failed' } : { state: 'ok', value }))
       asked.set(key, answer)
     }

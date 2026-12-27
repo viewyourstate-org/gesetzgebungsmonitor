@@ -28,7 +28,7 @@ import { type DraftFilterValues, draftUrlQuery } from './filters'
 import { listRequestsOf, type ListSources } from './requests'
 import { TOPIC_DE } from './topics'
 
-/** The parameter that names the list: its presence makes `/feed.xml` a list's feed. */
+/** The parameter that names the list: its presence makes `/feed.xml` a list's feed and `/kalender.ics` its calendar. */
 export const LIST_FEED_PARAM = 'liste'
 
 /** The lists with a feed: the Bund's, the Länder's together, and each Land's. Not the EU's and no Anliegen (maintainer, 22.12.2026). */
@@ -94,13 +94,14 @@ export function listFeedRunsToday(
  * Begutachtung has one, so the view holds drafts, the governments' own among
  * them (`draftRowsOf`), and no station tab but „Begutachtung" stands. By the
  * filters alone, never by an answer: an address either has a calendar or
- * has none, whatever is open today.
+ * has none, whatever is open today. Under a topic the Ministerialentwürfe
+ * alone: no other draft carries one (`halvesShown`, `rows.ts`).
  */
 export function listHoldsFristen(f: DraftFilterValues, sources: ListSources): boolean {
   if (f.status === 'closed' || f.nachher) return false
   if (f.stations.length && !f.stations.includes('begutachtung')) return false
   const rows = draftRowsOf(listRequestsOf(f, sources).basis.viewBySources)
-  return sources.bund ? rows.ris : rows.laender
+  return sources.bund ? rows.ris && (!f.thema.length || rows.me) : rows.laender
 }
 
 /**
@@ -194,13 +195,13 @@ export function listFeedFilterLabelsDe(
 }
 
 /**
- * The name of a list's calendar (27.12.2026), after the source calendars'
- * („Begutachtungsfristen", „Begutachtungsfristen – Land Tirol"): whose
- * Fristen, the Bund's unnamed as there, then the filters. Without the
- * site's name, which a calendar app's narrow list of calendars would show
- * in place of the filters.
+ * The name of a calendar, a source's or a list's („Begutachtungsfristen",
+ * „Begutachtungsfristen – Land Tirol"): whose Fristen, the Bund's unnamed,
+ * then the filters, on a source's the Ministerium. Without the site's name,
+ * which a calendar app's narrow list of calendars would show in place of
+ * the filters.
  */
-export function listCalendarNameDe(liste: ListFeedListe, labels: readonly string[]): string {
+export function listCalendarNameDe(liste: ListFeedListe, labels: readonly string[] = []): string {
   const scope = liste === 'bund' ? null : liste === 'laender' ? 'Länder' : `Land ${LAND_NAME[liste]}`
   return ['Begutachtungsfristen', scope, labels.join(' · ')].filter(Boolean).join(' – ')
 }

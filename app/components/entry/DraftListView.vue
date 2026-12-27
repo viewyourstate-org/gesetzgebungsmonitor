@@ -60,8 +60,8 @@ import MethodEntwurfsliste from '~/components/method/MethodEntwurfsliste.vue'
  * And `carried`: the Länder's lists draw the choice „Land" there, whose
  * links keep the reader's filters but not the span. And `feed`, the list's
  * feed as it stands (`listFeedOfferOf`, 22.12.2026): with filters set, the
- * subscribe links offer that selection's feed, or say that a closed span
- * has none.
+ * subscribe links offer that selection's feed and calendar, or say that a
+ * closed span has none.
  *
  * Every Begutachtung of a period, in ONE list — Ministerialentwürfe and the
  * Begutachtungen Parliament has no Gegenstand for.
@@ -453,7 +453,7 @@ const {
 } = list
 await list.ready
 
-/* The list's own feed with its filters (22.12.2026), for the subscribe
+/* The list's own feed and calendar with its filters (22.12.2026), for the subscribe
  * links in the head: the running period is the one the server named first
  * (`availableGps`), never one written here, and never a requested period
  * the answers only appended (`runningGpOf`). */

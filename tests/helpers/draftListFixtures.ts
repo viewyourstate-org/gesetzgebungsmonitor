@@ -483,3 +483,17 @@ export function oracleAnswers(state: DataState): ListAnswerFunctions {
     return new Promise(() => {})
   }])) as unknown as ListAnswerFunctions
 }
+
+/** An oracle case's address from its id: `<list> <data> <query>`, a repeated parameter with one value as a string. */
+export function caseOf(id: string): { list: string; data: DataState; query: Record<string, string | string[]> } {
+  const [list, data, rest] = id.split(/ (?=\S)/) as [string, DataState, string]
+  const query: Record<string, string | string[]> = {}
+  if (rest !== '(default)') {
+    const params = new URLSearchParams(rest)
+    for (const key of new Set(params.keys())) {
+      const all = params.getAll(key)
+      query[key] = all.length === 1 ? all[0]! : all
+    }
+  }
+  return { list, data, query }
+}

@@ -21,7 +21,7 @@ import { LAND_CODES } from '../shared/utils/laender'
 import { listFiltersOfQuery } from '../shared/utils/draftList/pageFilters'
 import { type ListRequestSet, listRequestsOf } from '../shared/utils/draftList/requests'
 import { type ListAnswerFunctions, listDataFor } from '../server/utils/lists/listData'
-import { answerOf, type DataState } from './helpers/draftListFixtures'
+import { answerOf, caseOf, type DataState } from './helpers/draftListFixtures'
 
 const NOW = new Date('2026-12-20T10:00:00+01:00')
 
@@ -48,19 +48,6 @@ const NAMES = Object.keys(URLS) as (keyof ListRequestSet)[]
 function requestOf(name: keyof ListRequestSet, query: Record<string, unknown>): string {
   const sorted = Object.fromEntries(Object.entries(query).filter(([, v]) => v !== undefined).sort(([a], [b]) => (a < b ? -1 : 1)))
   return `${URLS[name]} ${JSON.stringify(sorted)}`
-}
-
-function caseOf(id: string): { list: string; data: DataState; query: Record<string, string | string[]> } {
-  const [list, data, rest] = id.split(/ (?=\S)/) as [string, DataState, string]
-  const query: Record<string, string | string[]> = {}
-  if (rest !== '(default)') {
-    const params = new URLSearchParams(rest)
-    for (const key of new Set(params.keys())) {
-      const all = params.getAll(key)
-      query[key] = all.length === 1 ? all[0]! : all
-    }
-  }
-  return { list, data, query }
 }
 
 /** The endpoints' functions, answered by the oracle's fake server; every call recorded. */

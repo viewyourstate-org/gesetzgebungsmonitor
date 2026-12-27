@@ -17,7 +17,7 @@
 import type { EuMarker, LandConsultation, LaenderResponse, LandConsultationRow } from '#shared/types'
 import { gpWindow } from '#shared/utils/gp'
 import { gpsOverlapping, type DateWindow } from '#shared/utils/periodCalendar'
-import { landDraftPath } from '#shared/utils/laender'
+import { LAND_CODES, landDraftPath } from '#shared/utils/laender'
 import { firstQueryValue } from '#shared/utils/queryParams'
 import { readLaender, readLaenderInWindow } from './sources'
 import { landtagQueryOf, requirePlausibleGp } from '../http/params'
@@ -25,6 +25,7 @@ import { getCurrentGp, listAvailableGps } from '../parliament/drafts'
 import { landKey } from '../eu/euMapStore'
 import { landNumberOf } from '../eu/euMap'
 import { euMarkersForList } from '../eu/euMapService'
+import type { ListAnswerOptions } from '../lists/listData'
 
 const STATUSES = ['open', 'closed', 'all'] as const
 
@@ -51,7 +52,7 @@ async function euMarkersForWindow(window: DateWindow): Promise<Map<string, EuMar
  * (22.12.2026), for the handler and the filtered feed (`lists/listData.ts`)
  * alike. Throws the handler's 400 and 404.
  */
-export async function laenderAnswer(query: Record<string, unknown>): Promise<LaenderResponse> {
+export async function laenderAnswer(query: Record<string, unknown>, { everyFrist }: ListAnswerOptions = {}): Promise<LaenderResponse> {
   const gpParam = firstQueryValue(query.gp)
   const statusParam = firstQueryValue(query.status)
   if (gpParam === undefined && statusParam === undefined && firstQueryValue(query.landtag) === undefined) {
@@ -69,7 +70,7 @@ export async function laenderAnswer(query: Record<string, unknown>): Promise<Lae
   // by an empty list and the period's own answer, not by an error. The
   // sources say whether each Land reads, not the running list's entries.
   const [{ items, sources, undated }, markers] = await Promise.all([
-    window ? readLaenderInWindow(window, status) : { items: [], sources: (await readLaender()).sources.map(({ withoutNumber: _, unreadEntries: _u, ...s }) => s), undated: {} },
+    window ? readLaenderInWindow(window, status, LAND_CODES, everyFrist) : { items: [], sources: (await readLaender()).sources.map(({ withoutNumber: _, unreadEntries: _u, ...s }) => s), undated: {} },
     // The EU map, as on `/api/drafts` — but never a
     // filter here: the page filters the Länder rows itself, as it does the
     // stations, so one cached answer serves every choice.

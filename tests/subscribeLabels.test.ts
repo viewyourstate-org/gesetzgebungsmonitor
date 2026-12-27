@@ -1,7 +1,7 @@
 /**
  * The labels of a list's two subscribe lines (`SubscribeLinks`, 22.12.2026):
  * the calendar's by source or chosen ministry, with „Alle" where the list
- * carries a filter the calendar does not follow; the feed's by source.
+ * is narrower and has no calendar of its own; the feed's by source.
  */
 import { describe, expect, it } from 'vitest'
 import { subscribeFeedLabelDe, subscribeLineLabelDe } from '../app/utils/subscribe'

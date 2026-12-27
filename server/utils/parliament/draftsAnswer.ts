@@ -20,6 +20,7 @@ import { getCarryOverDrafts } from './carryOver'
 import { meKey } from '../eu/euMapStore'
 import { readFristStartMap, withFristStart } from '../ris/fristStartService'
 import { readTopicsMap, withTopics } from './topicsService'
+import type { ListAnswerOptions } from '../lists/listData'
 /* The period, the station map, the EU map, the „genannt" index, list 101
  * and the budget are Nitro auto-imports here, as they were in the handler:
  * `tests/draftsRoute.test.ts` stubs them as globals. */
@@ -60,7 +61,7 @@ async function committeesOfRoutes(gp: string, chains: Record<number, DraftChain>
  * both call this, so the feed reads the rows the page reads. Throws the
  * handler's 400 and 404.
  */
-export async function draftsAnswer(rawQuery: Record<string, unknown>): Promise<DraftsResponse> {
+export async function draftsAnswer(rawQuery: Record<string, unknown>, { everyFrist }: ListAnswerOptions = {}): Promise<DraftsResponse> {
   const query = listQueryOf(rawQuery)
 
   const currentGp = await getCurrentGp()
@@ -102,7 +103,7 @@ export async function draftsAnswer(rawQuery: Record<string, unknown>): Promise<D
      * gibt es gerade", und dann ist eine Frist, die den Wechsel überlebt, Teil
      * der Antwort: genau daran hing der eine Weg aus „Jetzt in Begutachtung"
      * heraus, der im Übergangsfenster ins Leere lief. */
-    query.gp === undefined ? getCarryOverDrafts(currentGp) : Promise.resolve<DraftSummary[]>([]),
+    query.gp === undefined ? getCarryOverDrafts(currentGp, { orThrow: everyFrist }) : Promise.resolve<DraftSummary[]>([]),
     /* The station map is ENRICHMENT, never a precondition: a cold build costs
      * hundreds of upstream fetches (`parliament/stationMap.ts`), and a list
      * that fails on it would be worse than one without stations. If it fails,

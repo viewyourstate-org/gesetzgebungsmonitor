@@ -8,16 +8,16 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { LaenderResponse } from '../shared/types'
+import type { DraftSummary, LaenderResponse } from '../shared/types'
 import type { DraftListRow } from '../shared/utils/draftOrder'
 import { LIST_FEED_PARAM, type ListFeedListe, listFeedQuery, listFeedSourcesOf, listHoldsFristen } from '../shared/utils/draftList/listFeed'
 import { listFiltersOfQuery } from '../shared/utils/draftList/pageFilters'
 import type { ListRequestSet } from '../shared/utils/draftList/requests'
 import { firstQueryValue } from '../shared/utils/queryParams'
 import { FEED_UID_DOMAIN } from '../server/utils/feeds'
-import { type ListAnswerFunctions, listDataFor } from '../server/utils/lists/listData'
+import { type ListAnswerFunctions, type ListAnswerOptions, listDataFor } from '../server/utils/lists/listData'
 import { abonnentenGelten } from '../server/utils/zaehlung/abos'
-import { oracleAnswers } from './helpers/draftListFixtures'
+import { caseOf, oracleAnswers } from './helpers/draftListFixtures'
 import type { FakeEvent } from './helpers/nitroGlobals'
 
 const SITE = 'https://example.test'
@@ -68,16 +68,10 @@ async function pageRows(liste: ListFeedListe, query: Query): Promise<DraftListRo
 const fristOf = (row: DraftListRow) => (row.kind === 'me' ? row.draft.deadline : row.kind === 'ris' || row.kind === 'land' ? row.item.deadline : null)
 
 /** Every address the oracle holds for a list, answered in full. */
-const ADDRESSES = [...new Set(Object.keys(JSON.parse(readFileSync(new URL('./fixtures/draftListOracle.json', import.meta.url), 'utf8')) as object))]
-  .map((id) => id.split(/ (?=\S)/) as [ListFeedListe, string, string])
-  .filter(([, data]) => data === 'ok')
-  .map(([liste, , rest]): [ListFeedListe, Query] => {
-    const params = new URLSearchParams(rest === '(default)' ? '' : rest)
-    return [liste, Object.fromEntries([...new Set(params.keys())].map((k) => {
-      const all = params.getAll(k)
-      return [k, all.length === 1 ? all[0]! : all]
-    }))]
-  })
+const ADDRESSES = Object.keys(JSON.parse(readFileSync(new URL('./fixtures/draftListOracle.json', import.meta.url), 'utf8')) as object)
+  .map(caseOf)
+  .filter((c) => c.data === 'ok')
+  .map((c): [ListFeedListe, Query] => [c.list as ListFeedListe, c.query])
 /** Whether a list's address has a subscription at all, and whether it can hold a Frist. */
 function addressOf(liste: ListFeedListe, query: Query): { subscribable: boolean; holds: boolean } {
   const sources = listFeedSourcesOf(liste)
@@ -150,6 +144,21 @@ describe('the events', () => {
     expect(valuesOf(after, 'DTSTART;VALUE=DATE')).toEqual(['20270205'])
   })
 
+  it('keep a Land\'s draft from before the span while its Frist runs, which the list leaves out', async () => {
+    const ok = oracleAnswers('ok')
+    /* The answer as `laenderAnswer` gives it: the draft from before the Landtag's period only to a caller that asks for every Frist. */
+    const withOlder: ListAnswerFunctions = {
+      ...ok,
+      laender: async (q, options) => {
+        const answer = await ok.laender(q)
+        const one = answer.items.find((i) => i.land === 'sbg' && i.active)!
+        return options?.everyFrist ? { ...answer, items: [...answer.items, { ...one, id: 'aelter', startedAt: '2018-01-10', deadline: '2027-01-29' }] } : answer
+      },
+    }
+    const { body } = await calendar({ liste: 'sbg', status: 'open' }, withOlder)
+    expect(valuesOf(body, 'UID').some((uid) => uid.includes('aelter'))).toBe(true)
+  })
+
   it('take in an entry a Land names without a number, as the Land\'s own calendar does, and no sentence calls it missing', async () => {
     const ok = oracleAnswers('ok')
     const entry = { kind: 'gesetz' as const, title: 'Steiermärkisches Baumschutzgesetz', startedAt: '2026-12-10', deadline: '2027-01-22', active: true }
@@ -216,6 +225,40 @@ describe('what is no calendar', () => {
     expect(await calendarError({ liste: 'bund', station: 'begutachtung' }, degraded)).toBe(503)
     // Without such a filter the same answers are whole.
     expect((await calendar({ liste: 'bund' }, degraded)).body).toContain('BEGIN:VEVENT')
+  })
+
+  it('answers 503 where the period before could not be read for running drafts', async () => {
+    const ok = oracleAnswers('ok')
+    const orThrow = (name: 'drafts' | 'ris'): ListAnswerFunctions => ({
+      ...ok,
+      [name]: (q: Record<string, unknown>, options?: ListAnswerOptions) => (options?.everyFrist ? Promise.reject(new Error('upstream')) : ok[name](q)),
+    })
+    expect(await calendarError({ liste: 'bund' }, orThrow('drafts'))).toBe(503)
+    expect(await calendarError({ liste: 'bund' }, orThrow('ris'))).toBe(503)
+  })
+
+  it('does not wait for RIS under a topic, which no RIS record carries', async () => {
+    const { body } = await calendar({ liste: 'bund', thema: 'Gesundheit und Ernährung' }, oracleAnswers('risFailed'))
+    expect(valuesOf(body, 'UID')).toEqual([`me-XXVIII-170@${FEED_UID_DOMAIN}`])
+  })
+
+  it('answers 503 under a topic where a running draft\'s record did not read', async () => {
+    const ok = oracleAnswers('ok')
+    const unread = (over: Partial<DraftSummary>): ListAnswerFunctions => ({
+      ...ok,
+      drafts: async (q) => {
+        const answer = await ok.drafts(q)
+        return { ...answer, items: answer.items.map((d) => (d.inr === 170 ? { ...d, topics: undefined, chain: undefined, ...over } : d)) }
+      },
+    })
+    const query = { liste: 'bund', thema: 'Verkehr' }
+    expect(await calendarError(query, unread({}))).toBe(503)
+    // Without a topic it stands as any other.
+    expect((await calendar({ liste: 'bund' }, unread({}))).body).toContain(`me-XXVIII-170@${FEED_UID_DOMAIN}`)
+    // Newer than the map, so in no calendar yet; past its Frist; read, but in a shape nobody knows.
+    for (const over of [{ arrivedAt: '2026-12-19' }, { active: false, deadline: '2026-12-10' }, { chain: { station: 'begutachtung', rvCitation: null, rvDate: null, bgblNumber: null, filingOpen: false } }] as Partial<DraftSummary>[]) {
+      expect(valuesOf((await calendar(query, unread(over))).body, 'X-WR-CALDESC').join(), JSON.stringify(over)).toContain('Gerade nicht abrufbar: das Thema')
+    }
   })
 
   it('answers as the feed does for an address that is none', async () => {

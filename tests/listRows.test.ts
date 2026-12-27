@@ -30,7 +30,7 @@ import { type ListAnswer, type ListRowsData, listRowsOf } from '../shared/utils/
 import { listNotesOf } from '../shared/utils/draftList/listNotes'
 import { draftCountLineDe } from '../shared/utils/draftList/countLine'
 import { LAND_ANTRAEGE_CLOSED } from '../shared/utils/landAntraege'
-import { answerOf, type DataState } from './helpers/draftListFixtures'
+import { answerOf, caseOf, type DataState } from './helpers/draftListFixtures'
 
 /* The oracle's fake server answers for all nine Länder, so here every Land's
  * drafts are read; what the list says of one whose drafts are not is held in
@@ -65,20 +65,6 @@ const URLS: Record<keyof ListRequestSet, string> = {
 /* The query as the request sends it: keys sorted, `undefined` dropped (`fetchKey`). */
 function sentQuery(q: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(Object.entries(q).filter(([, v]) => v !== undefined).sort(([a], [b]) => (a < b ? -1 : 1)))
-}
-
-/* A case's address from its id: `<list> <data> <query>`, a repeated parameter with one value as a string. */
-function caseOf(id: string): { list: string; data: DataState; query: Record<string, string | string[]> } {
-  const [list, data, rest] = id.split(/ (?=\S)/) as [string, DataState, string]
-  const query: Record<string, string | string[]> = {}
-  if (rest !== '(default)') {
-    const params = new URLSearchParams(rest)
-    for (const key of new Set(params.keys())) {
-      const all = params.getAll(key)
-      query[key] = all.length === 1 ? all[0]! : all
-    }
-  }
-  return { list, data, query }
 }
 
 /** The rows the feed's path gives for an address, and the filters it settled on; `patch` changes the answers before they are read. */

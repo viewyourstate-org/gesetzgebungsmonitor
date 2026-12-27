@@ -31,6 +31,7 @@ import { ministryTokens } from '#shared/utils/searchHaystack'
 import { previousGp } from '#shared/utils/gp'
 import { risKey } from '../eu/euMapStore'
 import { euMarkersForList } from '../eu/euMapService'
+import type { ListAnswerOptions } from '../lists/listData'
 
 /** How long the list waits for the outcome while it only fills a column. */
 const OUTCOMES_BUDGET_MS = 3_000
@@ -42,7 +43,7 @@ const KIND_VALUES: RisConsultationKind[] = ['verordnung', 'gesetz', 'unbestimmt'
  * (22.12.2026), for the handler and the filtered feed (`lists/listData.ts`)
  * alike. Throws the handler's 400 and 404.
  */
-export async function risDraftsAnswer(rawQuery: Record<string, unknown>): Promise<RisConsultationsResponse> {
+export async function risDraftsAnswer(rawQuery: Record<string, unknown>, { everyFrist }: ListAnswerOptions = {}): Promise<RisConsultationsResponse> {
   const query = listQueryOf(rawQuery)
 
   const artParam = firstQueryValue(rawQuery.art)
@@ -74,7 +75,7 @@ export async function risDraftsAnswer(rawQuery: Record<string, unknown>): Promis
      * periodenrein beantwortet; ohne `gp` fragt jemand „was läuft gerade", und
      * eine Frist, die den Wechsel überlebt, läuft gerade. Im Normalbetrieb
      * leer — die Vorperiode hat dann keine offenen Records mehr. */
-    query.gp === undefined ? getCarryOverRisConsultations(currentGp) : Promise.resolve<RisConsultation[]>([]),
+    query.gp === undefined ? getCarryOverRisConsultations(currentGp, { orThrow: everyFrist }) : Promise.resolve<RisConsultation[]>([]),
     /* The EU map, as on `/api/drafts`: every record of
      * the period's window carries `eu` where the map is at hand, the carried
      * ones from the map of the period before (below). */
