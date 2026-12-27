@@ -255,6 +255,9 @@ const PLACE_LEAD = String.raw`(?:In|Im|Dem|Den|Der|Die|Das|Nach|Vor)\s+(?:(?:dem
 /** The place right behind the number: „5. Im § 9", „2. Die Überschrift", „4. Nach dem IV. Hauptstück" — a division only behind such a word, for „1. Hauptstück" is a heading. */
 const OPENS_WITH_PLACE_RE = new RegExp(String.raw`^\d+[a-z]?\.\s?(?:(?:${PLACE_LEAD})?(?:§|(?:Abs|Anlage|Artikel|Inhaltsverzeichnis|Titel|Überschrift)\b)|${PLACE_LEAD}(?:[IVXL]+|\d+)[a-z]?\.\s+(?:Abschnitt|Unterabschnitt|Hauptstück|Teil)\b)`)
 
+/** As many numbers as a draft may skip where the next instruction shows by its words that it is one. */
+const MOST_SKIPPED = 5
+
 /** Whether a paragraph says what it does and where: an instruction by its words alone. */
 const instructs = (para: string): boolean => saysInstruction(para) && NAMES_PLACE_RE.test(para)
 
@@ -303,6 +306,10 @@ const OPENS_RE = /^(?:\d+\.\s?\d+\.\s|\d+\s+(?:Im|In|Dem|Nach|Vor)\s|[„"»]?\d
 const DIVISION_RE = /^[„"»]?(?:\d+[a-z]?|[IVXL]+)\.\s*(?:Abschnitt|Unterabschnitt|Hauptstück|Teil):?(?:\s.*)?$/i
 /** Without its full stop and alone on its line: „7 Abschnitt" (Burgenland LGBl. Nr. 102/2019; 27.12.2026). */
 const DIVISION_UNSTOPPED_RE = /^\d{1,2} (?:Abschnitt|Unterabschnitt|Hauptstück|Teil)$/
+/** With its number behind it, alone on its line: „Abschnitt 2" (Burgenland LGBl. Nr. 69/2023; 27.12.2026). */
+const DIVISION_NUMBER_BEHIND_RE = /^(?:Abschnitt|Unterabschnitt|Hauptstück|Teil) (?:\d{1,2}|[IVXL]+)$/i
+/** The title of a division can go on with a date: „… Gemeindeamtsleiter ab" / „1. Jänner 2024" (LGBl. Nr. 34/2024). */
+const DATE_LINE_RE = /^\d{1,2}\. (?:Jänner|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember)\b/
 /* Nor a cross-reference wrapped onto its own line (15.11.2026): „… Soweit
    jedoch Förderungsmaßnahmen nach dem / 4. Unterabschnitt geboten sind, …"
    (Tirol 2026-135, § 7) took the pattern above for a heading, and the reader
@@ -335,7 +342,7 @@ const DIVISION_RUNNING_RE = /^[„"»]?(?:\d+[a-z]?|[IVXL]+[a-z]?)\.\s*(?:[Aa]bs
    over 1.232 cached Land PDFs: 16 change, every change law text restored,
    no line dropped that was kept before. */
 const ROMAN_DIVISION_RE = /^[„"»]?[IVXL]+[a-z]?\.\s+(?!(?:Abschnitt|Unterabschnitt|Hauptstück|Teil)e?s\b|Ordnung\b|Dienstklasse\b)\p{Lu}\D*$/u
-const isDivision = (line: string) => (DIVISION_RE.test(line) || DIVISION_UNSTOPPED_RE.test(line) || ROMAN_DIVISION_RE.test(line)) && !DIVISION_RUNNING_RE.test(line)
+const isDivision = (line: string) => (DIVISION_RE.test(line) || DIVISION_UNSTOPPED_RE.test(line) || DIVISION_NUMBER_BEHIND_RE.test(line) || ROMAN_DIVISION_RE.test(line)) && !DIVISION_RUNNING_RE.test(line)
 const TOC_ENTRY_RE = /^[„"»]?§{1,2}\s*\d+[a-z]*(?:\s+\S|[“"«]?$)/
 
 /** A new law's § designation alone on its line („§ 2"); its title follows. */
@@ -412,6 +419,16 @@ const TITLED_ABOVE_SHARE = 0.6
 /** Whether a line can be a §'s title by its looks alone. */
 const looksLikeTitle = (line: string | undefined): line is string =>
   !!line && line.length <= 90 && !/[.;:,)]$/.test(line) && !OPENS_RE.test(line) && !isDivision(line)
+
+/**
+ * A heading over the next §§ without a division's number, where every § has
+ * its own title below: „Nachweise beim Verkehr mit Eiern von Federwild" over
+ * „§ 4" / „Nachweis von Herkunft …" (Burgenland LGBl. Nr. 26/2017;
+ * 27.12.2026). It stood as the last words of § 3. Behind a finished
+ * sentence, in upper case: the last words of one are neither.
+ */
+const isGroupHeading = (before: string | null, line: string | null): boolean =>
+  before !== null && line !== null && /\.$/.test(before) && /^\p{Lu}/u.test(line) && looksLikeTitle(line)
 
 /**
  * Where the titles of one law stand, told by all its §§ together
@@ -498,6 +515,19 @@ function titleRunsOn(title: string, line: string, next: string | undefined): boo
 const ANNEXES_HEADING_RE = /^Anlagen$/
 
 /**
+ * „Anlage 1" and „Anlage 2" under the last §, with nothing under them: the
+ * Land files the Anlagen themselves apart (Burgenland LGBl. Nr. 26/2017,
+ * § 12; 27.12.2026). Read as the last words of the §, they stood as gone
+ * against the Landesgesetzblatt. Only where the law ends with such lines: an
+ * Anlage with a text keeps both.
+ */
+const BARE_ANNEX_RE = /^An(?:lage|hang)(?:\s+(?:\d+[a-z]?|[IVX]+|[A-Z]))?$/
+const endsInBareAnnexes = (body: readonly string[], from: number): boolean => {
+  const end = body.findIndex((line, i) => i >= from && (AFTER_LAW_RE.test(line) || ARTICLE_LINE_RE.test(line)))
+  return body.slice(from, end < 0 ? undefined : end).every((line) => BARE_ANNEX_RE.test(line))
+}
+
+/**
  * The legal text of a draft PDF as blocks, or null where no enacting clause
  * marks it — then the PDF is not a draft law this reader can take apart.
  */
@@ -549,7 +579,9 @@ export function lawBlocksFromPdfPages(pages: readonly string[]): TextBlock[] | n
      in the payload, unquoted in the PDF, opens instruction 46 after 7
      (Salzburg Zulagenverordnung 2024). */
   const goesOn = (text: string, n: number) =>
-    n === lastNumber + 1 || n === lastNumber + 2 || (n === lastNumber && /^\d+[a-z]\./.test(text))
+    n === lastNumber + 1 || n === lastNumber + 2 || (n === lastNumber && /^\d+[a-z]\./.test(text)) ||
+    // More than one skipped, „72. § 48 lautet:" behind „69." (Burgenland LGBl. Nr. 73/2021; 27.12.2026): 23 instructions stood in the 69th.
+    (n > lastNumber && n <= lastNumber + MOST_SKIPPED && instructs(text) && OPENS_WITH_PLACE_RE.test(text))
   /* Inside one it must also open as an instruction and say what it does: the
      quoted text can hold a list. A draft is a draft, and forgets to close
      a quote: 16120 opens „§ 4 „Auswahlverfahren" with one too many, and by
@@ -644,13 +676,17 @@ export function lawBlocksFromPdfPages(pages: readonly string[]): TextBlock[] | n
       drop(line)
       continue
     }
+    if (BARE_ANNEX_RE.test(line) && endsInBareAnnexes(body, i)) {
+      drop(line)
+      continue
+    }
     if (isDivision(line) && !INSTRUCTION_VERB_RE.test(line)) {
       inDivisionTitle = true
       drop(line)
       continue
     }
     if (inDivisionTitle) {
-      if (!OPENS_RE.test(line)) {
+      if (!OPENS_RE.test(line) || DATE_LINE_RE.test(line)) {
         drop(line)
         continue
       }
@@ -786,6 +822,9 @@ export function lawBlocksFromPdfPages(pages: readonly string[]): TextBlock[] | n
         } else if (adjacent && para !== null && para === lastLine && titleLike(para) && pendingGld === null) {
           titleAbove = para
           para = null
+        } else if (adjacent && placeOfTitles === 'below' && isGroupHeading(beforeLast, lastLine) && para === joinLines(beforeLast!, lastLine!) && titleLinesToAbsatz(body, i + 1)) {
+          // Over the § and its own title below: dropped as a division's heading is.
+          para = beforeLast
         }
         flush()
         pendingGld = `§ ${bare[1]}.`

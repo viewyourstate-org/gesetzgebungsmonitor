@@ -310,6 +310,46 @@ describe('a division heading without its full stop or with a colon', () => {
     const units = landDraftUnits([page('Der Landtag hat beschlossen:', '§ 49', 'Bericht', 'Das Gleichgewicht ist zu erreichen.', '14. Abschnitt:', 'Nachweis der Kenntnisse durch Ablegung einer Prüfung', 'durch eine unabhängige Prüferin', '§ 50', 'Inkrafttreten', 'Diese Verordnung tritt am 1. Jänner in Kraft.')])!
     expect(units.map((u) => [u.id, u.text])).toEqual([['§49', 'Das Gleichgewicht ist zu erreichen.'], ['§50', 'Diese Verordnung tritt am 1. Jänner in Kraft.']])
   })
+
+  const paragraphs = (...lines: string[]) => landDraftUnits([page('Der Landtag hat beschlossen:', '§ 1', 'Ziele', '(1) Ziel ist die Entwicklung des Landes.', ...lines)])!.map((u) => [u.id, u.heading, u.text])
+  const [first, second] = [['§1', 'Ziele', '(1) Ziel ist die Entwicklung des Landes.'], ['§2', 'Grundsätze', '(1) Alle Räume sind gleichwertig.']]
+  const below = ['§ 2', 'Grundsätze', '(1) Alle Räume sind gleichwertig.']
+
+  it('and with its number behind it (LGBl. Nr. 69/2023, „Abschnitt 2" above § 3)', () => {
+    expect(paragraphs('Abschnitt 2', 'Zielsetzungen', ...below)).toEqual([first, second])
+    // A sentence that names one is text.
+    expect(paragraphs('Abschnitt 2 ist nicht anzuwenden.', ...below)[0]![2]).toContain('Abschnitt 2 ist nicht anzuwenden.')
+  })
+
+  it('its title may go on with a date (LGBl. Nr. 34/2024, Z 18)', () => {
+    const units = landDraftUnits([page('Der Landtag hat beschlossen:', 'Das X-Gesetz, LGBl. Nr. 1/2020, wird wie folgt geändert:', '1. Nach § 1 wird folgendes II. Hauptstück eingefügt:', '„II. HAUPTSTÜCK', 'Sonderbestimmungen für Leiterinnen und Leiter ab', '1. Jänner 2024', '§ 2', 'Anwendungsbereich', '(1) Dieses Hauptstück ist auf Leiterinnen anzuwenden.“')])!
+    expect(units.map((u) => u.text)).toEqual(['Nach § 1 wird folgendes II. Hauptstück eingefügt: § 2 Anwendungsbereich (1) Dieses Hauptstück ist auf Leiterinnen anzuwenden.“'])
+  })
+
+  it('or be a heading without a number above a § that has its own title below (LGBl. Nr. 26/2017, § 4)', () => {
+    expect(paragraphs('Maßnahmen beim Verkehr', ...below)).toEqual([first, second])
+    // The last words of a sentence are none.
+    expect(paragraphs('(2) Nicht berührt sind Vorhaben im', 'Nationalpark', ...below)[0]![2]).toContain('Nationalpark')
+  })
+})
+
+describe('the bare headings of Anlagen behind the last §', () => {
+  it('are no words of it, where nothing stands under them (Burgenland LGBl. Nr. 26/2017, § 12; 27.12.2026)', () => {
+    const text = (...behind: string[]) => landDraftUnits([page('Der Landtag hat beschlossen:', '§ 1', 'Ziele', '(1) Ziel ist die Entwicklung.', '§ 2', 'Inkrafttreten', 'Dieses Gesetz tritt mit 1. Jänner 2017 in Kraft.', ...behind)])!.at(-1)!.text
+    expect(text('Anlage 1', 'Anlage 2')).toBe('Dieses Gesetz tritt mit 1. Jänner 2017 in Kraft.')
+    // An Anlage with its text keeps both.
+    expect(text('Anlage 1', 'Anlage 2', 'Tarif je Stunde')).toContain('Anlage 1')
+  })
+})
+
+describe('a draft that skips more than one number', () => {
+  it('goes on where the line says what it does and where (Burgenland LGBl. Nr. 73/2021: „72." behind „69."; 27.12.2026)', () => {
+    const ids = (line: string) => landDraftUnits([page('Der Landtag hat beschlossen:', 'Das X-Gesetz, LGBl. Nr. 1/2020, wird wie folgt geändert:', '1. § 1 entfällt.', '2. In § 47 Abs. 4 wird das Wort „der“ durch das Wort „die“ ersetzt.', line, '„§ 48 Neu.“', '6. § 49 entfällt.')])!.map((u) => u.id)
+    expect(ids('5. § 48 lautet:')).toEqual(['Z1', 'Z2', 'Z5', 'Z6'])
+    // An item of a list, and a number too far off, open none.
+    expect(ids('5. Zeugnisse:')).toEqual(['Z1', 'Z2', 'Z6'])
+    expect(ids('45. § 48 lautet:')).toEqual(['Z1', 'Z2', 'Z6'])
+  })
 })
 
 describe('a list of what comes into force that names the Inhaltsverzeichnis', () => {

@@ -163,6 +163,17 @@ describe('an instruction', () => {
     expect(read(changes('Erste Gesetz'), abs('1. Die Überschrift zu § 27 lautet:', 'novao1'), head('art', '„Schlussüberprüfung“'), abs('2. § 6 entfällt.', 'novao2')).map(([, , , body]) => body)[0]).toBe('Die Überschrift zu § 27 lautet: Schlussüberprüfung')
   })
 
+  it('keeps the heading of the Anlage it writes, and of a § typed as an entry of the Inhaltsverzeichnis (Burgenland LGBl. Nr. 20/2016, Z 70, and 73/2021, Z 54)', () => {
+    const text = (...above: string[]) => read(changes('Erste Gesetz'), abs('1. Die Anlage lautet:', 'novao1'), ...above, abs('Im Zuge der Antragstellung ist sie vorzulegen.“'), abs('2. § 6 entfällt.', 'novao2')).map(([, , , body]) => body)[0]
+    expect(text(head('anlage', '„Anlage'), head('g1', 'Leitfaden für die Erklärung'))).toBe('Die Anlage lautet: Anlage Leitfaden für die Erklärung Im Zuge der Antragstellung ist sie vorzulegen."')
+    // Not quoted, it is the law's own Anlage.
+    expect(text(head('anlage', 'Anlage'))).not.toContain('lautet: Anlage')
+    const entry = (words: string) => `<inhaltsvz typ="eintrag" halign="c"><b>${words}</b></inhaltsvz>`
+    expect(text(abs('„(1) Erstens.'), entry('§ 42b'), entry('Entgelt'))).toBe('Die Anlage lautet: "(1) Erstens. § 42b Entgelt Im Zuge der Antragstellung ist sie vorzulegen."')
+    // Three of them are an Inhaltsverzeichnis.
+    expect(text(abs('„(1) Erstens.'), entry('§ 42b'), entry('Entgelt'), entry('§ 42c'))).not.toContain('Entgelt')
+  })
+
   it('is not a Ziffer that only ends in a colon (Salzburg LGBl. Nr. 106/2018)', () => {
     const ziffer = '<liste><aufzaehlung ebene="1" art="normal"><listelem><symbol stellen="1">2.</symbol>Im Übrigen können Zuschläge gewährt werden:</listelem></aufzaehlung></liste>'
     expect(read(changes('Erste Gesetz'), abs('1. § 5 lautet:', 'novao1'), abs('„§ 5 Neu.'), ziffer, abs('10 %.“')).map(([, id]) => id)).toEqual(['Z1'])

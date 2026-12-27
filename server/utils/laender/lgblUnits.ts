@@ -311,6 +311,20 @@ const statedHeadings = (xml: string): string =>
 const formulasSetAsHeadings = (xml: string): string => mapHeadings(xml, ({ typ, attrs, inner, text, above }) =>
   (typ === 'para' && text.includes('=') && /:\s*<\/absatz>\s*$/.test(above) ? `<absatz typ="satz"${attrs}>${inner}</absatz>` : null))
 
+/**
+ * Two headings of a quoted text under the type of something else, which the
+ * reader drops (Burgenland, 27.12.2026). The heading of an Anlage that an
+ * instruction writes anew, right under it and quoted: „Die Anlage des
+ * Gesetzes lautet:" / „„Anlage" / „Leitfaden für …" (LGBl. Nr. 20/2016,
+ * Z 70). And a § with its title as two centred entries of an
+ * Inhaltsverzeichnis, alone between two paragraphs (LGBl. Nr. 73/2021, Z 54).
+ */
+const quotedHeadings = (xml: string): string => xml
+  .replace(/(<absatz typ="novao[12]"[^>]*>(?:(?!<\/absatz>)[\s\S])*:\s*<\/absatz>\s*<ueberschrift typ=)"anlage"([^>]*>\s*„\s*Anlage\b(?:(?!<\/ueberschrift>)[\s\S])*<\/ueberschrift>)(\s*<ueberschrift typ=)?(?:"g[12]")?/g,
+    (_, above: string, heading: string, below: string | undefined) => `${above}"para"${heading}${below === undefined ? '' : `${below}"para"`}`)
+  .replace(/(<\/absatz>\s*)<inhaltsvz typ="eintrag"[^>]*halign="c"[^>]*>((?:(?!<\/inhaltsvz>)[\s\S])*)<\/inhaltsvz>\s*<inhaltsvz typ="eintrag"[^>]*halign="c"[^>]*>((?:(?!<\/inhaltsvz>)[\s\S])*)<\/inhaltsvz>(?=\s*<absatz\b)/g,
+    (entries: string, above: string, number: string, title: string) => (PARAGRAPH_NUMBER_RE.test(risPlainText(number)) ? `${above}<ueberschrift typ="para">${number}</ueberschrift><ueberschrift typ="para">${title}</ueberschrift>` : entries))
+
 /** „1. Im Inhaltsverzeichnis lautet der Eintrag zu § 118a:" */
 const INSTRUCTION_LINE_RE = /^\d+[a-z]?\.\s*(?:Im|In)\s.*\slaute[tn]\s[^:]*:$/
 
@@ -338,7 +352,7 @@ function mistypedInstructions(xml: string): string {
  * document).
  */
 export function lgblBlocks(xml: string): TextBlock[] {
-  const words = raisedPowers(inOnePiece(closedUpWords(formulasSetAsHeadings(statedHeadings(mistypedInstructions(instructionsInTurn(withoutSignature(xml))))))))
+  const words = raisedPowers(inOnePiece(closedUpWords(quotedHeadings(formulasSetAsHeadings(statedHeadings(mistypedInstructions(instructionsInTurn(withoutSignature(xml)))))))))
   const headings = joinedTitles(restoreLostSigns(notesOnHeadings(otherArtHeadings(markOwnArticles(paragraphHeadings(mistypedParagraphs(words)))))))
   return parseRisXml(atArticles(headings).map((part) => {
     const from = amendsFrom(part)
