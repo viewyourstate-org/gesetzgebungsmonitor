@@ -74,4 +74,19 @@ describe('the Anlagen of a Landesgesetzblatt', () => {
     expect(record?.xmlUrl).toBe('https://ogd.ris.bka.gv.at/Dokumente/LgblAuth/LGBL.xml')
     expect(record?.annexes).toEqual([{ label: 'LGBl. Nr. 9/2021, Anlage 1', name: 'Anlage 1', url: 'https://ogd.ris.bka.gv.at/Dokumente/LgblAuth/Anlage_1.pdf' }])
   })
+
+  /* RIS sorts them by letters and shows some by their file's name (Salzburg's LGBl. Nr. 116/2025). */
+  it('stand in the order of their numbers, under their own names', async () => {
+    const named = async (...names: string[]) => {
+      risJson.mockResolvedValue(answer(content('MainDocument', 'Hauptdokument', 'LGBL.xml'), ...names.map((n, i) => content('Attachment', n, `${i}.pdf`))) as never)
+      return (await lgblRecord('sbg', 'LGBl. Nr. 9/2021'))?.annexes.map((a) => a.name)
+    }
+    expect(await named('sa_2025_116 Anlage I', 'sa_2025_116 Anlage II', 'sa_2025_116 Anlage IV', 'sa_2025_116 Anlage IX', 'sa_2025_116 Anlage V', 'sa_2025_116 Anlage X')).toEqual(['Anlage I', 'Anlage II', 'Anlage IV', 'Anlage V', 'Anlage IX', 'Anlage X'])
+    expect(await named('Anlage 1', 'Anlage 3.1', 'Anlage 3.10', 'Anlage 3.2')).toEqual(['Anlage 1', 'Anlage 3.1', 'Anlage 3.2', 'Anlage 3.10'])
+    expect(await named('10Anlage 10 - Detailplan 36-40', '02Anlage 2 - Übersichtsplan')).toEqual(['Anlage 2 - Übersichtsplan', 'Anlage 10 - Detailplan 36-40'])
+    // Letters stay letters, and a name that is no number keeps its words.
+    expect(await named('Anlage H', 'Anlage I', 'Anlage J', 'OIB-Richtlinie 6, Fassung 2015')).toEqual(['Anlage H', 'Anlage I', 'Anlage J', 'OIB-Richtlinie 6, Fassung 2015'])
+    // Vorarlberg files the explanations of an Anlage beside it: no part of the law.
+    expect(await named('Anlage 1 - Erläuterungen', 'Anlage 1', 'Erl. zur RV; 21. Sitzg.')).toEqual(['Anlage 1'])
+  })
 })

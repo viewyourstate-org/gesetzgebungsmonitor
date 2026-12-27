@@ -29,19 +29,11 @@ import { landDraftUnits } from './landLawDiff'
 import { headingZiffern, parseLandExplanations, type LandExplanationsParse } from './landExplanations'
 import type { LawUnit } from '../lawtext/lawUnits'
 import { amendedLawsOf, packageArticles } from './landTgu'
+import { romanValue } from './romanNumeral'
 import { draftByContent, draftCandidates, draftExplanationsDocument, isDraftWithExplanations, landPdfBytes, NOT_A_DRAFT, notADraft, pagesOfBytes, type PagesReader } from './texts/read'
 import { styledPages } from './texts/styledPages'
 import type { LandDraftRecord } from './texts/stations'
 
-const ROMAN: Record<string, number> = { I: 1, V: 5, X: 10, L: 50 }
-function romanValue(r: string): number {
-  let total = 0
-  for (let i = 0; i < r.length; i++) {
-    const v = ROMAN[r[i]!] ?? 0
-    total += v < (ROMAN[r[i + 1]!] ?? 0) ? -v : v
-  }
-  return total
-}
 /** A title's verbs for a law the draft does not amend (`amendedLawsOf`). */
 const OTHER_VERB_RE = /\b(?:erlassen|aufgehoben|aufgelöst)\b/
 /** „II" → 2, „2" → 2. */

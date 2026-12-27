@@ -13,6 +13,7 @@ import { risJson, type UpstreamPolicy } from '../upstream/fetch'
 import { readPages, risPageCount } from '../upstream/pages'
 import type { LgblEntry } from './lgblSearch'
 import { LAW_TYPES, lawMetaOf } from './landLaws'
+import { romanValue } from './romanNumeral'
 
 /** RIS's name for each Land in `Bundesland_SucheIn…`. */
 const RIS_LAND: Record<LandCode, string> = { bgld: 'Burgenland', ktn: 'Kaernten', noe: 'Niederoesterreich', ooe: 'Oberoesterreich', sbg: 'Salzburg', stmk: 'Steiermark', t: 'Tirol', vbg: 'Vorarlberg', w: 'Wien' }
@@ -115,6 +116,23 @@ export interface LgblRecord {
   session: string | null
 }
 
+/** What stands before an Anlage's name where RIS shows its file's: „sa_2025_116 Anlage I", „02Anlage 2". */
+const FILE_PREFIX_RE = /^(?:\w+_\d\S*\s+|\d+)(?=Anlage)/
+/** Explanations filed as an Anlage („Anlage 1 - Erläuterungen"): no part of the law, so nothing of it goes uncompared. */
+const EXPLANATIONS_RE = /\bErl(?:äuterungen|\.)/
+const byNumber = new Intl.Collator('de', { numeric: true })
+
+/**
+ * The Anlagen in the order of their numbers: RIS lists them by the letters
+ * of the name, „1, 10, 11, 2" and „IV, IX, V". Roman only where one of them
+ * is „II": an „Anlage I" may be the letter after H.
+ */
+function inOrder(annexes: LandAnnexRef[]): LandAnnexRef[] {
+  const roman = annexes.some((a) => /\bII\b/.test(a.name))
+  const key = (a: LandAnnexRef) => (roman ? a.name.replace(/\b[IVX]+\b/g, (n) => String(romanValue(n))) : a.name)
+  return [...annexes].sort((a, b) => byNumber.compare(key(a), key(b)))
+}
+
 /* eslint-disable @typescript-eslint/no-explicit-any -- RIS's envelope */
 function recordOf(ref: any): LgblRecord | null {
   const meta = ref?.Data?.Metadaten?.Landesrecht
@@ -124,10 +142,13 @@ function recordOf(ref: any): LgblRecord | null {
   const annexes: LandAnnexRef[] = []
   for (const content of asArray<any>(ref?.Data?.Dokumentliste?.ContentReference)) {
     const urls = asArray<any>(content?.Urls?.ContentUrl).map((u) => u?.Url).filter((u): u is string => typeof u === 'string')
-    const annexUrl = content?.ContentType === 'Attachment' && urls[0] ? safeExternalUrl(urls[0]) : null
-    const name = String(content?.Name ?? '').replace(/\s+/g, ' ').trim()
-    if (annexUrl) annexes.push({ label: `${nr}, ${name || 'Anlage'}`, name: name || 'Anlage', url: annexUrl })
-    else xmlUrl ??= safeExternalUrl(urls.find((u) => u.endsWith('.xml')) ?? null)
+    if (content?.ContentType !== 'Attachment') {
+      xmlUrl ??= safeExternalUrl(urls.find((u) => u.endsWith('.xml')) ?? null)
+      continue
+    }
+    const annexUrl = urls[0] ? safeExternalUrl(urls[0]) : null
+    const name = String(content?.Name ?? '').replace(/\s+/g, ' ').trim().replace(FILE_PREFIX_RE, '') || 'Anlage'
+    if (annexUrl && !EXPLANATIONS_RE.test(name)) annexes.push({ label: `${nr}, ${name}`, name, url: annexUrl })
   }
   const a = meta?.LgblAuth ?? {}
   const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null)
@@ -136,7 +157,7 @@ function recordOf(ref: any): LgblRecord | null {
     datum: str(meta?.Kundmachungsdatum),
     url: str(a.EuropeanLegislationIdentifier) ? safeExternalUrl(a.EuropeanLegislationIdentifier) : null,
     xmlUrl,
-    annexes,
+    annexes: inOrder(annexes),
     vorlageUrl: str(a.RegierungsvorlageLink) ? safeExternalUrl(a.RegierungsvorlageLink) : null,
     vorlageNr: str(a.Regierungsvorlage),
     ausschussUrl: str(a.AusschussberichtLink) ? safeExternalUrl(a.AusschussberichtLink) : null,
