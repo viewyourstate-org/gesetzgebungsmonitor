@@ -223,7 +223,7 @@ const ANTRAG_AFTER: Record<AntragRow['state'], readonly [State, State]> = {
   merged: ['done', 'never'],
   // Reached the day it was brought in (`motionEntersParliament`), so „done", not „never".
   lapsed: ['done', 'never'],
-  // Also what a promulgated motion says while the Bundesgesetzblatt cannot be read.
+  // Also what a promulgated motion says while the Bundesgesetzblatt cannot be read; ahead where it was read (`pathOfAntrag`).
   decided: ['done', 'unknown'],
   // Dealt with, and how was not read: through, or never to be promulgated.
   ended: ['done', 'unknown'],
@@ -238,7 +238,9 @@ const ANTRAG_AFTER: Record<AntragRow['state'], readonly [State, State]> = {
 export function pathOfAntrag(a: AntragRow, law?: FederalLaw | null): EntryPath {
   if (law) return pathOfLaw(law)
   const [house, gazette] = ANTRAG_AFTER[a.state]
-  return dotsOf([begutachtungOf('unknown'), rvOf(false), parlament(house), bgbl(gazette)])
+  // Decided, and the Gazette read without a Kundmachung of it (`AntragRow.bgblRead`): ahead, as its page says („ausstehend").
+  const ahead = a.state === 'decided' && a.bgblRead === true
+  return dotsOf([begutachtungOf('unknown'), rvOf(false), parlament(house), bgbl(ahead ? 'open' : gazette)])
 }
 
 const TREATY_AFTER: Record<TreatyRow['state'], readonly [State, State]> = {

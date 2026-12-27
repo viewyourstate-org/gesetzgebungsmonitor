@@ -87,6 +87,15 @@ export interface AntragRow {
   state: AntragState
   /** The Kundmachung, where `promulgated`. */
   bgbl: { number: string; date: string } | null
+  /**
+   * On a `decided` row: the Bundesgesetzblatt was read for its period and
+   * names no Kundmachung of it (27.12.2026). The Kundmachung is then ahead,
+   * not unknown, and the row's strip draws it so (`pathOfAntrag`). Absent
+   * where the Jahrgänge could not be read (`AntraegeResponse.bgblUnread`),
+   * in a period the Bundesgesetzblatt in RIS does not hold in full
+   * (`coversFrom`), and on every other state.
+   */
+  bgblRead?: true
   /** The item a `merged` Antrag was miterledigt with, as Parliament cites
    *  it („1637 d.B."); null where the record names none. */
   mergedWith: string | null

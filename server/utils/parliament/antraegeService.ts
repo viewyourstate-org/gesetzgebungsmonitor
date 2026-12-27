@@ -120,6 +120,8 @@ export async function getAntraege(gp: string): Promise<AntraegeResponse> {
   } catch {
     records = null
   }
+  // Every Jahrgang of the period read: only then is „no Kundmachung found" a finding about a decided Antrag.
+  const gazetteRead = records !== null && periodAgainstSource(gp, BGBL_AUTH_FROM) === 'within'
   const carried = carriedByDrafts ?? new Set<string>()
   const own = rows.filter((row) => !carried.has(row.citation))
   const bgblOf = new Map(own.map((row) => [row.inr, records ? pickBgblIForItem(records, gp, { ityp: 'A', inr: row.inr }) : null]))
@@ -208,6 +210,10 @@ export async function getAntraege(gp: string): Promise<AntraegeResponse> {
       const fresh = live.get(liveKey(row.kind, row.inr))
       return fresh ? { ...row, afterMoving: fresh.fact, afterMovingCountedOn: fresh.on } : row
     })
+    // Decided, and the Gazette read without a Kundmachung of it: the row says
+    // so, because `decided` alone is also what a promulgated Antrag reads
+    // while RIS does not answer (`AntragRow.bgblRead`).
+    .map((row) => (gazetteRead && row.state === 'decided' ? { ...row, bgblRead: true as const } : row))
     .sort(compareAntragRows)
   // A period that ended before the Bundesgesetzblatt in RIS begins was
   // never read: no failure, and the list says it in its own words

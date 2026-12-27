@@ -81,6 +81,20 @@ describe('getAntraege: the file for the past, live for the rest', () => {
     expect(r.afterMovingMeasured).toBe(XXVII.measured)
   })
 
+  it('says on a decided row that the Bundesgesetzblatt was read, and nothing where it was not', async () => {
+    state.rows = [decided('XXVII', notFiled)]
+    expect((await getAntraege('XXVII')).items[0]).toMatchObject({ state: 'decided', bgblRead: true })
+    // RIS does not answer: `decided` is then also what a promulgated Antrag reads.
+    const { getBgblTeil1Year } = await import('../server/utils/ris/bgblService')
+    vi.mocked(getBgblTeil1Year).mockRejectedValueOnce(new Error('RIS'))
+    const unread = await getAntraege('XXVII')
+    expect(unread.bgblUnread).toBe(true)
+    expect(unread.items[0]).not.toHaveProperty('bgblRead')
+    // A period that ended before the Bundesgesetzblatt in RIS begins was never read.
+    state.rows = [decided('XXI', 5)]
+    expect((await getAntraege('XXI')).items[0]).not.toHaveProperty('bgblRead')
+  })
+
   it('leaves the row without a fact where the live count did not come', async () => {
     state.rows = [decided('XXVII', notFiled)]
     state.failing.add(notFiled)

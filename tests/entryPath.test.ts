@@ -453,6 +453,15 @@ describe('a motion of the period\'s list', () => {
     }
   })
 
+  it('decided, and the Bundesgesetzblatt read without its Kundmachung: ahead, as on its page', () => {
+    const path = pathOfAntrag({ ...antrag('decided'), bgblRead: true })
+    expectSame(path, itemPage('A', 408, DECIDED))
+    expect(drawn(path)).toBe('o?o * o')
+    expect(entryPathDe(path)).toBe('Erreicht: Parlament. Ausstehend: Bundesgesetzblatt. Nicht erreicht: Regierungsvorlage. Unbekannt: Begutachtung.')
+    // The mark is no claim on any other state: a row dealt with, and nobody read how, stays unknown.
+    expect(drawn(pathOfAntrag({ ...antrag('ended'), bgblRead: true }))).toBe('o?o *?o')
+  })
+
   it('promulgated without its law\'s class: whether a draft of it was in Begutachtung is unknown', () => {
     const path = pathOfAntrag(antrag('promulgated'))
     for (const inr of [408, 372]) expectSame(path, itemPage('A', inr, PROMULGATED))
