@@ -61,7 +61,7 @@ const props = withDefaults(defineProps<{
   to?: LandTextStation
   /** The draft as its page cites it (`LandDraftPage.citeAs`), for „Zitieren" at a unit; without it the Entwurf and the Textgegenüberstellung are cited nowhere. */
   citeAs?: string
-  /** Gesetz or Verordnung, for the name of a law the Textgegenüberstellung gives no heading (`UNTITLED_TEXT_DE`). */
+  /** Gesetz or Verordnung, for the heading (`landStationPairQuestion`) and the name of a law the Textgegenüberstellung gives no heading (`UNTITLED_TEXT_DE`). */
   kind?: LandDraftKind
   /**
    * The text the page holds the Vorlage against after it (`landtagPairOf`),
@@ -202,8 +202,8 @@ const heading = computed(() => (props.from === 'geltend' || props.to === 'gelten
   ? 'Was ändert der Entwurf?'
   : props.from === 'vorher' || props.to === 'nachher' || props.from === 'nachher' || props.to === 'vorher'
     ? 'Was das Gesetz geändert hat'
-    // The Bund's question for the same pair, but for the body it names; the texts' names: `landTextStations.ts`.
-    : landStationPairQuestion(LAND_STATION_AS_LAW[props.from], LAND_STATION_AS_LAW[props.to])))
+    // The Bund's question for the same pair, but for the body it names and a Verordnung; the texts' names: `landTextStations.ts`.
+    : landStationPairQuestion(LAND_STATION_AS_LAW[props.from], LAND_STATION_AS_LAW[props.to], props.kind)))
 const FROM_LABEL = computed(() => LAND_TEXT_LABEL[props.from])
 const TO_LABEL = computed(() => LAND_TEXT_LABEL[props.to])
 const isNovelle = computed(() => isNovelleUnits(units.value))
