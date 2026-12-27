@@ -6,7 +6,7 @@
   Parliament's own, with its source. One entry of a `<dl>`: in the list's
   Methode (`MethodEntwurfsliste`, with the select's sentences, `list`) and
   under the decided Anträge on `/bund` (branch review, 19.12.2026), so the
-  line's method stands wherever the line does.
+  lines' method stands wherever the lines do.
 -->
 <script setup lang="ts">
 import { AFTER_MOVING_PERIODS_DE, TRAEGERRAKETEN_SOURCE } from '~/utils/afterMoving'
@@ -25,20 +25,18 @@ defineProps<{
       Ausschussantrag vergleicht der Monitor den Gesetzestext, wie der
       Antrag eingebracht wurde, mit dem letzten Text, den es dazu gibt: dem Bundesgesetzblatt, sonst dem Text,
       den der Nationalrat beschlossen hat, sonst dem des Ausschusses. Gezählt
-      wird wie im Vergleich auf der Seite des Antrags. Die Zeile nennt, wie
-      viele Änderungsanweisungen oder Paragraphen der Antrag hatte und wie
-      viele es jetzt sind. Jede Zahl zählt die Anweisungen oder Paragraphen
-      ihres Textes, eine Anweisung gleich, ob sie etwas ändert, einfügt oder
-      streicht. Dahinter steht „geändert“, wo eine dazukam, geändert oder
-      redaktionell geändert wurde oder entfallen ist oder wo ein ganzes
-      Gesetz wegfiel oder dazukam, und „unverändert“, wo nichts davon
-      geschah. Neue und entfallene können sich aufheben: Dann steht vorne
-      und hinten dieselbe Zahl, und das Wort „geändert“ sagt, dass der Text
-      nicht derselbe blieb. Trägt der spätere Text ein Gesetz, das nicht im
-      Antrag stand, nennt die Zeile es; seine Anweisungen sind in der
-      zweiten Zahl nicht mitgezählt. Was im Einzelnen neu ist, geändert
-      wurde oder entfallen ist, und ob im Ausschuss oder im Nationalrat,
-      zeigt der Vergleich auf der Seite des Antrags.
+      wird wie im Vergleich auf der Seite des Antrags. Die erste Zeile
+      nennt, wie viele Änderungsanweisungen oder Paragraphen der Antrag bei
+      der Einbringung hatte, eine Anweisung gleich, ob sie etwas ändert,
+      einfügt oder streicht. Die zweite Zeile sagt mit den Vermerken des
+      Vergleichs, was seither geschah: wie viele neu sind, also nicht im
+      Antrag standen, wie viele entfallen sind und wie viele geändert oder
+      nur redaktionell geändert wurden. Blieb der Text, wie er war, steht
+      dort „unverändert“. Fiel ein ganzes Gesetz weg oder kam eines dazu,
+      nennt die Zeile es in Worten; seine Anweisungen zählen die Vermerke
+      nicht mit. Welche Anweisungen es im Einzelnen sind, und ob im
+      Ausschuss oder im Nationalrat, zeigt der Vergleich auf der Seite des
+      Antrags.
       Ob eine Änderung eine neue Regel bringt oder etwas Formales wie ein
       Zitat oder das Inkrafttreten, sagen die Zahlen nicht; das zeigt der
       Text. Ein Ausschussantrag ist schon der Text des Ausschusses: Was
@@ -54,6 +52,9 @@ defineProps<{
       der Monitor ihn beim Aufruf. Die Seite jedes Antrags vergleicht die
       Texte jederzeit.
       <template v-if="list">
+        Unter „geändert“ steht jeder Antrag, dessen zweite Zeile mindestens
+        eine Änderung nennt, unter „unverändert“ jeder, dessen Text blieb,
+        wie er war.
         Unter keiner Auswahl steht ein Antrag, dessen Texte sich nicht
         vergleichen ließen, etwa weil einer nur als PDF vorliegt; die Liste
         sagt, wie viele das sind. Auch ein Antrag, der beschlossen und noch

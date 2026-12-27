@@ -274,7 +274,7 @@ const decidedShown = computed(() => decided.value.rows)
 /* The link to the Anträge whose text changed, only where the period's count exists:
  * before the script has run for a new period its list holds no row (branch review, 20.12.2026). */
 const changedTextCounted = computed(() => !!antraege.data.value?.afterMovingMeasured)
-/* The count's day, where a shown row carries the line (`afterMovingLineDe`): the file's, or a live count's (`bundDecidedRows`). */
+/* The count's day, where a shown row carries the two lines (`afterMovingRowDe`): the file's, or a live count's (`bundDecidedRows`). */
 const decidedAsOf = computed(() => decided.value.asOf)
 function retryEnacted() {
   for (const f of fallbackWanted.value ? [fallbackDrafts, fallbackLaws, fallbackAntraege] : [enactedDrafts, enactedLaws, antraege]) {

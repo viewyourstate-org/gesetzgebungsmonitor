@@ -38,7 +38,7 @@
  * all read the same mapping.
  */
 import { gapLabelDe } from '#shared/utils/gaps'
-import { afterMovingLineDe } from './afterMoving'
+import { type AfterMovingRow, afterMovingRowDe } from './afterMoving'
 import type {
   AntragRow,
   AntragState,
@@ -281,13 +281,14 @@ export interface EntryView {
   newMark: NewMark | null
   participation: Participation
   /**
-   * A line under zone 2, on an Initiativantrag's or a committee's motion's
-   * row only: what became of its text after it was moved, in the
-   * comparison's words („Änderungsanweisungen seit der Einbringung: 3 → 123, geändert",
-   * `afterMovingLineDe`, 18.12.2026, short since 22.12.2026). Absent or null on every other row and
-   * where no comparison was counted.
+   * Two lines under zone 2, on an Initiativantrag's or a committee's
+   * motion's row only: how many units its text had when it was moved
+   * („Änderungsanweisungen bei der Einbringung: 3") and, under it, what
+   * became of them since, as the comparison's pills (`afterMovingRowDe`,
+   * 18.12.2026, two lines since 27.12.2026). Absent or null on every other
+   * row and where no comparison was counted.
    */
-  afterMoving?: string | null
+  afterMoving?: AfterMovingRow | null
   /**
    * A group's heading drawn before this row (`withStatementGroups`): where
    * the list orders by „Meiste Stellungnahmen", the row a group starts at.
@@ -1040,7 +1041,7 @@ export function viewOfAntrag(a: AntragRow, law?: FederalLaw | null): EntryView {
     ministry: null,
     coMinistries: [],
     movers: antragMoversDe(a),
-    afterMoving: afterMovingLineDe(a.afterMoving),
+    afterMoving: afterMovingRowDe(a.afterMoving),
     aliases: [],
     topics: a.topics ?? [],
     /* The law it became, where the laws' answer classes it (18.12.2026,

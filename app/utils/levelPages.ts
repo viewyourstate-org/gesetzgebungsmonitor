@@ -1313,7 +1313,7 @@ export function bundEnactedPreview(s: {
 /**
  * „Im Nationalrat beschlossen, noch nicht kundgemacht" (19.12.2026): every
  * motion of the period the Nationalrat decided whose law is not
- * promulgated yet, each its row with its line (`viewOfAntrag`), the newest
+ * promulgated yet, each its row with its two lines (`viewOfAntrag`), the newest
  * Einlangen first: the answer carries no day of the decision, and the
  * page says which order it is. One a draft's row names is that draft's
  * (`named`, `antraegeAtStations`). The Initiativanträge, and since
