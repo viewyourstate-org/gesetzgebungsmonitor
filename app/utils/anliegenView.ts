@@ -662,11 +662,26 @@ function arrivalStep(d: AnliegenDetail): StepWords {
   return { name: vb ? 'Eingelangt' : 'Eingebracht', summary, rows, section: true }
 }
 
+/**
+ * A committee's name behind „den" or „dem": an adjective in front of the
+ * noun takes the weak ending („Außenpolitischer Ausschuss" → „An den
+ * Außenpolitischen Ausschuss weitergeleitet"; until 27.12.2026 the name
+ * stood there as Parliament writes it, on 7/BI and 73/BI of GP XXV). A name
+ * that opens with its noun („Justizausschuss", „Ausschuss für Arbeit und
+ * Soziales") stays as it is. For the committees of the Nationalrat and the
+ * Bundesrat only: an adjective that does not decline („Wiener") is none of
+ * theirs.
+ */
+export function committeeAfterArticleDe(name: string): string {
+  // Every word in front of the noun that ends in „-er": „Ständiger gemeinsamer Ausschuss" has two.
+  return name.replace(/^(?:\p{L}+er\s+)+(?=\p{L}*[Aa]usschuss)/u, (adjectives) => adjectives.replace(/er(\s+)/g, 'en$1'))
+}
+
 /** The committee's ending in the rail's words, by kind — every kind its own line, none passed through. */
 function disposalWordsDe(disp: NonNullable<AnliegenDetail['course']['disposal']>): string {
   switch (disp.kind) {
     case 'kenntnisnahme': return 'Zur Kenntnis genommen'
-    case 'zuweisung': return `An den ${disp.to ?? 'Fachausschuss'} weitergeleitet`
+    case 'zuweisung': return `An den ${disp.to ? committeeAfterArticleDe(disp.to) : 'Fachausschuss'} weitergeleitet`
     case 'volksanwaltschaft': return VOLKSANWALTSCHAFT_MOVED
     case 'abstandnahme': return ABSTANDNAHME
   }
@@ -827,7 +842,7 @@ function bundesratSteps(d: AnliegenDetail): KindSteps {
   const { course } = d
   const c = course.committee
   const deliberation: AnliegenFact[] = []
-  if (c?.reassignedFrom) deliberation.push({ text: `zuvor dem ${bundesratCommitteeName(c.reassignedFrom)} zugewiesen` })
+  if (c?.reassignedFrom) deliberation.push({ text: `zuvor dem ${committeeAfterArticleDe(bundesratCommitteeName(c.reassignedFrom))} zugewiesen` })
   const arrivedThere = assigned(c?.assignedAt, c?.reassignedFrom != null)
   if (c) deliberation.push(...sectionFacts(arrivedThere), ...sittingFacts(c))
 
@@ -1064,8 +1079,8 @@ export function anliegenHeadline(d: AnliegenDetail): AnliegenHeadline {
 export function anliegenStateDe(state: AnliegenState): string {
   switch (state.kind) {
     case 'uebernommen': return `In die ${periodDe(state.successor.gp)} übernommen`
-    case 'weitergeleitet': return `An den ${state.committee} weitergeleitet`
-    case 'weitergeleitet-bericht': return `An den ${state.committee} weitergeleitet, dort Bericht ${state.report}`
+    case 'weitergeleitet': return `An den ${committeeAfterArticleDe(state.committee)} weitergeleitet`
+    case 'weitergeleitet-bericht': return `An den ${committeeAfterArticleDe(state.committee)} weitergeleitet, dort Bericht ${state.report}`
     case 'kenntnisnahme-ausschuss': return 'Im Ausschuss zur Kenntnis genommen'
     case 'volksanwaltschaft': return state.agreed ? VOLKSANWALTSCHAFT_AGREED : VOLKSANWALTSCHAFT_MOVED
     case 'abstandnahme': return `Im Ausschuss: ${ABSTANDNAHME}`
