@@ -229,8 +229,8 @@ const salzburgLawLandtag = defineCachedFunction(
     const value = await salzburgLandtag(record, reads)
     return { value, complete: reads.complete }
   },
-  // -2 since 08.12.2026: a split vote keeps the names of the deputies without a Klub (`checkedVote`).
-  { name: 'land-law-sbg-landtag-2', base: DERIVED_CACHE, getKey: (nr: string) => nr.replace(/\D+/g, '-'), maxAge: DERIVED_ANALYSIS_TTL_S, swr: false, validate: onlyComplete },
+  // -3 since 27.12.2026: the motions one by one (`LandAmendment`).
+  { name: 'land-law-sbg-landtag-3', base: DERIVED_CACHE, getKey: (nr: string) => nr.replace(/\D+/g, '-'), maxAge: DERIVED_ANALYSIS_TTL_S, swr: false, validate: onlyComplete },
 )
 
 /** A draft's further law on its own page: the draft, how many laws it has, and the numbers of the others. */

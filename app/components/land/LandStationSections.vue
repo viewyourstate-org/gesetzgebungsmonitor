@@ -9,6 +9,7 @@ import { LAND_LGBL_NOT_COMPARED, LAND_NAMES_LGBL, landPassedTextMissing, landtag
 import { risSource } from '#shared/utils/provenance'
 import { LAND_ADDRESSES, type LandAddresses } from '#shared/utils/quellenAdressen'
 import { afterFristDe, landFirstTextToLgbl, landRouteNumberDe } from '~/utils/spine'
+import { landAmendmentsRow } from '~/utils/landAmendmentRows'
 import { LAND_GAP_ROWS_DE, landEnactedRow, landFurtherLaws, landLgblCertainDe, landLgblFoundDe, landStageGapOf, landVorlageGap, type LandGap } from '~/utils/landDraftFacts'
 
 /**
@@ -222,7 +223,9 @@ const landtagFacts = computed<Fact[]>(() => {
     ...(props.law && props.law.route?.kind !== 'vorlage' ? [{ key: 'weg', title: 'Eingebracht' }] : []),
     ...(l?.committee || l?.report ? [{ key: 'ausschuss', title: 'Im Ausschuss' }] : []),
     ...(l?.committeeVote ? [{ key: 'abstimmung-ausschuss', title: 'Abstimmung im Ausschuss', text: l.committeeVote }] : []),
+    ...(amendmentRows.value.ausschuss ? [amendmentRows.value.ausschuss] : []),
     ...(l?.motions.length ? [{ key: 'antraege', title: l.motions.length > 1 ? 'Anträge' : 'Antrag' }] : []),
+    ...(amendmentRows.value.landtag ? [amendmentRows.value.landtag] : []),
     // With its vote, or with the reason for its absence: never an empty row.
     ...(ofProject.value && decided.value && !date ? [{ key: 'tag', title: LAND_GAP_ROWS_DE.decisionDay }] : []),
     ...(decided.value ? [{ key: 'abstimmung', title: 'Abstimmung', text: l?.decision?.vote ?? undefined }] : []),
@@ -230,6 +233,12 @@ const landtagFacts = computed<Fact[]>(() => {
     ...(props.law?.materials || props.law?.materialsText ? [{ key: 'materialien', title: 'Unterlagen des Landtags' }] : []),
   ]
 })
+/* The motions to change the text, where the record is read motion by motion (`LandLandtag.amendments`, Salzburg): the committee's beside its report, the plenary's before the vote. */
+const amendmentRows = computed(() => ({
+  ausschuss: landAmendmentsRow(props.landtag?.amendments, 'ausschuss'),
+  landtag: landAmendmentsRow(props.landtag?.amendments, 'landtag'),
+}))
+const shownAmendmentRows = computed(() => Object.values(amendmentRows.value).filter((row) => row !== null))
 /* Why the Beschluss stands without its vote, in the Land's terms. */
 const voteGap = computed(() => (decided.value && !props.landtag?.decision?.vote
   ? landVoteGapDe(props.land, props.landtag ?? { report: null, decision: null }, fromRis.value, props.chainGap?.station === 'parlament' && props.chainGap.kind === 'unavailable')
@@ -365,6 +374,13 @@ function withheldLinkDe(to: 'zur Regierungsvorlage' | 'zum Initiativantrag'): st
               <LandStepText :step="m" />
             </li>
           </ul>
+        </template>
+        <!-- One line per motion; under what is known, what is not, and why, as under „Im Parlament" (`ParliamentStationSection`). -->
+        <template v-for="row in shownAmendmentRows" :key="row.key" #[`value-${row.key}`]>
+          <div class="space-y-1.5">
+            <p v-for="(line, i) in row.lines" :key="i">{{ line }}</p>
+            <GapNote v-for="gap in row.gaps" :key="gap.text" :kind="gap.kind" :text="gap.text" />
+          </div>
         </template>
         <template v-if="voteGap" #value-abstimmung>
           <GapNote :text="voteGap" class="text-ink-secondary" />

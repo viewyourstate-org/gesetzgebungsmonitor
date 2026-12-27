@@ -1,3 +1,4 @@
+import type { RecordedVote } from './drafts'
 import type { EuMarker } from './eu'
 import type { LawDiffUnit, ReasoningDiffEntry, ReasoningGap } from './lawDiff'
 
@@ -423,6 +424,38 @@ export interface LandProcedureStep {
   explanations?: { label: string; url: string }
 }
 
+/** A place a motion is about: the §§ and Anlagen it names, and the Artikel of a package they stand in. */
+export interface LandAmendedPlace {
+  /** „4", „II"; null in a law that is no package. */
+  artikel: string | null
+  /** The law that Artikel changes, in the record's words, where it names one: „Raumordnungsgesetz 2009". */
+  law: string | null
+  /** „§ 50", „Anlage 3"; empty where the motion names the Artikel alone. */
+  units: string[]
+}
+
+/** A motion to change the text, with what became of it (Salzburg, `salzburgMotions.ts`). */
+export interface LandAmendment {
+  where: 'ausschuss' | 'landtag'
+  /** The Klub whose motion the record says it is; never the person who moved it. */
+  mover: string | null
+  /** Null where the record does not say it in a form the monitor reads. */
+  outcome: 'adopted' | 'refused' | 'withdrawn' | null
+  /** The vote on the motion, Klub by Klub. */
+  vote: RecordedVote | null
+  /** The vote in the record's words, where it is not Klub against Klub: „Mehrheitlich", or with single votes. */
+  voteText: string | null
+  /**
+   * The vote was on the text as the motion changed it, not on the motion
+   * alone („in der durch den Abänderungsantrag modifizierten Fassung mit den
+   * Stimmen … angenommen"): a Klub against the text need not have been
+   * against the motion, so the page says what was voted on.
+   */
+  votedAsAmended?: true
+  /** What it is about; empty where the record names no § and no Artikel. */
+  places: LandAmendedPlace[]
+}
+
 /**
  * What the Landtag did with the Vorlage, read from its record (OÖ,
  * `ooeLandtagOf`) — the facts the Ministerialentwurf's „Im Parlament" gives
@@ -436,8 +469,10 @@ export interface LandLandtag {
   subcommittee: boolean
   /** „Ausschussbericht Beilage 1420/2026", with its link. */
   report: LandProcedureStep | null
-  /** Abänderungs- and Zusatzanträge, each with its vote. */
+  /** Abänderungs- and Zusatzanträge, each with its vote, in the record's words. */
   motions: LandProcedureStep[]
+  /** The same where they were read one by one (Salzburg); `motions` is then empty. */
+  amendments?: LandAmendment[]
   /** The Beschluss: its date and the vote, the record's text after „Antrag angenommen"; `refused` where it voted the Vorlage down. */
   decision: { date: string | null; vote: string | null; refused?: true } | null
   /** `ris`: the Landtag's record shows no Beschluss yet, and the day is RIS's about the Landesgesetzblatt (Burgenland, 27.12.2026); so it stands without a vote (`landVoteGapDe`). */

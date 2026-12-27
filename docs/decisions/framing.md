@@ -196,9 +196,11 @@ holds, and the other areas: `docs/decisions.md`.
   - Beside a refusal „dafür" names what it is for („Für den Antrag: …"):
     alone it turns a Klub's vote into its opposite.
   - An Abänderungsantrag, adopted or refused, names its movers' Klubs and the
-    vote on it, at the step that held it; the committee's names no movers,
-    whom its report gives by person. A vote the record does not tie to one
-    motion is left out, and the page says so (`committeeAmendmentsOf`).
+    vote on it, at the step that held it; where a committee's report gives the
+    mover by person alone, the motion names none. A vote the record does not
+    tie to one motion is left out, and the page says so
+    (`committeeAmendmentsOf`); a vote on the text as the motion changed it is
+    said to be on that text (`LandAmendment.votedAsAmended`).
   - The Bundesrat's „OF" is written „Mitglieder ohne Klub", never as a Klub
     (maintainer).
 - **The length of a Frist is marked against the Regelfall in three levels, for
