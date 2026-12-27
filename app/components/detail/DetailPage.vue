@@ -2,6 +2,7 @@
 import type { AsyncDataRequestStatus } from '#app'
 import type { PageDoor } from '~/utils/pageDoors'
 import { doorSections, doorStationsShown } from '~/utils/pageDoors'
+import { type Chapter, DETAIL_CHAPTERS } from '~/utils/detailChapters'
 import { DETAIL_DOORS } from '~/utils/detailPage'
 
 /**
@@ -14,6 +15,7 @@ import { DETAIL_DOORS } from '~/utils/detailPage'
  *   link, the header (`#header`), the state card (`#state`), the door
  *   cards of the open windows (`doors`), notes on a window that is closed
  *   (`#notes`), then the chapters (default slot), each a `DetailSection`.
+ *   Beside the column, on a wide screen: the chapters' links (`ChapterNav`).
  *
  * Until then every page kind wrote this frame itself, and they drifted:
  * two widths, an `<article>` on some, the second door on some, three
@@ -69,6 +71,9 @@ const doors = computed(() => props.doors ?? [])
 provide(DETAIL_DOORS, doors)
 const showStation = computed(() => doorStationsShown(doors.value))
 
+const chapters = shallowReactive(new Set<Chapter>())
+provide(DETAIL_CHAPTERS, chapters)
+
 /* A door whose section does not render would lose its second card without
    a word; in development the page says so in the console. */
 if (import.meta.dev && import.meta.client) {
@@ -85,7 +90,7 @@ if (import.meta.dev && import.meta.client) {
 </script>
 
 <template>
-  <div class="mx-auto w-full max-w-3xl">
+  <div class="relative mx-auto w-full max-w-3xl">
     <slot v-if="replaced" name="replacement" />
     <FetchGate
       v-else
@@ -115,6 +120,8 @@ if (import.meta.dev && import.meta.client) {
               <slot :name="`door-${door.id}`" :data="d" :door="door" />
             </DoorCard>
             <slot name="notes" :data="d" />
+            <!-- Here for the keyboard: after the page's action, before what it leads to. It is placed by the root. -->
+            <ChapterNav :chapters="chapters" />
             <slot :data="d" />
           </template>
         </article>
