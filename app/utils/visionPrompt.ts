@@ -134,7 +134,7 @@ export const VISION_MUSTER: Readonly<Record<string, Muster>> = {
 /** The terms a request may use, and what each means, in the order in which one builds on the other. Said only of those that stand in it. */
 const FACHWOERTER: readonly { wort: string; kommtVor: RegExp; heisst: string }[] = [
   { wort: 'Station', kommtVor: /\bStation\b/, heisst: 'ein Abschnitt auf dem Weg eines Gesetzes, zum Beispiel der Entwurf, die Regierungsvorlage oder der Beschluss' },
-  { wort: 'Begutachtung', kommtVor: /Begutachtung(?!s-Monitor)|Stellungnahme/, heisst: 'die Zeit, in der alle zu einem Entwurf Stellung nehmen können' },
+  { wort: 'Begutachtung', kommtVor: /Begutachtung(?!s-Monitor)|Stellungnahme/, heisst: 'die Zeit, in der ein Entwurf öffentlich ist und man dazu Stellung nehmen kann' },
   { wort: 'Regierungsvorlage, kurz Vorlage', kommtVor: /Regierungsvorlage|\bVorlage/, heisst: 'der Gesetzestext, den die Regierung beschließt und dem Nationalrat oder dem Landtag vorlegt' },
   { wort: 'Erläuterungen', kommtVor: /Erläuterungen/, heisst: 'der Begleittext, der erklärt, was ein Gesetz regelt und warum' },
   { wort: 'Vorblatt', kommtVor: /Vorblatt/, heisst: 'die Kurzübersicht am Anfang eines Entwurfs' },

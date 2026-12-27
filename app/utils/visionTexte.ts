@@ -326,7 +326,7 @@ const VISION_FUNDE: readonly { heading: string; funde: readonly VisionFund[] }[]
 export const VISION_WARUM_DE = {
   heading: 'Warum man den Weg heute nur mühsam verfolgen kann',
   // The two words the findings need, for a layperson who meets them before the picture of the ways below.
-  lead: 'In der Begutachtung ist ein Entwurf öffentlich, und alle können dazu Stellung nehmen. Danach macht die Regierung daraus ihre Vorlage für das Parlament oder den Landtag. Was auf diesem Weg geschieht, muss man sich heute zusammensuchen.',
+  lead: 'In der Begutachtung ist ein Entwurf öffentlich, und man kann dazu Stellung nehmen. Danach macht die Regierung daraus ihre Vorlage für das Parlament oder den Landtag. Was auf diesem Weg geschieht, muss man sich heute zusammensuchen.',
   ziel: 'Ziel',
   gruppen: VISION_FUNDE,
 } as const

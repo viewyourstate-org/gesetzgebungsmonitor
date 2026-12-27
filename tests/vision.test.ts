@@ -1100,6 +1100,12 @@ describe('the page\'s rules for its words', () => {
     for (const satz of all.match(/[^.?!'`]*mitentscheid[^.?!'`]*[.?!'`]/g)!) expect(satz).toMatch(/nicht mitentscheide|\?$/)
   })
 
+  it('says that one can take part, never that everyone may: in two Länder the law names the Landesbürger alone', () => {
+    // `shared/utils/rechtslage.ts`, „who". The requests too: the offices they go to know their own law.
+    const copy = `${all}\n${read('app/utils/visionPrompt.ts')}`
+    expect(copy).not.toMatch(/(\balle|jede und jeder)\b[^.?!'`]{0,60}Stellung (zu )?nehmen/)
+  })
+
   it('says nothing it has not checked, and keeps the gap words to the monitor\'s own gaps', () => {
     expect(all).not.toMatch(/nicht geprüft|vermutlich|wahrscheinlich/)
     // „Nicht im Monitor" names a gap of ours; this page is about what is published.

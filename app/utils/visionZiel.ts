@@ -123,7 +123,7 @@ export const VISION_EINWAENDE_DE = {
       frage: 'Heißt mehr Mitreden, dass andere mitentscheiden?',
       kurz: 'Nein. Wer Stellung nimmt, kann eine Entscheidung beeinflussen. Getroffen wird sie weiter in Regierung, Parlament und Landtag.',
       mehr: [
-        // Not „alle können": in some Länder the right is the Landesbürger's or certain bodies' (`/rechtslage`).
+        // Not „alle können": in two Länder the law gives the right to the Landesbürger alone (`/rechtslage`).
         'Zu einem Entwurf Stellung nehmen kann man schon heute, solange er in Begutachtung ist. Eine gemeinsame Datenstruktur ändert daran nichts. Man erfährt nur leichter davon.',
         'Für die meisten Stellen wäre eine kurze Antwort auf jede Anregung neu, auch wenn man ihr nicht folgt. Wer entscheidet, erklärt sich also öfter, gibt aber nichts ab.',
       ],

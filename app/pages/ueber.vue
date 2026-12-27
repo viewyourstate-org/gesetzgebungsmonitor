@@ -32,7 +32,7 @@ const contact = useContact()
       <p>
         Der Gesetzgebungsmonitor folgt einem Gesetz durch seine Entstehung
         und zeigt, wo man sich beteiligen kann. Er beginnt in der
-        Begutachtung, in der jede und jeder Stellung nehmen kann: welche
+        Begutachtung, in der man zu einem Entwurf Stellung nehmen kann: welche
         Entwürfe des Bundes und {{ laenderReadDe('gen') }} gerade offen sind, wann die
         Fristen enden und welche Organisationen Stellung genommen haben.
       </p>
