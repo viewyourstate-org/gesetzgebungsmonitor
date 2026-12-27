@@ -32,7 +32,6 @@ import type {
   TreatyRow,
 } from '../shared/types'
 import { assembleVorlageDetail, type VorlageContent } from '../server/utils/parliament/vorlageDetailAssembly'
-import { deadlineGroundClass } from '../app/utils/deadlines'
 import {
   dotShapeOf,
   type EntryPath,
@@ -802,13 +801,9 @@ describe('contrast of the marks (WCAG 1.4.11: 3:1)', () => {
     return (hi + 0.05) / (lo + 0.05)
   }
 
-  /** Every ground the strip can lie on: each wash of the box, over a white row, the page, and either one hovered. */
+  /** Every ground the strip can lie on (`EntryWay`): a white row or the page, at rest and hovered. */
   const hover = Number(/--color-hover: color-mix\(in srgb, var\(--color-ink\) (\d+)%/.exec(theme)![1]) / 100
-  const under = [token('surface'), token('page')].flatMap((g) => [g, over(token('ink'), hover, g)])
-  const grounds = Object.values(deadlineGroundClass).flatMap((cls) => {
-    const [, name, alpha] = /^bg-([a-z0-9-]+?)(?:\/(\d+))?$/.exec(cls)!
-    return under.map((g) => over(token(name!), alpha ? Number(alpha) / 100 : 1, g))
-  })
+  const grounds = [token('surface'), token('page')].flatMap((g) => [g, over(token('ink'), hover, g)])
   /** The classes of one mark, as the component has them. */
   const classesOf = (map: 'DOT' | 'LINE', key: string) =>
     new RegExp(`const ${map} = \\{[^}]*?${key}: '([^']+)'`).exec(strip)![1]!.split(' ')
@@ -819,8 +814,8 @@ describe('contrast of the marks (WCAG 1.4.11: 3:1)', () => {
   }
   const worst = (c: Rgb) => Math.min(...grounds.map((g) => contrast(c, g)))
 
-  it('holds for every dot, the reached line and the unknown line on every ground of the box', () => {
-    expect(grounds).toHaveLength(16)
+  it('holds for every dot, the reached line and the unknown line on every ground of the row', () => {
+    expect(grounds).toHaveLength(4)
     for (const [map, key] of [['DOT', 'marked'], ['DOT', 'reached'], ['DOT', 'hollow'], ['LINE', 'reached'], ['LINE', 'unknown']] as const) {
       expect(worst(edgeOf(classesOf(map, key))), `${map}.${key}`).toBeGreaterThanOrEqual(3)
     }

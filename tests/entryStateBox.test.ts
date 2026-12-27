@@ -1,6 +1,7 @@
 /**
- * The first line of a list row's Stand box: the chip „Neu", the name of the
- * station the yellow dot marks, the strip (`EntryState`, `standLineOf`).
+ * The strip, the name of the station its yellow dot marks and the chip „Neu"
+ * (`standLineOf`), at the top left of a list's row (`EntryWay`); the Stand
+ * box at the row's right holds none of them (`EntryState`).
  *
  * The list's rule says what is new and the page rail's which dot is marked,
  * and they are two rules. So every pair the adapters can bring together is
@@ -26,7 +27,6 @@ import type {
 } from '../shared/types'
 import { todayIso } from '../shared/utils/format'
 import { LAND_CODES } from '../shared/utils/laender'
-import { deadlineGroundClass } from '../app/utils/deadlines'
 import { type NewMark, standLineOf } from '../app/utils/entryNew'
 import type { EntryPath } from '../app/utils/entryPath'
 import {
@@ -232,26 +232,30 @@ describe('the line on a row that is not new', () => {
 describe('where a row says it', () => {
   const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
 
-  it('is the Stand box alone, on the list; a hit of the search carries the way and no „Neu", as before', () => {
+  it('is the way at the row\'s top left alone, on the list, and never the box; a hit of the search carries the way and no „Neu"', () => {
     const v = viewOfLaw(law('rv'))
     expect(v.newMark).not.toBeNull()
     expect(hitOfEntry(v)).toMatchObject({ path: v.path })
     expect(hitOfEntry(v)).not.toHaveProperty('newMark')
     const template = read('app/components/entry/EntryItem.vue').split('<template>').slice(1).join('')
     expect(template.match(/newMark/g)).toHaveLength(1)
-    expect(template).toMatch(/<EntryState [^>]*:new-mark=/)
-    expect(read('app/components/search/SearchHitList.vue')).not.toMatch(/new-?mark/i)
+    expect(template).toMatch(/<EntryWay [^>]*:new-mark=/)
+    expect(template).toMatch(/<EntryState :state="entry\.state" \/>/)
+    expect(read('app/components/entry/EntryState.vue')).not.toMatch(/path|new-?mark/i)
+    const hits = read('app/components/search/SearchHitList.vue')
+    expect(hits).toMatch(/<EntryWay :path="row\.hit\.path"/)
+    expect(hits).not.toMatch(/new-?mark/i)
   })
 })
 
 /* ------------------------------------------------------------------ *
- * On every ground of the box
+ * On every ground of the row
  * ------------------------------------------------------------------ */
 
 describe('contrast of the chip and the name, computed from the tokens', () => {
   const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
   const theme = read('app/assets/css/theme.css')
-  const box = read('app/components/entry/EntryState.vue')
+  const way = read('app/components/entry/EntryWay.vue')
 
   // As in `entryPath.test.ts`, which computes the strip's marks.
   type Rgb = readonly [number, number, number]
@@ -270,29 +274,26 @@ describe('contrast of the chip and the name, computed from the tokens', () => {
     return (hi + 0.05) / (lo + 0.05)
   }
 
-  /** Each wash of the box over a white row and the page, at rest and hovered. */
+  /** The row's own ground (`EntryWay`): a white row or the page, at rest and hovered. */
   const hover = Number(/--color-hover: color-mix\(in srgb, var\(--color-ink\) (\d+)%/.exec(theme)![1]) / 100
-  const under = [token('surface'), token('page')].flatMap((g) => [g, over(token('ink'), hover, g)])
-  const grounds = Object.entries(deadlineGroundClass).flatMap(([tone, cls]) => {
-    const [, name, alpha] = /^bg-([a-z0-9-]+?)(?:\/(\d+))?$/.exec(cls)!
-    return under.map((g) => ({ tone, rgb: over(token(name!), alpha ? Number(alpha) / 100 : 1, g) }))
-  })
-  const chip = /<span v-if="line\.chip" class="([^"]+)"/.exec(box)![1]!.split(' ')
-  const line = /<div v-if="line" class="([^"]+)"/.exec(box)![1]!.split(' ')
+  const grounds = [['surface', token('surface')] as const, ['page', token('page')] as const]
+    .flatMap(([name, rgb]) => [{ name, rgb }, { name: `${name}, hovered`, rgb: over(token('ink'), hover, rgb) }])
+  const chip = /<span v-if="line\.chip" class="([^"]+)"/.exec(way)![1]!.split(' ')
+  const line = /<div v-if="line" class="([^"]+)"/.exec(way)![1]!.split(' ')
   const colour = (prefix: 'bg' | 'border' | 'text', classes: string[]) =>
     token(classes.map((c) => new RegExp(`^${prefix}-(ink|ink-secondary|mark|mark-wash|surface)$`).exec(c)?.[1]).find((c) => c)!)
 
   it('reads the word in the chip at 7:1 and the name on every ground at 7:1', () => {
     const ink = colour('text', line)
     expect(contrast(ink, colour('bg', chip))).toBeGreaterThanOrEqual(7)
-    expect(new Set(grounds.map((g) => g.tone))).toEqual(new Set(['critical', 'serious', 'neutral', 'inactive']))
-    for (const g of grounds) expect(contrast(ink, g.rgb), g.tone).toBeGreaterThanOrEqual(7)
+    expect(grounds).toHaveLength(4)
+    for (const g of grounds) expect(contrast(ink, g.rgb), g.name).toBeGreaterThanOrEqual(7)
   })
 
   it('sets the chip off every ground by its edge at 3:1, which its yellow alone does not', () => {
     for (const g of grounds) {
-      expect(contrast(colour('border', chip), g.rgb), g.tone).toBeGreaterThanOrEqual(3)
-      expect(contrast(colour('bg', chip), g.rgb), g.tone).toBeLessThan(3)
+      expect(contrast(colour('border', chip), g.rgb), g.name).toBeGreaterThanOrEqual(3)
+      expect(contrast(colour('bg', chip), g.rgb), g.name).toBeLessThan(3)
     }
   })
 

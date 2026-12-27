@@ -275,8 +275,8 @@ export interface EntryView {
    */
   eu: string | null
   /**
-   * What the row reached this week, null for nothing: the „Neu" chip in the
-   * Stand box, beside the station's name (`stationNewMark`, `standLineOf`).
+   * What the row reached this week, null for nothing: the „Neu" chip beside
+   * the station's name at the row's top left (`stationNewMark`, `standLineOf`).
    */
   newMark: NewMark | null
   participation: Participation
@@ -297,7 +297,7 @@ export interface EntryView {
   secondCount?: SecondCount
   state: EntryState
   /**
-   * The stations of the row's way, drawn in the Stand box (`entryPath.ts`):
+   * The stations of the row's way, drawn at its top left (`entryPath.ts`):
    * what the row's own data does not settle is drawn as unknown (27.12.2026).
    * Null where the row leads to another item's page or its page has no
    * station bar. The EU's rows carry theirs as `way` in their own views.
@@ -528,8 +528,8 @@ function chainState(chain: DraftChain, deadline: string | null, today: string): 
  * ONE RULE, NO EXCEPTION: „Neu" never stands without its station, on the
  * Begutachtung and on a Vorlage's own row too. From 03.10.2026 the chip
  * said it in one string („Neu: Begutachtung"), in zone 2; since 27.12.2026
- * it is the bare word beside the station's name in the Stand box
- * (`EntryState`), and which name that is depends on the row's dot
+ * it is the bare word beside the station's name at the row's top left
+ * (`EntryWay`), and which name that is depends on the row's dot
  * (`standLineOf`). So this carries the event, not a finished label. A bare
  * „Neu" without a station stood on the Begutachtung and the open Vorlage
  * until 03.10.2026.

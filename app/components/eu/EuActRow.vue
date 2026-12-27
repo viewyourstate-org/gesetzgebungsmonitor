@@ -34,7 +34,7 @@ withDefaults(
 <template>
   <li>
     <NuxtLink :to="row.path" class="group flex flex-col gap-3 px-4 py-3 hover:bg-hover md:flex-row md:items-center md:gap-4">
-      <div class="min-w-0 flex-1">
+      <div class="flex min-w-0 flex-1 flex-col">
         <component :is="level" class="font-medium text-ink group-hover:underline group-hover:decoration-2">{{ row.label }}</component>
         <p v-if="row.subject" class="mt-0.5 text-sm text-ink-secondary">
           {{ row.subject }}
@@ -46,10 +46,13 @@ withDefaults(
         <p v-if="row.landsLine" aria-hidden="true" class="mt-0.5 hidden text-sm text-ink-muted md:block">
           {{ row.landsLine }}
         </p>
+        <!-- The way at the row's top left, above the title to the eye and
+             directly before the Stand in the DOM (`EntryItem` says why). -->
+        <EntryWay :path="row.way" class="order-first mb-1" />
       </div>
       <EuCountCell :cell="row.drafts" />
       <div class="flex md:entry-col-state md:justify-end">
-        <EntryState :state="row.state" :path="row.way" />
+        <EntryState :state="row.state" />
       </div>
     </NuxtLink>
   </li>
