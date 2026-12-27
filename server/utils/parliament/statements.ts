@@ -35,6 +35,7 @@ import {
   type FilterListResponse,
 } from '../upstream/parliament'
 import { UPSTREAM_LIST_TTL_S } from '../cache/ttl'
+import { settleWithinBudget } from '../http/budget'
 
 /** One Ministerialentwurf's list 142, as the page reads it. */
 interface MeStatements {
@@ -404,8 +405,8 @@ export const getStatementsForItem = defineCachedFunction(
 )
 
 /**
- * Last-good statements aggregations, consulted ONLY in the catch path when
- * the live list-142 fetch fails — an upstream outage must not delete the
+ * Last-good statements aggregations, consulted ONLY when the live list-142
+ * fetch fails or is not there within `STATEMENTS_BUDGET_MS` — an upstream outage must not delete the
  * flagship aggregation (88/ME, the showcase, degraded exactly this way in
  * practice). Deliberately NOT Nitro staleMaxAge: that is the stale-served-
  * as-fresh SWR behavior, unbounded, this codebase banned after being
@@ -416,7 +417,7 @@ export const getStatementsForItem = defineCachedFunction(
  * ONE record, on disk (`lastgood.ts`). Until 26.12.2026 this file kept every
  * record in memory as well, for the process's lifetime: a crawler that opens
  * all 4,170 drafts left 33 MB on a heap of 384, for a file read that happens
- * only when list 142 has just failed. Given up with it: the fallback while the
+ * only when list 142 has just failed or is late. Given up with it: the fallback while the
  * state directory cannot be written, which the journal says (`lastgood.ts`).
  *
  * Written on the success path, called from inside the leaf cache — i.e. once
@@ -447,13 +448,23 @@ interface StatementsResult extends MeStatements {
 }
 
 /**
+ * How long a draft with a last-good record waits for the list itself
+ * (27.12.2026). Parliament answers a list below the cap in 1.3 to 1.7 s, in
+ * two requests (the six measured that day, up to 846 rows); past twice that
+ * it is slow or silent, and the page shows the record with its date instead
+ * of waiting on, up to 25 s until then. The read goes on and fills the cache.
+ */
+export const STATEMENTS_BUDGET_MS = 4_000
+
+/**
  * List 142 with the last-good fallback — THE one place that decides what a
  * failed statements fetch degrades to, so the detail page and the list
  * endpoint cannot answer that question differently (they did: the summary
  * fell back to the last-good aggregation while the list below it showed an
  * error box).
  *
- * Rethrows when there is no record to fall back to: the original error
+ * Without a record there is nothing to show instead, so the read is waited
+ * for however long it takes. Rethrows when it fails: the original error
  * carries the accurate reason (list-142 inconsistency vs. timeout vs.
  * upstream 5xx), which a null return would flatten. Callers that prefer a
  * degraded answer over an error catch it — `getDraftDetail` does.
@@ -462,12 +473,12 @@ export async function getStatementsWithFallback(
   gp: string,
   inr: number,
 ): Promise<StatementsResult> {
-  try {
-    const { items, unlisted } = await getStatementsForMe(gp, inr)
-    return { items, unlisted, staleAsOf: null }
-  } catch (err) {
+  const read = getStatementsForMe(gp, inr)
+  const inTime = await settleWithinBudget(read, STATEMENTS_BUDGET_MS)
+  if (inTime.state !== 'answered') {
     const lastGood = await loadLastGoodStatements(gp, inr)
-    if (!lastGood) throw err
-    return { items: lastGood.items, unlisted: lastGood.unlisted, staleAsOf: lastGood.fetchedAt }
+    if (lastGood) return { items: lastGood.items, unlisted: lastGood.unlisted, staleAsOf: lastGood.fetchedAt }
   }
+  const { items, unlisted } = await read
+  return { items, unlisted, staleAsOf: null }
 }

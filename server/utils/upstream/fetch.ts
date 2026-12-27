@@ -17,6 +17,7 @@
 
 import { isClosedUrl } from '../../../shared/utils/closedSources'
 import { safeExternalUrl } from '../../../shared/utils/safeExternalUrl'
+import { createSilence, type Silence } from './silence'
 import { createSlots, type Slots } from './slots'
 
 /**
@@ -79,7 +80,8 @@ export const USER_AGENT = 'gesetzgebungsmonitor/0.1 (vormals begutachtungs-monit
  * waited minutes, and `/api/drafts` hung while `/ueber` answered. Replayed
  * offline on that revision, the watchdog's probes timed out exactly so.
  * Without a queue the deadline never bites: every attempt then gets its full
- * timeout.
+ * timeout. A source that answers nothing at all ends it sooner
+ * (`silence.ts`, 27.12.2026).
  */
 export const HOST_CONCURRENCY: Readonly<Record<string, number>> = { 'www.parlament.gv.at': 16 }
 export const DEFAULT_HOST_CONCURRENCY = 24
@@ -124,14 +126,17 @@ function laneSlots(lane: UpstreamLane): Slots {
 
 const slotsByHost = new Map<string, Slots>()
 
-/** The slots of the host `url` names; one table for the whole process. */
-function slotsFor(url: string): Slots {
-  let host = ''
+/** The host `url` names; none for an unparseable one, which fails in `fetch` itself and queues with the rest. */
+function hostOf(url: string): string {
   try {
-    host = new URL(url).host
+    return new URL(url).host
   } catch {
-    // An unparseable URL fails in `fetch` itself; it queues with the rest.
+    return ''
   }
+}
+
+/** The slots of a host; one table for the whole process. */
+function slotsFor(host: string): Slots {
   let slots = slotsByHost.get(host)
   if (!slots) {
     slots = createSlots(HOST_CONCURRENCY[host] ?? DEFAULT_HOST_CONCURRENCY)
@@ -139,6 +144,17 @@ function slotsFor(url: string): Slots {
   }
   return slots
 }
+
+/**
+ * The hosts whose silence one read learns for all (`silence.ts`,
+ * 27.12.2026). Parliament alone: every page of the Bund waits on it, and its
+ * healthy answer, 0.1 to 0.5 s, is far below the two seconds a read then
+ * waits for a sign of life. RIS takes seconds for a full-text search, and a
+ * Land is asked one request at a time as it is (`laender/session.ts`).
+ */
+const SILENCE_BY_HOST: ReadonlyMap<string, Silence> = new Map(
+  ['www.parlament.gv.at'].map((host) => [host, createSilence(host)]),
+)
 
 /** The RIS OGD endpoint every Applikation (Begut, BrKons, BgblAuth) is queried through. */
 export const RIS_API_BASE = 'https://data.bka.gv.at/ris/api/v2.6/Bundesrecht'
@@ -292,6 +308,19 @@ export class UpstreamQueueTimeoutError extends UpstreamError {
   }
 }
 
+/**
+ * The source is silent (`silence.ts`), so this read did not wait it out:
+ * the one request under way got no answer in time. Only where no attempt of
+ * its own failed before, as with the queue. Never retried here.
+ */
+export class UpstreamSilentError extends UpstreamError {
+  readonly retryable = false
+  constructor(readonly url: string) {
+    super(`Quelle antwortet auf keine Anfrage: ${url}`)
+    this.name = 'UpstreamSilentError'
+  }
+}
+
 const nameOf = (error: unknown): string | null =>
   typeof error === 'object' && error !== null && 'name' in error && typeof error.name === 'string' ? error.name : null
 
@@ -320,6 +349,7 @@ function systemCodeOf(error: unknown): string | null {
 function attemptFailure(cause: unknown): string {
   if (cause instanceof UpstreamHttpError) return `HTTP ${cause.status}`
   if (cause instanceof UpstreamQueueTimeoutError) return 'Warteschlange'
+  if (cause instanceof UpstreamSilentError) return 'Quelle antwortet auf keine Anfrage'
   // The body arrived and did not parse: an error page or a bot check served as the answer.
   if (cause instanceof SyntaxError) return 'Antwort ist kein JSON'
   if (isTimeout(cause)) return 'Zeitüberschreitung'
@@ -432,7 +462,9 @@ async function withRetries<T>(
     if (!safe) throw new UpstreamRefusedError(url)
     url = safe
   }
-  const slots = slotsFor(url)
+  const host = hostOf(url)
+  const slots = slotsFor(host)
+  const silence = SILENCE_BY_HOST.get(host)
   const lane = policy.lane ? laneSlots(policy.lane) : null
   const started = Date.now()
   let deadline = started + readDeadlineOf(policy)
@@ -441,12 +473,39 @@ async function withRetries<T>(
   // the upstream's earlier failure if an attempt had one — the queue only
   // stopped the retrying — and this server's queue otherwise.
   const outOfTime = () => lastError ?? new UpstreamQueueTimeoutError(url, Date.now() - started)
+  /** One request, up to its headers; a watched host learns from it whether it answers. */
+  const send = async (timeoutMs: number): Promise<Response> => {
+    const sentAt = Date.now()
+    try {
+      // `requestInit` starts the timer.
+      const res = policy.followRedirects === false
+        ? await fetch(url, requestInit(policy, timeoutMs))
+        : await fetchHopByHop(url, requestInit(policy, timeoutMs), policy.upstreamHostsOnly === true)
+      silence?.answered()
+      return res
+    } catch (err) {
+      // A shorter wait than the policy's proves nothing about the source.
+      if (isTimeout(err) && timeoutMs === policy.timeoutMs) silence?.timedOut(sentAt)
+      throw err
+    }
+  }
+  /** The one request a silent source is asked (`silence.ts`); its answer counts, not its body. */
+  const knock = async () => {
+    const release = await slots.acquire(AbortSignal.timeout(policy.timeoutMs))
+    try {
+      abandon((await send(policy.timeoutMs)).body)
+    } finally {
+      release()
+    }
+  }
+  const unanswered = () => new UpstreamUnreachableError(url, lastError ?? new UpstreamSilentError(url))
   for (let attempt = 0; attempt <= policy.retries; attempt++) {
     if (attempt > 0 && policy.backoffMs) {
       const backoff = policy.backoffMs(attempt)
       deadline += backoff
       await sleep(backoff)
     }
+    if (silence && !(await silence.signOfLife(knock))) throw unanswered()
 
     // The wait for a slot ends with the read's deadline: a read past it
     // leaves the queue instead of holding its place behind a stalled host.
@@ -461,6 +520,11 @@ async function withRetries<T>(
     const release = () => {
       releaseSlot()
       releaseLane()
+    }
+    // It went silent while this read was queued: the queue empties at once instead of asking it in turn.
+    if (silence?.silent) {
+      release()
+      throw unanswered()
     }
 
     // What remains of the deadline, at most the attempt's own timeout;
@@ -480,10 +544,8 @@ async function withRetries<T>(
     try {
       let res: Response
       try {
-        // After the slot, not before: `requestInit` starts the timer.
-        res = policy.followRedirects === false
-          ? await fetch(url, requestInit(policy, timeoutMs))
-          : await fetchHopByHop(url, requestInit(policy, timeoutMs), policy.upstreamHostsOnly === true)
+        // After the slot, not before: the time in the queue is not the upstream's.
+        res = await send(timeoutMs)
       } catch (err) {
         // A refused hop or a broken redirect chain is an answer, not a bad minute.
         if (err instanceof UpstreamError && !err.retryable) throw err

@@ -30,7 +30,7 @@ export interface StatementsSummary {
    */
   overviewTotal?: number | null
   /**
-   * Set when the live list-142 fetch failed and a previously fetched
+   * Set when the live list-142 fetch failed or took too long and a previously fetched
    * aggregation is served instead (ISO timestamp of that fetch) —
    * staleness is always visible, never silent.
    */
@@ -167,7 +167,7 @@ export interface StatementsResponse {
    */
   unlisted: number
   /**
-   * Set when list 142 was unavailable and the persisted last-good
+   * Set when list 142 was unavailable or late and the persisted last-good
    * aggregation is served instead (ISO timestamp of that fetch) — same
    * contract as `StatementsSummary.staleAsOf`: stale is served, never
    * as fresh.

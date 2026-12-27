@@ -8,7 +8,8 @@
 // other than Parliament's and RIS's — a Land is never asked for a measurement, what the cache lacks of it fails and is
 // logged („NOT IN THE CACHE <host>"). The port answers how many requests to a source are open.
 // OFFLINE=1 (bots.sh, 27.12.2026) is VISITORS=1 that asks nobody at all: what the cache lacks is answered as a 404 and logged with its
-// address. `down=1` over the same port makes every source take the request and never answer.
+// address. `down=1` over the same port makes every source take the request and never answer, `down=<part of a host
+// name>` the ones it names, `down=0` none.
 import { existsSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import v8 from 'node:v8'
@@ -53,7 +54,7 @@ installFetchCache(process.env.HARNESS_CACHE)
 if (VISITORS) {
   let aheadMs = 0
   let lagMs = 0
-  let down = false
+  let down = ''
   let open = 0
   const RealDate = Date
   globalThis.Date = class extends RealDate {
@@ -70,7 +71,7 @@ if (VISITORS) {
   globalThis.fetch = async (input, init) => {
     open++
     try {
-      if (down) await silent(init?.signal)
+      if (down && (down === '1' || new URL(urlOf(input)).hostname.includes(down))) await silent(init?.signal)
       await later(lagMs)
       return await cached(input, init)
     } finally {
@@ -81,7 +82,7 @@ if (VISITORS) {
     const set = new URL(req.url, 'http://localhost').searchParams
     if (set.has('age')) aheadMs += Number(set.get('age')) * 3_600_000
     if (set.has('lag')) lagMs = Number(set.get('lag'))
-    if (set.has('down')) down = set.get('down') === '1'
+    if (set.has('down')) down = set.get('down') === '0' ? '' : set.get('down')
     res.end(String(open))
   }).listen(port + 1000, '127.0.0.1')
 }

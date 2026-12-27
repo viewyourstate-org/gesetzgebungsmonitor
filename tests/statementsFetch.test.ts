@@ -47,7 +47,7 @@ vi.mock('../server/utils/parliament/drafts', () => ({
 }))
 
 const { getDraftsForGp } = vi.mocked(await import('../server/utils/parliament/drafts'))
-const { getStatementsForItem, getStatementsForRv, getStatementsWithFallback } = await import('../server/utils/parliament/statements')
+const { getStatementsForItem, getStatementsForRv, getStatementsWithFallback, STATEMENTS_BUDGET_MS } = await import('../server/utils/parliament/statements')
 const { STATEMENTS_CAP } = await import('../server/utils/parliament/list142')
 const { loadLastGoodStatements } = await import('../server/utils/parliament/lastgood')
 
@@ -265,6 +265,52 @@ describe('the draft\'s list above the cap', () => {
     listed(167, STATEMENTS_CAP + 25)
 
     await expect(getStatementsWithFallback('XXVII', 167)).rejects.toMatchObject({ statusCode: 502 })
+  })
+})
+
+describe('the draft\'s list when Parliament is slow or silent', () => {
+  /** Every answer of list 142 comes `ms` later; `Infinity` never. */
+  function delayAnswers(ms: number): void {
+    const answer = globalThis.fetch
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      await new Promise((resolve) => (ms === Infinity ? undefined : setTimeout(resolve, ms)))
+      return answer(url, init)
+    })
+  }
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('shows the last known list with its date after four seconds, and the read goes on', async () => {
+    parent('XXVIII', 'ME', 108, 3, 4)
+    listed(108, 7)
+    await getStatementsWithFallback('XXVIII', 108)
+    const stored = await loadLastGoodStatements('XXVIII', 108)
+    requests.length = 0
+
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    delayAnswers(STATEMENTS_BUDGET_MS + 1_000)
+    const pending = getStatementsWithFallback('XXVIII', 108)
+    await vi.advanceTimersByTimeAsync(STATEMENTS_BUDGET_MS)
+    const shown = await pending
+    expect(shown.items).toHaveLength(7)
+    expect(shown.staleAsOf).toBe(stored?.fetchedAt)
+
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(requests).toHaveLength(1)
+  })
+
+  it('waits for the list where there is no last known one', async () => {
+    parent('XXVIII', 'ME', 109, 3, 4)
+    listed(109, 7)
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    delayAnswers(STATEMENTS_BUDGET_MS + 1_000)
+    const pending = getStatementsWithFallback('XXVIII', 109)
+    // The record is looked for between the two steps, on the real disk.
+    await vi.advanceTimersByTimeAsync(STATEMENTS_BUDGET_MS)
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(await pending).toMatchObject({ unlisted: 0, staleAsOf: null, items: { length: 7 } })
   })
 })
 

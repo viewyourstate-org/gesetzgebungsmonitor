@@ -28,7 +28,9 @@ import { upstreamJson, UpstreamHttpError, UpstreamTooLargeError, type UpstreamLa
  * the hanging upstream — timeout × (1 + MAX_RETRIES) is how long an SSR
  * render blocks in the worst case before the error page appears. At 20 s
  * that was over 60 s. 8 s is ~70× the measured p90 (90–110 ms on list 81),
- * leaving plenty of headroom while capping the worst case at ~25 s.
+ * leaving plenty of headroom while capping the worst case at ~25 s. Once
+ * Parliament has answered nothing for as long, no read waits it out again
+ * (`silence.ts`).
  */
 const TIMEOUT_MS = 8_000
 const MAX_RETRIES = 2
