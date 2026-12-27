@@ -46,7 +46,7 @@ import { TEXT_POLICY } from './texts/read'
 const MAX_PARAGRAPHS = 150
 const CONCURRENCY = 3
 
-const empty = { total: 0, unchanged: 0, changed: 0, editorial: 0, inserted: 0, removed: 0 }
+const empty = summarizeDiff([])
 
 function off(reason: string): Gathered<LandLawDiffResponse> {
   return {
@@ -206,7 +206,7 @@ export async function compareLandLawChanges(land: LandCode, nr: string, lgblXmlU
       available: true,
       unavailableReason: null,
       units,
-      stats: { total: s.total, unchanged: s.unchanged, changed: s.changed, editorial: s.editorial, inserted: s.inserted, removed: s.removed },
+      stats: s,
       fromDocument: { label: 'Fassung davor', url: null, publisher: 'RIS' },
       // „Salzburger … idF LGBl. Nr. 31/2026": what „Zitieren" cites a § by, where the Landesgesetzblatt changes one law.
       toDocument: { label: single ? `${single} idF ${nr}` : nr, url, publisher: 'RIS' },

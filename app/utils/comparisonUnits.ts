@@ -60,7 +60,7 @@ export function lawUnitIndex(units: readonly LawDiffUnit[], anchor: string, comp
     const group = u.article ?? ''
     const foldKey = diffUnitKey(u)
     const fingerprint = readFingerprint([...comparison, foldKey, u.fromText, u.toText])
-    // The sections' `badgeOf(u) !== 'unchanged'`: the units that fold.
+    // The sections' `lawUnitBadge(u) !== 'unchanged'`: the units that fold.
     const changed = u.editorial || u.change !== 'unchanged'
     const id = changed ? ids[i]! : null
     out.set(u, { id, fingerprint, foldKey })

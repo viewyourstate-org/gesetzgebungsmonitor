@@ -1,5 +1,5 @@
 import type { EuMarker } from './eu'
-import type { LawDiffUnit, ReasoningDiffEntry, ReasoningGap } from './lawDiff'
+import type { LawDiffStats, LawDiffUnit, ReasoningDiffEntry, ReasoningGap } from './lawDiff'
 
 /**
  * Begutachtungen der Länder (22.10.2026).
@@ -623,7 +623,7 @@ export interface LandLawDiffResponse {
   /** Why there is no comparison, in a sentence; null when there is one. */
   unavailableReason: string | null
   units: LawDiffUnit[]
-  stats: { total: number; unchanged: number; changed: number; editorial: number; inserted: number; removed: number }
+  stats: LawDiffStats
   /** The two documents, for the credit line: what, where, from whom. */
   fromDocument: LandTextDocument | null
   toDocument: LandTextDocument | null

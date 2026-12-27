@@ -542,12 +542,12 @@ describe('the Landtag\'s texts against each other', async () => {
   it('EZ 363: the Beschluss is the Vorlage\'s file, every unit unchanged', async () => {
     const r363 = await read(RV_363)
     const c = compareReadTexts('rv', 'plenum', [r363, r363], [doc, doc])
-    expect(c.stats).toEqual({ total: 6, unchanged: 6, changed: 0, editorial: 0, inserted: 0, removed: 0 })
+    expect(c.stats).toEqual({ total: 6, unchanged: 6, changed: 0, editorial: 0, otherText: 0, inserted: 0, removed: 0 })
   })
 
   it('EZ 1409: the Landtag set a „§" the Vorlage had left out, and nothing else', async () => {
     const c = compareReadTexts('rv', 'plenum', [await read(RV_1409), await read(BESCHLUSS_1409)], [doc, doc])
-    expect(c.stats).toEqual({ total: 66, unchanged: 65, changed: 1, editorial: 1, inserted: 0, removed: 0 })
+    expect(c.stats).toEqual({ total: 66, unchanged: 65, changed: 1, editorial: 1, otherText: 0, inserted: 0, removed: 0 })
     const changed = c.units.find((u) => u.change === 'changed')!
     expect(changed.heading).toBe('§ 33 lautet')
     expect(changed.fromText).toContain('gemäß 2 Abs. 3 Steiermärkisches Schulzeit-Ausführungsgesetz')

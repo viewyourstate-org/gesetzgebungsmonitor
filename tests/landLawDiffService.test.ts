@@ -26,7 +26,7 @@ const { cachedLandComparison, compareLandTexts, compareReadTexts } = await impor
 
 const detail = { draft: { id: 'ktn-1-2025-1', documents: [] }, comparisons: [['geltend', 'entwurf']] } as unknown as LandDraftDetail
 const answer = (withheld: LandLawDiffResponse['withheld']): LandLawDiffResponse => ({
-  from: 'geltend', to: 'entwurf', available: true, unavailableReason: null, units: [], stats: { total: 0, unchanged: 0, changed: 0, editorial: 0, inserted: 0, removed: 0 },
+  from: 'geltend', to: 'entwurf', available: true, unavailableReason: null, units: [], stats: { total: 0, unchanged: 0, changed: 0, editorial: 0, otherText: 0, inserted: 0, removed: 0 },
   fromDocument: null, toDocument: null, addedLaws: [], droppedLaws: [], sharedWith: [], withheld,
 })
 

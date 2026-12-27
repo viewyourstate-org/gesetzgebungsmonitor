@@ -89,6 +89,7 @@
 import type { LawDiffUnit, ReasoningDiffEntry, ReasoningGap } from '../../../shared/types'
 import { diffUnitKey } from '../../../shared/utils/diffKey'
 import { displayId, isParagraphUnit } from '../../../shared/utils/unitName'
+import { asChanges, changesOf } from '../diff/lawDiff'
 import { diffTokens, isEditorialChange, renumberingOf, sameWording } from '../diff/wordDiff'
 import { addressedParagraph, addressedParagraphOf, instructionParagraphs } from '../lawtext/instructionAddress'
 import type { HtmlExplanations, HtmlPassage } from './explanationsHtml'
@@ -507,6 +508,33 @@ function namesSeveralLaws(heading: string): boolean {
 }
 
 /**
+ * A comparison of Begründungen over `units`, with two other texts at one
+ * place (`LawDiffUnit.otherText`) as the two changes they are: the
+ * Erläuterungen explain what each text does, and held together as one change
+ * the joins by Ziffer would compare two passages as one Begründung reworded.
+ * The place then shows what the later text's change shows, else the
+ * earlier's; and it lacks a Begründung where neither has one.
+ */
+function perChange<T extends ReasoningComparison & { gaps: Record<string, ReasoningGap> }>(units: readonly LawDiffUnit[], compare: (units: readonly LawDiffUnit[]) => T): T {
+  const places = units.filter((u) => u.otherText)
+  if (!places.length) return compare(units)
+  const out = compare(asChanges(units))
+  for (const place of places) {
+    const { removed, inserted } = changesOf(place)
+    const earlier = diffUnitKey(removed)
+    const later = diffUnitKey(inserted)
+    const entry = out.units[later] ?? out.units[earlier]
+    if (entry) out.units[diffUnitKey(place)] = entry
+    else if (out.gaps[later] || out.gaps[earlier]) out.gaps[diffUnitKey(place)] = missingGap(!!out.gaps[earlier], !!out.gaps[later])
+    for (const key of [earlier, later]) {
+      Reflect.deleteProperty(out.units, key)
+      Reflect.deleteProperty(out.gaps, key)
+    }
+  }
+  return out
+}
+
+/**
  * The § join for every unit — the layer as it stood until 01.10.2026, and
  * still the whole of it where a draft's Erläuterungen are titled by § alone.
  * `before`/`after` are the passage texts per Paragraph number of both
@@ -529,6 +557,16 @@ export function compareReasoningByParagraph(
   after: Texts,
   byArticle: { before: Texts; after: Texts } | null = null,
   own: { before: HtmlExplanations; after: HtmlExplanations } | null = null,
+): ReasoningComparison & { gaps: Record<string, ReasoningGap> } {
+  return perChange(units, (changes) => joinByParagraph(changes, before, after, byArticle, own))
+}
+
+function joinByParagraph(
+  units: readonly LawDiffUnit[],
+  before: Texts,
+  after: Texts,
+  byArticle: { before: Texts; after: Texts } | null,
+  own: { before: HtmlExplanations; after: HtmlExplanations } | null,
 ): ReasoningComparison & { gaps: Record<string, ReasoningGap> } {
   const read = readings()
   const ambiguous = ambiguousParagraphs(units, read)
@@ -1254,6 +1292,10 @@ export interface ReasoningComparisonAtZiffer extends ReasoningComparison {
  *     take the ceiling from an entry the layer showed before.
  */
 export function compareReasoning(units: readonly LawDiffUnit[], before: HtmlExplanations, after: HtmlExplanations): ReasoningComparisonAtZiffer {
+  return perChange(units, (changes) => joinByZiffer(changes, before, after))
+}
+
+function joinByZiffer(units: readonly LawDiffUnit[], before: HtmlExplanations, after: HtmlExplanations): ReasoningComparisonAtZiffer {
   const read = readings()
   const ambiguous = ambiguousParagraphs(units, read)
   const f = filling(units)

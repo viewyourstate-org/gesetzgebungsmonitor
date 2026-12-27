@@ -134,7 +134,7 @@ export function draftNameOf(law: string, laws: readonly string[]): string | null
   return laws.find((l) => bareLawName(l) === bare) ?? null
 }
 
-const emptyStats = { total: 0, unchanged: 0, changed: 0, editorial: 0, inserted: 0, removed: 0 }
+const emptyStats = summarizeDiff([])
 
 function unavailable(reason: string, rest: Partial<LandLawDiffResponse> = {}): LandLawDiffResponse {
   return {
@@ -855,7 +855,7 @@ export async function compareTgu(land: LandCode, detail: LandDraftDetail, draftP
       available: true,
       unavailableReason: null,
       units,
-      stats: { total: s.total, unchanged: s.unchanged, changed: s.changed, editorial: s.editorial, inserted: s.inserted, removed: s.removed },
+      stats: s,
       fromDocument,
       toDocument,
       addedLaws: [],

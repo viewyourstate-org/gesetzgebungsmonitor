@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { NO_WORD_DIFF_DE, readsSideBySide, splitSegments } from '../app/utils/diffSides'
+import { NO_WORD_DIFF_DE, OTHER_TEXT_DE, readsSideBySide, splitSegments } from '../app/utils/diffSides'
 import { splitGap } from '../shared/utils/gaps'
 
 describe('splitSegments', () => {
@@ -24,6 +24,10 @@ describe('splitSegments', () => {
 
   it('says why, with the lead word of the monitor’s own ceiling', () => {
     expect(splitGap(NO_WORD_DIFF_DE)?.kind).toBe('outOfScope')
+  })
+
+  it('says of another text at a place that it is one, and no gap', () => {
+    expect(splitGap(OTHER_TEXT_DE)).toBeNull()
   })
 
   it('leaves a side empty rather than marking an empty string', () => {

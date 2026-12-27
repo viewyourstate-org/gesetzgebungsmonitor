@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { LawDiffUnit } from '../shared/types'
+import { changesOf } from '../server/utils/diff/lawDiff'
 import { compareReasoning, compareReasoningByParagraph } from '../server/utils/explanations/reasoningDiff'
 import { parseExplanationsHtml } from '../server/utils/explanations/explanationsHtml'
 
@@ -969,6 +970,24 @@ describe('compareReasoning — warum eine Änderung keine Begründung hat (gaps)
     expect(compareReasoning(units, before, before).gaps).toEqual({ 'Gesetz|Z2|changed': 'missingBoth' })
     // Never at a change whose Begründung was found, unchanged or not.
     expect(compareReasoning(units, after, after).gaps).toEqual({})
+  })
+
+  it('liest zwei andere Texte an einer Stelle als die zwei Änderungen, die sie sind (27.12.2026)', () => {
+    const first = z('Z1', 'Z1', 'In § 3 Abs. 1 wird "a" durch "b" ersetzt.')
+    const place = z('Z2', 'Z2', '§ 9 Abs. 4 lautet: "(4) …"')
+    const other = { ...place, otherText: true as const, fromText: 'In § 9 Abs. 4 entfällt der zweite Satz.' }
+    const before = erl('Zu Z 1 (§ 3 Abs. 1):', 'Klarstellung.', 'Zu Z 2 (§ 9 Abs. 4):', 'Der Satz ist entbehrlich.')
+    const after = erl('Zu Z 1 (§ 3 Abs. 1):', 'Klarstellung.', 'Zu Z 2 (§ 9 Abs. 4):', 'Die Frist wird verkürzt.')
+    const two = compareReasoning([first, ...Object.values(changesOf(other))], before, after)
+    const out = compareReasoning([first, other], before, after)
+    expect(out.entries).toEqual(two.entries)
+    expect(out.stats).toEqual(two.stats)
+    // Under the place's own key, and none is left under a change no page shows.
+    expect(out.units).toEqual({ 'Gesetz|Z1|changed': two.units['Gesetz|Z1|changed'], 'Gesetz|Z2|changed': two.units['Gesetz|Z2|inserted'] })
+    expect(out.gaps).toEqual({})
+    // Where neither document says a word on the place, the place says so.
+    const silent = erl('Zu Z 1 (§ 3 Abs. 1):', 'Klarstellung.')
+    expect(compareReasoning([first, other], silent, silent).gaps).toEqual({ 'Gesetz|Z2|changed': 'missingBoth' })
   })
 
   it('behauptet kein Fehlen, wo der Text die Ziffer oder den § doch nennt (58/ME XXVIII Z 102)', () => {

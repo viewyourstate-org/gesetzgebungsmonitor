@@ -20,7 +20,7 @@ import type { LawDiffSegment, LawUnitChange } from '#shared/types'
 import { FIGURE_NOT_COMPARED_DE, TABLE_AS_TEXT_DE, hasFigure } from '#shared/utils/figureMark'
 import { absaetze } from '~/utils/absaetze'
 import { BADGE_CLASS, type DiffBadge, GUTTER_CLASS, PILL_CLASS } from '~/utils/diffBadges'
-import { NO_WORD_DIFF_DE } from '~/utils/diffSides'
+import { NO_WORD_DIFF_DE, OTHER_TEXT_DE } from '~/utils/diffSides'
 import type { TermKey } from '~/utils/terms'
 
 const props = defineProps<{
@@ -28,7 +28,7 @@ const props = defineProps<{
   /** The pill's word — the sections differ in one (`badgeLabels`). */
   label: string
   change: LawUnitChange
-  /** The word diff; null where it stopped at its ceiling (`NO_WORD_DIFF_DE`). */
+  /** The word diff; null where it stopped at its ceiling (`NO_WORD_DIFF_DE`) or another text stands at the place (`OTHER_TEXT_DE`). */
   segments: LawDiffSegment[] | null
   /** The two columns (`splitSegments`). */
   from: LawDiffSegment[]
@@ -105,9 +105,11 @@ const removedBlocks = computed(() => plain(props.fromText))
          thoroughly to read inline, or the word diff stopped at its ceiling
          and there are no segments to inline. Then the sentence says so, and
          both sides stand unmarked (`splitSegments`): marked whole they
-         claimed every word changed (19.11.2026). -->
+         claimed every word changed (19.11.2026). Unmarked too where another
+         text stands at the place (`OTHER_TEXT_DE`). -->
     <template v-else-if="change === 'changed'">
-      <GapNote v-if="!segments" class="mb-1 text-xs text-ink-secondary" :text="NO_WORD_DIFF_DE" />
+      <p v-if="badge === 'otherText'" class="mb-1 text-xs text-ink-secondary">{{ OTHER_TEXT_DE }}</p>
+      <GapNote v-else-if="!segments" class="mb-1 text-xs text-ink-secondary" :text="NO_WORD_DIFF_DE" />
       <SideBySide :from-label="fromLabel" :to-label="toLabel">
         <template #from>
           <div class="space-y-1.5 hyphens-auto text-ink">

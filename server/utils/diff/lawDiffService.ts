@@ -251,7 +251,7 @@ const readLawDiff = defineCachedFunction(
         fromSource: null,
         toSource: null,
         stations,
-        stats: { total: 0, unchanged: 0, changed: 0, editorial: 0, inserted: 0, removed: 0 },
+        stats: summarizeDiff([]),
         lawsOnlyInTo: [],
         lawsOnlyInFrom: [],
         lawsOutsideDraft: [],

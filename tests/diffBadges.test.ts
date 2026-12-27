@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { BADGE_CLASS, BADGE_ORDER, GUTTER_CLASS, badgeCounts, badgeLabels, paragraphBadge } from '../app/utils/diffBadges'
+import { BADGE_CLASS, BADGE_ORDER, type DiffBadge, GUTTER_CLASS, badgeCounts, badgeLabels, lawUnitBadge, noBadgeCounts, paragraphBadge } from '../app/utils/diffBadges'
 
 const counts = (over: Partial<Record<string, number>> = {}) => ({
   unchanged: 0,
   changed: 0,
+  otherText: 0,
   editorial: 0,
   inserted: 0,
   removed: 0,
   ...over,
-} as Record<'unchanged' | 'changed' | 'editorial' | 'inserted' | 'removed', number>)
+} as Record<DiffBadge, number>)
 
 describe('badgeLabels', () => {
   it('keeps each section its own word for a removed unit', () => {
@@ -16,13 +17,14 @@ describe('badgeLabels', () => {
     expect(badgeLabels('entfällt').removed).toBe('entfällt')
   })
 
-  it('says the same thing about the other four either way', () => {
+  it('says the same thing about the others either way', () => {
     const a = badgeLabels('entfallen')
     const b = badgeLabels('entfällt')
-    for (const badge of ['changed', 'editorial', 'unchanged', 'inserted'] as const) {
+    for (const badge of ['changed', 'otherText', 'editorial', 'unchanged', 'inserted'] as const) {
       expect(a[badge]).toBe(b[badge])
     }
     expect(a.changed).toBe('geändert')
+    expect(a.otherText).toBe('ersetzt')
     expect(a.editorial).toBe('redaktionell')
     expect(a.unchanged).toBe('unverändert')
     expect(a.inserted).toBe('neu')
@@ -45,6 +47,14 @@ describe('badgeCounts', () => {
   })
 })
 
+describe('lawUnitBadge', () => {
+  it('tells another text at a place from a changed one', () => {
+    expect(lawUnitBadge({ change: 'changed', editorial: false })).toBe('changed')
+    expect(lawUnitBadge({ change: 'changed', editorial: true })).toBe('editorial')
+    expect(lawUnitBadge({ change: 'changed', editorial: false, otherText: true })).toBe('otherText')
+  })
+})
+
 describe('the tables', () => {
   it('cover every badge the order knows', () => {
     for (const badge of BADGE_ORDER) {
@@ -52,6 +62,7 @@ describe('the tables', () => {
       expect(GUTTER_CLASS[badge]).toBeTruthy()
     }
     expect(BADGE_ORDER).toHaveLength(Object.keys(BADGE_CLASS).length)
+    expect(Object.keys(noBadgeCounts()).sort()).toEqual([...BADGE_ORDER].sort())
   })
 })
 

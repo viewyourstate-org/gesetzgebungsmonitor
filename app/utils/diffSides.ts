@@ -26,6 +26,13 @@ import { gapDe } from '#shared/utils/gaps'
  */
 export const NO_WORD_DIFF_DE = gapDe('outOfScope', 'Texte dieser Länge vergleicht der Monitor nicht Wort für Wort. Beide Fassungen stehen hier im Ganzen, ohne Markierung.')
 
+/**
+ * Said where two texts stand at one place and are no one change
+ * (`LawDiffUnit.otherText`, 27.12.2026): the comparison knows the place, and
+ * neither that the later text rewrites the earlier nor that it is another.
+ */
+export const OTHER_TEXT_DE = 'An dieser Stelle steht in der späteren Fassung ein anderer Text. Ob er dasselbe in anderen Worten sagt oder etwas anderes regelt, lässt der Monitor offen.'
+
 export function splitSegments(
   segments: LawDiffSegment[] | null,
   fromText: string | null,

@@ -35,7 +35,7 @@ import { storageKeyOf } from '../cache/key'
 import { onlyComplete, type Gathered } from '../cache/gathered'
 import { staleWithin } from '../cache/stale'
 import { LAND_COMPARISON_STALE_S } from '../cache/ttl'
-import { isAboutContents, summarizeDiff } from '../diff/lawDiff'
+import { isAboutContents, pairOtherTexts, summarizeDiff } from '../diff/lawDiff'
 import type { LawUnit } from '../lawtext/lawUnits'
 import { announcedKey, announcedReading, announcedVerdict } from './announcedText'
 import { comparedText, diffLandDraft, packageChanges } from './landLawDiff'
@@ -62,7 +62,7 @@ export const LAND_TEXT_PAIRS: readonly (readonly [LandTextStation, LandTextStati
 
 const NOTHING_PAIRS = gapDe('unreadable', 'Die beiden Texte haben keinen Teil gemeinsam; statt alles als neu zu melden, zeigt der Monitor keinen Vergleich.')
 
-const emptyStats = { total: 0, unchanged: 0, changed: 0, editorial: 0, inserted: 0, removed: 0 }
+const emptyStats = summarizeDiff([])
 
 function unavailable(from: LandTextStation, to: LandTextStation, reason: string, rest: Partial<LandLawDiffResponse> = {}): LandLawDiffResponse {
   return {
@@ -153,7 +153,7 @@ export function compareReadTexts(from: LandTextStation, to: LandTextStation, rea
   if (!overall.unchanged && !overall.changed) return unavailable(from, to, NOTHING_PAIRS, docs)
   const { units: settled, withheld, unread } = settleAnnounced(all, x, y)
   // Only towards the Landesgesetzblatt: the Vorlage's Begründung is joined to each instruction by its number.
-  const units = to === 'lgbl' ? joinSplitInstructions(settled) : settled
+  const units = pairOtherTexts(to === 'lgbl' ? joinSplitInstructions(settled) : settled)
   const s = summarizeDiff(units)
   // Pages inside either PDF without text: what stood on them reads as removed or new (`textlessPages`);
   // and pages a reader cut after the text's end (`ReadText.droppedPages`, `withoutCertification`).
@@ -164,7 +164,7 @@ export function compareReadTexts(from: LandTextStation, to: LandTextStation, rea
     available: true,
     unavailableReason: null,
     units,
-    stats: { total: s.total, unchanged: s.unchanged, changed: s.changed, editorial: s.editorial, inserted: s.inserted, removed: s.removed },
+    stats: s,
     ...docs,
     addedLaws: added,
     droppedLaws: dropped,

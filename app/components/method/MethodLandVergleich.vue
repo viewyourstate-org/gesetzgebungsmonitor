@@ -40,6 +40,7 @@ const committeeSentence = computed(() => landCommitteeSentenceDe(props.land, pro
         Gesetzblatt setzen sie verschieden.
       </dd>
     </div>
+    <MethodOtherText />
     <div>
       <dt>Die Fassung des Ausschusses</dt>
       <dd>{{ committeeSentence }}</dd>

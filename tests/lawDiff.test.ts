@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { alignUnits, articlePairs, diffAtSamePlace, diffLawPackage, diffLawUnits, pairArticles, pairSameInstruction, scopeToDraft, summarizeDiff } from '../server/utils/diff/lawDiff'
+import { alignUnits, articlePairs, asChanges, diffAtSamePlace, diffLawPackage, diffLawUnits, isAboutContents, pairArticles, pairOtherTexts, pairSameInstruction, scopeToDraft, summarizeDiff } from '../server/utils/diff/lawDiff'
 import { normalizeGld, novaoHeading, parseLawUnits, parseLawUnitsFromRis, type LawUnit } from '../server/utils/lawtext/lawUnits'
 import { parseParliamentHtml } from '../server/utils/lawtext/parliamentHtml'
 import { parseRisXml } from '../server/utils/lawtext/risXml'
 import { readFileSync, writeFileSync } from 'node:fs'
+import type { LawDiffUnit } from '../shared/types'
 
 /** Minimal Word-filtered Parliament HTML in the legistic template classes. */
 function law(parts: { heading?: string; gld: string; abs: string[]; ziff?: string[] }[], opts: { article?: string; title?: string } = {}) {
@@ -531,7 +532,7 @@ describe('diffLawUnits: the renumbering trap', () => {
     const changed = units.find((u) => u.change === 'changed')!
     expect(changed.fromId).toBe('§3')
     expect(changed.segments!.some((s) => s.type === 'removed' && s.text === 'sechs')).toBe(true)
-    expect(summarizeDiff(units)).toEqual({ total: 5, unchanged: 3, changed: 1, editorial: 0, inserted: 1, removed: 0 })
+    expect(summarizeDiff(units)).toEqual({ total: 5, unchanged: 3, changed: 1, editorial: 0, otherText: 0, inserted: 1, removed: 0 })
     expect(changed.editorial).toBe(false)
   })
 
@@ -1118,6 +1119,64 @@ describe('pairSameInstruction — dieselbe Anordnung, neu adressiert', () => {
   it('lässt eine Liste ohne entfallene und neue Einheiten unverändert', () => {
     const units = diffLawUnits(parseLawUnits(novelle('&sect;&nbsp;1 lautet: "(1) A."')), parseLawUnits(novelle('&sect;&nbsp;1 lautet: "(1) B."')))
     expect(pairSameInstruction(units)).toEqual(units)
+  })
+})
+
+describe('isAboutContents', () => {
+  it('knows the Inhaltsverzeichnis in every order of the words, and a § from its entry', () => {
+    expect(isAboutContents('Im Inhaltsverzeichnis lautet der Eintrag zu § 5:')).toBe(true)
+    expect(isAboutContents('Der Eintrag im Inhaltsverzeichnis zu § 28 lautet:')).toBe(true)
+    // Burgenland LGBl. Nr. 32/2017, Z 1 of the draft.
+    expect(isAboutContents('Nach dem Eintrag im Inhaltsverzeichnis zu § 157j werden die Einträge')).toBe(true)
+    expect(isAboutContents('In § 5 Abs. 1 wird nach dem Wort „Inhaltsverzeichnis“ das Wort')).toBe(false)
+  })
+})
+
+describe('pairOtherTexts — two other texts at one place (27.12.2026)', () => {
+  const unit = (id: string, change: LawDiffUnit['change'], text: string, more: Partial<LawDiffUnit> = {}): LawDiffUnit => ({
+    article: 'Gesetz', articleKey: null, fromArticleKey: null, id, fromId: change === 'inserted' ? null : id, heading: null, quotedHeading: null,
+    change, editorial: false, fromText: change === 'inserted' ? null : text, toText: change === 'removed' ? null : text, segments: null, ...more,
+  })
+  const dropped = unit('Z7', 'removed', 'In § 40 Abs. 9 entfällt der zweite Satz.')
+  const added = unit('Z8', 'inserted', '§ 40 Abs. 9 lautet: "(9) Die Behörde entscheidet binnen vier Wochen."')
+
+  it('puts the dropped and the new instruction at one place into one unit, with both texts and no marked word', () => {
+    const units = pairOtherTexts([unit('Z1', 'unchanged', 'In § 1 wird "a" durch "b" ersetzt.'), dropped, added])
+    expect(units).toHaveLength(2)
+    expect(units[1]).toMatchObject({ id: 'Z8', fromId: 'Z7', change: 'changed', otherText: true, editorial: false, segments: null, fromText: dropped.fromText, toText: added.toText })
+    expect(summarizeDiff(units)).toEqual({ total: 2, unchanged: 1, changed: 1, editorial: 0, otherText: 1, inserted: 0, removed: 0 })
+    expect(asChanges(units).slice(1)).toEqual([dropped, added])
+  })
+
+  it('pairs none where either side has a second candidate, in another law, or at another place', () => {
+    for (const other of [
+      [dropped, added, unit('Z9', 'inserted', 'In § 40 Abs. 9 wird im ersten Satz "a" durch "b" ersetzt.')],
+      [dropped, { ...added, article: 'Anderes Gesetz' }],
+      [dropped, unit('Z8', 'inserted', '§ 40 Abs. 10 lautet: "(10) Neu."')],
+      [dropped, unit('Z8', 'inserted', 'Der Titel lautet: "Neu"')],
+    ]) expect(pairOtherTexts(other)).toEqual(other)
+  })
+
+  it('pairs a § of a new law with the one of its number, where the §§ beside it kept theirs', () => {
+    const at = (from: string, to: string) => unit(to, 'unchanged', 'Gleicher Text.', { fromId: from })
+    const pair = [unit('§3', 'removed', 'Alter Text.'), unit('§3', 'inserted', 'Ganz andere Regel.')]
+    expect(pairOtherTexts([at('§2', '§2'), ...pair, at('§4', '§4')]).filter((u) => u.otherText)).toHaveLength(1)
+    // Last in the text: only the § before it can say.
+    expect(pairOtherTexts([at('§2', '§2'), ...pair]).filter((u) => u.otherText)).toHaveLength(1)
+    // The later text's § 4 is the draft's § 3a or § 5: the numbering moved here (58/ME XXVII, §§ 59 to 62).
+    for (const units of [[at('§2', '§2'), ...pair, at('§4', '§5')], [at('§1', '§2'), ...pair, at('§4', '§4')], pair]) {
+      expect(pairOtherTexts(units).some((u) => u.otherText)).toBe(false)
+    }
+  })
+
+  it('runs in the comparison of a package, behind every pass that reads a change', () => {
+    const novelle = (line: string) =>
+      `<html><body><p class=41UeberschrG1>Artikel&nbsp;1</p><p class=43UeberschrG2>&Auml;nderung des Privatschulgesetzes</p><p class=21NovAo1>1. In &sect;&nbsp;10 wird "a" durch "b" ersetzt.</p><p class=21NovAo1>2. ${line}</p></body></html>`
+    const { units } = diffLawPackage(
+      parseLawUnits(novelle('In &sect;&nbsp;40 Abs.&nbsp;9 entf&auml;llt der zweite Satz.')),
+      parseLawUnits(novelle('&sect;&nbsp;40 Abs.&nbsp;9 lautet: "(9) Die Beh&ouml;rde entscheidet binnen vier Wochen ab Einlangen aller Unterlagen."')),
+    )
+    expect(summarizeDiff(units)).toMatchObject({ total: 2, unchanged: 1, otherText: 1, inserted: 0, removed: 0 })
   })
 })
 

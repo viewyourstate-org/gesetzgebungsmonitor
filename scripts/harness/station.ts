@@ -410,6 +410,8 @@ interface Record_ extends Partial<HarnessStamp>, Partial<CorpusReach> {
   /** Drafts whose Kundmachung was found through the Bundesrat's Einspruch (`bgblViaObjection`). Absent before 21.11.2026. */
   viaObjection?: number
   ceiling: { pair: string; unit: string; fromWords: number; toWords: number }[]
+  /** Two other texts at one place (`pairOtherTexts`), with the start of both: the place alone pairs them, so each is there to be read. */
+  otherTexts: { pair: string; unit: string; from: string; to: string }[]
   residues: { kind: 'parlament-bgbl' | 'html-xml'; pair: string; residue: Residue }[]
   /**
    * How many units each null comparison held against each other (19.11.2026,
@@ -438,7 +440,7 @@ interface Record_ extends Partial<HarnessStamp>, Partial<CorpusReach> {
 }
 
 /** What one draft adds to a record: the counters `measure` fills. */
-type Tally = Pick<Record_, 'drafts' | 'pairs' | 'breaches' | 'symmetry' | 'commencementLeftOut' | 'refused' | 'viaObjection' | 'ceiling' | 'residues' | 'nullUnits' | 'nullUnread' | 'verdicts' | 'mutations'>
+type Tally = Pick<Record_, 'drafts' | 'pairs' | 'breaches' | 'symmetry' | 'commencementLeftOut' | 'refused' | 'viaObjection' | 'ceiling' | 'otherTexts' | 'residues' | 'nullUnits' | 'nullUnread' | 'verdicts' | 'mutations'>
 
 /**
  * The drafts whose text an Initiativantrag carried whole (22.12.2026), in a
@@ -586,7 +588,7 @@ function windowOfList(): Record_['window'] {
   return { oldest: at(drafts[0]), newest: at(drafts.at(-1)), listFetchedAt: fetched.length ? new Date(fetched[0]!).toISOString() : null, fromCache: served.some((r) => r.fromCache) }
 }
 const listWindow = withoutDraft ? undefined : windowOfList()
-const record: Record_ = { gp, ...(population ? { population } : {}), ...(listWindow ? { window: listWindow } : {}), drafts: 0, pairs: 0, breaches: [], symmetry: [], commencementLeftOut: 0, refused: [], withoutRv: 0, viaObjection: 0, ceiling: [], residues: [], nullUnits: { 'parlament-bgbl': 0, 'html-xml': 0 }, nullUnread: [], verdicts: {} }
+const record: Record_ = { gp, ...(population ? { population } : {}), ...(listWindow ? { window: listWindow } : {}), drafts: 0, pairs: 0, breaches: [], symmetry: [], commencementLeftOut: 0, refused: [], withoutRv: 0, viaObjection: 0, ceiling: [], otherTexts: [], residues: [], nullUnits: { 'parlament-bgbl': 0, 'html-xml': 0 }, nullUnread: [], verdicts: {} }
 /** With `--mutationen`: every distinct unit of a later text, by its text, with where it stands. */
 const laterUnits = new Map<string, { unit: LawUnit; where: string }>()
 /** The texts after the draft whose units `--mutationen` mutates. */
@@ -599,7 +601,7 @@ const motions: MotionSection = {
   reached: 0,
   unreached: [],
   bundled: 0,
-  drafts: 0, pairs: 0, breaches: [], symmetry: [], commencementLeftOut: 0, refused: [], viaObjection: 0, ceiling: [], residues: [], nullUnits: { 'parlament-bgbl': 0, 'html-xml': 0 }, nullUnread: [], verdicts: {},
+  drafts: 0, pairs: 0, breaches: [], symmetry: [], commencementLeftOut: 0, refused: [], viaObjection: 0, ceiling: [], otherTexts: [], residues: [], nullUnits: { 'parlament-bgbl': 0, 'html-xml': 0 }, nullUnread: [], verdicts: {},
 }
 /** With `--mutationen`: the units only the motion drafts bring (the Antrag's above all). */
 const motionUnits = new Map<string, { unit: LawUnit; where: string }>()
@@ -665,13 +667,15 @@ function measure(d: Draft, rec: Tally, units: Map<string, { unit: LawUnit; where
       const back = diffLawPackage(t, f, { keepAddedLaws: options.keepDroppedLaws, keepDroppedLaws: options.keepAddedLaws, beyondCeiling: true })
       for (const b of symmetryBreaches(diff, back)) rec.symmetry.push({ ...b, pair })
       for (const u of diff.units) {
-        if (u.change === 'changed') {
+        if (u.otherText) {
+          rec.otherTexts.push({ pair, unit: `${(u.article ?? '—').slice(0, 50)} · ${u.fromId}→${u.id}`, from: (u.fromText ?? '').slice(0, 300), to: (u.toText ?? '').slice(0, 300) })
+        } else if (u.change === 'changed') {
           const key = `${pair} ${(u.article ?? '—').slice(0, 50)} · ${u.fromId}→${u.id}`
           rec.verdicts[key] = !u.segments ? 'ohne Wortdiff' : u.editorial ? 'redaktionell' : 'geändert'
           piecesOf.set(key, residuesOf([u])[0]!.pieces)
           if (show && key.includes(show)) console.log(`\n   ${rec.verdicts[key]}: ${key}\n${piecesOf.get(key)!.map((p) => `        ${p}`).join('\n')}`)
         }
-        if (u.change === 'changed' && !u.segments) {
+        if (u.change === 'changed' && !u.segments && !u.otherText) {
           rec.ceiling.push({ pair, unit: `${(u.article ?? '—').slice(0, 50)} · ${u.fromId}→${u.id}`, fromWords: compareWords(u.fromText ?? '').length, toWords: compareWords(u.toText ?? '').length })
         }
       }
@@ -739,6 +743,7 @@ for (const kind of ['parlament-bgbl', 'html-xml'] as const) {
 }
 console.log(`\n── 4. Wortdiff am Deckel (keine Markierung möglich): ${record.ceiling.length}`)
 for (const c of record.ceiling) console.log(`   ${c.pair} ${c.unit} (${c.fromWords}/${c.toWords} Wörter)`)
+console.log(`\n   An einer Stelle ein anderer Text („ersetzt“, ohne Wortdiff): ${record.otherTexts.length} (die Texte: --json)`)
 const slowest = slow.sort((x, y) => y.ms - x.ms).slice(0, 5)
 console.log(`\n── Dauer: die langsamsten Paare (diffLawPackage) — ${slowest.map((x) => `${x.pair} ${Math.round(x.ms)} ms`).join(' · ')}`)
 

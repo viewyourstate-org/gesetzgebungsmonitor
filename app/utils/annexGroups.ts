@@ -13,7 +13,7 @@
 import type { AnnexWithheldCause, ConsolidatedTextResponse, LawDiffSegment, ParagraphExplanationView, TextComparisonRow } from '#shared/types'
 import { annexUnitId, articleUnitLaws, explanationKey, explanationParaId, numberedUnitId } from '#shared/utils/explanationKey'
 import { unitKindOf, type UnitKind } from '#shared/utils/unitWord'
-import { type DiffBadge, paragraphBadge } from './diffBadges'
+import { type DiffBadge, noBadgeCounts, paragraphBadge } from './diffBadges'
 import { readsSideBySide, splitSegments } from './diffSides'
 import { annexAddressedParagraphs, lookUp, outcomeIndex, paragraphRuns, type Lesefassung, type Outcome, type UnitNumber } from '#shared/utils/annexOutcomes'
 import { showsInstructedChange, type LawEnd } from './lesefassung'
@@ -69,8 +69,6 @@ function paragraphIdOf(row: TextComparisonRow, index: number): string {
 function isUnchecked(row: TextComparisonRow): boolean {
   return row.check === 'unchecked' && row.owesCheck
 }
-
-const noCounts = (): Record<DiffBadge, number> => ({ unchanged: 0, changed: 0, editorial: 0, inserted: 0, removed: 0 })
 
 /** A division of the law, which an elision line may name instead of a part of its §. */
 const DIVISION_RE = /^\s*(?:Art(?:ikel)?\b|Anlage|Anhang|Teil\b|Abschnitt|Unterabschnitt|Hauptstück|Kapitel|\d+[a-z]*\.\s*(?:Teil|Abschnitt|Unterabschnitt|Hauptstück|Kapitel)\b)/i
@@ -162,12 +160,12 @@ export function groupAnnexRows(
   const kinds = new Map<string, DiffBadge>()
   for (const [id, p] of byId) if (!p.withheld && p.badges.size) kinds.set(id, paragraphBadge(p.badges))
   /** The legend's counts, in §§ over the whole comparison. */
-  const kindCounts = noCounts()
+  const kindCounts = noBadgeCounts()
   for (const badge of kinds.values()) kindCounts[badge]++
 
   const out: AnnexGroup[] = []
   const start = (row: TextComparisonRow): AnnexGroup => {
-    const group: AnnexGroup = { key: row.law ?? `#${out.length}`, article: row.kind === 'article' ? (row.heading ?? '') : '', rows: [], counts: noCounts(), withheld: 0, unchecked: 0, unconfirmed: 0, uncheckedReasons: new Set(), uncheckedWithoutReason: false }
+    const group: AnnexGroup = { key: row.law ?? `#${out.length}`, article: row.kind === 'article' ? (row.heading ?? '') : '', rows: [], counts: noBadgeCounts(), withheld: 0, unchecked: 0, unconfirmed: 0, uncheckedReasons: new Set(), uncheckedWithoutReason: false }
     out.push(group)
     return group
   }

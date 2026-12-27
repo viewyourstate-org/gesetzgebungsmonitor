@@ -20,7 +20,7 @@
  */
 import type { EnactedLawsResponse, EnactedParagraph } from '#shared/types'
 import { risSource } from '#shared/utils/provenance'
-import { BADGE_ORDER, badgeLabels, type DiffBadge } from '~/utils/diffBadges'
+import { badgeLabels, noBadgeCounts } from '~/utils/diffBadges'
 import { placeAtParagraphs } from '~/utils/annexGroups'
 import { enactedHaystack, everyLawEnd, newLawGapDe, newLawGroups, newLawKey } from '~/utils/newLawGroups'
 
@@ -42,7 +42,7 @@ const { data: explanations } = useExplanations(() => ({ gp: props.gp, inr: props
 const { query, hiddenKinds, toggleGroup, groupOpen, showAll, limitFor } = useDiffFilters()
 
 /* A law has no kinds of change, so the toolbar is the search alone. */
-const NO_KINDS = Object.fromEntries(BADGE_ORDER.map((b) => [b, 0])) as Record<DiffBadge, number>
+const NO_KINDS = noBadgeCounts()
 const LABELS = badgeLabels('entfällt')
 
 watch(() => data.value?.laws, (laws) => {

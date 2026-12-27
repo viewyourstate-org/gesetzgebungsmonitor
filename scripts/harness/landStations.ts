@@ -147,6 +147,7 @@ import { UpstreamError } from '../../server/utils/upstream/fetch'
 import { landPdfBytes, pagesOfBytes, type PagesReader } from '../../server/utils/laender/texts/read'
 import { baselineMoves, landPairChecks, lgblNoneUnchanged, numbersOnly, pairsPerLand, recurringRuns, type PairState } from '../lib/landStationChecks'
 import { residuesOf, type Breach, type Residue } from '../lib/stationChecks'
+import { asChanges } from '../../server/utils/diff/lawDiff'
 import { comparedText, diffLandDraft } from '../../server/utils/laender/landLawDiff'
 import type { LawUnit } from '../../server/utils/lawtext/lawUnits'
 import { LAND_DRAFTS_CLOSED } from '../../shared/utils/laender'
@@ -319,9 +320,11 @@ const draftsRun: { land: LandCode; cached: boolean; pairs: number }[] = []
 const segmentsOf = (u: LawDiffUnit): string[] =>
   u.change === 'unchanged'
     ? []
-    : u.change === 'inserted' || u.change === 'removed'
-      ? [`${u.change === 'inserted' ? '+' : '-'}${(u.change === 'inserted' ? u.toText : u.fromText ?? '')?.slice(0, 160) ?? ''}`]
-      : (u.segments ?? []).filter((s) => s.type !== 'equal').map((s) => `${s.type === 'inserted' ? '+' : '-'}${s.text.slice(0, 160)}`)
+    : u.otherText
+      ? asChanges([u]).flatMap(segmentsOf)
+      : u.change === 'inserted' || u.change === 'removed'
+        ? [`${u.change === 'inserted' ? '+' : '-'}${(u.change === 'inserted' ? u.toText : u.fromText ?? '')?.slice(0, 160) ?? ''}`]
+        : (u.segments ?? []).filter((s) => s.type !== 'equal').map((s) => `${s.type === 'inserted' ? '+' : '-'}${s.text.slice(0, 160)}`)
 
 // --- The Land laws' pages (21.11.2026) -------------------------------------
 // A Landesgesetz's page — an Initiativantrag or a Vorlage that never had a
@@ -404,7 +407,7 @@ for (const item of [...items, ...lawItems]) {
         continue
       }
       line.stats = value.stats
-      line.units = value.units.map((u) => ({ article: u.article, id: u.id, fromId: u.fromId, change: u.change, editorial: !!u.editorial, segments: segmentsOf(u), violations: violations(u) }))
+      line.units = value.units.map((u) => ({ article: u.article, id: u.id, fromId: u.fromId, change: u.otherText ? 'otherText' : u.change, editorial: !!u.editorial, segments: segmentsOf(u), violations: violations(u) }))
       line.withheld = value.withheld.map((w) => `${w.law ?? '-'}|${w.id}|${w.reason ?? 'standing'}`)
       line.unread = (value.unreadAnnounced ?? []).map((w) => `${w.law ?? '-'}|${w.id}`)
       if (value.droppedPages) line.droppedPages = value.droppedPages

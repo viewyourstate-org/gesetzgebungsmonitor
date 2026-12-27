@@ -7,10 +7,15 @@
  * tables are shared, the word is a parameter, and neither section has to give
  * up its own.
  */
-import type { LawUnitChange } from '#shared/types'
+import type { LawDiffUnit, LawUnitChange } from '#shared/types'
 
-/** What a pill can say: the four changes, plus the editorial class. */
-export type DiffBadge = LawUnitChange | 'editorial'
+/** What a pill can say: the four changes, plus the two kinds of „changed" the comparison tells apart (`LawDiffUnit`). */
+export type DiffBadge = LawUnitChange | 'editorial' | 'otherText'
+
+/** The pill of one unit, as the server decided its kind. */
+export function lawUnitBadge(u: Pick<LawDiffUnit, 'change' | 'editorial' | 'otherText'>): DiffBadge {
+  return u.otherText ? 'otherText' : u.editorial ? 'editorial' : u.change
+}
 
 /**
  * One pill style for rows and group summaries alike.
@@ -39,9 +44,13 @@ export type DiffBadge = LawUnitChange | 'editorial'
  * and only its padding remained — „38 unverändert" read as text indented by
  * 8 px, alone on a line of its own at 390 px (30.09.2026). Inset, so no pill
  * changes size; the ground and so the contrast stay as they were.
+ *
+ * „ersetzt" (27.12.2026) is amber with a ring in the gutter's tone: the text
+ * at the place is another, as at „geändert", and no word diff says how far.
  */
 export const BADGE_CLASS: Record<DiffBadge, string> = {
   changed: 'bg-diff-changed-wash text-ink',
+  otherText: 'bg-diff-changed-wash text-ink ring-1 ring-inset ring-diff-changed',
   editorial: 'bg-diff-editorial-wash text-ink',
   unchanged: 'bg-surface text-ink-muted ring-1 ring-inset ring-hairline',
   inserted: 'bg-status-good/15 text-ink',
@@ -69,6 +78,7 @@ export const PILL_CLASS = 'inline-flex items-center rounded-full px-2 py-0.5 tex
  */
 export const GUTTER_CLASS: Record<DiffBadge, string> = {
   changed: 'border-diff-changed',
+  otherText: 'border-diff-changed',
   inserted: 'border-status-good',
   removed: 'border-status-critical',
   editorial: 'border-diff-editorial',
@@ -76,16 +86,17 @@ export const GUTTER_CLASS: Record<DiffBadge, string> = {
 }
 
 /**
- * Strongest event first: whole paragraphs appearing or disappearing, then
- * edits deep before shallow, the unchanged baseline last — the order every
+ * Strongest event first: whole paragraphs appearing or disappearing, one text
+ * in another's place, then edits deep before shallow, the unchanged baseline last — the order every
  * diff view has trained readers on. The pills on the law headers follow it.
  */
-export const BADGE_ORDER: DiffBadge[] = ['inserted', 'removed', 'changed', 'editorial', 'unchanged']
+export const BADGE_ORDER: DiffBadge[] = ['inserted', 'removed', 'otherText', 'changed', 'editorial', 'unchanged']
 
 /** The words on the pills; only the removed one differs between sections. */
 export function badgeLabels(removedLabel: string): Record<DiffBadge, string> {
   return {
     changed: 'geändert',
+    otherText: 'ersetzt',
     editorial: 'redaktionell',
     unchanged: 'unverändert',
     inserted: 'neu',
@@ -149,6 +160,11 @@ export function paragraphBadge(rows: ReadonlySet<DiffBadge>): DiffBadge {
   if (rows.size === 1) return [...rows][0]!
   if ([...rows].every((b) => b === 'unchanged' || b === 'editorial')) return 'editorial'
   return 'changed'
+}
+
+/** A count for every kind, at zero. */
+export function noBadgeCounts(): Record<DiffBadge, number> {
+  return { unchanged: 0, changed: 0, otherText: 0, editorial: 0, inserted: 0, removed: 0 }
 }
 
 /** The summary pills of one group, in `BADGE_ORDER`; a zero gets no pill. */

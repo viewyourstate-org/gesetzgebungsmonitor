@@ -22,16 +22,18 @@
  * Everything left is inserted (later side only) or removed (earlier side only)
  * — but for the passes over the result: the same place reworded
  * (`diffAtSamePlace`), the same instruction readdressed
- * (`pairSameInstruction`) and, for the Länder, the same place named more or
- * less closely (`pairAtAgreeingPlace`).
+ * (`pairSameInstruction`), for the Länder the same place named more or less
+ * closely (`pairAtAgreeingPlace`), and last, two other texts at one place
+ * (`pairOtherTexts`).
  */
-import type { LawDiffUnit, LawPackageEntry, LawUnitChange } from '../../../shared/types'
+import type { LawDiffStats, LawDiffUnit, LawPackageEntry, LawUnitChange } from '../../../shared/types'
 import type { LawUnit } from '../lawtext/lawUnits'
 import { compareKey, normalizeText } from '../lawtext/normalize'
 import { articleNameTokens, jaccardSimilarity } from '../lawtext/lawNames'
 import { articleNumberKey, leadingArticleKey } from '../text/designation'
 import { sameStammnormCited, type BgblCitation } from '../lawtext/bgblCitation'
 import { instructionParagraphs } from '../lawtext/instructionAddress'
+import { exactPlaceOf } from './exactPlace'
 import { compareWords, diffTokens, isAddressOnlyDifference, isEditorialChange, renumberingOf, sameWording, tokenSimilarity, type DiffOptions, type TokenDiff } from './wordDiff'
 import { PARAGRAPH_NUMBER } from '../../../shared/utils/paragraphNumber'
 
@@ -818,7 +820,7 @@ export function diffLawPackage(
   const keepFrom = (u: LawUnit) => keepDroppedLaws || u.article === null || pairedFrom.has(u.article) || shownCommencement(u)
   const keepTo = (u: LawUnit) => keepAddedLaws || u.article === null || pairedTo.has(u.article) || shownCommencement(u)
   return {
-    units: pairSameInstruction(diffAtSamePlace(from.filter(keepFrom), to.filter(keepTo), words), words),
+    units: pairOtherTexts(pairSameInstruction(diffAtSamePlace(from.filter(keepFrom), to.filter(keepTo), words), words)),
     lawsOnlyInTo: keepAddedLaws ? [] : onlyInTo,
     lawsOnlyInFrom: keepDroppedLaws ? [] : onlyInFrom,
     addedLaws: keepAddedLaws ? onlyInTo : [],
@@ -1086,8 +1088,8 @@ const DIVISION_PLACE_RE = /(?<![\p{L}\d])(\d+[a-z]?|[IVX]+)\.\s*(Unterabschnitt|
 const NEW_ABSATZ_RE = /\bfolgender?n?\s+Abs\.\s*(\d+[a-z]*)/
 const NEW_PARAGRAPH_RE = new RegExp(String.raw`\bfolgender?\s+§\s*(${PARAGRAPH_NUMBER})(?!\p{L})`, 'u')
 
-/** Whether an instruction is about the Inhaltsverzeichnis, whatever § its entry names: „Im Inhaltsverzeichnis lautet der Eintrag zu § 5", „Der Eintrag im Inhaltsverzeichnis zu § 28". */
-export const isAboutContents = (heading: string | null): boolean => /^(?:\S+\s+){0,3}Inhaltsverzeichnis(?:ses)?\b/.test(heading ?? '')
+/** Whether an instruction is about the Inhaltsverzeichnis, whatever § its entry names: „Im Inhaltsverzeichnis lautet der Eintrag zu § 5", „Nach dem Eintrag im Inhaltsverzeichnis zu § 157j". */
+export const isAboutContents = (heading: string | null): boolean => /^(?:\S+\s+){0,4}Inhaltsverzeichnis(?:ses)?\b/.test(heading ?? '')
 
 /** An instruction that opens with its Absatz: without a §, „Im Abs. 1 wird …" (Burgenland LGBl. Nr. 22/2021, Z 6), or with the § behind it, „In Abs. 2 Z 3 des § 5 wird …". */
 const ABSATZ_FIRST_RE = new RegExp(String.raw`^(?:(?:In|Im|Dem|Der|Nach)\s+)?Abs\.\s*(\d+[a-z]*)(?:(?:\s*(?:,|(?:und|bis|Abs\.|Z|lit\.|\p{L}+er\s+Satz|\d+[a-z]*|[a-z])(?![\p{L}\d])))*\s+des\s+§\s*(${PARAGRAPH_NUMBER})(?!\p{L}))?`, 'u')
@@ -1193,6 +1195,104 @@ function readdressed(r: LawDiffUnit, i: LawDiffUnit, renumbered: ReadonlyMap<str
   }
 }
 
+/** A § by its plain number, as one that can be ordered: „§5", „§5a". */
+const PLAIN_PARAGRAPH_RE = /^§(\d+)([a-z]*)$/
+const paragraphOrder = (id: string): number | null => {
+  const m = PLAIN_PARAGRAPH_RE.exec(id)
+  return m ? Number(m[1]) * 1000 + [...m[2]!].reduce((n, c) => n * 27 + c.charCodeAt(0) - 96, 0) : null
+}
+
+/**
+ * Whether a § number stands at the same place in both texts: the paired §§
+ * right beside it, in the order of either text, all kept theirs. Behind a §
+ * the later text put in, „§ 12" is the draft's § 11, and what the draft had
+ * as § 12 stood elsewhere: of the Erneuerbaren-Ausbau-Gesetz's §§ 59 to 62,
+ * § 58 before them kept its number and § 63 behind them did not, and they
+ * hold another matter altogether (58/ME XXVII. GP).
+ */
+function keepsItsPlace(units: readonly LawDiffUnit[], article: string | null, at: number): boolean {
+  const paired = units.flatMap((u) => {
+    if ((u.article ?? '') !== (article ?? '') || !u.fromId || u.change === 'removed') return []
+    const from = paragraphOrder(u.fromId)
+    const to = paragraphOrder(u.id)
+    return from === null || to === null ? [] : [{ from, to }]
+  })
+  const nearest = (side: 'from' | 'to', sign: 1 | -1) =>
+    paired.filter((p) => sign * (p[side] - at) > 0).sort((a, b) => sign * (a[side] - b[side])).slice(0, 1)
+  const beside = [...nearest('from', -1), ...nearest('to', -1), ...nearest('from', 1), ...nearest('to', 1)]
+  return beside.length > 0 && beside.every((p) => p.from === p.to)
+}
+
+/**
+ * TWO OTHER TEXTS AT ONE PLACE (27.12.2026, maintainer's decision): what is
+ * still gone and what is still new, where each is the only one at the place,
+ * become one changed unit without a word diff (`otherText`). „In § 40 Abs. 9
+ * entfällt der zweite Satz" and „§ 40 Abs. 9 lautet: …" stood as gone and as
+ * new, a screen apart, and nothing said that both are about the same Absatz.
+ *
+ * The place alone pairs them, so nothing is claimed beyond it: not
+ * „geändert", which the passes above say on the likeness of the texts, and no
+ * marked words. In return the place has to be certain. An instruction's is
+ * its whole address (`exactPlaceOf`); a § of a new law has its number, where
+ * the numbering did not move there (`keepsItsPlace`). With a second
+ * candidate on either side, none is paired.
+ *
+ * Last of all passes, over what no other could read; for a Land behind
+ * `joinSplitInstructions`, which puts one instruction against two.
+ */
+export function pairOtherTexts(units: readonly LawDiffUnit[]): LawDiffUnit[] {
+  const placeOfUnit = (u: LawDiffUnit): string | null => {
+    const id = u.change === 'removed' ? u.fromId ?? u.id : u.id
+    if (/^Z\d/.test(id)) return exactPlaceOf(u.change === 'removed' ? u.fromText : u.toText)
+    const at = paragraphOrder(id)
+    return at !== null && keepsItsPlace(units, u.article, at) ? id : null
+  }
+  const at = new Map<string, { removed: LawDiffUnit[]; inserted: LawDiffUnit[] }>()
+  for (const u of units) {
+    if (u.change !== 'removed' && u.change !== 'inserted') continue
+    const place = placeOfUnit(u)
+    if (place === null) continue
+    const key = `${u.article ?? ''}\u0001${/^Z\d/.test(u.id) ? 'Z' : '§'}\u0001${place}`
+    const known = at.get(key) ?? { removed: [], inserted: [] }
+    known[u.change].push(u)
+    at.set(key, known)
+  }
+  const pairs = new Map([...at.values()].flatMap(({ removed, inserted }) => (removed.length === 1 && inserted.length === 1 ? [[inserted[0]!, removed[0]!] as const] : [])))
+  if (!pairs.size) return [...units]
+  const gone = new Set(pairs.values())
+  return units.filter((u) => !gone.has(u)).map((u) => {
+    const r = pairs.get(u)
+    return r ? otherTextAt(r, u) : u
+  })
+}
+
+function otherTextAt(r: LawDiffUnit, i: LawDiffUnit): LawDiffUnit {
+  return {
+    ...i,
+    fromArticleKey: r.fromArticleKey,
+    ...(r.fromArticle ? { fromArticle: r.fromArticle } : {}),
+    fromId: r.fromId,
+    change: 'changed',
+    editorial: false,
+    fromText: r.fromText,
+    segments: null,
+    ...(r.table || i.table ? { table: true as const } : {}),
+    otherText: true,
+  }
+}
+
+/** The two changes a unit of two other texts was read from, each without the other's side. */
+export function changesOf(u: LawDiffUnit): { removed: LawDiffUnit; inserted: LawDiffUnit } {
+  const { otherText: _, fromArticle, ...rest } = u
+  return {
+    removed: { ...rest, ...(fromArticle ? { fromArticle } : {}), id: u.fromId ?? u.id, articleKey: u.fromArticleKey, heading: null, quotedHeading: null, change: 'removed', toText: null },
+    inserted: { ...rest, fromId: null, fromArticleKey: null, change: 'inserted', fromText: null },
+  }
+}
+
+/** The comparison with two other texts at one place as a dropped and a new unit again, for a count or a join per change. */
+export const asChanges = (units: readonly LawDiffUnit[]): LawDiffUnit[] => units.flatMap((u) => (u.otherText ? Object.values(changesOf(u)) : [u]))
+
 /** Two later texts, cut to the laws of the draft — and what was cut. */
 export interface DraftScope {
   from: LawUnit[]
@@ -1262,11 +1362,12 @@ export function scopeToDraft(draft: readonly LawUnit[], from: readonly LawUnit[]
   }
 }
 
-export function summarizeDiff(units: readonly LawDiffUnit[]): Record<LawUnitChange, number> & { total: number; editorial: number } {
-  const s = { total: units.length, unchanged: 0, changed: 0, editorial: 0, inserted: 0, removed: 0 }
+export function summarizeDiff(units: readonly LawDiffUnit[]): LawDiffStats {
+  const s: LawDiffStats = { total: units.length, unchanged: 0, changed: 0, editorial: 0, otherText: 0, inserted: 0, removed: 0 }
   for (const u of units) {
     s[u.change]++
     if (u.editorial) s.editorial++
+    if (u.otherText) s.otherText++
   }
   return s
 }

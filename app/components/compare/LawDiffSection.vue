@@ -26,7 +26,7 @@ import type { LawDiffSegment, LawDiffUnit, LawStationId, MotionPath, ReasoningDi
 import { diffUnitKey } from '#shared/utils/diffKey'
 import { countLabelDe, formatDateDe } from '#shared/utils/format'
 import { isNovelleUnits } from '#shared/utils/changeShare'
-import { BADGE_CLASS, type DiffBadge, PILL_CLASS, badgeCounts, badgeLabels } from '~/utils/diffBadges'
+import { BADGE_CLASS, type DiffBadge, PILL_CLASS, badgeCounts, badgeLabels, lawUnitBadge, noBadgeCounts } from '~/utils/diffBadges'
 import { NO_WORD_DIFF_DE, readsSideBySide, splitSegments } from '~/utils/diffSides'
 import { layoutNotes, unitLayoutNotes } from '~/utils/layoutNotes'
 import { displayId, extraHeading, renumberedFrom, unitName } from '#shared/utils/unitName'
@@ -185,7 +185,7 @@ function gapOf(u: LawDiffUnit): string | null {
 }
 
 /** The changes on the list — what the legend and the status announce. */
-const changeCount = computed(() => (data.value?.available ? data.value.units.filter((u) => badgeOf(u) !== 'unchanged').length : 0))
+const changeCount = computed(() => (data.value?.available ? data.value.units.filter((u) => lawUnitBadge(u) !== 'unchanged').length : 0))
 
 /** A side's Erläuterungen were not read, the service compared nothing, or
  *  the request failed: said above the list, once, so a change without a
@@ -328,11 +328,6 @@ const BADGE_LABEL = badgeLabels('entfallen')
    follows a renumbering (`app/utils/terms.ts`). */
 const BADGE_TERMS = { editorial: 'redaktionell' } as const
 
-function badgeOf(u: LawDiffUnit): DiffBadge {
-  // Server-decided: every changed piece is a citation, number, date or punctuation.
-  return u.editorial ? 'editorial' : u.change
-}
-
 /**
  * Searching, and HIDING kinds of change — not isolating them.
  *
@@ -407,14 +402,14 @@ const searchedUnits = computed(() => {
 
 /** The legend's counts: over the whole comparison, in units like the pills. */
 const kindCounts = computed(() => {
-  const counts: Record<DiffBadge, number> = { unchanged: 0, changed: 0, editorial: 0, inserted: 0, removed: 0 }
-  for (const u of searchedUnits.value) counts[badgeOf(u)]++
+  const counts = noBadgeCounts()
+  for (const u of searchedUnits.value) counts[lawUnitBadge(u)]++
   return counts
 })
 
 const visibleUnits = computed(() =>
   hiddenKinds.value.length
-    ? searchedUnits.value.filter((u) => !hiddenKinds.value.includes(badgeOf(u)))
+    ? searchedUnits.value.filter((u) => !hiddenKinds.value.includes(lawUnitBadge(u)))
     : searchedUnits.value,
 )
 
@@ -438,12 +433,12 @@ const groups = computed<ArticleGroup[]>(() => {
     const key = u.article ?? ''
     let g = byArticle.get(key)
     if (!g) {
-      g = { article: key, units: [], counts: { unchanged: 0, changed: 0, editorial: 0, inserted: 0, removed: 0 } }
+      g = { article: key, units: [], counts: noBadgeCounts() }
       byArticle.set(key, g)
       out.push(g)
     }
     g.units.push(u)
-    g.counts[badgeOf(u)]++
+    g.counts[lawUnitBadge(u)]++
   }
   return out
 })
@@ -502,7 +497,7 @@ function blocksOf(units: readonly LawDiffUnit[], article: string): { blocks: Blo
     context = []
   }
   for (const u of units) {
-    if (folding.value && badgeOf(u) === 'unchanged') {
+    if (folding.value && lawUnitBadge(u) === 'unchanged') {
       context.push(viewOf(u))
       continue
     }
@@ -694,8 +689,8 @@ const objectionNote = computed(() => (props.changedAfterObjection ? OBJECTION_ST
                   :fingerprint="b.fold?.fingerprint ?? null"
                   :subject="b.subject"
                   :anchor="b.fold?.id"
-                  :badge="badgeOf(b.unit)"
-                  :badge-label="BADGE_LABEL[badgeOf(b.unit)]"
+                  :badge="lawUnitBadge(b.unit)"
+                  :badge-label="BADGE_LABEL[lawUnitBadge(b.unit)]"
                 >
                   <!-- Designation and name on a line of their own, above the
                        badge. Beside it they had to share one line with the
@@ -718,8 +713,8 @@ const objectionNote = computed(() => (props.changedAfterObjection ? OBJECTION_ST
                     <CiteButton :text="b.cite.text" :subject="b.cite.subject" />
                   </template>
                   <DiffBody
-                    :badge="badgeOf(b.unit)"
-                    :label="BADGE_LABEL[badgeOf(b.unit)]"
+                    :badge="lawUnitBadge(b.unit)"
+                    :label="BADGE_LABEL[lawUnitBadge(b.unit)]"
                     :change="b.unit.change"
                     :segments="b.unit.segments"
                     :from="b.from"

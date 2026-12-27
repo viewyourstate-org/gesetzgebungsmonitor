@@ -68,6 +68,7 @@ describe('mutationOutcome', () => {
     expect(mutationOutcome([{ change: 'changed', editorial: false, segments: [eq] }])).toBe('unsichtbar')
     expect(mutationOutcome([{ change: 'changed', editorial: false, segments: null }])).toBe('unsichtbar')
     expect(mutationOutcome([{ change: 'removed', editorial: false, segments: null }, { change: 'inserted', editorial: false, segments: null }])).toBe('ungepaart')
+    expect(mutationOutcome([{ change: 'changed', editorial: false, segments: null, otherText: true }])).toBe('ungepaart')
   })
   it('calls forgiving and hiding a miss, and an unpaired unit not', () => {
     expect(['änderung', 'ungepaart'].map((o) => isMiss(o as never))).toEqual([false, false])

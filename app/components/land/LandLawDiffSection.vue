@@ -11,7 +11,7 @@ import { LAND_STATION_AS_LAW, LAND_TEXT_IN, LAND_TEXT_LABEL, landComparisonAncho
 import { UNTITLED_TEXT_DE } from '#shared/utils/risConsultations'
 import { SITE_NAME } from '#shared/utils/siteName'
 import { extraHeading, movedWordDe, unitDesignation, unitMovedFrom, unitName } from '#shared/utils/unitName'
-import { BADGE_CLASS, CHECK_PILL_DE, type DiffBadge, PILL_CLASS, UNCHECKED_PILL, badgeCounts, badgeLabels } from '~/utils/diffBadges'
+import { BADGE_CLASS, CHECK_PILL_DE, type DiffBadge, PILL_CLASS, UNCHECKED_PILL, badgeCounts, badgeLabels, lawUnitBadge, noBadgeCounts } from '~/utils/diffBadges'
 import { IN_FORCE_MARK, moveTargets, reachesGroups, renumberedNote, withheldGroups, withheldMatches, type Reach } from '~/utils/landWithheld'
 import { annexDroppedPagesNote } from '~/utils/annexNotes'
 import { landLawPartsUncomparedNote } from '~/utils/landLaw'
@@ -140,7 +140,7 @@ const reasoning: Ref<LandReasoningResponse | null | undefined> = reasoningFetch 
    19.11.2026, silence before). */
 const reasoningGap = computed(() => {
   if (!vorlageStep) return null
-  const changes = data.value?.units.filter((u) => badgeOf(u) !== 'unchanged').length ?? 0
+  const changes = data.value?.units.filter((u) => lawUnitBadge(u) !== 'unchanged').length ?? 0
   return landReasoningGapNote(reasoning.value, reasoningFetch?.status.value === 'error', changes)
 })
 function reasoningOf(u: LawDiffUnit): ReasoningDiffEntry | null {
@@ -210,10 +210,6 @@ const isNovelle = computed(() => isNovelleUnits(units.value))
 const unitNoun = (n: number) => (isNovelle.value ? (n === 1 ? 'Änderungsanweisung' : 'Änderungsanweisungen') : (n === 1 ? 'Paragraph' : 'Paragraphen'))
 const BADGE_LABEL = badgeLabels('entfallen')
 
-function badgeOf(u: LawDiffUnit): DiffBadge {
-  return u.editorial ? 'editorial' : u.change
-}
-
 const { query, hiddenKinds, folding, toggleGroup, openGroup, groupOpen, showAll, limitFor } = useDiffFilters()
 const units = computed(() => (data.value?.available ? data.value.units : []))
 
@@ -240,12 +236,12 @@ const searched = computed(() => {
   return q ? units.value.filter((_, i) => haystacks.value[i]!.includes(q)) : units.value
 })
 const kindCounts = computed(() => {
-  const counts: Record<DiffBadge, number> = { unchanged: 0, changed: 0, editorial: 0, inserted: 0, removed: 0 }
-  for (const u of searched.value) counts[badgeOf(u)]++
+  const counts = noBadgeCounts()
+  for (const u of searched.value) counts[lawUnitBadge(u)]++
   return counts
 })
 const visible = computed(() =>
-  hiddenKinds.value.length ? searched.value.filter((u) => !hiddenKinds.value.includes(badgeOf(u))) : searched.value)
+  hiddenKinds.value.length ? searched.value.filter((u) => !hiddenKinds.value.includes(lawUnitBadge(u))) : searched.value)
 
 interface UnitView { unit: LawDiffUnit; label: string | null }
 /* What a block carries, it carries computed (`LawDiffSection`, the same
@@ -362,7 +358,7 @@ const groups = computed(() => {
   const groupOf = (key: string) => {
     let g = byArticle.get(key)
     if (!g) {
-      g = { article: key, units: [], counts: { unchanged: 0, changed: 0, editorial: 0, inserted: 0, removed: 0 } }
+      g = { article: key, units: [], counts: noBadgeCounts() }
       byArticle.set(key, g)
     }
     return g
@@ -370,7 +366,7 @@ const groups = computed(() => {
   for (const u of visible.value) {
     const g = groupOf(u.article ?? '')
     g.units.push(u)
-    g.counts[badgeOf(u)]++
+    g.counts[lawUnitBadge(u)]++
   }
   for (const key of withheldByGroup.value.keys()) groupOf(key)
   for (const key of reachesByGroup.value.keys()) groupOf(key)
@@ -386,7 +382,7 @@ const groups = computed(() => {
       context = []
     }
     for (const u of g.units) {
-      if (folding.value && badgeOf(u) === 'unchanged') {
+      if (folding.value && lawUnitBadge(u) === 'unchanged') {
         context.push(viewOf(u))
         continue
       }
@@ -557,8 +553,8 @@ const hasUnits = computed(() => units.value.length > 0)
               :fingerprint="b.fold?.fingerprint ?? null"
               :subject="b.subject"
               :anchor="b.fold?.id"
-              :badge="badgeOf(b.unit)"
-              :badge-label="BADGE_LABEL[badgeOf(b.unit)]"
+              :badge="lawUnitBadge(b.unit)"
+              :badge-label="BADGE_LABEL[lawUnitBadge(b.unit)]"
               :check="b.unchecked ? CHECK_PILL_DE.unchecked : null"
             >
               <template #designation>
@@ -585,8 +581,8 @@ const hasUnits = computed(() => units.value.length > 0)
                 </div>
               </Disclosure>
               <DiffBody
-                :badge="badgeOf(b.unit)"
-                :label="BADGE_LABEL[badgeOf(b.unit)]"
+                :badge="lawUnitBadge(b.unit)"
+                :label="BADGE_LABEL[lawUnitBadge(b.unit)]"
                 :change="b.unit.change"
                 :segments="b.unit.segments"
                 :from="b.from"

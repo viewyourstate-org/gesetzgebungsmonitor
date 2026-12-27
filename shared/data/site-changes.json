@@ -1,6 +1,13 @@
 {
   "changes": [
     {
+      "id": "ersetzt-im-vergleich",
+      "day": "2026-12-27",
+      "title": "Vergleiche: „ersetzt“ an derselben Stelle",
+      "text": "Steht in der späteren Fassung an der Stelle eines entfallenen Textes ein anderer, zeigt der Vergleich jetzt beide nebeneinander mit dem Vermerk „ersetzt“. Bisher standen sie getrennt als „entfallen“ und „neu“. Das gilt beim Bund und bei den Ländern.",
+      "where": "/bund/entwuerfe"
+    },
+    {
       "id": "fassungen-ausschuss-nationalrat",
       "day": "2026-12-27",
       "title": "Fassungen von Ausschuss und Nationalrat aus 2020 und 2021",
