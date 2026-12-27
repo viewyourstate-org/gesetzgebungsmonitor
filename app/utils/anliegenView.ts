@@ -69,7 +69,7 @@ import type { EntryState, EntryView, SecondCount } from './entryView'
 import type { DoorAction, PageDoor } from './pageDoors'
 import type { RowRecord } from './parliamentRecord'
 import { committeeHearingShown } from './committeeHearing'
-import { PREDATES_FILING_DE, SECOND_ROUND_FROM_DE } from './spine'
+import { PREDATES_FILING_DE, SECOND_ROUND_FROM_DE, type RailLine } from './spine'
 import { STATEMENT_QUOTE_PARLAMENT, STATEMENT_QUOTE_SOURCE } from './statementQuote'
 import { leadLinkNameDe, summaryLead, type SummaryLead } from './summaryLead'
 import { type TopicChip, topicChipsFor, topicLabelDe, topicLeadDe, topicQuery } from './topics'
@@ -104,18 +104,18 @@ export type AnliegenStepState = 'done' | 'current' | 'open'
 export type AnliegenStepId = 'eintragung' | 'eingebracht' | 'ausschuss' | 'nationalrat' | 'fachausschuss' | 'erste-lesung' | 'bundesrat'
 
 /**
- * A row of the rail: the step's name and its SUMMARY — at most one or two
- * plain facts, the outcome or the date. Everything else about the step
+ * A row of the rail: the step's name and its SUMMARY — the day and at most
+ * one or two plain facts, the outcome. The day opens the line, as on every
+ * rail (`RailLine`), and no fact repeats it; the facts carry no links,
+ * because the row itself is the link. Everything else about the step
  * stands in its section (`AnliegenStationSection`), which the row links to.
  */
-export interface AnliegenRailRow {
+export interface AnliegenRailRow extends RailLine {
   id: AnliegenStepId
   name: string
   state: AnliegenStepState
   /** The yellow dot: the last step reached. Exactly one per rail. */
   marked: boolean
-  /** The summary: plain facts, no links — the row itself is the link. */
-  facts: AnliegenFact[]
   /** The step's section on the page (`#ausschuss`), exactly where one renders; null otherwise. */
   href: string | null
   /** The state in a word for a screen reader — never the dot alone. */
@@ -468,8 +468,8 @@ function presentersFact(presenters: AnliegenDetail['presenters'], bundesrat: boo
 // ---------------------------------------------------------------------------
 
 /**
- * One step, in two depths: the SUMMARY the rail shows (the outcome or the
- * date, plain), and the ROWS its section shows (everything the record says
+ * One step, in two depths: the SUMMARY the rail shows (the day and the
+ * outcome, plain), and the ROWS its section shows (everything the record says
  * about the step, with links). `section: false` keeps a step without more
  * to say than its summary — the Erste Lesung, a date — off the page as a
  * section, so its rail row is no link (docs/decisions/ui.md, „A step not
@@ -479,13 +479,38 @@ interface Step {
   id: AnliegenStepId
   name: string
   reached: boolean
-  summary: AnliegenFact[]
+  summary: RailLine
   rows: AnliegenSectionRow[]
   /** `AnliegenStationSection.note`. */
   note?: string
   /** `AnliegenStationSection.noteAfter`. */
   noteAfter?: string
   section: boolean
+}
+
+/** A step without a word of its own on the rail. */
+const SILENT: RailLine = { day: null, facts: [] }
+
+/**
+ * What the record says once and the page in two places: a section as one
+ * phrase with its links („Zur Kenntnis genommen am 27.04.2023"), the rail
+ * with the day in front and the words after it, without the link, because
+ * the row is one.
+ */
+interface Told {
+  section: AnliegenFact
+  rail: RailLine
+}
+
+/** An act of a day; `say` words it around „ am 27.04.2023", or around nothing where the day stands in front. */
+function dated(date: string, say: (on: string) => AnliegenFact): Told {
+  const day = formatDateDe(date)
+  return { section: say(` am ${day}`), rail: { day, facts: [factText(say(''))] } }
+}
+
+/** What has no day, or says one as part of the statement („Gilt seit … als zurückgezogen"). */
+function undated(fact: AnliegenFact): Told {
+  return { section: fact, rail: { day: null, facts: [factText(fact)] } }
 }
 
 /** A row only where it has a fact. */
@@ -513,9 +538,12 @@ function withHearing(
   return rows.map((r) => (r.key === key ? { ...r, hearing: { value: hearing, sammelbericht: source } } : r))
 }
 
-function assignedFact(date: string | null, again = false): AnliegenFact[] {
-  return date ? [{ text: `${again ? 'neu zugewiesen' : 'zugewiesen'} am ${formatDateDe(date)}` }] : []
+function assigned(date: string | null | undefined, again = false): Told | null {
+  return date ? dated(date, (on) => ({ text: `${again ? 'neu zugewiesen' : 'zugewiesen'}${on}` })) : null
 }
+
+/** What a section says of it: one fact, or none. */
+const sectionFacts = (told: Told | null): AnliegenFact[] => (told ? [told.section] : [])
 
 /** The adopted Entschließungen as one row: „am 27.04.2023 angenommen (86/AEA)", or undated „angenommen (6/AEA)". */
 function resolutionRow(resolutions: AnliegenDetail['course']['resolutions'], dated: boolean): AnliegenSectionRow[] {
@@ -527,15 +555,10 @@ function resolutionRow(resolutions: AnliegenDetail['course']['resolutions'], dat
 }
 
 /** A report's step taken note of, as one phrase: „Bericht 200 d.B. am 24.09.2025 zur Kenntnis genommen". */
-function reportTakenNote(before: string, report: AnliegenReportRef | null, date: string): AnliegenFact {
-  return report
-    ? reportFact(`${before} `, report, ` am ${formatDateDe(date)} zur Kenntnis genommen`)
-    : { text: `Bericht des Ausschusses am ${formatDateDe(date)} zur Kenntnis genommen` }
-}
-
-/** A fact without its link, for the rail: the row is the link, and a second target inside it is not wanted. */
-function plain(f: AnliegenFact): AnliegenFact {
-  return { text: factText(f) }
+function reportTakenNote(before: string, report: AnliegenReportRef | null, date: string): Told {
+  return dated(date, (on) => (report
+    ? reportFact(`${before} `, report, `${on} zur Kenntnis genommen`)
+    : { text: `Bericht des Ausschusses${on} zur Kenntnis genommen` }))
 }
 
 /**
@@ -589,7 +612,7 @@ function registrationStep(d: AnliegenDetail): Step {
     id: 'eintragung',
     name: 'Eintragung',
     reached: true,
-    summary: [{ text: r ? `${formatNumberDe(r.valid)} gültige Eintragungen` : 'beim Bundesministerium für Inneres' }],
+    summary: { day: null, facts: [r ? `${formatNumberDe(r.valid)} gültige Eintragungen` : 'beim Bundesministerium für Inneres'] },
     rows: r
       ? [
           { key: 'eintragungen', title: 'Gültige Eintragungen', facts: [{ text: `${formatNumberDe(r.valid)} inklusive Unterstützungserklärungen` }, { text: `${r.share} % der Stimmberechtigten` }] },
@@ -604,7 +627,7 @@ function arrivalStep(d: AnliegenDetail): Step {
   const { course, root } = d
   const vb = root.kind === 'volksbegehren'
   const rows: AnliegenSectionRow[] = []
-  let summary: AnliegenFact[] = []
+  let summary = SILENT
   if (course.carriedFrom) {
     // A carried-over item's Einlangen is the day the new period took it up,
     // not the day it was filed: said as such, after the predecessor.
@@ -612,13 +635,13 @@ function arrivalStep(d: AnliegenDetail): Step {
       { text: `aus der ${periodDe(course.carriedFrom.gp)} (`, link: periodRefLink(course.carriedFrom, root.kind), after: ')' },
       ...(course.arrivedAt ? [{ text: `in der ${periodDe(root.gp)} seit ${formatDateDe(course.arrivedAt)}` }] : []),
     ]))
-    summary = [{ text: `aus der ${periodDe(course.carriedFrom.gp)} übernommen` }]
+    summary = { day: null, facts: [`aus der ${periodDe(course.carriedFrom.gp)} übernommen`] }
   } else if (course.arrivedAt) {
     // Parliament's stage name, with its chamber (08.12.2026, maintainer):
     // „Einlangen" alone repeated the heading and did not say where — a
     // Volksbegehren is supported at the Innenministerium before it arrives.
     rows.push(...row('einlangen', `Einlangen im ${anliegenIsBundesrat(root.kind) ? 'Bundesrat' : 'Nationalrat'}`, [{ text: `am ${formatDateDe(course.arrivedAt)}` }]))
-    summary = [{ text: `am ${formatDateDe(course.arrivedAt)}` }]
+    summary = { day: formatDateDe(course.arrivedAt), facts: [] }
   }
   const presenters = root.kind === 'petition' || root.kind === 'petition-bundesrat'
     ? presentersFact(d.presenters, root.kind === 'petition-bundesrat')
@@ -633,12 +656,12 @@ function arrivalStep(d: AnliegenDetail): Step {
 }
 
 /** The committee's ending in the rail's words, by kind — every kind its own line, none passed through. */
-function disposalFact(disp: NonNullable<AnliegenDetail['course']['disposal']>): AnliegenFact {
+function disposalWordsDe(disp: NonNullable<AnliegenDetail['course']['disposal']>): string {
   switch (disp.kind) {
-    case 'kenntnisnahme': return { text: `Zur Kenntnis genommen am ${formatDateDe(disp.date)}` }
-    case 'zuweisung': return { text: `An den ${disp.to ?? 'Fachausschuss'} weitergeleitet am ${formatDateDe(disp.date)}` }
-    case 'volksanwaltschaft': return { text: `${VOLKSANWALTSCHAFT_MOVED} am ${formatDateDe(disp.date)}` }
-    case 'abstandnahme': return { text: `${ABSTANDNAHME} am ${formatDateDe(disp.date)}` }
+    case 'kenntnisnahme': return 'Zur Kenntnis genommen'
+    case 'zuweisung': return `An den ${disp.to ?? 'Fachausschuss'} weitergeleitet`
+    case 'volksanwaltschaft': return VOLKSANWALTSCHAFT_MOVED
+    case 'abstandnahme': return ABSTANDNAHME
   }
 }
 
@@ -652,14 +675,13 @@ function disposalRowTitle(disp: NonNullable<AnliegenDetail['course']['disposal']
 }
 
 /** The plenary's step on a Petition or a Bürgerinitiative: the Sammelbericht taken note of, or the Übermittlung an die Volksanwaltschaft agreed to. */
-function petitionPlenaryFacts(pl: NonNullable<AnliegenDetail['course']['plenary']>): AnliegenFact[] {
+function petitionPlenary(pl: NonNullable<AnliegenDetail['course']['plenary']>): Told {
   switch (pl.kind) {
     case 'uebermittlung-zugestimmt':
-      // A vote on this item's Übermittlung, not on a report: the clubs are said.
-      return [{ text: `Der Übermittlung an die Volksanwaltschaft am ${formatDateDe(pl.date)} zugestimmt` }, ...voteFacts(pl.vote, pl.majorityOnly)]
+      return dated(pl.date, (on) => ({ text: `Der Übermittlung an die Volksanwaltschaft${on} zugestimmt` }))
     case 'bericht-zur-kenntnis':
     case 'kenntnisnahme':
-      return [reportTakenNote('Sammelbericht', pl.report, pl.date)]
+      return reportTakenNote('Sammelbericht', pl.report, pl.date)
   }
 }
 
@@ -668,16 +690,18 @@ function petitionSteps(d: AnliegenDetail): Step[] {
   const { course } = d
   const c = course.committee
   const disp = course.disposal
+  const arrivedThere = assigned(c?.assignedAt)
+  const ending = disp ? dated(disp.date, (on) => ({ text: `${disposalWordsDe(disp)}${on}` })) : null
   const committee: Step = {
     id: 'ausschuss',
     name: PB_COMMITTEE,
     reached: c !== null || disp !== null,
     // The outcome where there is one, else the day it arrived there.
-    summary: disp ? [disposalFact(disp)] : assignedFact(c?.assignedAt ?? null),
+    summary: (ending ?? arrivedThere)?.rail ?? SILENT,
     // A hearing is part of the deliberation; its source, the Sammelbericht, is linked in the Nationalrat's step only.
     rows: withHearing([
-      ...row('beratung', 'Beratung', c ? [...assignedFact(c.assignedAt), ...sittingFacts(c), ...requestFacts(c)] : []),
-      ...row('erledigung', disp ? disposalRowTitle(disp) : 'Erledigung', disp ? [disposalFact(disp), ...voteFacts(disp.vote, disp.majorityOnly)] : []),
+      ...row('beratung', 'Beratung', c ? [...sectionFacts(arrivedThere), ...sittingFacts(c), ...requestFacts(c)] : []),
+      ...row('erledigung', disp ? disposalRowTitle(disp) : 'Erledigung', disp ? [...sectionFacts(ending), ...voteFacts(disp.vote, disp.majorityOnly)] : []),
     ], ['beratung', 'erledigung'], d.hearings?.committee, disp?.report ?? null),
     section: true,
   }
@@ -689,14 +713,15 @@ function petitionSteps(d: AnliegenDetail): Step[] {
   // XXVII): it stands in that committee's step; every other one in the
   // Nationalrat's.
   const withSubject = (r: AnliegenDetail['course']['resolutions'][number]) => sc !== null && pl !== null && r.date > pl.date
-  const plenaryFacts = pl ? petitionPlenaryFacts(pl) : []
+  const decision = pl ? petitionPlenary(pl) : null
   const plenary: Step = {
     id: 'nationalrat',
     name: 'Nationalrat',
     reached: pl !== null,
-    summary: plenaryFacts.slice(0, 1).map(plain),
+    summary: decision?.rail ?? SILENT,
     rows: [
-      ...row('beschluss', 'Beschluss', plenaryFacts),
+      // The clubs only of a vote on this item's Übermittlung, never of one on a report.
+      ...row('beschluss', 'Beschluss', [...sectionFacts(decision), ...(pl?.kind === 'uebermittlung-zugestimmt' ? voteFacts(pl.vote, pl.majorityOnly) : [])]),
       ...resolutionRow(course.resolutions.filter((r) => !withSubject(r)), true),
     ],
     note: pl && pl.kind !== 'uebermittlung-zugestimmt' ? PLENARY_REPORT_NOTE : undefined,
@@ -707,11 +732,13 @@ function petitionSteps(d: AnliegenDetail): Step[] {
   const steps = [arrivalStep(d), committee]
   if (!sc) return [...steps, plenary]
 
-  const deliberation: AnliegenFact[] = [...assignedFact(sc.assignedAt)]
-  if (!sc.noEntry && !sc.report && sc.lastSitting) {
-    deliberation.push({ text: `zuletzt am ${formatDateDe(sc.lastSitting)} behandelt` })
-    if (sc.adjourned) deliberation.push({ text: 'vertagt' })
-  }
+  const assignedThere = assigned(sc.assignedAt)
+  const lastSitting = !sc.noEntry && !sc.report && sc.lastSitting ? dated(sc.lastSitting, (on) => ({ text: `zuletzt${on} behandelt` })) : null
+  const deliberation: AnliegenFact[] = [
+    ...sectionFacts(assignedThere),
+    ...sectionFacts(lastSitting),
+    ...(lastSitting && sc.adjourned ? [{ text: 'vertagt' }] : []),
+  ]
   const report = !sc.noEntry && sc.report ? reportFact('', sc.report) : null
   const subject: Step = {
     id: 'fachausschuss',
@@ -719,8 +746,8 @@ function petitionSteps(d: AnliegenDetail): Step[] {
     reached: sc.assignedAt !== null || !sc.noEntry,
     // The report where there is one, else the last sitting, else the day it arrived.
     summary: report
-      ? [{ text: `Bericht ${factText(report)}` }]
-      : deliberation.length > 1 ? [deliberation[1]!] : deliberation,
+      ? { day: null, facts: [`Bericht ${factText(report)}`] }
+      : (lastSitting ?? assignedThere)?.rail ?? SILENT,
     rows: [
       ...withHearing([
         ...row('beratung', 'Beratung', deliberation),
@@ -743,22 +770,22 @@ function volksbegehrenSteps(d: AnliegenDetail): Step[] {
   const { course } = d
   const steps: Step[] = [registrationStep(d), arrivalStep(d)]
   if (course.firstReading) {
-    const facts = [{ text: `am ${formatDateDe(course.firstReading)}` }]
     // A section only where the debate or an article gives it rows (`hasSection`).
-    steps.push({ id: 'erste-lesung', name: 'Erste Lesung', reached: true, summary: facts, rows: [], section: true })
+    steps.push({ id: 'erste-lesung', name: 'Erste Lesung', reached: true, summary: { day: formatDateDe(course.firstReading), facts: [] }, rows: [], section: true })
   }
   const c = course.committee
   const duties: AnliegenFact[] = []
   if (course.duties?.deliberationBy) duties.push({ text: `Vorberatung aufzunehmen bis ${formatDateDe(course.duties.deliberationBy)}` })
   if (course.duties?.reportBy) duties.push({ text: `Bericht zu erstatten bis ${formatDateDe(course.duties.reportBy)}` })
   const report = course.committeeReport ? reportFact('', course.committeeReport) : null
+  const arrivedThere = assigned(c?.assignedAt)
   steps.push({
     id: 'ausschuss',
     name: c?.name || 'Ausschuss',
     reached: c !== null,
-    summary: report ? [{ text: `Bericht ${factText(report)}` }] : assignedFact(c?.assignedAt ?? null),
+    summary: report ? { day: null, facts: [`Bericht ${factText(report)}`] } : arrivedThere?.rail ?? SILENT,
     rows: withHearing([
-      ...row('beratung', 'Beratung', c ? [...assignedFact(c.assignedAt), ...sittingFacts(c), ...requestFacts(c)] : []),
+      ...row('beratung', 'Beratung', c ? [...sectionFacts(arrivedThere), ...sittingFacts(c), ...requestFacts(c)] : []),
       ...row('fristen', 'Fristen', duties),
       ...row('bericht', 'Bericht', report ? [report] : []),
     ], ['bericht'], d.hearings?.committee),
@@ -766,16 +793,16 @@ function volksbegehrenSteps(d: AnliegenDetail): Step[] {
   })
 
   const pl = course.plenary
-  const decision: AnliegenFact | null = pl
-    ? pl.kind === 'kenntnisnahme' ? { text: `Zur Kenntnis genommen am ${formatDateDe(pl.date)}` } : reportTakenNote('Bericht', pl.report, pl.date)
+  const decision = pl
+    ? pl.kind === 'kenntnisnahme' ? dated(pl.date, (on) => ({ text: `Zur Kenntnis genommen${on}` })) : reportTakenNote('Bericht', pl.report, pl.date)
     : null
   steps.push({
     id: 'nationalrat',
     name: 'Nationalrat',
     reached: pl !== null,
-    summary: decision ? [plain(decision)] : [],
+    summary: decision?.rail ?? SILENT,
     rows: [
-      ...row('beschluss', 'Beschluss', decision && pl ? [decision, ...voteFacts(pl.vote, pl.majorityOnly)] : []),
+      ...row('beschluss', 'Beschluss', decision && pl ? [decision.section, ...voteFacts(pl.vote, pl.majorityOnly)] : []),
       ...resolutionRow(course.resolutions, false),
     ],
     section: true,
@@ -808,22 +835,24 @@ function bundesratSteps(d: AnliegenDetail): Step[] {
   const c = course.committee
   const deliberation: AnliegenFact[] = []
   if (c?.reassignedFrom) deliberation.push({ text: `zuvor dem ${bundesratCommitteeName(c.reassignedFrom)} zugewiesen` })
-  if (c) deliberation.push(...assignedFact(c.assignedAt, c.reassignedFrom !== null), ...sittingFacts(c))
+  const arrivedThere = assigned(c?.assignedAt, c?.reassignedFrom != null)
+  if (c) deliberation.push(...sectionFacts(arrivedThere), ...sittingFacts(c))
 
-  let ending: AnliegenFact | null = null
+  let ending: Told | null = null
   if (course.transmission) {
-    ending = { text: `An ${transmissionToDe(course.transmission.to)} übermittelt am ${formatDateDe(course.transmission.date)}` }
+    const { to, date } = course.transmission
+    ending = dated(date, (on) => ({ text: `An ${transmissionToDe(to)} übermittelt${on}` }))
   } else if (course.committeeReport) {
-    ending = reportFact('Bericht des Ausschusses ', course.committeeReport)
+    ending = undated(reportFact('Bericht des Ausschusses ', course.committeeReport))
   } else if (course.withdrawnAt) {
-    ending = { text: `Gilt seit ${formatDateDe(course.withdrawnAt)} als zurückgezogen (§ 16 Abs. 5 GO-BR)` }
+    ending = undated({ text: `Gilt seit ${formatDateDe(course.withdrawnAt)} als zurückgezogen (§ 16 Abs. 5 GO-BR)` })
   }
   const committee: Step = {
     id: 'ausschuss',
     name: c ? bundesratCommitteeName(c.name) : BR_COMMITTEE_DEFAULT,
     reached: c !== null || ending !== null,
-    summary: ending ? [plain(ending)] : assignedFact(c?.assignedAt ?? null, c?.reassignedFrom != null),
-    rows: [...row('beratung', 'Beratung', deliberation), ...row('erledigung', 'Erledigung', ending ? [ending] : [])],
+    summary: (ending ?? arrivedThere)?.rail ?? SILENT,
+    rows: [...row('beratung', 'Beratung', deliberation), ...row('erledigung', 'Erledigung', sectionFacts(ending))],
     note: course.transmission ? BR_TRANSMISSION_NOTE : undefined,
     noteAfter: 'erledigung',
     section: true,
@@ -837,9 +866,9 @@ function bundesratSteps(d: AnliegenDetail): Step[] {
     id: 'bundesrat',
     name: 'Bundesrat',
     reached: pl !== null,
-    summary: decision ? [plain(decision)] : [],
+    summary: decision?.rail ?? SILENT,
     rows: [
-      ...row('beschluss', 'Beschluss', decision && pl ? [decision, ...voteFacts(pl.vote, pl.majorityOnly)] : []),
+      ...row('beschluss', 'Beschluss', decision && pl ? [decision.section, ...voteFacts(pl.vote, pl.majorityOnly)] : []),
       ...resolutionRow(course.resolutions, false),
     ],
     section: true,
@@ -1001,7 +1030,7 @@ export function anliegenRail(
     name: s.name,
     state: !s.reached ? 'open' : i === markedAt && running ? 'current' : 'done',
     marked: i === markedAt,
-    facts: s.reached ? s.summary : [],
+    ...(s.reached ? s.summary : SILENT),
     href: hasSection(s) ? `#${s.id}` : null,
     announce: s.reached ? 'erreicht' : 'nicht erreicht',
   }))

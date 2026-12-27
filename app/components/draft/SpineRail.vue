@@ -55,6 +55,13 @@
  * Nationalrat, Bundesrat), each its own fact line. They are lines of the
  * row, not rows: no dot, no rail segment, one link.
  *
+ * THE DAY OPENS THE LINE, on every row and every step's line, and the facts
+ * follow it (`RailLine.day`): the eye runs down one edge and reads the
+ * procedure as a timeline. Until then the date stood behind the duration, in
+ * front of a comma or after „am", three places on one card. A line whose
+ * day was not read, or which tells a state („seit …"), starts with its
+ * facts.
+ *
  * A FACT NEVER LINKS (06.11.2026). A link stands on a line of its own with
  * its arrow, and it jumps to a section of this page, never to another page
  * („In 3 Entwürfen der Länder ausgeführt →" lands in „Ausführung durch die
@@ -74,7 +81,7 @@
  */
 import type { ComparisonId, Station, StationId } from '~/utils/spine'
 import { markedStation, railSpeech } from '~/utils/spine'
-import { RAIL_STATION_LINK } from '~/utils/railLink'
+import { RAIL_LINE_HANGING, RAIL_STATION_LINK } from '~/utils/railLink'
 import { listSeparatorDe } from '~/utils/geltendeFassung'
 
 const props = defineProps<{
@@ -125,8 +132,6 @@ const props = defineProps<{
    device nothing would ever reveal these rows as targets. */
 const STATION = RAIL_STATION_LINK
 const LINK = 'link-inline'
-/** One line of several in a station's facts: flush start, indented wrap. */
-const HANGING = 'pl-3 -indent-3 *:indent-0'
 
 const marked = computed(() => markedStation(props.stations))
 
@@ -289,8 +294,8 @@ const rows = computed(() => props.stations.map((s, i) => {
              The facts' own spans keep no indent (`*:indent-0`; text-indent
              is inherited, and an inline-block would shift its first line). -->
         <div v-if="row.lines.length" class="mt-0.5 leading-snug" :class="row.factClass">
-          <p v-for="(line, l) in row.lines" :key="l" :class="row.lines.length > 1 ? HANGING : undefined">
-            <FactLine :parts="line" />
+          <p v-for="(line, l) in row.lines" :key="l" :class="row.lines.length > 1 ? RAIL_LINE_HANGING : undefined">
+            <FactLine :day="line.day" :parts="line.facts" />
           </p>
         </div>
         <!-- Above the row's overlay, so the question keeps its own target,

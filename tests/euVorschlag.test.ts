@@ -9,6 +9,7 @@ import { euProposalAddress, euProposalPath, euProposalPathOfReference } from '..
 import { euProposalActs, euProposalLastStep, euProposalRedirect, euProposalStandOf } from '../shared/utils/euVorschlag'
 import { EU_VORSCHLAG_DE, decisionBodyOf, effectKindOf, euVorschlagView } from '../app/utils/euVorschlag'
 import { feedbackBlocksOf } from '../app/utils/euFeedback'
+import { lineTexts } from './helpers/railLines'
 
 /*
  * Six answers of the Cellar to `proposalQuery`, as the SPARQL endpoint sent
@@ -290,7 +291,7 @@ describe('the page of a proposal', () => {
       ['amtsblatt', 'Amtsblatt', true, false],
       ['wirkung', 'Geltung', true, false],
     ])
-    expect(v.stations[1]!.facts).toEqual(['COM(2026) 780 vom 06.10.2026', 'Rückmeldungen zum Vorschlag bis 09.12.2026'])
+    expect(v.stations[1]).toMatchObject({ day: '06.10.2026', facts: ['COM(2026) 780', 'Rückmeldungen zum Vorschlag bis 09.12.2026'] })
     const vorschlag = v.sections[1]!
     expect(vorschlag.facts.map((f) => [f.title, f.parts])).toEqual([
       ['Vorschlag der Kommission', [{ href: 'https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:52026PC0780', label: 'COM(2026) 780' }, '06.10.2026']],
@@ -350,7 +351,7 @@ describe('the page of a proposal', () => {
       ['beschluss', 'Parlament und Rat', false],
       ['ruecknahme', 'Zurückgezogen', true],
     ])
-    expect(v.stations[3]!.facts).toEqual(['Rücknahme durch die Kommission am 06.05.2024'])
+    expect(v.stations[3]).toMatchObject({ day: '06.05.2024', facts: ['Rücknahme durch die Kommission'] })
     expect(JSON.stringify(v.stations[1])).not.toMatch(/zurückgezogen/i)
     expect(v.sections.map((x) => x.heading)).toEqual(['Konsultation', 'Vorschlag', 'Parlament und Rat', 'Zurückgezogen'])
     // That no act came of it is EUR-Lex's record, a row of the frame.
@@ -361,7 +362,7 @@ describe('the page of a proposal', () => {
     // Said once on the page.
     expect(JSON.stringify(v).match(/keinen Rechtsakt/g)).toHaveLength(1)
     // Parliament's position before the withdrawal is a recorded step, shown as on an act's page.
-    expect(v.stations[2]!.facts).toContain('Parlament 22.11.2023')
+    expect(lineTexts(v.stations[2]!)[0]!.slice(0, 2)).toEqual(['22.11.2023', 'Parlament'])
     expect(v.sections[2]!.facts.flatMap((f) => f.parts)).not.toContain('Bei Parlament und Rat sieht das Verfahren keinen Weg vor, auf dem sich Einzelne zu einem Vorschlag äußern können.')
     expect(JSON.stringify(v)).not.toMatch(/Rechtsakt geworden|Rechtsakte geworden|\/eu-recht\/(richtlinie|verordnung)/)
   })

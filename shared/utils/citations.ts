@@ -406,6 +406,15 @@ export function euOjCiteDe(oj: EuOjReference): string {
 }
 
 /**
+ * The same reference without its day, for the rail, where the day stands in
+ * front of the line: „ABl. L 333, S. 80", „ABl. L, 2024/1069".
+ */
+export function euOjIssueDe(oj: EuOjReference): string {
+  if (oj.form === 'act') return `ABl. ${oj.series}, ${oj.act}`
+  return `ABl. ${oj.series} ${oj.issue}${oj.page ? `, S. ${oj.page}` : ''}`
+}
+
+/**
  * An EU act as a footnote cites it (06.11.2026): the official title, the
  * Amtsblatt reference, the ELI — „Richtlinie (EU) 2022/2555 des
  * Europäischen Parlaments und des Rates vom 14. Dezember 2022 über …, ABl. L

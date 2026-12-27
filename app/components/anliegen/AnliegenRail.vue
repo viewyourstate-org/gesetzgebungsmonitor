@@ -16,10 +16,11 @@
  * `aria-current="step"` on the current row.
  *
  * THE RAIL IS THE PAGE'S TABLE OF CONTENTS (15.11.2026), as on a draft's
- * page: each row carries a SUMMARY — the outcome or the date, plain — and
- * links to the section of the same name, where the sittings, the vote, the
- * report's link and the notes stand. Until then the rail held every fact and
- * the sections were sorted by kind (Beteiligung, Stellungnahmen, Dokumente),
+ * page: each row carries a SUMMARY — the day and the outcome, plain, the day
+ * first as on every rail (`FactLine`) — and links to the section of the same
+ * name, where the sittings, the vote, the report's link and the notes
+ * stand. Until then the rail held every fact and the sections were sorted
+ * by kind (Beteiligung, Stellungnahmen, Dokumente),
  * so the card and the page told the course in two different orders. The
  * whole row is the target, in SpineRail's stretched-link pattern
  * (`RAIL_STATION_LINK`); a summary holds no link of its own, so nothing
@@ -91,8 +92,8 @@ const view = computed(() => props.rows.map((row, i) => {
           <a v-if="row.href" :href="row.href" :class="RAIL_STATION_LINK">{{ row.name }}</a>
           <template v-else>{{ row.name }}</template>
         </p>
-        <p v-if="row.facts.length" class="mt-0.5 leading-snug" :class="row.factClass">
-          <AnliegenFactLine :facts="row.facts" />
+        <p v-if="row.day || row.facts.length" class="mt-0.5 leading-snug" :class="row.factClass">
+          <FactLine :day="row.day" :parts="row.facts" />
         </p>
         <p class="sr-only">{{ row.announce }}</p>
       </div>

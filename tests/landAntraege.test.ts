@@ -31,6 +31,7 @@ import { viewOfLandAntrag, viewOfLandLaw } from '../app/utils/entryView'
 import { joinMotionsToLaws, type JoinLaw } from '../server/utils/laender/antraege/join'
 import { ALL_LAND_ANTRAG_READERS, LAND_ANTRAG_READERS } from '../server/utils/laender/antraege/index'
 import { publicAntrag, type LandAntragRead, type LandAntragReader } from '../server/utils/laender/antraege/common'
+import { lineTexts } from './helpers/railLines'
 
 const motion = (id: string, over: Partial<LandAntragRead> = {}): LandAntragRead => ({
   land: 'stmk',
@@ -272,13 +273,13 @@ describe('the endpoint and the page', () => {
 
 describe('the page\'s rail', () => {
   const rail = (over: Partial<LandAntragRead>, join: LandAntragJoin | null = null) =>
-    landAntragStations(motion('1', over), join).map((s) => ({ id: s.id, state: s.state, lines: s.factLines ?? (s.facts.length ? [s.facts] : []) }))
+    landAntragStations(motion('1', over), join).map((s) => ({ id: s.id, state: s.state, lines: lineTexts(s) }))
 
   it('draws the whole path of an open motion, as on the Bund\'s, with the Landesgesetzblatt ahead', () => {
     expect(rail({ state: 'committee', stateDate: '2026-03-20' })).toEqual([
       { id: 'begutachtung', state: 'never', lines: [['nicht feststellbar', 'ob der Antrag begutachtet wurde, ist hier nicht belegt']] },
       { id: 'rv', state: 'never', lines: [['keine', 'Initiativantrag im Landtag']] },
-      { id: 'parlament', state: 'current', lines: [['Initiativantrag', '10.03.2026'], ['Ausschussbericht vom 20.03.2026']] },
+      { id: 'parlament', state: 'current', lines: [['10.03.2026', 'Initiativantrag'], ['20.03.2026', 'Ausschussbericht']] },
       { id: 'bgbl', state: 'open', lines: [['ausstehend']] },
     ])
     expect(rail({ state: 'decided', stateDate: '2026-04-01' }).at(-1)).toEqual({ id: 'bgbl', state: 'open', lines: [['ausstehend']] })
@@ -291,12 +292,12 @@ describe('the page\'s rail', () => {
     expect(rail({ state: 'unknown' }).at(-1)!.state).toBe('current')
   })
   it('does not repeat the motion\'s day for a state the register does not name', () => {
-    expect(rail({ state: 'unknown', stateLabel: '', stateDate: '' }).at(-1)!.lines).toEqual([['Initiativantrag', '10.03.2026']])
-    expect(rail({ state: 'unknown', stateLabel: 'Erledigt' }).at(-1)!.lines).toEqual([['Initiativantrag', '10.03.2026'], ['Stand laut Landtag: „Erledigt“']])
+    expect(rail({ state: 'unknown', stateLabel: '', stateDate: '' }).at(-1)!.lines).toEqual([['10.03.2026', 'Initiativantrag']])
+    expect(rail({ state: 'unknown', stateLabel: 'Erledigt' }).at(-1)!.lines).toEqual([['10.03.2026', 'Initiativantrag'], ['Stand laut Landtag: „Erledigt“']])
   })
   it('names the Landesgesetzblatt of a promulgated motion, or its day where no number is known', () => {
     expect(rail({ state: 'promulgated' }, { law: { year: 2026, number: 57 }, draftId: null, by: 'route' }).at(-1)).toEqual({ id: 'bgbl', state: 'done', lines: [['LGBl. Nr. 57/2026']] })
-    expect(rail({ state: 'promulgated', stateDate: '2026-05-02' }).at(-1)).toEqual({ id: 'bgbl', state: 'done', lines: [['am 02.05.2026']] })
+    expect(rail({ state: 'promulgated', stateDate: '2026-05-02' }).at(-1)).toEqual({ id: 'bgbl', state: 'done', lines: [['02.05.2026']] })
   })
 })
 

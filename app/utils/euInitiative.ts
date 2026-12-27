@@ -46,7 +46,8 @@ import { gapDe } from '#shared/utils/gaps'
 import { actTypeDe } from '#shared/utils/euPortal'
 import { EU_FEEDBACK_QUOTE_SOURCE, euFeedbackQuoteFor } from './euFeedbackQuote'
 import type { PageDoor } from './pageDoors'
-import { EU_RAIL_DE, anchorOf, elementIdOf, fact, feedbackRefOf, framed, initiativeFact, stationGap, periodFacts, periodParts, stageDe, withFeedback, type EuRailSection, type EuRailStation, type EuRailStationId, type EuSectionFact, type EuSectionGroup } from './euRail'
+import { EU_RAIL_DE, anchorOf, elementIdOf, eventLine, eventLines, fact, feedbackRefOf, framed, initiativeFact, stationGap, periodFacts, periodParts, stageDe, withFeedback, type EuRailSection, type EuRailStation, type EuRailStationId, type EuSectionFact, type EuSectionGroup } from './euRail'
+import { stationLines, type RailFacts } from './spine'
 
 /** What kind of act the Commission foresees decides the stations after it. */
 export type EuInitiativeTrack = 'gesetz' | 'kommission' | 'sonstiges'
@@ -293,8 +294,8 @@ function statusOf(i: EuInitiative, today: string): string {
   return stageDe(last)
 }
 
-const station = (id: EuRailStationId, name: string, facts: string[], gap: string | null, ahead = false): EuRailStation =>
-  ({ id, name, current: false, facts, gap, anchor: anchorOf(id), ...(ahead ? { ahead: true } : {}) })
+const station = (id: EuRailStationId, name: string, told: RailFacts, gap: string | null, ahead = false): EuRailStation =>
+  ({ id, name, current: false, ...told, gap, anchor: anchorOf(id), ...(ahead ? { ahead: true } : {}) })
 
 /* The station's gap is a row of its frame, under the title of what is missing (12.12.2026). */
 const section = (st: EuRailStation, facts: EuSectionFact[], gapTitle: string, gapFirst = false): EuRailSection =>
@@ -434,7 +435,7 @@ export function euInitiativeView(i: EuInitiative, today: string): EuInitiativeVi
   const showConsultation = track === 'gesetz' || consulted.length > 0
   if (showConsultation) {
     const gap = consulted.length ? null : track === 'gesetz' ? EU_RAIL_DE.portal.noPeriod : DE.noConsultation
-    const st = station('konsultation', EU_RAIL_DE.name.konsultation, consulted.map((p) => EU_RAIL_DE.portal.until(stageDe(p), formatDateDe(p.feedbackEnd!))), gap)
+    const st = station('konsultation', EU_RAIL_DE.name.konsultation, { facts: consulted.map((p) => EU_RAIL_DE.portal.until(stageDe(p), formatDateDe(p.feedbackEnd!))) }, gap)
     stations.push(st)
     // The missing period stands where the periods would, before the initiative.
     sections.push(section(st, [...periodFacts(i.id, consulted), initiativeFact(i)], EU_RAIL_DE.fact.consultationPeriod, true))
@@ -443,9 +444,14 @@ export function euInitiativeView(i: EuInitiative, today: string): EuInitiativeVi
   const name = track === 'gesetz' ? DE.name.vorschlag : track === 'kommission' ? DE.name.kommission : DE.name.sonstiges
   const ownPubs = [...own, ...other]
   const ownGap = ownPubs.length ? null : track === 'gesetz' ? DE.noProposalYet : track === 'kommission' ? DE.noDraftYet : DE.noAdoptionYet
-  const ownStation = station('vorschlag', name, ownPubs.map((p) => (p.feedbackEnd
-    ? EU_RAIL_DE.portal.until(isProposalFeedback(p) ? EU_RAIL_DE.portal.proposalFeedback : stageDe(p), formatDateDe(p.feedbackEnd))
-    : p.published ? `${stageDe(p)} ${formatDateDe(p.published)}` : stageDe(p))), ownGap, showConsultation && ownPubs.length === 0)
+  // A window is told by its end („… bis …"), a publication without one by its day in front; where one has a day, each
+  // stands on a line of its own, so no window reads as opened that day.
+  const ownTold = ownPubs.map((p) => (p.feedbackEnd
+    ? eventLine(null, EU_RAIL_DE.portal.until(isProposalFeedback(p) ? EU_RAIL_DE.portal.proposalFeedback : stageDe(p), formatDateDe(p.feedbackEnd)))
+    : eventLine(p.published, stageDe(p))))
+  const ownStation = station('vorschlag', name, ownTold.some((l) => l.day)
+    ? eventLines(ownTold)
+    : { facts: ownTold.flatMap((l) => l.facts) }, ownGap, showConsultation && ownPubs.length === 0)
   stations.push(ownStation)
   const proposals = proposalsOf(i)
   const groups = ownStation.ahead ? [] : proposalGroupsOf(track, ownPubs)
@@ -474,13 +480,13 @@ export function euInitiativeView(i: EuInitiative, today: string): EuInitiativeVi
       // As on a draft's rail, only the first station not reached says anything, and none of them has a section.
       // Where the monitor follows a proposal of the initiative, the line points to its page; the link stands in the Commission's section.
       const railLine = proposals.length ? DE.pointer.rail(proposals.length) : DE.notFollowedRail
-      stations.push(station(a.id, a.name, [], n === 0 && !ownStation.ahead ? railLine : null, true))
+      stations.push(station(a.id, a.name, { facts: [] }, n === 0 && !ownStation.ahead ? railLine : null, true))
     })
   }
 
   // The station the initiative is on: the last one the portal shows something at.
   const reached = stations.filter((s) => !s.ahead)
-  const current = [...reached].reverse().find((s) => s.facts.length > 0) ?? reached[reached.length - 1] ?? stations[0]!
+  const current = [...reached].reverse().find((s) => stationLines(s).length > 0) ?? reached[reached.length - 1] ?? stations[0]!
   current.current = true
 
   const open = i.publications.filter((p) => isOpen(p, today))

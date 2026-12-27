@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { euRailView, type EuRailView } from '../app/utils/euRail'
 import { feedbackBlocksOf } from '../app/utils/euFeedback'
 import type { EuActDraft, EuActHead, EuActRail, EuActResponse, EuConsultation, EuPortalPublication, EuProcedure } from '../shared/types/eu'
+import { stationFacts } from '../app/utils/spine'
+import { lineTexts } from './helpers/railLines'
 
 /* The rail of an EU act: the stations of the act's life from the Cellar,
  * dates only (rule D6), every gap a sentence with its reason. */
@@ -91,7 +93,7 @@ const allStrings = (v: EuRailView): string[] => [
   v.heading,
   v.status,
   v.note,
-  ...v.stations.flatMap((s) => [s.name, s.gap, ...s.facts]),
+  ...v.stations.flatMap((s) => [s.name, s.gap, ...stationFacts(s)]),
   ...v.sections.flatMap((s) => [s.heading, ...s.facts.flatMap((f) => f.notes ?? []), ...s.credits, s.record?.heading, s.record?.note, ...s.facts.flatMap((f) => [f.title, f.gap, ...f.parts.map((x) => (typeof x === 'string' ? x : x.label))]), ...(s.record?.rows ?? []).flatMap((r) => [r.date, r.label])]),
 ].filter((x): x is string => typeof x === 'string')
 
@@ -103,17 +105,17 @@ describe('euRailView', () => {
     expect(v.stations.map((s) => s.name)).toEqual(['Vorschlag', 'Parlament und Rat', 'Amtsblatt', 'Umsetzung'])
     expect(v.stations.map((s) => s.current)).toEqual([false, false, false, true])
     expect(station(v, 'vorschlag')).toMatchObject({
-      facts: ['COM(2022) 177 vom 27.04.2022'],
+      day: '27.04.2022',
+      facts: ['COM(2022) 177'],
       gap: null,
       anchor: '#eu-vorschlag',
     })
-    expect(station(v, 'beschluss')).toMatchObject({
-      facts: ['Parlament 27.02.2024', 'Rat 19.03.2024', 'unterzeichnet 11.04.2024', '2022/0117(COD)'],
-      gap: null,
-      anchor: '#eu-beschluss',
-    })
+    // A line per dated step, and the procedure's number, which has no day, last.
+    expect(lineTexts(station(v, 'beschluss')!)).toEqual([['27.02.2024', 'Parlament'], ['19.03.2024', 'Rat'], ['11.04.2024', 'unterzeichnet'], ['2022/0117(COD)']])
+    expect(station(v, 'beschluss')).toMatchObject({ gap: null, anchor: '#eu-beschluss' })
     expect(station(v, 'amtsblatt')).toMatchObject({
-      facts: ['ABl. L, 2024/1069, 16.04.2024'],
+      day: '16.04.2024',
+      facts: ['ABl. L, 2024/1069'],
       gap: null,
       anchor: '#eu-amtsblatt',
     })
@@ -379,7 +381,7 @@ describe('euRailView', () => {
   it('keeps the procedure number where no Observatory page can be expected, and says nothing about the Observatory', () => {
     const v = euRailView(response({ rail: rail({ procedure: procedure({ reference: '1992/0412(COD)', type: 'COD', observatoryUrl: null }) }) }), TODAY)
     expect(station(v, 'beschluss')).toMatchObject({ gap: null })
-    expect(station(v, 'beschluss')!.facts).toContain('1992/0412(COD)')
+    expect(stationFacts(station(v, 'beschluss')!)).toContain('1992/0412(COD)')
     expect(frame(v, 'beschluss')[0]).toBe('Verfahren: 1992/0412(COD), Mitentscheidungsverfahren')
     expect(links(v, 'beschluss')).toEqual([])
     for (const text of allStrings(v)) expect(text).not.toMatch(/Observatory/)
@@ -403,7 +405,7 @@ describe('euRailView', () => {
     }), TODAY)
     expect(v.stations.map((s) => s.name)).toEqual(['Vorschlag', 'Rat', 'Amtsblatt', 'Umsetzung'])
     // Parliament's opinion is a row of the procedure, not the Council's decision.
-    expect(station(v, 'beschluss')!.facts).toEqual(['Rat 18.02.2020', '2019/0020(CNS)'])
+    expect(station(v, 'beschluss')).toMatchObject({ day: '18.02.2020', facts: ['Rat', '2019/0020(CNS)'] })
     expect(frame(v, 'beschluss')[0]).toContain('Konsultationsverfahren')
     expect(steps(v).join('|')).toContain('Stellungnahme des Parlaments in 1. Lesung')
     expect(frame(v, 'beschluss').some((l) => l.startsWith('Parlament:'))).toBe(false)
@@ -484,9 +486,7 @@ describe('euRailView', () => {
         }),
       }),
     }), TODAY)
-    expect(station(v, 'vorschlag')).toMatchObject({
-      facts: ['COM(1995) 239 vom 07.06.1995', 'COM(1997) 651 vom 05.12.1997'],
-    })
+    expect(lineTexts(station(v, 'vorschlag')!)).toEqual([['07.06.1995', 'COM(1995) 239'], ['05.12.1997', 'COM(1997) 651']])
     expect(links(v, 'vorschlag')[0]).toEqual({ href: 'https://eur-lex.europa.eu/a', label: 'COM(1995) 239' })
     expect(frame(v, 'vorschlag')).toHaveLength(2)
     const labels = steps(v)
@@ -522,13 +522,13 @@ describe('euRailView', () => {
   it('dates a proposal without a date by the Commission\'s adoption step, or names it alone', () => {
     const undated = [{ reference: 'COM(2022) 177', celex: '52022PC0177', date: null, eurLexUrl: null }]
     const v = euRailView(response({ rail: rail({ procedure: procedure({ proposals: undated }) }) }), TODAY)
-    expect(station(v, 'vorschlag')).toMatchObject({ facts: ['COM(2022) 177 vom 28.04.2022'] })
+    expect(station(v, 'vorschlag')).toMatchObject({ day: '28.04.2022', facts: ['COM(2022) 177'] })
     expect(links(v, 'vorschlag')).toEqual([])
     expect(frame(v, 'vorschlag')).toEqual(['Vorschlag der Kommission: COM(2022) 177, 28.04.2022'])
     // No proposal carries a day: the Cellar's step stays, in its words.
     expect(section(v, 'beschluss').record!.rows[0]).toEqual({ date: '28.04.2022', iso: '2022-04-28', label: 'Annahme durch die Kommission' })
     const bare = euRailView(response({ rail: rail({ procedure: procedure({ proposals: undated, events: [{ code: 'APR_R1_byCONSIL', date: '2024-03-19' }] }) }) }), TODAY)
-    expect(station(bare, 'vorschlag')!.facts).toEqual(['COM(2022) 177'])
+    expect(station(bare, 'vorschlag')).toMatchObject({ day: null, facts: ['COM(2022) 177'] })
   })
 
   it('names a procedure with no proposal and no decision it reads', () => {
@@ -543,7 +543,7 @@ describe('euRailView', () => {
     })
     // A proposal step without a proposal record still dates the station.
     const stepOnly = euRailView(response({ rail: rail({ procedure: procedure({ proposals: [] }) }) }), TODAY)
-    expect(station(stepOnly, 'vorschlag')).toMatchObject({ facts: ['28.04.2022'], gap: null, anchor: '#eu-vorschlag' })
+    expect(station(stepOnly, 'vorschlag')).toMatchObject({ day: '28.04.2022', facts: [], gap: null, anchor: '#eu-vorschlag' })
     expect(section(stepOnly, 'beschluss').record!.rows[0]!.label).toBe('Annahme durch die Kommission')
     expect(frame(stepOnly, 'vorschlag')).toEqual(['Vorschlag der Kommission: 28.04.2022'])
   })

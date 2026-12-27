@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /**
- * The facts of one step as one line — in the rail under the step's name, in
- * its section under a row's name. FactLine's grammar: each fact breaks whole,
- * and the dot opens the fact after it, so no line ends on one (29.11.2026).
+ * The facts of one row of a step's section as one line, with their links;
+ * the rail's line is plain and takes `FactLine` itself. FactLine's grammar:
+ * each fact breaks whole, and the dot opens the fact after it, so no line
+ * ends on one (29.11.2026).
  */
 import type { AnliegenFact } from '~/utils/anliegenView'
 

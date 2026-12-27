@@ -402,9 +402,9 @@ describe('a Miterledigung is neither a decision nor a lapse (14.11.2026)', () =>
     const d = { ...lapsedTemplate, enactment: { ...lapsedTemplate.enactment, bgblNumber: null, houseStatusText: COMMITTEE, rvGpEnded: true, amendedIn: [] } }
     expect(vorlageStatusDe(d)).toBe('Mit 1637 d.B. miterledigt')
     const parlament = vorlageStations(d).find((s) => s.id === 'parlament')!
-    // The motion enters at „Parlament" (16.11.2026): its kind first.
+    // The motion enters at „Parlament" (16.11.2026): its day, then its kind.
     expect(parlament.state).toBe('done')
-    expect(stationFacts(parlament)[0]).toBe('Initiativantrag')
+    expect(stationFacts(parlament)[1]).toBe('Initiativantrag')
     expect(stationFacts(parlament).at(-1)).toBe('mit 1637 d.B. miterledigt')
     expect(vorlageStations(d).find((s) => s.id === 'bgbl')).toMatchObject({ state: 'never', facts: [] })
   })

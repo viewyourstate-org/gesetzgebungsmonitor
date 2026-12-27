@@ -20,6 +20,7 @@ import type { LgblEntry } from '../server/utils/laender/lgblSearch'
 import { landEnactedRow } from '../app/utils/landDraftFacts'
 import { landStationAnchors, landStationView } from '../app/utils/landStationView'
 import { landStations } from '../app/utils/spine'
+import { lineTexts } from './helpers/railLines'
 
 /* Nitro globals the module graph wraps its cached readers in; nothing here fetches. */
 vi.stubGlobal('defineCachedFunction', <A extends unknown[], T>(fn: (...args: A) => T) => fn)
@@ -235,20 +236,20 @@ describe('the page of a draft whose Land names its Landesgesetzblatt', () => {
   const draft = { land: 'bgld', active: false, startedAt: null, deadline: '2025-02-01', stage } as const
   const enacted = (o: Partial<LandEnacted> = {}): LandEnacted => ({ from: 'ris', by: 'landtag', decidedAt: '2025-04-24', route: { kind: 'vorlage', number: '80', url: null }, ...o })
   const rail = (e: LandEnacted, s: LandStage = stage) => landStations({ ...draft, stage: s }, null, null, [], 0, null, e)
-  const afterFrist = (e: LandEnacted, s?: LandStage) => rail(e, s).slice(2).map((r) => [r.name, r.state, r.facts])
+  const afterFrist = (e: LandEnacted, s?: LandStage) => rail(e, s).slice(2).map((r) => [r.name, r.state, ...lineTexts(r)])
 
   it('shows a law\'s way with the route RIS names', () => {
     expect(afterFrist(enacted())).toEqual([
       ['Regierungsvorlage', 'done', ['Nr. 80']],
-      ['Landtag', 'done', ['beschlossen am 24.04.2025']],
-      ['Landesgesetzblatt', 'done', ['LGBl. Nr. 19/2025', '02.05.2025']],
+      ['Landtag', 'done', ['24.04.2025', 'beschlossen']],
+      ['Landesgesetzblatt', 'done', ['02.05.2025', 'LGBl. Nr. 19/2025']],
     ])
     expect(afterFrist(enacted({ route: { kind: 'antrag', number: '80', url: null } }))[0]![0]).toBe('Initiativantrag')
   })
 
   it('marks no Vorlage as reached that no source names', () => {
     expect(afterFrist(enacted({ from: 'land', route: null }), { ...stage, date: null })).toEqual([
-      ['Landtag', 'done', ['beschlossen am 24.04.2025']],
+      ['Landtag', 'done', ['24.04.2025', 'beschlossen']],
       ['Landesgesetzblatt', 'done', ['LGBl. Nr. 19/2025']],
     ])
     const view = landStationView({ procedure: null, stage, enacted: { from: 'land', by: 'landtag' } })

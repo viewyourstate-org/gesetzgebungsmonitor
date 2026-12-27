@@ -12,7 +12,8 @@ import { describe, expect, it } from 'vitest'
 import type { MotionPath, MotionRecord, DraftDetail, DraftSummary, EnactmentInfo } from '../shared/types'
 import { ANTRAG_PATHS } from '../shared/utils/antragPathTable'
 import { CARRIES_DRAFT_SHARE, MOTION_IS_DRAFT_SHARE, draftRedirectOf, motionItemPagePath, soleCarriedDraft, antragPathFor, motionComparedOnDraftRoot, motionPagePath, carriesDraft, draftTookAntragRoute, wholeCarryingPath } from '../shared/utils/motionPath'
-import { procedureStatusDe, stationFacts, stationLines, stations } from '../app/utils/spine'
+import { procedureStatusDe, stationFacts, stations } from '../app/utils/spine'
+import { lineTexts } from './helpers/railLines'
 import { viewOfDraft } from '../app/utils/entryView'
 import { draftSummary } from './helpers/builders'
 
@@ -119,7 +120,7 @@ describe('the spine on the Antrag route', () => {
     const rows = Object.fromEntries(stations(detail()).map((s) => [s.id, s]))
     expect(rows.rv).toMatchObject({ state: 'never', facts: ['keine – als Initiativantrag eingebracht'] })
     expect(rows.parlament).toMatchObject({ state: 'done' })
-    expect(stationFacts(rows.parlament!)).toEqual(['Initiativantrag 1065/A', '20.11.2020'])
+    expect(stationFacts(rows.parlament!)).toEqual(['20.11.2020', 'Initiativantrag 1065/A'])
     expect(rows.bgbl).toMatchObject({ state: 'done', facts: ['BGBl. I Nr. 19/2021'] })
   })
 
@@ -167,9 +168,9 @@ describe('the spine with the motion\'s record', () => {
     const r = rows({ motionRecord: record() })
     expect(r.rv).toMatchObject({ state: 'never', facts: ['keine – als Initiativantrag eingebracht'] })
     expect(r.parlament).toMatchObject({ state: 'done' })
-    expect(stationLines(r.parlament!)[0]).toEqual(['Initiativantrag 1065/A', '20.11.2020'])
-    expect(stationLines(r.parlament!).slice(1).flat().join(' ')).toMatch(/^im Nationalrat unverändert beschlossen am 10\.12\.2020/)
-    expect(r.bgbl).toMatchObject({ state: 'done', facts: ['BGBl. I Nr. 19/2021', '08.01.2021'] })
+    expect(lineTexts(r.parlament!)[0]).toEqual(['20.11.2020', 'Initiativantrag 1065/A'])
+    expect(lineTexts(r.parlament!)[1]!.slice(0, 2)).toEqual(['10.12.2020', 'im Nationalrat unverändert beschlossen'])
+    expect(r.bgbl).toMatchObject({ state: 'done', day: '08.01.2021', facts: ['BGBl. I Nr. 19/2021'] })
   })
 
   it('links the comparison where Parliament changed the motion\'s text', () => {
@@ -187,7 +188,7 @@ describe('the spine with the motion\'s record', () => {
   })
 
   it('keeps the route\'s two facts without the record, and moves nothing on a partial match', () => {
-    expect(stationLines(rows({ motionRecord: null }).parlament!)).toEqual([['Initiativantrag 1065/A', '20.11.2020']])
+    expect(lineTexts(rows({ motionRecord: null }).parlament!)).toEqual([['20.11.2020', 'Initiativantrag 1065/A']])
     const partial = rows({ motionPath: { ...PATH, draftShare: 0.1 }, motionRecord: record() })
     expect(partial.parlament).toMatchObject({ state: 'never' })
     expect(partial.bgbl).toMatchObject({ state: 'never', facts: [] })

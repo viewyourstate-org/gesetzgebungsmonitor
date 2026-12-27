@@ -7,6 +7,7 @@ import { ECI_DETAILS_FIELDS, ECI_LIST_FIELDS, eciDay, eciDetailsUrl, eciListUrl,
 import { ECI_KNOWN_STEPS, euBuergerinitiativeView } from '../app/utils/euBuergerinitiative'
 import { doorsIn } from '../app/utils/pageDoors'
 import { EU_ECI_LIST_DE, euEciListView, sortEciRows } from '../app/utils/euEciList'
+import { stationFacts } from '../app/utils/spine'
 
 /**
  * The European Citizens' Initiative (15.11.2026):
@@ -221,7 +222,7 @@ describe('the page of an initiative', () => {
     expect(v.identity).toBe('Europäische Bürgerinitiative · ECI(2026)000009')
     expect(v.status).toBe('Sammlung läuft')
     expect(rail(v)).toEqual(['Registrierung', 'Sammlung *', 'Prüfung (ahead)', 'Einreichung (ahead)', 'Antwort der Kommission (ahead)'])
-    expect(v.stations.find((s) => s.id === 'sammlung')!.facts).toEqual(['seit 13.11.2026', 'bis 13.11.2027'])
+    expect(v.stations.find((s) => s.id === 'sammlung')).toMatchObject({ day: '13.11.2026 – 13.11.2027', facts: [] })
     expect(v.stations.find((s) => s.id === 'pruefung')!.gap).toBe('Nach der Sammlung prüfen die Mitgliedstaaten die Unterstützungsbekundungen.')
     expect(v.stations.filter((s) => s.ahead).slice(1).every((s) => s.gap === null)).toBe(true)
     expect(v.sections.map((s) => s.id)).toEqual(['registrierung', 'sammlung'])
@@ -259,7 +260,7 @@ describe('the page of an initiative', () => {
     const v = view('ongoing', '2027-11-14')
     expect(v.doors).toEqual([])
     expect(v.status).toBe('Sammlung beendet')
-    expect(v.stations.find((s) => s.id === 'sammlung')!.facts).toEqual(['begonnen am 13.11.2026', 'beendet am 13.11.2027'])
+    expect(v.stations.find((s) => s.id === 'sammlung')).toMatchObject({ day: '13.11.2026 – 13.11.2027', facts: [] })
     // On the last day itself, the door stands.
     expect(view('ongoing', '2027-11-13').doors[0]?.deadline).toBe('2027-11-13')
   })
@@ -302,7 +303,7 @@ describe('the page of an initiative', () => {
     const v = view('submitted')
     expect(v.status).toBe('Eingereicht')
     expect(rail(v)).toEqual(['Registrierung', 'Sammlung', 'Prüfung', 'Einreichung *', 'Antwort der Kommission (ahead)'])
-    expect(v.stations.find((s) => s.id === 'sammlung')!.facts).toEqual(['begonnen am 13.01.2026', 'beendet am 15.07.2026', 'vorzeitig beendet'])
+    expect(v.stations.find((s) => s.id === 'sammlung')).toMatchObject({ day: '13.01.–15.07.2026', facts: ['vorzeitig beendet'] })
     expect(v.stations.at(-1)!.gap).toBe('Binnen sechs Monaten antwortet die Kommission mit Gründen.')
     const einreichung = v.sections.find((s) => s.id === 'einreichung')!
     expect(einreichung.facts.map((f) => f.title)).toEqual(['Eingereicht', 'Unterstützungen bei der Einreichung', 'davon aus Österreich'])
@@ -316,9 +317,9 @@ describe('the page of an initiative', () => {
     const v = view('answered')
     expect(v.status).toBe('Von der Kommission beantwortet')
     expect(rail(v)).toEqual(['Registrierung', 'Sammlung', 'Prüfung', 'Einreichung', 'Antwort der Kommission *'])
-    expect(v.stations.map((s) => s.facts)).toEqual([
+    expect(v.stations.map(stationFacts)).toEqual([
       ['16.03.2022'],
-      ['begonnen am 18.05.2022', 'beendet am 01.03.2023', 'vorzeitig beendet'],
+      ['18.05.2022 – 01.03.2023', 'vorzeitig beendet'],
       ['13.03.2023'],
       ['14.06.2023'],
       ['07.12.2023'],
@@ -343,7 +344,7 @@ describe('the page of an initiative', () => {
     const v = view('withdrawn')
     expect(v.status).toBe('Zurückgezogen')
     expect(rail(v)).toEqual(['Registrierung', 'Sammlung', 'Zurückgezogen *'])
-    expect(v.stations.at(-1)!.facts).toEqual(['laut Register am 18.09.2024'])
+    expect(v.stations.at(-1)).toMatchObject({ day: '18.09.2024', facts: ['laut Register'] })
     expect(v.sections.map((s) => s.id)).toEqual(['registrierung', 'sammlung', 'ruecknahme'])
     expect(v.doors).toEqual([])
   })
@@ -352,7 +353,7 @@ describe('the page of an initiative', () => {
     const v = view('insufficient')
     expect(v.status).toBe('Nicht genug Unterstützungen laut Register')
     expect(rail(v)).toEqual(['Registrierung', 'Sammlung', 'Nicht genug Unterstützungen *'])
-    expect(v.stations.at(-1)!.facts).toEqual(['laut Register am 16.04.2026'])
+    expect(v.stations.at(-1)).toMatchObject({ day: '16.04.2026', facts: ['laut Register'] })
     const sammlung = v.sections.find((s) => s.id === 'sammlung')!
     expect(sammlung.facts.find((f) => f.title === 'davon aus Österreich')!.parts).toEqual(['1.139'])
 

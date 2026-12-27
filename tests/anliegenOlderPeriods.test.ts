@@ -66,7 +66,7 @@ function rowOf(name: string): AnliegenRow {
 }
 
 function line(row: AnliegenRailRow): string {
-  return `${row.name}${row.marked ? '*' : ''} [${row.state}] — ${row.facts.map(factText).join(' · ')}`
+  return `${row.name}${row.marked ? '*' : ''} [${row.state}] — ${[row.day, ...row.facts].filter(Boolean).join(' · ')}`
 }
 
 /** A section as lines: its heading, then „Title: fact · fact" per row, then „¶ note". */
@@ -233,9 +233,9 @@ describe('the Übermittlung an die Volksanwaltschaft — the committee’s third
     const view = anliegenView(d)
     expect(view.headline).toEqual({ kind: 'volksanwaltschaft', text: 'An die Volksanwaltschaft übermittelt', link: null })
     expect(view.rail.map(line)).toEqual([
-      'Eingebracht [done] — am 05.12.2011',
-      `${PB} [done] — Übermittlung an die Volksanwaltschaft beantragt am 12.03.2012`,
-      'Nationalrat* [done] — Der Übermittlung an die Volksanwaltschaft am 29.03.2012 zugestimmt',
+      'Eingebracht [done] — 05.12.2011',
+      `${PB} [done] — 12.03.2012 · Übermittlung an die Volksanwaltschaft beantragt`,
+      'Nationalrat* [done] — 29.03.2012 · Der Übermittlung an die Volksanwaltschaft zugestimmt',
     ])
     expect(view.sections.map(section)).toEqual([
       // `frak_code` „B": not in `CLUB_NAMES` (read on GP XXVIII), so no club is named rather than a bare letter.
