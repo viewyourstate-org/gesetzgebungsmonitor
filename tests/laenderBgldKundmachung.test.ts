@@ -267,12 +267,14 @@ describe('the page of a draft whose Land names its Landesgesetzblatt', () => {
     expect(landEnactedRow(enacted())).toBeNull()
   })
 
-  it('reads the Landesgesetzblatt\'s text where RIS holds it, and offers no comparison against it yet', () => {
+  it('holds the draft against its Landesgesetzblatt where RIS has the text', () => {
     const record = (e: LandEnacted) => ({ draft: { ...draft, id: 'bgld-x', kind: 'gesetz', title: 'Entwurf eines Gesetzes', url: ARCHIVE, documents: [{ title: 'Entwurf', url: 'https://apps.bgld.gv.at/entwurf.pdf' }] }, procedure: null, enacted: e }) as unknown as LandDraftRecord
     expect(Object.keys(textSources('bgld', record(enacted())))).toEqual(['entwurf', 'lgbl'])
-    expect(comparisonsOf('bgld', record(enacted()), false)).toEqual([])
+    expect(comparisonsOf('bgld', record(enacted()), false)).toEqual([['entwurf', 'lgbl']])
     // Before 2015 there is no text in RIS to read.
-    expect(Object.keys(textSources('bgld', record(enacted({ from: 'land', route: null }))))).toEqual(['entwurf'])
+    const before = record(enacted({ from: 'land', route: null }))
+    expect(Object.keys(textSources('bgld', before))).toEqual(['entwurf'])
+    expect(comparisonsOf('bgld', before, false)).toEqual([])
   })
 
   it('folds no record under „Im Landtag" that is not the Landtag\'s', () => {

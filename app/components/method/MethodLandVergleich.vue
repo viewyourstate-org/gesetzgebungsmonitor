@@ -21,7 +21,7 @@ import { landCommitteeSentenceDe, landTextSourcesDe, type LandtagAgainst } from 
    null where none is offered yet, `none` where none can be (`landPassedTextMissing`). */
 const props = withDefaults(defineProps<{ land: LandCode; against?: LandtagAgainst | null }>(), { against: null })
 
-const sourcesSentence = computed(() => landTextSourcesDe(props.land, props.against))
+const sourcesSentence = computed(() => landTextSourcesDe(props.land))
 const committeeSentence = computed(() => landCommitteeSentenceDe(props.land, props.against))
 </script>
 

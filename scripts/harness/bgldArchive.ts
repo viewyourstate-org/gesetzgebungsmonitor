@@ -39,9 +39,12 @@
  * Landesgesetzblatt RIS holds and whose PDF is on disk (with `--fill`: every
  * one) as the page's own record (`bgldStands`), in the shape
  * `landStations.ts` reads with `--server <dir> --land bgld`: Entwurf →
- * Landesgesetzblatt, under its invariants. The page does not offer this
- * comparison yet (`LAND_LGBL_NOT_COMPARED`); this measures what it lacks.
- * From when it does: the comment there.
+ * Landesgesetzblatt, under its invariants.
+ *
+ * THE BAR. A Land's page holds its drafts against the Landesgesetzblatt once
+ * at most one pair in 20, drawn at random and read by eye against both
+ * documents, shows as changed what both print, and the maintainer says so.
+ * Burgenland's does since 27.12.2026.
  *
  * MEASURED 26.12.2026, the archive of 2007–2026:
  *  - the line stands under 1,099 of 1,166 closed drafts, none in a form not

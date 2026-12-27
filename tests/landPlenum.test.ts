@@ -240,7 +240,9 @@ describe('the Plenarfassung on the page', () => {
     expect(landPassedTextMissing('bgld', passed, [['entwurf', 'rv'], ['rv', 'plenum']])).toBe(false)
     expect(landPassedTextMissing('bgld', landtag({ date: '2026-06-25', vote: null, refused: true }), [['entwurf', 'rv']])).toBe(false)
     expect(landPassedTextMissing('bgld', landtag(null), [['entwurf', 'rv']])).toBe(false)
-    // Elsewhere the Kundmachung stands in once it is there.
+    // The Kundmachung stands in once it is there.
+    expect(landPassedTextMissing('bgld', passed, [['entwurf', 'rv'], ['rv', 'lgbl'], ['entwurf', 'lgbl']])).toBe(false)
+    // Of another Land's register it is not known that it leaves the text out.
     expect(landPassedTextMissing('stmk', passed, [['entwurf', 'rv']])).toBe(false)
     expect(landCommitteeSentenceDe('bgld', 'none')).toMatch(/^Was Ausschuss und Landtag geändert haben, zeigen wir hier nicht/)
   })
@@ -263,14 +265,13 @@ describe('the Plenarfassung on the page', () => {
     // Until 17.12.2026 Steiermark's named an Ausschussbericht it does not read, and every Land's „PDF oder Word".
     expect(landTextSourcesDe('stmk')).toBe(`${head} Regierungsvorlage und den Text, den der Landtag beschlossen hat, aus den Dokumenten (PDF oder Word), ${tail}`)
     expect(landTextSourcesDe('t')).toBe(`${head} Regierungsvorlage, Ausschussbericht und den Text, den der Landtag beschlossen hat, aus den Dokumenten (PDF), ${tail}`)
-    // Burgenland's report is linked and not read, and its Landesgesetzblatt compared on a law's page alone.
-    const bgld = `${head} Regierungsvorlage und den Text, den der Landtag beschlossen hat, aus den Dokumenten (PDF), die Landtag oder Land veröffentlichen`
-    expect(landTextSourcesDe('bgld', 'plenum')).toBe(`${bgld}.`)
-    expect(landTextSourcesDe('bgld', 'lgbl')).toBe(`${bgld}, das kundgemachte Gesetz aus dem Landesgesetzblatt im Rechtsinformationssystem.`)
     for (const land of ['ooe', 'sbg'] as const) {
       expect(landTextSourcesDe(land)).toBe(`${head} Regierungsvorlage und Ausschussbericht aus den Dokumenten (PDF), ${tail}`)
     }
-    expect(landTextSourcesDe('vbg')).toBe(`${head} Regierungsvorlage und den Text, den der Landtag beschlossen hat, aus den Dokumenten (PDF), ${tail}`)
+    // Burgenland's report is linked and not read.
+    for (const land of ['bgld', 'vbg'] as const) {
+      expect(landTextSourcesDe(land)).toBe(`${head} Regierungsvorlage und den Text, den der Landtag beschlossen hat, aus den Dokumenten (PDF), ${tail}`)
+    }
     for (const land of ['ktn', 'noe', 'w'] as const) {
       expect(landTextSourcesDe(land)).toBe(`${head} Regierungsvorlage aus den Dokumenten (PDF), ${tail}`)
     }

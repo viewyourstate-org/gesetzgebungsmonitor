@@ -414,11 +414,9 @@ export const LAND_WORD_TEXT: Record<LandCode, boolean> = {
  * (`MethodLandVergleich`): the committee's report only where the monitor
  * reads it (`LAND_COMMITTEE_TEXT`: `inReport`, `reportWithoutText`), the
  * text the Landtag passed only where it reads that (`LAND_PLENUM_TEXT`),
- * Word only where the Landtag's texts come so (`LAND_WORD_TEXT`), the
- * Landesgesetzblatt where a comparison holds a text against it
- * (`LAND_LGBL_NOT_COMPARED`; `against`, as in `landCommitteeSentenceDe`).
+ * Word only where the Landtag's texts come so (`LAND_WORD_TEXT`).
  */
-export function landTextSourcesDe(land: LandCode, against: LandtagAgainst | null = null): string {
+export function landTextSourcesDe(land: LandCode): string {
   const committee = LAND_COMMITTEE_TEXT[land]
   const texts = [
     'Regierungsvorlage',
@@ -427,8 +425,7 @@ export function landTextSourcesDe(land: LandCode, against: LandtagAgainst | null
   ]
   const landtag = texts.length > 1 ? `${texts.slice(0, -1).join(', ')} und ${texts.at(-1)}` : texts[0]
   const format = LAND_WORD_TEXT[land] ? 'PDF oder Word' : 'PDF'
-  const lgbl = against === 'lgbl' || !LAND_LGBL_NOT_COMPARED.includes(land) ? ', das kundgemachte Gesetz aus dem Landesgesetzblatt im Rechtsinformationssystem' : ''
-  return `Den Entwurf lesen wir aus dem PDF des Landes, ${landtag} aus den Dokumenten (${format}), die Landtag oder Land veröffentlichen${lgbl}.`
+  return `Den Entwurf lesen wir aus dem PDF des Landes, ${landtag} aus den Dokumenten (${format}), die Landtag oder Land veröffentlichen, das kundgemachte Gesetz aus dem Landesgesetzblatt im Rechtsinformationssystem.`
 }
 
 /** What the Vorlage is held against where the committee's text is not, and the text the Landtag passed is not read either. */
@@ -604,26 +601,16 @@ export function landVoteGapDe(land: LandCode, landtag: Pick<LandLandtag, 'report
  */
 export const LAND_NAMES_LGBL: readonly LandCode[] = ['bgld', 'ooe']
 
-/**
- * The Länder whose Landesgesetzblatt is known for a draft and not held
- * against it yet. A Land leaves this list once at most one pair in 20, drawn
- * at random and read by eye against both documents, shows as changed what
- * both print, and the maintainer says so. Burgenland is there since
- * 27.12.2026: one in 45, its cause cured since, after five, three and three
- * in 20 the same day. The figures: `scripts/harness/bgldArchive.ts`, whose
- * `--details` compares them. Until then the page says that nothing is
- * compared.
- */
-export const LAND_LGBL_NOT_COMPARED: readonly LandCode[] = ['bgld']
+/** The Länder whose register gives some Beschlüsse without the text the Landtag passed: Burgenland, 13 of 141 since 2022 (27.12.2026). */
+const LAND_PASSED_TEXT_PARTIAL: readonly LandCode[] = ['bgld']
 
 /**
  * Whether a draft's page has no comparison after its Vorlage although the
- * Landtag passed it: the register lists no text as passed (Burgenland, 13 of
- * 141 since 2022), and the Kundmachung is not held against it instead. The
- * page then says so under „Im Landtag"; elsewhere the Kundmachung stands in.
+ * Landtag passed it: the register lists no text as passed, and no
+ * Kundmachung stands in for it yet. The page then says so under „Im Landtag".
  */
 export function landPassedTextMissing(land: LandCode, landtag: LandLandtag | null, comparisons: readonly (readonly [LandTextStation, LandTextStation])[]): boolean {
-  return LAND_PLENUM_TEXT[land] && LAND_LGBL_NOT_COMPARED.includes(land) &&
+  return LAND_PASSED_TEXT_PARTIAL.includes(land) &&
     !!landtag?.decision && !landtag.decision.refused && landtagPairOf(comparisons) === null
 }
 
