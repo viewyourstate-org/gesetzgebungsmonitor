@@ -497,7 +497,8 @@ function amendedStations(d: ParliamentFacts): TextChanges {
     if (carries(d, AUSSCHUSS)) stations.push('ausschuss')
     if (carries(d, PLENUM)) stations.push('plenum')
   }
-  const listed = Boolean(fromRv) || stations.length > 0
+  // While the report that vouches for the list is unread, an empty one is no „unverändert" either.
+  const listed = stations.length > 0 || (Boolean(fromRv) && !d.enactment?.textVersionsUnread)
   if (!stations.includes('ausschuss') && d.enactment?.committeeChangedText) stations.unshift('ausschuss')
   if (!stations.includes('plenum') && (d.enactment?.plenaryAmendments?.amendments.length ?? 0) > 0) stations.push('plenum')
   return { stations, listed }

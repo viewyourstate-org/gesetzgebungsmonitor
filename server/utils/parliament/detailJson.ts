@@ -335,7 +335,7 @@ export function findPlenaryAmendments(phases: RawPhase[] | null | undefined): Pl
   return {
     session: sessions.find((s) => s.label === decidedIn) ?? sessions.at(-1) ?? null,
     amendments: inSession.filter((v) => v.adopted).map((v) => v.motion),
-    rejected: inSession.filter((v) => !v.adopted).map((v) => v.motion),
+    refused: inSession.filter((v) => !v.adopted).map((v) => v.motion),
   }
 }
 

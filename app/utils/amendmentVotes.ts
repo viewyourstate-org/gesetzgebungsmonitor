@@ -29,6 +29,8 @@ export const AMENDMENT_VOTES_DE = {
   /** Where the report gives no number (`CommitteeAmendment.motion`). */
   unnumbered: 'ein Abänderungsantrag',
   movers: (klubs: string) => ` von ${klubs}`,
+  /** Around the session, „27. Sitzung des Nationalrates". */
+  session: ['Abgestimmt in der ', '.'],
   /** What is missing, and why. `motions` in the accusative: „AA-5 und AA-6". */
   gap: {
     plenary: (motions: string) => `wie der Nationalrat über ${motions} abgestimmt hat. Im Verlauf des Parlaments steht es nicht in einer Form, die der Monitor liest.`,
@@ -70,13 +72,20 @@ function lineOf({ adopted, motion, moverClubs, votes }: Voted): RowPart[] {
 
 /** The plenary's, then the session that voted on them; null where none was read. */
 export function plenaryAmendmentsRow(p: PlenaryAmendments | null | undefined): AmendmentsRow | null {
-  const voted = (motions: readonly PlenaryAmendment[], adopted: boolean): Voted[] =>
-    motions.map((m) => ({ adopted, motion: m, moverClubs: m.moverClubs, votes: m.vote ? [m.vote] : null }))
-  const motions = p ? [...voted(p.amendments, true), ...voted(p.rejected, false)] : []
+  if (!p) return null
+  const { session, amendments, refused } = p
+  const lines = (motions: readonly PlenaryAmendment[], adopted: boolean) =>
+    motions.map((m) => lineOf({ adopted, motion: m, moverClubs: m.moverClubs, votes: m.vote ? [m.vote] : null }))
+  const motions = [...amendments, ...refused]
   if (!motions.length) return null
-  const unread = motions.filter((m) => !m.votes).map((m) => m.motion!.label)
+  const unread = motions.filter((m) => !m.vote).map((m) => m.label)
+  const [before, after] = AMENDMENT_VOTES_DE.session
   return {
-    lines: [...motions.map(lineOf), ...(p?.session ? [[{ text: p.session.label, href: p.session.url }]] : [])],
+    lines: [
+      ...lines(amendments, true),
+      ...lines(refused, false),
+      ...(session ? [[{ text: before }, { text: session.label, href: session.url }, { text: after }]] : []),
+    ],
     gaps: unread.length ? [{ kind: 'unreadable', text: AMENDMENT_VOTES_DE.gap.plenary(klubsDe(unread)) }] : [],
   }
 }

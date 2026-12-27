@@ -121,33 +121,33 @@ describe('the plenary\'s row', () => {
       'Angenommen: Abänderungsantrag AA-15. ÖVP, SPÖ, NEOS und GRÜNE dafür, FPÖ dagegen.',
       'Abgelehnt: Abänderungsantrag AA-13. Für den Abänderungsantrag: GRÜNE. Gegen den Abänderungsantrag: FPÖ, ÖVP, SPÖ und NEOS.',
       'Abgelehnt: Abänderungsantrag AA-14. Für den Abänderungsantrag: GRÜNE. Gegen den Abänderungsantrag: FPÖ, ÖVP, SPÖ und NEOS.',
-      '27. Sitzung des Nationalrates',
+      'Abgestimmt in der 27. Sitzung des Nationalrates.',
     ])
     expect(row?.lines.flat().filter((p) => p.href).map((p) => p.text)).toEqual(['AA-15', 'AA-13', 'AA-14', '27. Sitzung des Nationalrates'])
     expect(row?.gaps).toEqual([])
   })
 
   it('names a motion without Klubs where they could not be named', () => {
-    expect(text(plenaryAmendmentsRow({ session, amendments: [motion(19, ['ÖVP', 'SPÖ', 'NEOS']), motion(21, null)], rejected: [motion(20, ['GRÜNE'], { infavor: ['GRÜNE'], against: ['ÖVP'] })] }))).toEqual([
+    expect(text(plenaryAmendmentsRow({ session, amendments: [motion(19, ['ÖVP', 'SPÖ', 'NEOS']), motion(21, null)], refused: [motion(20, ['GRÜNE'], { infavor: ['GRÜNE'], against: ['ÖVP'] })] }))).toEqual([
       'Angenommen: Abänderungsantrag AA-19 von ÖVP, SPÖ und NEOS. ÖVP, SPÖ und NEOS dafür, FPÖ und GRÜNE dagegen.',
       'Angenommen: Abänderungsantrag AA-21. ÖVP, SPÖ und NEOS dafür, FPÖ und GRÜNE dagegen.',
       'Abgelehnt: Abänderungsantrag AA-20 von GRÜNE. Für den Abänderungsantrag: GRÜNE. Gegen den Abänderungsantrag: ÖVP.',
-      '35. Sitzung des Nationalrates',
+      'Abgestimmt in der 35. Sitzung des Nationalrates.',
     ])
   })
 
   it('begins its sentence with a capital where nobody was against', () => {
-    expect(text(plenaryAmendmentsRow({ session: null, amendments: [motion(19, ['ÖVP'], { infavor: ['ÖVP', 'SPÖ'], against: [] })], rejected: [] }))).toEqual(['Angenommen: Abänderungsantrag AA-19 von ÖVP. Alle Klubs dafür.'])
+    expect(text(plenaryAmendmentsRow({ session: null, amendments: [motion(19, ['ÖVP'], { infavor: ['ÖVP', 'SPÖ'], against: [] })], refused: [] }))).toEqual(['Angenommen: Abänderungsantrag AA-19 von ÖVP. Alle Klubs dafür.'])
   })
 
   it('says once which votes were not read', () => {
-    const row = plenaryAmendmentsRow({ session: null, amendments: [motion(5, ['ÖVP'], null)], rejected: [motion(6, null, null)] })
+    const row = plenaryAmendmentsRow({ session: null, amendments: [motion(5, ['ÖVP'], null)], refused: [motion(6, null, null)] })
     expect(text(row)).toEqual(['Angenommen: Abänderungsantrag AA-5 von ÖVP.', 'Abgelehnt: Abänderungsantrag AA-6.'])
     expect(gaps(row)).toEqual(['[unreadable] wie der Nationalrat über AA-5 und AA-6 abgestimmt hat. Im Verlauf des Parlaments steht es nicht in einer Form, die der Monitor liest.'])
   })
 
   it('is missing where none was voted on', () => {
-    expect(plenaryAmendmentsRow({ session, amendments: [], rejected: [] })).toBeNull()
+    expect(plenaryAmendmentsRow({ session, amendments: [], refused: [] })).toBeNull()
     expect(plenaryAmendmentsRow(null)).toBeNull()
   })
 })

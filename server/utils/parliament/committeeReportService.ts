@@ -146,7 +146,8 @@ const lacksDocument = ({ hearing }: ReportReading) => !hearing.read && hearing.w
 /** How long a reading stands (header): half an hour without a document, a day while a part is missing, else as long as the cache keeps it. */
 function keptMs(reading: ReportReading): number {
   if (lacksDocument(reading)) return NO_DOCUMENT_TTL_MS
-  const whole = reading.hearing.read && reading.vote?.votes !== null && reading.items.length > 0
+  // A changed text can be filed after the report's record.
+  const whole = reading.hearing.read && reading.vote?.votes !== null && reading.items.length > 0 && !(reading.changedText && !reading.lawText)
   return whole ? Infinity : DERIVED_ANALYSIS_TTL_S * 1000
 }
 
@@ -197,6 +198,8 @@ export interface CommitteeReportAnswer {
   amendments: CommitteeAmendments | null
   /** Null where not known, for the same reasons. */
   changedText: boolean | null
+  /** The report did not arrive: what is null above is not known just now. */
+  unread: boolean
 }
 
 /**
@@ -211,13 +214,14 @@ export async function committeeReportOf(
   budgetMs = REPORT_BUDGET_MS,
 ): Promise<CommitteeReportAnswer> {
   const reading = await readingOf(reportUrl, budgetMs)
-  if (reading === undefined || !reportUrl) return { hearing: null, vote: null, amendments: null, changedText: null }
+  if (reading === undefined || !reportUrl) return { hearing: null, vote: null, amendments: null, changedText: null, unread: false }
   const onItem = reading && namesItem(reading.items, item) ? reading : null
   return {
     hearing: { reportUrl, ...hearingAnswer(reading) },
     vote: voteAnswer(reading, item),
     amendments: onItem?.amendments ?? null,
     changedText: onItem?.changedText ?? null,
+    unread: reading === null,
   }
 }
 

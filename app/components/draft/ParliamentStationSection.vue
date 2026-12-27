@@ -2,7 +2,7 @@
 import { SECTION_ID } from '~/utils/detailPage'
 import type { DraftDetail, EnactmentInfo, LawStationId } from '#shared/types'
 import type { Fact } from '~/components/ui/FactList.vue'
-import { LAW_STATION_LABEL, lawStationOf, unlistedVersionsDe, type FirstTextName, type UnlistedSubject } from '#shared/utils/lawStations'
+import { LAW_STATION_LABEL, lawStationOf, missingVersionsOf, unlistedVersionsDe, type FirstTextName, type UnlistedSubject } from '#shared/utils/lawStations'
 import { beilageCitationDe, blgNrDe, buaCitationDe, citeLineDe, rvCitationDe } from '#shared/utils/citations'
 import { PARLIAMENT_RECORD_DE, placedByMonitor, recordSources, recordSubjectDe } from '~/utils/parliamentRecord'
 import { PARLIAMENT_PARTS_DE, parliamentParts, type ParliamentPart, type PartFact } from '~/utils/parliamentParts'
@@ -97,9 +97,10 @@ const standFacts = computed<Fact[]>(() => [
 /* The gap where the versions of the text are not known, after the
  * Nationalrat's Beschluss only: before it, a list not yet there says nothing. */
 const unlistedNote = computed(() => {
-  if (!props.versionsUnlisted) return null
+  const missing = props.versionsUnlisted ? missingVersionsOf(props.enactment) : null
+  if (!props.versionsUnlisted || !missing) return null
   const outcome = parliamentOutcome(props.draft)
-  return outcome === 'decided' || outcome === 'amended' ? unlistedVersionsDe(props.versionsUnlisted, props.enactment.committeeChangedText, props.enactment.textVersionsUnread) : null
+  return outcome === 'decided' || outcome === 'amended' ? unlistedVersionsDe(props.versionsUnlisted, missing) : null
 })
 
 /* One sub-section per step that happened and has something to say

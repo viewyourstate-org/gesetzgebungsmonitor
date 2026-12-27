@@ -7,7 +7,7 @@
  */
 import type { DraftDocument, LawStationId, ProcedureItemKind, ProcedureItemType, TreatyKind } from '#shared/types'
 import { gapDe } from '#shared/utils/gaps'
-import { meTextTitleRank, unlistedVersionsDe, type FirstTextName, type UnlistedSubject } from '#shared/utils/lawStations'
+import { meTextTitleRank, type FirstTextName } from '#shared/utils/lawStations'
 import { mapDocuments, mapTextEvolution, type RawDocumentGroup } from '../parliament/detailJson'
 
 /**
@@ -226,16 +226,9 @@ export function missingStationReason(
   motionTextOnly = false,
   /** The linked Vorlage is a treaty's (`treatyKindOf`). */
   treaty: TreatyKind | null = null,
-  /**
-   * The item as the gap names it („zu diesem Antrag") where nobody can say
-   * which versions its text has (`textVersionsOf`); null where the list is
-   * known, or on a draft's record.
-   */
-  unlistedSubject: UnlistedSubject | null = null,
   /** The item the page is of; null for a Ministerialentwurf, whose sentence says „Entwurf". */
   itemKind: ProcedureItemKind | null = null,
 ): string {
-  if ((id === 'ausschuss' || id === 'plenum') && unlistedSubject) return unlistedVersionsDe(unlistedSubject)
   // The first text of a committee's or the Bundesrat's motion (14.11.2026).
   // Its record is the item's own, so nothing is „noch nicht" there: the
   // record has no Gesetzestext of its own. A motion of the Bundesrat that

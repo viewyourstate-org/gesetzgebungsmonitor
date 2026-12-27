@@ -300,7 +300,7 @@ describe('vorlageStations', () => {
         committeeConsultation: null,
       }
     }
-    const motion = { session: null, amendments: [{ label: 'AA-24', url: 'https://www.parlament.gv.at/gegenstand/XXVIII/AA/24', vote: null }], rejected: [] }
+    const motion = { session: null, amendments: [{ label: 'AA-24', url: 'https://www.parlament.gv.at/gegenstand/XXVIII/AA/24', vote: null }], refused: [] }
 
     it('says „im Nationalrat beschlossen" for an Antrag and for a Regierungsvorlage, never „unverändert"', () => {
       const antrag = withoutList('XXVIII-A-372', 'A', 372, enactment({ amendedIn: null }))

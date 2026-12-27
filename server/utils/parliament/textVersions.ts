@@ -20,7 +20,9 @@
  * committee's report recommends the „veränderten Gesetzesvorschlag"
  * (`committeeChangedTextOf`), and the Verlauf names an Abänderungsantrag the
  * Nationalrat adopted (`findPlenaryAmendments`). On 808 of 808 records with a
- * list, the two name the stations the list names. Where neither says so, the
+ * list, the two name the stations the list names, and so do they and the list
+ * on the Ministerialentwurf of a single Vorlage (106 of 106 without a list on
+ * the Vorlage, GP XXVI and XXVII). Where neither says so, the
  * list is empty, which is „unverändert beschlossen": of 245 texts the plenary
  * left alone by this rule, 236 are the Beschluss word for word, and the nine
  * others, read by hand, hold corrected slips and §§ our reader cuts
@@ -78,14 +80,14 @@ export interface VersionStep {
 
 /**
  * The list as Parliament would write it, under its own titles
- * (`lawStationOf`): empty where neither step changed the text. Null where a
- * step does not say, or the plenary changed the text and its Beschluss
- * carries none. A committee's missing text leaves its row out, as in
- * Parliament's own list of the budget laws (55 and 380 d.B. XXVII, 67 and 68
- * d.B. XXVIII): the page then names the gap (`lacksVersions`).
+ * (`lawStationOf`): empty where neither step changed the text, null where a
+ * step does not say. A step that changed the text and carries none leaves its
+ * row out, as in Parliament's own list of the budget laws (55 and 380 d.B.
+ * XXVII, 67 and 68 d.B. XXVIII): the page then names the gap
+ * (`missingVersionsOf`), and so does the comparison (`changedByOwnRecord`).
  */
 export function versionListOf(committee: VersionStep, plenary: VersionStep): RawDocumentGroup[] | null {
-  if (committee.changed === null || plenary.changed === null || (plenary.changed && !plenary.text)) return null
+  if (committee.changed === null || plenary.changed === null) return null
   return [
     ...(committee.changed && committee.text ? [{ ...committee.text, title: 'Geändert im Ausschuss' }] : []),
     ...(plenary.changed && plenary.text ? [{ ...plenary.text, title: 'Geändert im Plenum' }] : []),

@@ -6,6 +6,13 @@
  * committee's vote (`committeeVote.ts`) and the Nationalrat's on a treaty or
  * a refused motion (`plenaryDecision.ts`, both 26.12.2026).
  *
+ * Two readers. `readClubVote` takes the one plain list and any name in it,
+ * and still says „mehrstimmig" where it finds no list: for an Anliegen's
+ * step, the Bundesrat's decision and the Nationalrat's on a treaty or a
+ * report. `clubVotesOf` and `clubVoteOf` read a closed grammar, letters and
+ * votes in parts included, and name no Klub where one word is left over: for
+ * a vote on a law, an Antrag or an Abänderungsantrag.
+ *
  * PURE MODULE — no Nuxt auto-imports, only relative imports, so vitest and
  * the scripts can execute it directly.
  */

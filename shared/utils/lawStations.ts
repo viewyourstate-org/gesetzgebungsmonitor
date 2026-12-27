@@ -517,25 +517,49 @@ export function lawStationPairQuestion(from: LawStationId, to: LawStationId, fir
  */
 export type UnlistedSubject = 'zu diesem Antrag' | 'zu dieser Regierungsvorlage' | 'zur Regierungsvorlage'
 
+/** A step that can change the text and publishes its version. */
+export type ChangedStation = Extract<LawStationId, 'ausschuss' | 'plenum'>
+
 /**
- * Where the versions of a Vorlage's or an Antrag's text are not known
- * (19.12.2026, maintainer's wording): neither its record lists them nor do
- * its report and its Beschluss carry them (`textVersionsOf` in
- * `server/utils/parliament/textVersionsService.ts`). One sentence for the
+ * What is not known of the versions of a text (27.12.2026):
+ *
+ * - `unread`: a record that lists them did not arrive just now;
+ * - `reportUnread`: the list names no change, and the report that says whether
+ *   it is whole did not arrive;
+ * - `unknown`: neither the item's record nor its report and its Beschluss say
+ *   which there are (`textVersionsOf` in
+ *   `server/utils/parliament/textVersionsService.ts`); `committeeChanged` is
+ *   what the report says, where it was read (`committeeChangedTextOf`);
+ * - `unpublished`: these steps changed the text, by their own records, and
+ *   no record carries their version (the committee's of the budget laws: 55
+ *   and 380 d.B. XXVII, 67 and 68 d.B. XXVIII).
+ */
+export type MissingVersions =
+  | { why: 'unread' }
+  | { why: 'reportUnread' }
+  | { why: 'unknown'; committeeChanged: boolean | null }
+  | { why: 'unpublished'; stations: readonly ChangedStation[] }
+
+const CHANGED_WITHOUT_TEXT_DE: Record<ChangedStation, { version: string; evidence: string }> = {
+  ausschuss: { version: 'nach dem Ausschuss', evidence: 'Der Ausschuss hat den Text geändert; das sagt sein Bericht.' },
+  plenum: { version: 'nach dem Nationalrat', evidence: 'Der Nationalrat hat einen Abänderungsantrag angenommen; das steht im Verlauf.' },
+}
+
+/**
+ * That gap in one sentence (19.12.2026, maintainer's wording), for the
  * comparison's committee and plenary station and for „Im Parlament" on the
  * item's page and on its draft's.
- *
- * `committeeChanged` is what the report says where the page read it
- * (27.12.2026, `committeeChangedTextOf`). Where it changed the text, its
- * version alone is missing: the budget laws (55 and 380 d.B. XXVII, 67 and 68
- * d.B. XXVIII). `unread`: one of the records did not arrive just now.
  */
-export function unlistedVersionsDe(subject: UnlistedSubject, committeeChanged?: boolean | null, unread = false): string {
-  if (unread) return gapDe('unavailable', 'ob Ausschuss und Nationalrat den Text geändert haben.')
-  if (committeeChanged) {
-    return gapDe('notPublished', `Die Fassung des Gesetzestexts nach dem Ausschuss führt das Parlament ${subject} nicht. Der Ausschuss hat den Text geändert; das sagt sein Bericht.`)
+export function unlistedVersionsDe(subject: UnlistedSubject, missing: MissingVersions): string {
+  if (missing.why === 'unread') return gapDe('unavailable', 'welche Fassungen des Gesetzestexts es nach Ausschuss und Nationalrat gibt.')
+  if (missing.why === 'reportUnread') return gapDe('unavailable', 'ob der Ausschuss den Text geändert hat. Das steht in seinem Bericht.')
+  if (missing.why === 'unpublished') {
+    return gapDe('notPublished', missing.stations.map((id) => {
+      const { version, evidence } = CHANGED_WITHOUT_TEXT_DE[id]
+      return `Die Fassung des Gesetzestexts ${version} führt das Parlament ${subject} nicht. ${evidence}`
+    }).join(' '))
   }
-  const answer = committeeChanged == null
+  const answer = missing.committeeChanged === null
     ? 'Ob der Ausschuss den Text geändert hat, steht in seinem Bericht.'
     : 'Der Ausschuss hat den Text nicht geändert; das sagt sein Bericht.'
   return gapDe('notPublished', `Die Fassungen des Gesetzestexts nach Ausschuss und Nationalrat führt das Parlament ${subject} nicht. ${answer}`)
@@ -554,28 +578,33 @@ export function unlistedSubjectDe(kind: ProcedureItemKind | null | undefined): U
 }
 
 /** What the page reads of its Vorlage's record for the gap. */
-type UnlistedEvidence = Pick<EnactmentInfo, 'amendedIn' | 'textVersionsUnread' | 'rvRecordUnread' | 'committeeReport' | 'committeeChangedText'>
+type UnlistedEvidence = Pick<EnactmentInfo, 'amendedIn' | 'textVersionsUnread' | 'rvRecordUnread' | 'committeeReport' | 'committeeChangedText' | 'plenaryAmendments'>
 
 /**
- * The record was read, and the versions are missing: not read just now; or,
- * with a committee report to point to, not known at all, or known without a
- * committee's text though the report says the committee changed it (67 and 68
- * d.B. XXVIII, 27.12.2026).
+ * What the page's record leaves out of the versions; null where nothing is,
+ * where the record itself was not read (it has its own gap), or where no
+ * report is there to point to.
  */
-function lacksVersions(e: UnlistedEvidence): boolean {
-  if (e.rvRecordUnread) return false
-  if (e.textVersionsUnread) return true
-  if (!e.committeeReport) return false
-  return e.amendedIn === null || (!e.amendedIn.includes('ausschuss') && Boolean(e.committeeChangedText))
+export function missingVersionsOf(e: UnlistedEvidence): MissingVersions | null {
+  if (e.rvRecordUnread) return null
+  if (e.textVersionsUnread) return { why: e.amendedIn ? 'reportUnread' : 'unread' }
+  const listed = e.amendedIn ?? []
+  const stations: ChangedStation[] = [
+    ...(e.committeeChangedText && !listed.includes('ausschuss') ? ['ausschuss' as const] : []),
+    // Without a list at all, what the committee did is the open question.
+    ...(e.amendedIn && e.plenaryAmendments?.amendments.length && !listed.includes('plenum') ? ['plenum' as const] : []),
+  ]
+  if (stations.length) return { why: 'unpublished', stations }
+  return e.amendedIn === null && e.committeeReport ? { why: 'unknown', committeeChanged: e.committeeChangedText ?? null } : null
 }
 
 /**
  * „Im Parlament" on a Vorlage's or an Antrag's page names the gap where
- * the record lacks the versions (`lacksVersions`), for the measured kinds
+ * the record lacks the versions (`missingVersionsOf`), for the measured kinds
  * (19.12.2026).
  */
 export function itemVersionsUnlisted(e: UnlistedEvidence | null | undefined, kind: ProcedureItemKind | null | undefined): UnlistedSubject | null {
-  return e && lacksVersions(e) ? unlistedSubjectDe(kind) : null
+  return e && missingVersionsOf(e) ? unlistedSubjectDe(kind) : null
 }
 
 /**
@@ -593,5 +622,5 @@ export function draftVersionsUnlisted(
   parliamentTexts: readonly LawStationId[],
 ): UnlistedSubject | null {
   if (!e || e.treaty || e.furtherRv.length || parliamentTexts.length) return null
-  return lacksVersions(e) ? 'zur Regierungsvorlage' : null
+  return missingVersionsOf(e) ? 'zur Regierungsvorlage' : null
 }

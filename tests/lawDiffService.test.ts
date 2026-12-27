@@ -348,6 +348,23 @@ describe('an Antrag whose record lists no versions of its text', () => {
     expect(reason).toBe('Der Ausschuss hat keine geänderte Fassung des Gesetzestexts veröffentlicht.')
   })
 
+  // 67 d.B. XXVIII (27.12.2026): „Der Ausschuss hat keine geänderte Fassung" stood there, though its report changed the text.
+  it('names the committee\'s missing text where the list leaves it out and the report changed it', async () => {
+    const listed = antragRecord({ documents: [{ title: 'Gesetzestext (Arbeitsdokument ParlDion)', documents: [{ link: ANTRAG_HTML, type: 'HTML' }] }] })
+    rv = { content: { ...listed.content, phase: [
+      { name: 'Ausschussberatungen NR', stages: [{ date: '12.06.2025', text: 'Budgetausschuss: Bericht <a href="/gegenstand/XXVII/I/137">137 d.B.</a>' }] },
+      { name: 'Plenarberatungen NR', stages: [{ date: '18.06.2025', text: 'Beschluss im Nationalrat <a href="/gegenstand/XXVII/BNR/41">41/BNR</a>' }] },
+    ] } } as never
+    committeeTextOf.mockResolvedValue({ changed: true, text: null })
+    const root = { gp: 'XXVII', ityp: 'A' as const, inr: 13 }
+    expect((await getRootLawDiff(root, 'antrag', 'ausschuss')).unavailableReason).toBe('Nicht veröffentlicht: Die Fassung des Gesetzestexts nach dem Ausschuss führt das Parlament zu diesem Antrag nicht. Der Ausschuss hat den Text geändert; das sagt sein Bericht.')
+    expect((await getRootLawDiff(root, 'antrag', 'plenum')).unavailableReason).toBe('Im Nationalrat wurde keine geänderte Fassung des Gesetzestexts veröffentlicht.')
+    committeeTextOf.mockRejectedValue(new Error('timeout: Bericht'))
+    const unread = { gp: 'XXVII', ityp: 'A' as const, inr: 14 }
+    await expect(getRootLawDiff(unread, 'antrag', 'ausschuss')).rejects.toThrow('timeout')
+    expect((await getRootLawDiff(unread, 'antrag', 'plenum')).available).toBe(false)
+  })
+
   // 770 d.B. XXVII and 306 more: the text stands at the report and at the Beschluss (27.12.2026, `textVersionsOf`).
   describe('and whose report and Beschluss carry them', () => {
     const verlauf = [

@@ -12,6 +12,7 @@ import { parseVote } from '../server/utils/parliament/detailJson'
 import { mainItemsOfReport } from '../server/utils/parliament/mergedInto'
 import { findPlenaryDecision } from '../server/utils/parliament/plenaryDecision'
 import { COMMITTEE_VOTE_DE, PLENARY_DECISION_DE, committeeVoteRow, plenaryDecisionRow } from '../app/utils/committeeVote'
+import type { ParliamentItem } from '../app/utils/spine'
 import motion from './fixtures/vorlage/XXVII-A-1179.json'
 import ownMotion from './fixtures/vorlage/XXVIII-I-14.json'
 import report from './fixtures/vorlage/XXVIII-I-100.json'
@@ -29,8 +30,8 @@ const refused = (said: string) => stage(`Verfassungsausschuss : Antrag auf Kennt
 const bill = (vote: string) => `Bei der Abstimmung wurde der in der Regierungsvorlage enthaltene Gesetzentwurf ${vote} beschlossen.`
 
 /** The row a report makes, its gap in brackets. */
-function rowOf(stages: { text: string }[], paragraphs: string[] = []): string | null {
-  const row = committeeVoteRow(committeeVoteOf(stages, paragraphs))
+function rowOf(stages: { text: string }[], paragraphs: string[] = [], item: ParliamentItem = 'antrag'): string | null {
+  const row = committeeVoteRow(committeeVoteOf(stages, paragraphs), item)
   return row === null ? null : 'text' in row ? row.text : `[${row.gap.kind}] ${row.gap.text}`
 }
 const gap = (why: keyof typeof COMMITTEE_VOTE_DE.gapWhy) => `${COMMITTEE_VOTE_DE.gapObject} ${COMMITTEE_VOTE_DE.gapWhy[why]}`
@@ -148,7 +149,10 @@ describe('a refusing report', () => {
   })
 
   it('says „alle Klubs" where nobody was for the motion', () => {
-    expect(rowOf([refused('Dafür: ÖVP, SPÖ, FPÖ, GRÜNE, NEOS, dagegen: -')])).toBe('Abgelehnt. Gegen den Antrag: alle Klubs.')
+    const stage = refused('Dafür: ÖVP, SPÖ, FPÖ, GRÜNE, NEOS, dagegen: -')
+    expect(rowOf([stage])).toBe('Abgelehnt. Gegen den Antrag: alle Klubs.')
+    // Named after the page's item, as the Nationalrat's refusal is.
+    expect(rowOf([stage], [], 'rv')).toBe('Abgelehnt. Gegen die Regierungsvorlage: alle Klubs.')
   })
 
   // 569 d.B. XXVII: the stage was entered as the vote on the motion.

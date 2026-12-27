@@ -142,15 +142,15 @@ export async function getVorlageDetail(root: VorlageRoot): Promise<VorlageDetail
   const [content, currentGp] = await Promise.all([requireVorlageItem(root), getCurrentGp()])
   // Not null: `requireVorlageItem` refused every item without a kind.
   const itemKind = pageKindOf(root.ityp, content.doktyp)!
-  const [enactment, versions] = await Promise.all([
-    enactmentOfItem(
-      root,
-      { label: rootCitation(root), url: parliamentItemUrl(root), date: content.einlangen ? content.einlangen.slice(0, 10) : null },
-      [],
-      currentGp,
-    ),
-    textVersionsWithin(content, root),
-  ])
+  const versionsReading = textVersionsWithin(content, root)
+  const enactment = await enactmentOfItem(
+    root,
+    { label: rootCitation(root), url: parliamentItemUrl(root), date: content.einlangen ? content.einlangen.slice(0, 10) : null },
+    [],
+    currentGp,
+    versionsReading,
+  )
+  const versions = await versionsReading
   // A Vorlage that names its draft redirects there; the check would be moot.
   const named = itemKind === 'regierungsvorlage' && (content.preconst ?? []).some((p) => p?.ityp === 'ME')
   // The motion routes of the page's period, beside the other reads.

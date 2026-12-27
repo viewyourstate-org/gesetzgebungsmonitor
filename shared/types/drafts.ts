@@ -701,22 +701,22 @@ export interface PlenaryAmendments {
       the refused ones stand apart. */
   amendments: PlenaryAmendment[]
   /** The refused ones of the same session, in their order (27.12.2026). */
-  rejected: PlenaryAmendment[]
+  refused: PlenaryAmendment[]
 }
 
 /**
  * An Abänderungsantrag the committee voted on, from its report's record
  * (27.12.2026, `server/utils/parliament/committeeAmendments.ts`).
  */
-export interface CommitteeAmendment {
+export type CommitteeAmendment = {
   adopted: boolean
   /** Its number („28/AAA") and record; null where the report gives none and it is the only one with its outcome, so „ein Abänderungsantrag" names it. */
   motion: TraceLink | null
-  /** As on the item (`CommitteeVote`): more than one where the committee voted on it in parts, null where not read. */
-  votes: RecordedVote[] | null
-  /** Why `votes` is null, as in `CommitteeVote`. */
-  unread?: 'form' | 'contradiction'
-}
+} & (
+  /** As on the item (`CommitteeVote`): more than one where the committee voted on it in parts, or why none was read. */
+  | { votes: RecordedVote[]; unread?: undefined }
+  | { votes: null; unread: 'form' | 'contradiction' }
+)
 
 export interface CommitteeAmendments {
   motions: CommitteeAmendment[]
@@ -780,7 +780,12 @@ export interface EnactmentInfo {
    * the Plenum had both changed.
    */
   amendedIn: LawStationId[] | null
-  /** Set where `amendedIn` is null because the report or the Beschluss did not arrive in time: „gerade nicht abrufbar", never the source's gap. */
+  /**
+   * Set where a record that says which versions there are did not arrive in
+   * time: with `amendedIn` null the list itself, with an empty one the
+   * committee's report, which says whether the list is whole. „Gerade nicht
+   * abrufbar", never the source's gap and never „unverändert".
+   */
   textVersionsUnread?: true
   /** The Nationalrat committee's report on that Vorlage („11 d.B."), where
       the Abänderungsanträge behind the committee's text are named. Null
@@ -796,8 +801,8 @@ export interface EnactmentInfo {
    */
   committeeAssignedAt?: string | null
   committeeReportedAt?: string | null
-  /** What the Nationalrat adopted on that Vorlage in plenary — the
-      Abänderungsanträge behind the Plenarfassung. Null when the Vorlage has
+  /** The Abänderungsanträge the Nationalrat voted on in plenary for that
+      Vorlage, adopted (the Plenarfassung's) and refused. Null when the Vorlage has
       no plenary phase yet, or its record could not be read. */
   plenaryAmendments: PlenaryAmendments | null
   /**
@@ -983,11 +988,11 @@ export interface EnactmentInfo {
    */
   committeeChangedText?: boolean | null
   /**
-   * How the Nationalrat voted where no third reading adopted the item: a
-   * treaty, a motion whose committee's report refuses it, a bill refused in a
-   * reading (27.12.2026; `vote` stands too where that was the third)
-   * (26.12.2026, `findPlenaryDecision`). Absent or null where the Verlauf
-   * states none of these, or `vote` is there.
+   * How the Nationalrat voted where no third reading adopted the item
+   * (26.12.2026, `findPlenaryDecision`): a treaty, a motion whose committee's
+   * report refuses it, a bill refused in a reading. Absent or null where the
+   * Verlauf states none of these, and where `vote` adopted the item; a refused
+   * third reading has both (27.12.2026).
    */
   plenaryDecision?: PlenaryDecision | null
 }

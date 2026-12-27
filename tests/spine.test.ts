@@ -301,7 +301,7 @@ describe('stations — what parliament did with the Vorlage', () => {
      Abänderungsantrag. Unknown is „beschlossen", never „unverändert". */
   describe('where no text list answers', () => {
     const UNCHANGED = /unverändert/
-    const amendment = { amendments: [{ label: 'AA-38', url: 'https://x/AA-38', vote: null }], rejected: [], session: null }
+    const amendment = { amendments: [{ label: 'AA-38', url: 'https://x/AA-38', vote: null }], refused: [], session: null }
 
     it('says „im Nationalrat beschlossen", for a Regierungsvorlage and for an Antrag', () => {
       const d = enacted({ amendedIn: null })
@@ -335,6 +335,13 @@ describe('stations — what parliament did with the Vorlage', () => {
       expect(parliamentOutcome(enacted({ amendedIn: [], committeeChangedText: false }))).toBe('unchanged')
       // Said once where both witnesses stand.
       expect(parlament(enacted({ amendedIn: ['ausschuss'], committeeChangedText: true })).factLines?.[0]).toEqual(['im Ausschuss', 'Text geändert'])
+    })
+
+    // Its report vouches for a list that may leave the committee's text out (27.12.2026).
+    it('claims no „unverändert" while the committee\'s report is unread', () => {
+      const d = enacted({ amendedIn: [], textVersionsUnread: true })
+      expect(parliamentOutcome(d)).toBe('decided')
+      expect(stationFacts(parlament(d))).toEqual(['im Nationalrat beschlossen'])
     })
 
     it('keeps „Text unverändert" where the record has a list that names no change', () => {

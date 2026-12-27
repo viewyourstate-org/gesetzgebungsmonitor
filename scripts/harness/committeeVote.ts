@@ -382,11 +382,11 @@ function reportOn(item: ItemRecord): ItemRecord | null {
 }
 for (const { item, id } of items) {
   const plenary = findPlenaryAmendments(item.phase)
-  for (const [outcome, motions] of [['angenommen', plenary?.amendments ?? []], ['abgelehnt', plenary?.rejected ?? []]] as const) {
+  for (const [outcome, motions] of [['angenommen', plenary?.amendments ?? []], ['abgelehnt', plenary?.refused ?? []]] as const) {
     for (const m of motions) count(inPlenary, `${outcome}, ${m.vote ? 'gezeigt' : 'Klubs nicht gelesen'}`)
   }
   const stated = plenaryStages(item, /Abänderungsantrag.*\b(?:angenommen|abgelehnt)\b/)
-  const read = (plenary?.amendments.length ?? 0) + (plenary?.rejected.length ?? 0)
+  const read = (plenary?.amendments.length ?? 0) + (plenary?.refused.length ?? 0)
   if (stated.length !== read) console.log(`   im Verlauf ${stated.length}, gelesen ${read}: ${id}`)
   if (read) plenarySample.push([id, ...amendmentsDe(plenaryAmendmentsRow(plenary)), ...stated.map((t) => `   Schritt: ${t}`)].join('\n        '))
 

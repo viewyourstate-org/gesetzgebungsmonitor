@@ -36,7 +36,7 @@ import type { LawDiffResponse, LawStationId, LawStationOption, ProcedureRoot, Tr
 import { bgblShort } from '#shared/utils/format'
 import { gapDe } from '#shared/utils/gaps'
 import { meRoot, rootKey } from '#shared/utils/procedureRoot'
-import { LAW_STATION_ORDER, firstTextNameOf, lawStationGenitiveDe, lawStationLabelOf, unlistedSubjectDe } from '#shared/utils/lawStations'
+import { LAW_STATION_ORDER, firstTextNameOf, lawStationGenitiveDe, lawStationLabelOf, unlistedSubjectDe, unlistedVersionsDe } from '#shared/utils/lawStations'
 import { summarizeDiff } from './lawDiff'
 import { compareStationPair, cutsToDraft } from './stationPair'
 import { missingStationReason, motionTextOf } from './stationDocuments'
@@ -44,6 +44,7 @@ import { parseLawUnits, parseLawUnitsFromRis, type LawUnit } from '../lawtext/la
 import { bundlesOtherDrafts, otherBundledDrafts, findLastRvLink, findRvLinks, parseStages } from '../parliament/detailJson'
 import { getGegenstand } from '../parliament/drafts'
 import { bundesratVariantOf, pageKindOf, treatyKindOf } from '../parliament/vorlageDetailAssembly'
+import { changedByOwnRecord } from '../parliament/textVersionsService'
 import { getRisMapForGp } from '../ris/begutCorpus'
 import { getBgblDocument } from '../ris/bgblService'
 import { kundmachungOfItem } from './kundmachungOfItem'
@@ -288,25 +289,29 @@ const readLawDiff = defineCachedFunction(
         complete = false
       }
     }
+    // The item the page is of, for the gap sentences that name it: none on a draft's page.
+    const itemKind = isMe ? null : pageKindOf(root.ityp === 'A' ? 'A' : 'I', content.doktyp)
     // Where neither an Antrag's or a Vorlage's record nor its report and its
-    // Beschluss say which versions its text has (`textVersionsOf`): the
-    // source's gap instead of „keine geänderte Fassung", for the measured
-    // kinds (`unlistedSubjectDe`) and once the law is promulgated — before, a
-    // list not yet there is no evidence either way. A draft's record keeps
-    // the plain sentence: it
+    // Beschluss say which versions its text has (`textVersionsOf`), or the
+    // step asked for changed the text and no record carries its version
+    // (`changedByOwnRecord`): the source's gap instead of „keine geänderte
+    // Fassung", for the measured kinds (`unlistedSubjectDe`) and once the law
+    // is promulgated — before, a list not yet there is no evidence either
+    // way. A draft's record keeps the plain sentence: it
     // carries a list of its own wherever its Vorlage's lacks one (111 of 111,
     // 20.12.2026), and its page offers only the stations that list names;
     // the page says the gap under „Im Parlament" instead
     // (`draftVersionsUnlisted`).
-    // The item the page is of, for the gap sentences that name it: none on a draft's page.
-    const itemKind = isMe ? null : pageKindOf(root.ityp === 'A' ? 'A' : 'I', content.doktyp)
-    const unlistedSubject = itemKind && promulgatedAs !== null && !versions.known
-      ? unlistedSubjectDe(itemKind)
-      : null
+    const subject = itemKind && promulgatedAs !== null ? unlistedSubjectDe(itemKind) : null
+    const versionGapDe = async (id: LawStationId): Promise<string | null> => {
+      if (!subject || (id !== 'ausschuss' && id !== 'plenum')) return null
+      if (!versions.known) return unlistedVersionsDe(subject, { why: 'unknown', committeeChanged: null })
+      return await changedByOwnRecord(content, root, id) ? unlistedVersionsDe(subject, { why: 'unpublished', stations: [id] }) : null
+    }
     // A guard: the draft's page asks for no such pair (`RvStationSection`), and its endpoint refuses `antrag` there.
     if (viaMotion && !motionComparedOnDraftRoot(viaMotion.kind) && (from === 'antrag' || to === 'antrag')) return answer(COMMITTEE_MOTION_NOT_COMPARED_DE)
     for (const id of [to, from]) {
-      if (!found.has(id)) return answer(missingStationReason(id, rvLinked, promulgatedAs, first, first?.kind === 'bundesratsantrag' && motionTextOf(content) !== null, rvTreaty, unlistedSubject, itemKind))
+      if (!found.has(id)) return answer(await versionGapDe(id) ?? missingStationReason(id, rvLinked, promulgatedAs, first, first?.kind === 'bundesratsantrag' && motionTextOf(content) !== null, rvTreaty, itemKind))
     }
     if (!comparable(from)) {
       // A text only as PDF is „Nicht im Monitor" (22.11.2026; „Nicht lesbar"

@@ -56,7 +56,7 @@ import { amendmentMoverClubsOf, amendmentOfUrl, moverClubsOf, treatyKindOf, type
 import { resolveTreatyBgbl } from './staatsvertraege'
 import { resolveMergedInto } from './mergedInto'
 import { committeeReportOf } from './committeeReportService'
-import { textVersionsWithin, withVersions } from './textVersionsService'
+import { textVersionsWithin, withVersions, type TextVersionsRead } from './textVersionsService'
 import { ownMotionVoteOf } from './committeeVote'
 import { takenUpWithin } from './takenUpService'
 import { ROUTES_BUDGET_MS, routePathsWithin, type RoutePaths } from './routePathsService'
@@ -308,6 +308,8 @@ export async function enactmentOfItem(
   link: { label: string; url: string; date: string | null },
   furtherRv: EnactmentInfo['furtherRv'],
   currentGp: string,
+  /** The versions of its text, where the caller reads them for itself. */
+  versionsRead: Promise<TextVersionsRead> | null = null,
 ): Promise<EnactmentInfo> {
   const rvLink = { gp: item.gp, inr: item.inr, date: link.date }
   const enactment: EnactmentInfo = {
@@ -358,7 +360,7 @@ export async function enactmentOfItem(
     const committeeReport = findCommitteeReport(phase)
     const reportReading = committeeReportOf(committeeReport?.url, item)
     // The versions of its text, where the record lists none from that report and the Beschluss (27.12.2026); it never throws.
-    const versionsReading = textVersionsWithin(rv.content ?? {}, item)
+    const versionsReading = versionsRead ?? textVersionsWithin(rv.content ?? {}, item)
     // The Parlamentskorrespondenz's articles, each with its section's
     // heading where the article is read in time (22.12.2026), read beside
     // the lookups below; it never throws.
@@ -427,6 +429,8 @@ export async function enactmentOfItem(
     enactment.committeeVote = rv.content?.doktyp === 'BUA' ? ownMotionVoteOf(phase) : report.vote
     enactment.committeeAmendments = report.amendments
     enactment.committeeChangedText = report.changedText
+    // An empty list may leave the committee's text out (67 d.B. XXVIII): without the report nobody can say „unverändert".
+    if (report.unread && enactment.amendedIn?.length === 0) enactment.textVersionsUnread = true
     // The Abänderungsanträge voted on in plenary, from the Verlauf, each with
     // its movers' Klubs from its own record (05.12.2026, `plenaryAmendmentsWithMovers`).
     enactment.plenaryAmendments = await amendments
@@ -501,8 +505,8 @@ async function plenaryAmendmentsWithMovers(found: PlenaryAmendments | null): Pro
     const record = ref ? await withinBudget(getGegenstand(ref.gp, 'AA', ref.inr), RIS_JOIN_BUDGET_MS) : null
     return { ...motion, moverClubs: ref ? amendmentMoverClubsOf(record?.content, ref) : null }
   }))
-  const [amendments, rejected] = await Promise.all([withMovers(found.amendments), withMovers(found.rejected)])
-  return { ...found, amendments, rejected }
+  const [amendments, refused] = await Promise.all([withMovers(found.amendments), withMovers(found.refused)])
+  return { ...found, amendments, refused }
 }
 
 /**
@@ -641,10 +645,9 @@ async function readMotion(gp: string, kind: MotionRoute, inr: number, einlangen:
     .then((d) => (d.content ?? {}) as DraftDetailContent & Pick<VorlageContent, 'einlangen' | 'vote' | 'doktyp'>)
     .catch(() => null)
   const date = content?.einlangen ? content.einlangen.slice(0, 10) : einlangen.slice(0, 10)
-  const [enactment, versions] = await Promise.all([
-    enactmentOfItem(root, { label: rootCitation(root), url: parliamentItemUrl(root), date }, [], currentGp),
-    content ? textVersionsWithin(content, root) : null,
-  ])
+  const versionsReading = content ? textVersionsWithin(content, root) : null
+  const enactment = await enactmentOfItem(root, { label: rootCitation(root), url: parliamentItemUrl(root), date }, [], currentGp, versionsReading)
+  const versions = await versionsReading
   // What the Antrag's own page showed, read as that page reads it
   // (`assembleVorlageDetail`), for where the page leads to the draft's.
   const own = content && kind === 'initiativantrag'

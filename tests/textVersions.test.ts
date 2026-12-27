@@ -18,7 +18,8 @@ vi.mock('../server/utils/upstream/fetch', () => ({ upstreamBytes: vi.fn() }))
 const { getGegenstand } = vi.mocked(await import('../server/utils/parliament/drafts'))
 const { fetchGegenstand } = vi.mocked(await import('../server/utils/upstream/parliament'))
 const { upstreamBytes } = vi.mocked(await import('../server/utils/upstream/fetch'))
-const { textVersionsOf, withVersions } = await import('../server/utils/parliament/textVersionsService')
+const { REPORT_BUDGET_MS } = await import('../server/utils/parliament/committeeReportService')
+const { changedByOwnRecord, textVersionsOf, textVersionsWithin, withVersions } = await import('../server/utils/parliament/textVersionsService')
 
 const REPORT_STAGE = 'Justizausschuss: Bericht <a href="/gegenstand/XXVII/I/786">786 d.B.</a>'
 const DEADLINE_STAGE = 'Gesundheitsausschuss: Fristsetzung für Berichterstattung: 24.05.2021'
@@ -85,14 +86,15 @@ describe('versionListOf', () => {
     expect(versionListOf({ changed: false, text: OF_REPORT }, { changed: false, text: OF_DECISION })).toEqual([])
   })
 
-  it('says nothing where a step does not say, or the Beschluss lacks its text', () => {
+  it('says nothing where a step does not say', () => {
     expect(versionListOf({ changed: null, text: OF_REPORT }, { changed: false, text: null })).toBeNull()
-    expect(versionListOf({ changed: false, text: null }, { changed: true, text: null })).toBeNull()
+    expect(versionListOf({ changed: true, text: OF_REPORT }, { changed: null, text: null })).toBeNull()
   })
 
   // 55 d.B. XXVII, the Bundesfinanzgesetz 2020: changed in committee, no Gesetzestext at the report.
-  it('leaves the committee\'s row out where its report carries no text, and keeps the plenary\'s', () => {
+  it('leaves the row of a changed text out that nobody publishes, and keeps the other', () => {
     expect(titles(versionListOf({ changed: true, text: null }, { changed: true, text: OF_DECISION }))).toEqual(['Geändert im Plenum'])
+    expect(titles(versionListOf({ changed: true, text: OF_REPORT }, { changed: true, text: null }))).toEqual(['Geändert im Ausschuss'])
   })
 })
 
@@ -150,12 +152,45 @@ describe('textVersionsOf', () => {
     clearNitroCache()
     fetchGegenstand.mockResolvedValue(report('unveränderten') as never)
     getGegenstand.mockResolvedValue(beschluss(275) as never)
-    expect(await textVersionsOf(content([amendment('angenommen'), DECISION_STAGE]), ITEM)).toBeNull()
+    await expect(textVersionsOf(content([amendment('angenommen'), DECISION_STAGE]), ITEM)).rejects.toThrow('274/BNR')
   })
 
   it('throws where a record does not arrive: a failure is no „unverändert"', async () => {
     fetchGegenstand.mockRejectedValue(new Error('timeout'))
     await expect(textVersionsOf(content(), ITEM)).rejects.toThrow()
+  })
+
+  // The page's own reading: a failure and a late answer are „gerade nicht abrufbar", never an empty list.
+  it('tells the page that a record did not arrive, or not in time', async () => {
+    fetchGegenstand.mockResolvedValue(report('unveränderten') as never)
+    expect(await textVersionsWithin(content(), ITEM)).toEqual({ documents: [], unread: false })
+    clearNitroCache()
+    fetchGegenstand.mockRejectedValue(new Error('timeout'))
+    expect(await textVersionsWithin(content(), ITEM)).toEqual({ documents: null, unread: true })
+    clearNitroCache()
+    vi.useFakeTimers()
+    try {
+      fetchGegenstand.mockReturnValue(new Promise(() => {}))
+      const late = textVersionsWithin(content(), ITEM)
+      await vi.advanceTimersByTimeAsync(REPORT_BUDGET_MS)
+      expect(await late).toEqual({ documents: null, unread: true })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  // The budget laws' lists leave the committee's text out (67 d.B. XXVIII): the comparison asks the step's own record.
+  it('asks a step\'s own record whether it changed the text, beside Parliament\'s list', async () => {
+    const listed = { ...content([amendment('angenommen'), DECISION_STAGE]), statements: { documents: [] } }
+    fetchGegenstand.mockResolvedValue(report('veränderten') as never)
+    expect(await changedByOwnRecord(listed, ITEM, 'ausschuss')).toBe(true)
+    expect(await changedByOwnRecord(listed, ITEM, 'plenum')).toBe(true)
+    expect(await changedByOwnRecord({ ...content(), statements: { documents: [] } }, ITEM, 'plenum')).toBe(false)
+    clearNitroCache()
+    fetchGegenstand.mockRejectedValue(new Error('timeout'))
+    await expect(changedByOwnRecord(listed, ITEM, 'ausschuss')).rejects.toThrow()
+    // The plenary's answer stands in the item's own Verlauf.
+    expect(await changedByOwnRecord(listed, ITEM, 'plenum')).toBe(true)
   })
 
   it('is no question of a draft\'s own record', async () => {

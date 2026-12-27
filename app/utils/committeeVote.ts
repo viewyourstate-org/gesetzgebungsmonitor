@@ -104,7 +104,7 @@ export function committeeVoteRow(vote: CommitteeVote | null | undefined, item: P
     const why = item === 'ausschussantrag' ? COMMITTEE_VOTE_DE.gapWhyOwnMotion : COMMITTEE_VOTE_DE.gapWhy[vote.unread]
     return { gap: { kind: GAP_KIND[vote.unread], text: `${COMMITTEE_VOTE_DE.gapObject} ${why}` } }
   }
-  if (vote.refused) return { text: [COMMITTEE_VOTE_DE.refused, ...vote.votes.map((v) => refusedVoteDe(v, VOTED_ON_DE.antrag))].join(' ') }
+  if (vote.refused) return { text: [COMMITTEE_VOTE_DE.refused, ...vote.votes.map((v) => refusedVoteDe(v, VOTED_ON_DE[item]))].join(' ') }
   return { text: votesDe(vote.votes) }
 }
 

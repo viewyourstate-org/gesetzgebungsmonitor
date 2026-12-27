@@ -158,8 +158,9 @@ holds, and the other areas: `docs/decisions.md`.
 - **„Text unverändert beschlossen" needs a source that says so:**
   Parliament's list of the text's versions, or, where the record has none, the
   committee's report („unveränderten") together with a Verlauf that names no
-  adopted Abänderungsantrag (`textVersions.ts`). A text at the report or at
-  the Beschluss proves no change, and a list proves nothing against the
+  adopted Abänderungsantrag; without a report, a committee's own motion or a
+  Fristsetzung, the Verlauf alone (`textVersions.ts`). A text at the report or
+  at the Beschluss proves no change, and a list proves nothing against the
   report. Where neither answers, the page says „beschlossen" and nothing about
   the text (`amendedStations`), and „Im Parlament" says „Nicht
   veröffentlicht", never „keine geänderte Fassung" (maintainer). On a draft's
@@ -195,7 +196,8 @@ holds, and the other areas: `docs/decisions.md`.
   - Beside a refusal „dafür" names what it is for („Für den Antrag: …"):
     alone it turns a Klub's vote into its opposite.
   - An Abänderungsantrag, adopted or refused, names its movers' Klubs and the
-    vote on it, at the step that held it. A vote the record does not tie to one
+    vote on it, at the step that held it; the committee's names no movers,
+    whom its report gives by person. A vote the record does not tie to one
     motion is left out, and the page says so (`committeeAmendmentsOf`).
   - The Bundesrat's „OF" is written „Mitglieder ohne Klub", never as a Klub
     (maintainer).
