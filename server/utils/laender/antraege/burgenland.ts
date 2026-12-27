@@ -88,6 +88,9 @@ const NUMBER_RE = /^(?:\d{2} - \d{1,4}|\d{4}-\d{4})$/
 /** The Vorlagenarten that hold motions of the Klubs and of deputies. */
 const MOTION_KINDS = /^(?:Klubvorlagen|selbständige Anträge von Ldt-Abgeordneten)$/
 
+/** The Vorlagenart of the Landesregierung's Vorlagen, read for the drafts' way (`../bgldLandtag.ts`). */
+export const VORLAGE_KIND = /^Regierungsvorlagen?$/
+
 /** A view's pages at most, against a pager that never ends (GP XXII has about 38). */
 const MAX_PAGES = 80
 
@@ -109,11 +112,11 @@ export interface BgldRow {
 
 /**
  * One page of a view → its rows. Throws `LandSourceError` where the page is
- * not the view, `LandEntryError` where a motion's row cannot be read. A row
+ * not the view, `LandEntryError` where a row of the kinds asked for (default: the motions') cannot be read. A row
  * with neither Zahl nor Vorlagenart nor Betreff (one stands atop GP XXII's
  * view, 19.12.2026) is an empty document and no entry.
  */
-export function parseBgldView(html: string): BgldRow[] {
+export function parseBgldView(html: string, kinds: RegExp = MOTION_KINDS): BgldRow[] {
   if (!/<h1 class="parlmatview">Vorlagen (?:&#8212;|—) nach Zahl<\/h1>/.test(html) || !/>Zahl<\/span>[\s\S]*>Vorlagenart<\/span>[\s\S]*>Betreff<\/span>/.test(html)) {
     throw new LandSourceError('bgld', 'Ansicht „Vorlagen — nach Zahl" fehlt')
   }
@@ -123,9 +126,9 @@ export function parseBgldView(html: string): BgldRow[] {
     if (cells.length !== 3) continue
     const [number, kind, betreff] = cells.map(text) as [string, string, string]
     if (!number && !kind && !betreff) continue
-    if (!MOTION_KINDS.test(kind)) continue
+    if (!kinds.test(kind)) continue
     const unid = /documentId=([0-9A-Fa-f]{32})['"]/.exec(cells[2]!)?.[1]
-    if (!NUMBER_RE.test(number) || !unid || !betreff) throw new LandEntryError('bgld', `Antrag ohne lesbare Zahl, Link oder Betreff: ${number || '?'}`)
+    if (!NUMBER_RE.test(number) || !unid || !betreff) throw new LandEntryError('bgld', `Zeile ohne lesbare Zahl, Link oder Betreff: ${number || '?'}`)
     out.push({ number, kind, betreff, unid: unid.toUpperCase() })
   }
   return out
@@ -356,28 +359,28 @@ export function parseBgldItem(html: string, row: BgldRow, period: string): BgldI
   }
 }
 
-/** One period's view, page by page, each page's motion rows as it is read. */
-export async function* bgldViewPages(fetch: AntragFetch, view: string): AsyncGenerator<BgldRow[]> {
+/** One period's view, page by page, each page's rows of the kinds asked for (default: the motions') as it is read. */
+export async function* bgldViewPages(fetch: AntragFetch, view: string, kinds: RegExp = MOTION_KINDS): AsyncGenerator<BgldRow[]> {
   const first = bgldViewUrl(view)
   let html = await fetch.text(first)
   const sessionId = bgldSessionId(html)
   if (!sessionId) throw new LandSourceError('bgld', `Ansicht ohne Sitzung: ${view}`)
-  yield parseBgldView(html)
+  yield parseBgldView(html, kinds)
   for (let page = 1; page < MAX_PAGES; page++) {
     const next = bgldAntragNextPage(html, first, sessionId)
     if (!next) return
     html = await fetch.text(next.url, next.init)
     // A postback the server did not take answers with the first page again: never counted twice.
     if (bgldPageNumber(html) !== page + 1) throw new LandSourceError('bgld', `Seite ${page + 1} von ${view} nicht erreicht`)
-    yield parseBgldView(html)
+    yield parseBgldView(html, kinds)
   }
   throw new LandSourceError('bgld', `Mehr als ${MAX_PAGES} Seiten: ${view}`)
 }
 
-/** Every motion row of one period's view. */
-export async function readBgldView(fetch: AntragFetch, view: string): Promise<BgldRow[]> {
+/** Every row of one period's view of the kinds asked for. */
+export async function readBgldView(fetch: AntragFetch, view: string, kinds: RegExp = MOTION_KINDS): Promise<BgldRow[]> {
   const rows: BgldRow[] = []
-  for await (const page of bgldViewPages(fetch, view)) rows.push(...page)
+  for await (const page of bgldViewPages(fetch, view, kinds)) rows.push(...page)
   return rows
 }
 

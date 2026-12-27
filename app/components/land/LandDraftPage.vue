@@ -179,8 +179,10 @@ const fristSource = computed(() => (props.land === 'ooe' && draft.value?.kind ==
 /* Its credit line only beside a fact the Land gives, as under the other frames; a frame of gaps alone has no source to name. */
 const fristGapSourced = computed(() => (fristGapRows.value ?? []).some((r) => !r.gap))
 
+/* RIS's fields draw the bar's way only where no record of the Landtag does (`procedureFrom`, Burgenland). */
+const barEnacted = computed(() => (data.value?.procedureFrom === 'landtag' ? null : data.value?.enacted ?? null))
 const stationList = computed(() =>
-  draft.value ? landStations(draft.value, data.value?.statements?.length ?? null, data.value?.procedure, data.value?.comparisons, data.value?.statementBundles ?? 0, data.value?.chainGap ?? null, data.value?.enacted ?? null, data.value?.landNote ? `#${SECTION_ID.begutachtung}` : null) : [])
+  draft.value ? landStations(draft.value, data.value?.statements?.length ?? null, data.value?.procedure, data.value?.comparisons, data.value?.statementBundles ?? 0, data.value?.chainGap ?? null, barEnacted.value, data.value?.landNote ? `#${SECTION_ID.begutachtung}` : null) : [])
 /* Where the bar's comparison links land: the Landtag's is the committee's
    (Oberösterreich) or the way to the Kundmachung (Salzburg). */
 const comparisonAnchors = computed(() => ({

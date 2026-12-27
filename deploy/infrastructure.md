@@ -141,7 +141,9 @@ Bund-zu-Land map's beside them (`bund-land/<GP>.json`,
 `server/utils/bund-land/bundLandStore.ts`, read in the same build), the
 Landtag Steiermark's periods (`stmk-perioden/`, `stmk-landtag/`,
 `server/utils/laender/stmkPastStore.ts`: losing them costs some 170 requests
-to the Land) and the pause after a site's refusal (`pauses/<name>.json`,
+to the Land), the register of Burgenland's Landtag (`bgld-landtag/`,
+`server/utils/laender/bgldLandtagStore.ts`: losing it costs some 200 requests,
+a quarter of an hour) and the pause after a site's refusal (`pauses/<name>.json`,
 `server/utils/laender/pauseFile.ts`: losing it asks a site too early). The
 Länder archive is the one thing there that cannot be recovered at all once a
 Land has deleted its draft — it has no backup yet, and it is not republished

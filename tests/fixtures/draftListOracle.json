@@ -372,7 +372,6 @@
     "afterMoving": true
    },
    "sourceUnavailable": {
-    "bgld": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
     "sbg": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "t": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
@@ -450,7 +449,6 @@
     "afterMoving": true
    },
    "sourceUnavailable": {
-    "bgld": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
     "sbg": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "stmk": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
@@ -3353,7 +3351,6 @@
     "afterMoving": false
    },
    "sourceUnavailable": {
-    "bgld": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
     "sbg": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "t": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
@@ -3400,7 +3397,6 @@
     "afterMoving": false
    },
    "sourceUnavailable": {
-    "bgld": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
     "sbg": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "stmk": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
@@ -6156,13 +6152,13 @@
     "afterMoving": false
    },
    "applyingLaender": [
+    "bgld",
     "ktn",
     "ooe",
     "stmk",
     "vbg"
    ],
    "sourceUnavailable": {
-    "bgld": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
     "sbg": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "t": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
@@ -6267,12 +6263,12 @@
     "afterMoving": false
    },
    "applyingLaender": [
+    "bgld",
     "ktn",
     "ooe",
     "vbg"
    ],
    "sourceUnavailable": {
-    "bgld": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
     "sbg": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "stmk": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
@@ -22534,7 +22530,6 @@
     "afterMoving": false
    },
    "sourceUnavailable": {
-    "bgld": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
     "sbg": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "stmk": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
@@ -23568,7 +23563,6 @@
     "afterMoving": false
    },
    "sourceUnavailable": {
-    "bgld": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
     "sbg": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "stmk": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
@@ -24851,12 +24845,12 @@
     "afterMoving": false
    },
    "applyingLaender": [
+    "bgld",
     "ktn",
     "ooe",
     "vbg"
    ],
    "sourceUnavailable": {
-    "bgld": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
     "sbg": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "stmk": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
@@ -27087,7 +27081,6 @@
      ]
     }
    ],
-   "countLabel": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
    "visibleKinds": {
     "drafts": 0,
     "motions": 0,
@@ -27122,12 +27115,12 @@
     "afterMoving": false
    },
    "applyingLaender": [
+    "bgld",
     "ktn",
     "ooe",
     "vbg"
    ],
    "sourceUnavailable": {
-    "bgld": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
     "sbg": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "stmk": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
@@ -27354,13 +27347,13 @@
     "afterMoving": false
    },
    "applyingLaender": [
+    "bgld",
     "ktn",
     "ooe",
     "stmk",
     "vbg"
    ],
    "sourceUnavailable": {
-    "bgld": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
     "sbg": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "t": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
@@ -27734,7 +27727,7 @@
     "afterMoving": false
    },
    "sourceUnavailable": {
-    "bgld": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
+    "bgld": "Länder-Entwürfe haben kein Ministerium",
     "ktn": "Länder-Entwürfe haben kein Ministerium",
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
     "ooe": "Länder-Entwürfe haben kein Ministerium",
@@ -28253,12 +28246,12 @@
     "afterMoving": false
    },
    "applyingLaender": [
+    "bgld",
     "ktn",
     "ooe",
     "vbg"
    ],
    "sourceUnavailable": {
-    "bgld": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
     "sbg": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "stmk": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
@@ -28652,13 +28645,13 @@
     "afterMoving": false
    },
    "applyingLaender": [
+    "bgld",
     "ktn",
     "ooe",
     "stmk",
     "vbg"
    ],
    "sourceUnavailable": {
-    "bgld": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
     "sbg": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "t": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
@@ -28920,12 +28913,12 @@
     "afterMoving": false
    },
    "applyingLaender": [
+    "bgld",
     "ktn",
     "ooe",
     "vbg"
    ],
    "sourceUnavailable": {
-    "bgld": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
     "sbg": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "stmk": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
@@ -29236,13 +29229,13 @@
     "afterMoving": false
    },
    "applyingLaender": [
+    "bgld",
     "ktn",
     "ooe",
     "stmk",
     "vbg"
    ],
    "sourceUnavailable": {
-    "bgld": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
     "sbg": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "t": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
@@ -29337,7 +29330,7 @@
     "afterMoving": false
    },
    "sourceUnavailable": {
-    "bgld": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
+    "bgld": "Länder-Entwürfe haben kein Thema des Parlaments",
     "ktn": "Länder-Entwürfe haben kein Thema des Parlaments",
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
     "ooe": "Länder-Entwürfe haben kein Thema des Parlaments",
@@ -29406,7 +29399,6 @@
     "afterMoving": false
    },
    "sourceUnavailable": {
-    "bgld": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
     "sbg": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "stmk": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
@@ -29511,12 +29503,12 @@
     "afterMoving": false
    },
    "applyingLaender": [
+    "bgld",
     "ktn",
     "ooe",
     "vbg"
    ],
    "sourceUnavailable": {
-    "bgld": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
     "sbg": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "stmk": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
@@ -29801,13 +29793,13 @@
     "afterMoving": false
    },
    "applyingLaender": [
+    "bgld",
     "ktn",
     "ooe",
     "stmk",
     "vbg"
    ],
    "sourceUnavailable": {
-    "bgld": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
     "sbg": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "t": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
@@ -30076,13 +30068,13 @@
     "afterMoving": false
    },
    "applyingLaender": [
+    "bgld",
     "ktn",
     "ooe",
     "stmk",
     "vbg"
    ],
    "sourceUnavailable": {
-    "bgld": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
     "sbg": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "t": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
@@ -30883,7 +30875,6 @@
      ]
     }
    ],
-   "countLabel": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
    "visibleKinds": {
     "drafts": 0,
     "motions": 0,
@@ -30918,13 +30909,13 @@
     "afterMoving": false
    },
    "applyingLaender": [
+    "bgld",
     "ktn",
     "ooe",
     "stmk",
     "vbg"
    ],
    "sourceUnavailable": {
-    "bgld": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
     "sbg": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "t": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
@@ -31381,7 +31372,7 @@
     "afterMoving": false
    },
    "sourceUnavailable": {
-    "bgld": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
+    "bgld": "Länder-Entwürfe haben kein Thema des Parlaments",
     "ktn": "Länder-Entwürfe haben kein Thema des Parlaments",
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
     "ooe": "Länder-Entwürfe haben kein Thema des Parlaments",
@@ -31899,13 +31890,13 @@
     "afterMoving": false
    },
    "applyingLaender": [
+    "bgld",
     "ktn",
     "ooe",
     "stmk",
     "vbg"
    ],
    "sourceUnavailable": {
-    "bgld": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
     "sbg": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "t": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
@@ -32092,7 +32083,6 @@
     "afterMoving": false
    },
    "sourceUnavailable": {
-    "bgld": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
     "sbg": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "stmk": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
@@ -32326,13 +32316,13 @@
     "afterMoving": false
    },
    "applyingLaender": [
+    "bgld",
     "ktn",
     "ooe",
     "stmk",
     "vbg"
    ],
    "sourceUnavailable": {
-    "bgld": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
     "sbg": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "t": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
@@ -32556,12 +32546,12 @@
     "afterMoving": false
    },
    "applyingLaender": [
+    "bgld",
     "ktn",
     "ooe",
     "vbg"
    ],
    "sourceUnavailable": {
-    "bgld": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
     "sbg": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "stmk": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
@@ -32698,7 +32688,6 @@
     "afterMoving": false
    },
    "sourceUnavailable": {
-    "bgld": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
     "sbg": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "t": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
@@ -33546,7 +33535,6 @@
     "afterMoving": false
    },
    "sourceUnavailable": {
-    "bgld": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
     "sbg": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "t": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
@@ -33623,7 +33611,6 @@
     "afterMoving": false
    },
    "sourceUnavailable": {
-    "bgld": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
     "sbg": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "t": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
@@ -33879,7 +33866,7 @@
     "afterMoving": false
    },
    "sourceUnavailable": {
-    "bgld": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
+    "bgld": "Länder-Entwürfe haben kein Thema des Parlaments",
     "ktn": "Länder-Entwürfe haben kein Thema des Parlaments",
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
     "ooe": "Länder-Entwürfe haben kein Thema des Parlaments",
@@ -34317,12 +34304,12 @@
     "afterMoving": false
    },
    "applyingLaender": [
+    "bgld",
     "ktn",
     "ooe",
     "vbg"
    ],
    "sourceUnavailable": {
-    "bgld": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
     "sbg": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "stmk": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
@@ -34670,7 +34657,6 @@
     "afterMoving": false
    },
    "sourceUnavailable": {
-    "bgld": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
     "sbg": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "t": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
@@ -35259,7 +35245,6 @@
     "afterMoving": false
    },
    "sourceUnavailable": {
-    "bgld": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
     "sbg": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "t": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
@@ -35771,7 +35756,6 @@
     "afterMoving": false
    },
    "sourceUnavailable": {
-    "bgld": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
     "sbg": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "t": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
@@ -36261,13 +36245,13 @@
     "afterMoving": false
    },
    "applyingLaender": [
+    "bgld",
     "ktn",
     "ooe",
     "stmk",
     "vbg"
    ],
    "sourceUnavailable": {
-    "bgld": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
     "sbg": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "t": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
@@ -36321,7 +36305,7 @@
     "afterMoving": false
    },
    "sourceUnavailable": {
-    "bgld": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
+    "bgld": "Länder-Entwürfe haben kein Ministerium",
     "ktn": "Länder-Entwürfe haben kein Ministerium",
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
     "ooe": "Länder-Entwürfe haben kein Ministerium",
@@ -36637,7 +36621,7 @@
     "afterMoving": false
    },
    "sourceUnavailable": {
-    "bgld": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
+    "bgld": "Länder-Entwürfe haben kein Thema des Parlaments",
     "ktn": "Länder-Entwürfe haben kein Thema des Parlaments",
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
     "ooe": "Länder-Entwürfe haben kein Thema des Parlaments",
@@ -36707,7 +36691,6 @@
     "afterMoving": false
    },
    "sourceUnavailable": {
-    "bgld": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
     "sbg": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "t": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
@@ -38002,12 +37985,12 @@
     "afterMoving": false
    },
    "applyingLaender": [
+    "bgld",
     "ktn",
     "ooe",
     "vbg"
    ],
    "sourceUnavailable": {
-    "bgld": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
     "sbg": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "stmk": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
@@ -38062,7 +38045,6 @@
     "afterMoving": false
    },
    "sourceUnavailable": {
-    "bgld": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
     "sbg": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "stmk": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
@@ -39489,13 +39471,13 @@
     "afterMoving": false
    },
    "applyingLaender": [
+    "bgld",
     "ktn",
     "ooe",
     "stmk",
     "vbg"
    ],
    "sourceUnavailable": {
-    "bgld": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
     "sbg": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",
     "t": "Nicht im Monitor: was zwischen Begutachtung und Kundmachung mit diesen Länder-Entwürfen geschieht",

@@ -75,6 +75,22 @@ const RUNNING_HEAD_RE = /^(?:[A-Z]:\\|\\\\)\S|\.docx?\s*\\\s*\d{2}\.\d{2}\.\d{4}
  */
 export const SESSION_STAMP_RE = /^REG[.-]SITZG\.?$/
 
+/**
+ * The number Burgenland's Landtag stamps on the first page of every
+ * document it registers, „22 - 940" and since 2025 „2100-0343"
+ * (27.12.2026): that page's first line of text or its last, and there also
+ * behind the last word without a space („… §§ 8 bis 10.“22 - 1282"). Against
+ * the draft it read as inserted into the § at the page's foot, in 7 of 24
+ * sampled Vorlagen. So the first page's edges only: over the 1,012 cached
+ * Land PDFs it takes a line from 43, every one Burgenland's.
+ */
+const LANDTAG_STAMP_RE = /(?<![\d\s–-])\d{2}(?:00)? ?- ?\d{3,4}$/
+export function withoutLandtagStamp(page: string): string {
+  const lines = page.trim().split('\n')
+  if (LANDTAG_STAMP_RE.exec(lines[0]!.trim())?.index === 0) return lines.slice(1).join('\n')
+  return [...lines.slice(0, -1), lines.at(-1)!.trim().replace(LANDTAG_STAMP_RE, '')].join('\n')
+}
+
 /** A page's lines of law text: without its running head and footer, a session stamp at its head, and a bare number at its edge (`BARE_NUMBER_RE`). */
 function pageLines(page: string): string[] {
   const all = page.split('\n').map((l) => l.replace(/\s+/g, ' ').trim())
@@ -478,7 +494,7 @@ const ANNEXES_HEADING_RE = /^Anlagen$/
  * marks it — then the PDF is not a draft law this reader can take apart.
  */
 export function lawBlocksFromPdfPages(pages: readonly string[]): TextBlock[] | null {
-  const lines = restoreLostSigns(pages.flatMap(pageLines))
+  const lines = restoreLostSigns(pages.flatMap((page, n) => pageLines(n === 0 ? withoutLandtagStamp(page) : page)))
   // Where a draft leaves out the enacting clause (Salzburg's S.WFG 2025),
   // its title „Gesetz vom …… über/, mit dem …" marks the start instead.
   const clause = enactingLineOf(lines)

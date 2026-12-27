@@ -194,8 +194,8 @@ describe('the Vorlage against the text the Landtag passed (textSources, comparis
     expect(comparisonsOf('sbg', record('sbg', 'https://www.salzburg.gv.at/x/beschluss.pdf'), false)).toContainEqual(['rv', 'lgbl'])
   })
 
-  it('reads Steiermark, Tirol and Vorarlberg today', () => {
-    expect(Object.entries(LAND_PLENUM_TEXT).filter(([, read]) => read).map(([land]) => land)).toEqual(['stmk', 't', 'vbg'])
+  it('reads Burgenland, Steiermark, Tirol and Vorarlberg today', () => {
+    expect(Object.entries(LAND_PLENUM_TEXT).filter(([, read]) => read).map(([land]) => land)).toEqual(['bgld', 'stmk', 't', 'vbg'])
   })
 })
 
@@ -250,12 +250,14 @@ describe('the Plenarfassung on the page', () => {
     const tail = 'die Landtag oder Land veröffentlichen, das kundgemachte Gesetz aus dem Landesgesetzblatt im Rechtsinformationssystem.'
     // Until 17.12.2026 Steiermark's named an Ausschussbericht it does not read, and every Land's „PDF oder Word".
     expect(landTextSourcesDe('stmk')).toBe(`${head} Regierungsvorlage und den Text, den der Landtag beschlossen hat, aus den Dokumenten (PDF oder Word), ${tail}`)
-    expect(landTextSourcesDe('t')).toBe(`${head} Regierungsvorlage, Ausschussbericht und den Text, den der Landtag beschlossen hat, aus den Dokumenten (PDF), ${tail}`)
+    for (const land of ['bgld', 't'] as const) {
+      expect(landTextSourcesDe(land)).toBe(`${head} Regierungsvorlage, Ausschussbericht und den Text, den der Landtag beschlossen hat, aus den Dokumenten (PDF), ${tail}`)
+    }
     for (const land of ['ooe', 'sbg'] as const) {
       expect(landTextSourcesDe(land)).toBe(`${head} Regierungsvorlage und Ausschussbericht aus den Dokumenten (PDF), ${tail}`)
     }
     expect(landTextSourcesDe('vbg')).toBe(`${head} Regierungsvorlage und den Text, den der Landtag beschlossen hat, aus den Dokumenten (PDF), ${tail}`)
-    for (const land of ['bgld', 'ktn', 'noe', 'w'] as const) {
+    for (const land of ['ktn', 'noe', 'w'] as const) {
       expect(landTextSourcesDe(land)).toBe(`${head} Regierungsvorlage aus den Dokumenten (PDF), ${tail}`)
     }
   })

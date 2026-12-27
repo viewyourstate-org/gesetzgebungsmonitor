@@ -15,6 +15,7 @@ import { isStmkDocumentUrl, stmkDocumentBytes } from '../steiermark'
 import { documentLinkParts } from '../session'
 import { STATEMENT_WORD_RE } from '../statements'
 import { isVbgUrl, readVbg } from '../vorarlberg'
+import { isBgldLandtagUrl, readBgldLandtag } from '../bgldLandtagStore'
 import { withoutSignatureStamp } from './signatureStamp'
 import { styledPages, type StyledPages } from './styledPages'
 import { withPdf } from '../../text/pdfDocument'
@@ -81,7 +82,8 @@ export interface TextSource {
  * documents goes through. Steiermark's have no address of their own and are
  * read through their Landtag page (`laender/session.ts`); its Landtag's law
  * texts come as Word, read by `pagesOfBytes` too. Vorarlberg's keep the pace
- * and the silence of its pages (`readVbg`). Tirol's Landtag
+ * and the silence of its pages (`readVbg`), and those of Burgenland's Landtag
+ * the register's (`readBgldLandtag`). Tirol's Landtag
  * documents are never read (15.12.2026: the Landtag does not let programs
  * read its Landtagsevidenz): refused before any request, so a reader says
  * the text is not readable (`closedSources.ts`).
@@ -91,6 +93,7 @@ export async function landPdfBytes(url: string): Promise<Uint8Array> {
   if (isStmkDocumentUrl(url)) return stmkDocumentBytes(url)
   const policy = { ...TEXT_POLICY, maxBytes: PDF_MAX_BYTES }
   if (isVbgUrl(url)) return readVbg(url, policy)
+  if (isBgldLandtagUrl(url)) return readBgldLandtag(url, policy)
   const { bytes } = await upstreamBytes(url, policy)
   return new Uint8Array(bytes)
 }

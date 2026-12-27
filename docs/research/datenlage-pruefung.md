@@ -154,6 +154,20 @@ Gesetzesvorlage" vorsieht. Eine Vorlage ist kein Beleg für alle.
 (Gesetzestext mit Vorblatt und Erläuterungen), den Ausschussbericht und den
 beschlossenen Text als PDF.
 
+**Nachtrag 27.12.2026, über alle Gesetze gemessen** (`pnpm
+harness:bgld-landtag`, `server/utils/laender/bgldLandtag.ts`): In seiner
+heutigen Form beginnt das Register am 25.01.2022. Seither stehen dort 146
+Regierungsvorlagen für Gesetze (XXII. GP 100, XXIII. GP 46), alle mit Text;
+141 sind beschlossen, alle mit Abstimmung, 131 mit Ausschussbericht, 128 mit
+beschlossenem Text. Von 140 Landesgesetzen, die das RIS auf eine
+Regierungsvorlage zurückführt, findet die Nummer des Ausschussberichts oder
+Beschlusstag und Titel bei 139 die Vorlage (es fehlt LGBl. Nr. 16/2023). Wo
+der Titel des Entwurfs und der Ausschussbericht beide eine Vorlage nennen, ist
+es in 100 von 100 Fällen dieselbe. Von 129 Gesetzesentwürfen, deren
+Begutachtung seither endete, haben so 121 ihren Weg durch den Landtag. Fünf
+Ausschussberichte gelesen (2022 bis 2024): keiner trägt den Gesetzestext, einer
+den Abänderungsantrag, der ein Wort ersetzt.
+
 ### Nebenbefunde: Zugang zu Quellen, die der Monitor las
 
 - **Kärnten:** Die `robots.txt` von `www.ktn.gv.at` lautet am 04.12.2026
@@ -357,8 +371,7 @@ könnte.
   tatsächlich aufgelegt wurde; welche der übrigen 121 Bestimmungen des
   Landesrechts, die das Veröffentlichungsportal nennen, Verordnungsentwürfe
   betreffen; ob die Seite eines Eintrags nach dem Ende erreichbar bleibt.
-- **Burgenland:** ob andere Vorlagen als 22 - 1992 die Begutachtung nennen; ob
-  der Ausschussbericht einen Gesetzestext trägt (nicht geöffnet).
+- **Burgenland:** ob andere Vorlagen als 22 - 1992 die Begutachtung nennen.
 - **Steiermark:** ob der „Bericht (§ 36 GeoLT)" des Ausschusses einen
   Gesetzestext trägt (nicht geöffnet).
 - **Niederösterreich:** ob der Gegenstand im Landtag den Begutachtungsentwurf

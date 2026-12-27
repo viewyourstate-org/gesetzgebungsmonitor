@@ -60,7 +60,8 @@
  *     since 17.12.2026 again, read for Steiermark (`LAND_PLENUM_TEXT.stmk`:
  *     the Landtagsbeschluss's „Gesetzestext") and since 26.12.2026 for
  *     Vorarlberg (the „Gesetzesbeschluss" on the page of the
- *     Gesetzesvorhaben), and keeps
+ *     Gesetzesvorhaben) and since 27.12.2026 for Burgenland (the Landtag's
+ *     register, `bgldLandtag.ts`), and keeps
  *     „Stellungnahmen verlinkt er beim Land" word for word, because
  *     `docs/decisions/legal.md` rests a rule on that sentence.
  *   - Oberösterreich has an entry of its own since 05.12.2026 (maintainer):

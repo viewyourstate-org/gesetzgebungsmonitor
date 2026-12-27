@@ -5,7 +5,7 @@ import { SECTION_ID } from '~/utils/detailPage'
 import type { LandStationView } from '~/utils/landStationView'
 import { citeLineDe } from '#shared/utils/citations'
 import { formatDateDe } from '#shared/utils/format'
-import { LAND_LGBL_NOT_COMPARED, LAND_NAMES_LGBL, landtagPairOf, landVoteGapDe, lgblByBeschlussDe } from '#shared/utils/laender'
+import { LAND_LGBL_NOT_COMPARED, LAND_NAMES_LGBL, landtagPairOf, landVoteGapDe, LGBL_BY_REPORT_DE, lgblByBeschlussDe } from '#shared/utils/laender'
 import { risSource } from '#shared/utils/provenance'
 import { LAND_ADDRESSES, type LandAddresses } from '#shared/utils/quellenAdressen'
 import { afterFristDe, landFirstTextToLgbl, landRouteNumberDe } from '~/utils/spine'
@@ -102,6 +102,8 @@ const recordCreditDe = computed(() => {
   if (props.land === 'ktn') return 'Quelle: Seiten des Verfassungsdienstes des Landes Kärnten, über die Geschäftszahl des Entwurfs zugeordnet'
   // Steiermark's Vorlage and Beschluss stand in its Landtag's PALLAST, joined to the draft by its Geschäftszahl and title (`stmkLandtag.ts`).
   if (props.land === 'stmk') return 'Quelle: Landtag Steiermark, über die Geschäftszahl und den Titel des Entwurfs zugeordnet'
+  // Burgenland's register names no draft: the Vorlage comes by the Landesgesetzblatt the Land names under it, else by the title (`bgldWayOf`).
+  if (props.land === 'bgld') return `Quelle: Register des Burgenländischen Landtags, über ${props.enacted ? 'das Landesgesetzblatt' : 'den Titel des Entwurfs'} zugeordnet`
   if (ofProject.value) return `Quelle: Land ${props.landName}, Seite des Gesetzesvorhabens`
   return `Quelle: Landtag ${props.landName}, wie er das Verfahren selbst verzeichnet`
 })
@@ -120,6 +122,9 @@ const vorlageName = computed(() => {
   // Steiermark: „EZ 1409/1", the Landtag's Einlagezahl (`stmkChainOf`).
   const stmk = /\bEZ\s+\d+(?:\/\d+)?/.exec(label)?.[0]
   if (stmk) return stmk
+  // Burgenland: „Zahl 2100-0343", until 2025 „Zahl 22 - 1992".
+  const bgld = /\bZahl \d+ ?- ?\d+/.exec(label)?.[0]
+  if (bgld) return bgld
   // Vorarlberg: „Nr. 162/2026", the number of the Beilage.
   const vbg = /\bNr\. \d+\/\d{4}$/.exec(label)?.[0]
   if (vbg) return vbg
@@ -364,8 +369,9 @@ function withheldLinkDe(to: 'zur Regierungsvorlage' | 'zum Initiativantrag'): st
       </FactList>
       <SectionCredits :sources="[]" :marked="false">
         <span>{{ recordCreditDe }}</span>
-        <!-- The Land's page dates no Beschluss: a law's is RIS's (`vbgProcedure`). -->
-        <span v-if="ofProject && landtag?.decision?.date">Tag des Beschlusses: RIS, Angaben zum Landesgesetzblatt</span>
+        <!-- The Land's page dates no Beschluss: a law's is RIS's (`vbgProcedure`);
+             the register of Burgenland's Landtag shows one late (`bgldChainOf`). -->
+        <span v-if="(ofProject && landtag?.decision?.date) || landtag?.decisionFrom === 'ris'">Tag des Beschlusses: RIS, Angaben zum Landesgesetzblatt</span>
       </SectionCredits>
     </div>
     <!-- What the committee changed: the Vorlage against the text in its
@@ -473,7 +479,9 @@ function withheldLinkDe(to: 'zur Regierungsvorlage' | 'zum Initiativantrag'): st
             Rechtsinformationssystem mit diesem Landesgesetzblatt verknüpft, enthält
             den Text des Entwurfs.</template><template v-else-if="kundmachung.certainBy === 'verweis'">Die Regierungsvorlage, die das
             Rechtsinformationssystem mit diesem Landesgesetzblatt verknüpft, verweist
-            auf die Stellungnahmen zu diesem Entwurf.</template><template v-else>Dieses Landesgesetzblatt enthält den Text des Entwurfs.</template>
+            auf die Stellungnahmen zu diesem Entwurf.</template><template v-else-if="kundmachung.certainBy === 'ausschussbericht'">Dieses
+            Landesgesetzblatt nennt den Bericht des Ausschusses zu seiner Regierungsvorlage.</template><template v-else-if="kundmachung.certainBy === 'beschluss'">Dieses
+            Landesgesetzblatt trägt den Tag des Landtagsbeschlusses und den Titel seiner Regierungsvorlage.</template><template v-else>Dieses Landesgesetzblatt enthält den Text des Entwurfs.</template>
         </p>
         <p v-else-if="kundmachung.certainBy === 'vorlage'" class="mt-3 text-sm text-ink-secondary">
           Vom Monitor über den Titel im Rechtsinformationssystem gefunden und bestätigt:
@@ -500,6 +508,9 @@ function withheldLinkDe(to: 'zur Regierungsvorlage' | 'zum Initiativantrag'): st
              per Land: `lgblByBeschlussDe`. -->
         <p v-else-if="kundmachung.certainBy === 'beschluss' && lgblByBeschlussDe(land)" class="mt-3 text-sm text-ink-secondary">
           {{ lgblByBeschlussDe(land) }}
+        </p>
+        <p v-else-if="kundmachung.certainBy === 'ausschussbericht'" class="mt-3 text-sm text-ink-secondary">
+          {{ LGBL_BY_REPORT_DE }}
         </p>
         <!-- The search's single candidate, nothing in the texts against it
              (`followsOn`): compared, and said on what it rests. -->

@@ -436,6 +436,8 @@ export interface LandLandtag {
   motions: LandProcedureStep[]
   /** The Beschluss: its date and the vote, the record's text after „Antrag angenommen". */
   decision: { date: string | null; vote: string | null } | null
+  /** `ris`: the Landtag's record shows no Beschluss yet, and the day is RIS's about the Landesgesetzblatt (Burgenland, 27.12.2026); so it stands without a vote (`landVoteGapDe`). */
+  decisionFrom?: 'ris'
   /**
    * How the committee voted, in the record's words, where the record gives
    * it and not the plenary's (Tirol, `tirolCommitteeVote`): „Einstimmig",
@@ -549,8 +551,13 @@ export interface LandDraftDetail {
   summary: string[] | null
   /** The Land's own record of what came after (OÖ); null where it keeps none. */
   procedure: LandProcedureStep[] | null
-  /** Where `procedure` is the Land's page of the draft, a document per station (Vorarlberg), and no record of the Landtag's; absent for every other Land. */
-  procedureFrom?: 'project'
+  /**
+   * Whose `procedure` it is, where the Land alone does not say: `project`,
+   * the Land's page of the draft, a document per station (Vorarlberg), and no
+   * record of the Landtag's; `landtag`, the Landtag's register, joined to a
+   * draft whose Land names only its Landesgesetzblatt (`enacted`, Burgenland).
+   */
+  procedureFrom?: 'project' | 'landtag'
   /** The Landtag's handling, read from that record (OÖ); null where it keeps none. */
   landtag: LandLandtag | null
   /**
@@ -800,9 +807,11 @@ export type LandDraftUncheckedReason = 'unassigned' | 'wording' | 'long' | 'draf
  * search's single candidate, with nothing in the texts against it;
  * or — Kärnten, 23.10.2026 — the one Landesgesetzblatt whose
  * title carries the date of the Landtag's Beschluss the Land records for the
- * draft, and the draft's words (`ktnKundmachung`).
+ * draft, and the draft's words (`ktnKundmachung`); or — Burgenland,
+ * 27.12.2026 — the one that names the committee's report on the
+ * Regierungsvorlage found for the draft (`bgldLawOfVorlage`).
  */
-export type LandKundmachungCertainty = 'land' | 'vorlage' | 'verweis' | 'wortlaut' | 'kette' | 'treffer' | 'beschluss'
+export type LandKundmachungCertainty = 'land' | 'vorlage' | 'verweis' | 'wortlaut' | 'kette' | 'treffer' | 'beschluss' | 'ausschussbericht'
 
 export interface LandTextDocument {
   label: string

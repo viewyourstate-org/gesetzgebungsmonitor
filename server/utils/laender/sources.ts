@@ -95,6 +95,8 @@ import {
 } from './kaernten'
 import { TIROL_LIST, TIROL_NUMBER_RE, TIROL_VO_PAGE, parseTirolList, parseTirolVoSearch, tirolFilingEmail, tirolLandtagPage, tirolVoOf, TIROL_VO_REGISTER, type TirolVoDraft } from './tirol'
 import { BGLD_CURRENT, BGLD_FILING_EMAIL, BGLD_FIRST_YEAR, BGLD_NUMBER_RE, BGLD_ORIGIN, bgldArchiveUrl, bgldNextPage, bgldUnidYear, parseBgldPage, type BgldEntry } from './burgenland'
+import { BGLD_CHAIN_GAP_DE, bgldFindsByTitle, bgldListStages, bgldWayOf, readBgldVorlagen, type BgldFind, type BgldRegister } from './bgldLandtag'
+import { bgldStoredReads } from './bgldLandtagStore'
 import { bgldStands, type BgldStand } from './bgldKundmachung'
 import { NOE_FILING_EMAIL, NOE_LIST, NOE_NUMBER_RE, NOE_RETENTION, noeDraftUrl, noeStatementsPlace, parseNoeDraftPage, parseNoeList } from './niederoesterreich'
 import { STMK_LIST, STMK_NUMBER_RE, STMK_PERIODS, holdStmkAnswer, parseStmkDraft, readStmkSearch, stmkDetailUrl, stmkJson, stmkNumber, stmkPartsOf, stmkRowsOf, stmkSearchBody, stmkSearchUrl, type StmkDraft, type StmkLandtagType, type StmkPeriod } from './steiermark'
@@ -130,7 +132,7 @@ import { hasTgu } from './landTguService'
 import { resolveKundmachung } from './texts/kundmachung'
 import { listVerdictOf, withListVerdicts, withVerdict, type VerdictsRead } from './verdicts'
 import { comparisonsOf, type LandDraftRecord } from './texts/stations'
-import { lawDecidedAt, lgblSearchDay, matchLgbl, type LgblResult } from './lgblSearch'
+import { lawDecidedAt, lgblSearchDay, matchLgbl, type LgblEntry, type LgblResult } from './lgblSearch'
 import { lgblNrKey, registerCoversFrom } from './landLaws'
 
 const LAND_POLICY: UpstreamPolicy = {
@@ -1044,6 +1046,38 @@ function bgldMerged(...lists: BgldEntry[][]): BgldEntry[] {
   return lists.flat().filter((e) => !seen.has(e.draft.id) && !!seen.add(e.draft.id))
 }
 
+/* What became of a draft in the Landtag (27.12.2026, `bgldLandtag.ts`). */
+
+/**
+ * The register of the Landtag, every law's Vorlage since January 2022, read
+ * in the background and held on disk (`bgldLandtagStore.ts`): cold some 200
+ * requests at the site's pace, a quarter of an hour; a rebuild every six
+ * hours asks for the running period's pages and the Vorlagen without a
+ * Beschluss. No page waits for it longer than `BGLD_CHAIN_BUDGET_MS`.
+ */
+const bgldRegister = defineCachedFunction(
+  (): Promise<BgldRegister> => readBgldVorlagen(bgldStoredReads()),
+  { name: 'land-bgld-landtag', base: DERIVED_CACHE, getKey: () => 'alle', ...staleWithin(DAY_SCALE_TTL_S, DAY_STALE_S) },
+)
+
+/** What a draft's way is worked out from; the title's finds over every draft of the Land, or a rival is not seen (`bgldFindsByTitle`). */
+interface BgldMatch { register: BgldRegister; finds: ReadonlyMap<string, BgldFind>; index: LgblEntry[] }
+
+async function bgldMatch(drafts: () => Promise<readonly LandConsultation[]>): Promise<BgldMatch> {
+  const [register, all, index] = await Promise.all([bgldRegister(), drafts(), fetchLgblIndex('bgld')])
+  return { register, finds: bgldFindsByTitle(all, register), index }
+}
+
+/** How long a draft's page waits for its way; what is not in goes on behind it, and the page says „gerade nicht abrufbar". */
+const BGLD_CHAIN_BUDGET_MS = 3_000
+/** How long a list waits: only a register already read is used. */
+const BGLD_LIST_BUDGET_MS = 200
+
+const bgldRegisterFailed = (err: unknown) => {
+  console.warn('[laender] Landtag bgld nicht abrufbar:', err instanceof Error ? err.message : err)
+  return null
+}
+
 /** The Land's lines under these entries, as a key: a line the Land adds or corrects is another answer at once. */
 function bgldLinesKey(entries: readonly BgldEntry[]): string {
   return storageKeyOf(entries.flatMap(({ draft, outcome: o }) => (o ? [`${draft.id} ${o === 'unread' ? o : `${o.organ} ${o.decidedAt} ${o.nr}`}`] : [])).join('\n'))
@@ -1077,13 +1111,21 @@ function bgldDraft(entry: BgldEntry, stands: Record<string, BgldStand> | null): 
   return { ...entry.draft, stage: stands?.[entry.draft.id]?.stage ?? 'unknown' }
 }
 
+async function bgldAll(): Promise<LandConsultation[]> {
+  const entries = bgldMerged(...await Promise.all([bgldCurrent(), bgldArchive(bgldYears())]))
+  const stands = await bgldStandsOf(entries)
+  return entries.map((e) => bgldDraft(e, stands))
+}
+
 const burgenland: LandReader = {
   listUrl: BGLD_CURRENT,
   current: async () => (await bgldCurrent()).map((e) => e.draft),
-  all: async () => {
-    const entries = bgldMerged(...await Promise.all([bgldCurrent(), bgldArchive(bgldYears())]))
-    const stands = await bgldStandsOf(entries)
-    return entries.map((e) => bgldDraft(e, stands))
+  all: bgldAll,
+  /* The rows without a Landesgesetzblatt of the Land's own, by the register
+   * once it is read; the lists start its reading, and wait for nothing. */
+  listStages: async (rows) => {
+    const match = await withinBudget(bgldMatch(async () => rows).catch(bgldRegisterFailed), BGLD_LIST_BUDGET_MS)
+    return match ? bgldListStages(rows, match.register, match.finds, match.index) : rows
   },
   detail: async (number) => {
     if (!BGLD_NUMBER_RE.test(number)) return null
@@ -1115,6 +1157,26 @@ const burgenland: LandReader = {
       ...(stand?.enacted ? { enacted: stand.enacted } : {}),
       retentionNote: null,
       listUrl: BGLD_CURRENT,
+    }
+  },
+  /* The Landtag's part of a closed Gesetzesentwurf, from its register
+   * (`bgldWayOf`). Where it is not in within the budget, a draft whose Land
+   * names its Landesgesetzblatt keeps the record of RIS's fields; every
+   * other says that the register is being read. */
+  chain: async (record) => {
+    const { draft, enacted } = record
+    if (draft.active || draft.kind !== 'gesetz' || (enacted && enacted.from !== 'ris')) return record
+    const match = await withinBudget(bgldMatch(bgldAll).catch(bgldRegisterFailed), BGLD_CHAIN_BUDGET_MS)
+    if (!match) return enacted ? record : { ...record, chainGap: { station: 'rv', kind: 'unavailable', text: BGLD_CHAIN_GAP_DE.unavailable } }
+    const { chain, gap } = bgldWayOf(draft, match.register, match.finds, match.index)
+    if (!chain) return gap ? { ...record, chainGap: gap } : record
+    return {
+      ...record,
+      draft: { ...draft, stage: chain.stage },
+      procedure: chain.procedure,
+      procedureFrom: 'landtag',
+      landtag: chain.landtag,
+      ...(gap ? { chainGap: gap } : {}),
     }
   },
 }

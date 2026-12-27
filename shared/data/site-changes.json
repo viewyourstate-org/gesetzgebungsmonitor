@@ -15,6 +15,13 @@
       "where": "/laender/salzburg"
     },
     {
+      "id": "burgenland-landtag",
+      "day": "2026-12-27",
+      "title": "Burgenland: der Weg durch den Landtag",
+      "text": "Bei Gesetzesentwürfen aus dem Burgenland, die seit 2022 in den Landtag kamen, stehen jetzt die Regierungsvorlage, der Bericht des Ausschusses, der Beschluss und die Abstimmung dabei. Auf der Seite eines Entwurfs steht auch, was sich nach der Begutachtung und im Landtag an seinem Text geändert hat.",
+      "where": "/laender/burgenland"
+    },
+    {
       "id": "vorarlberg-gesetzesvorhaben",
       "day": "2026-12-26",
       "title": "Abgeschlossene Gesetzesvorhaben aus Vorarlberg",

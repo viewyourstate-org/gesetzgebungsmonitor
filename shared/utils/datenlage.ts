@@ -130,9 +130,12 @@ const LAND_STATE: Record<LandCode, Record<CoverageRow, StateAndText>> = {
     // 14.12.2026).
     frist: ['partial', R.noStart],
     // The same line of the archive; the Regierungsvorlage the Land names nowhere
-    // (datenlage-pruefung.md, 04.12.2026). RIS gives its number for the Landesgesetzblatt
-    // the line names, and the monitor reads both since 26.12.2026 (`bgldKundmachung.ts`).
-    way: ['partial', 'das Archiv nennt zu abgeschlossenen Entwürfen den Beschluss und das Gesetzblatt, die Vorlage nicht; deren Nummer liest der Monitor ab 2015 im RIS'],
+    // (datenlage-pruefung.md, 04.12.2026). Since 27.12.2026 the monitor finds it in the
+    // Landtag's register (`bgldLandtag.ts`): by the committee's report RIS names at the
+    // Landesgesetzblatt, else by the title; 121 of 129 Gesetzesentwürfe whose Frist ended
+    // since the register's new form (25.01.2022, `pnpm harness:bgld-landtag`). Before that RIS's
+    // number alone (`bgldKundmachung.ts`).
+    way: ['partial', 'das Archiv nennt zu abgeschlossenen Entwürfen den Beschluss und das Gesetzblatt, die Vorlage nicht; der Monitor sucht sie seit 2022 im Register des Landtags, über das Gesetzblatt oder den Titel, davor nennt er nur ihre Nummer aus dem RIS, ab 2015', 'derived'],
     // The Land names it, and the monitor reads it since 26.12.2026: 1,099 of the archive's
     // 1,166 closed drafts carry the line (`pnpm harness:bgld-archive`), so „teilweise". Where
     // it is missing or names another draft's (8 of 714 in RIS), the title search answers:
@@ -141,9 +144,10 @@ const LAND_STATE: Record<LandCode, Record<CoverageRow, StateAndText>> = {
     // datenlage-pruefung.md, measured 14.11.2026: 6 of 130 Gesetzesentwürfe in the period of
     // GP XXVII (2019–2024) carry one, none of the 111 in the periods of GP XXVI and XXVIII.
     tgu: ['partialNone', 'selten beigelegt'],
-    // The Landtag's documents rest on one item read (datenlage-pruefung.md, 04.12.2026).
+    // The register holds the Vorlage of all 146 laws since 2022 and the text the Landtag passed
+    // of 128 of the 141 decided (`pnpm harness:bgld-landtag`, 27.12.2026); neither names the draft.
     // The Landesgesetzblatt's text is linked and not compared yet (`LAND_LGBL_NOT_COMPARED`).
-    texts: ['partialNone', 'das Archiv verlinkt das Gesetzblatt; Vorlage und beschlossenen Text führt der Landtag, ohne Verweis auf den Entwurf'],
+    texts: ['partialPart', 'Vorlage und beschlossener Text stehen im Register des Landtags, der beschlossene nicht bei jedem Gesetz; der Monitor liest beide seit 2022, das Gesetzblatt verlinkt er nur'],
     // Sample of 14.12.2026: the archive of 2024, its first page, links 37 Stellungnahmen under
     // Gesetzesentwürfe and 20 under Verordnungsentwürfe; the two running drafts none yet.
     statements: ['published', R.afterFrist],
@@ -480,10 +484,9 @@ const LAND_EXTRA: Record<LandCode, Record<'statementCount' | 'eu', StateAndText>
  * count of the lists decides none of these (`tests/datenlageRecord.test.ts`).
  */
 const LAND_VOTE: Record<LandCode, StateAndText> = {
-  // landtagsregister.md, Burgenland: a Gegenstand's timeline ends in „Beschluss —
-  // Abstimmungsergebnis: angenommen (dafür: …)" (one Initiativantrag read, 22 - 2004). The
-  // monitor reads the register's motions, not their vote.
-  bgld: ['publishedNone', 'das Register des Landtags nennt beim Beschluss das Abstimmungsergebnis und wer dafür stimmte; gelesen an einem Initiativantrag'],
+  // Since 27.12.2026 read (`bgldVoteOf`): the item's timeline ends in „Beschluss —
+  // Abstimmungsergebnis: angenommen (dafür: …)", 141 of 141 Vorlagen decided since 2022.
+  bgld: ['published', 'im Register des Landtags beim Beschluss: „einstimmig“ oder mit den Klubs, die zustimmen, und Abgeordneten ohne Klub; der Monitor liest sie, wo er die Vorlage zum Entwurf findet'],
   // `LAND_VOTE_GAP_DE.ktn`: the Verfassungsdienst's pages give the Beschluss with its sitting
   // and no vote (35 of 35, 2021 and 2026). The Landtag's protocols stand on www.ktn.gv.at,
   // whose robots.txt reads „User-agent: *" / „Disallow: /" (read 05.12.2026,

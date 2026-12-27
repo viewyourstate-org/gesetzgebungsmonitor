@@ -291,6 +291,10 @@ Landtag" mit dem Ausschussbericht als PDF, „Behandlung im Landtag" (66.
 Sitzung), „Beschluss — Abstimmungsergebnis: angenommen (dafür: …)" mit dem
 beschlossenen Text als PDF.
 
+**Regierungsvorlagen:** seit 27.12.2026 liest der Monitor auch sie und ordnet
+sie den Begutachtungsentwürfen zu; Messung: `datenlage-pruefung.md`,
+„Burgenland · Weg und Texte".
+
 **Ausschüsse:** als Schritt im Gegenstand (Ausschussbericht). Ob
 Ausschussanträge eine eigene Vorlagenart sind, ist nicht geprüft.
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lawBlocksFromPdfPages } from '../server/utils/laender/draftPdfLaw'
+import { lawBlocksFromPdfPages, withoutLandtagStamp } from '../server/utils/laender/draftPdfLaw'
 import { diffLandDraft, landDraftUnits, packageChanges } from '../server/utils/laender/landLawDiff'
 import { lgblUnits } from '../server/utils/laender/lgblUnits'
 import { draftByContent, draftCandidates, draftDocument, draftExplanationsDocument, draftSource, isMailTitle, notADraft, repairMacRoman, repairMisreadFonts, type TextRun } from '../server/utils/laender/texts/read'
@@ -25,6 +25,21 @@ describe('lawBlocksFromPdfPages — a Land draft from its PDF', () => {
     expect(titled.find((b) => b.kind === 'article')!.text).toBe('Artikel I Änderung des Oö. X-Gesetzes')
     const untitled = lawBlocksFromPdfPages([page('Der Oö. Landtag hat beschlossen:', 'Artikel I', 'Das Oö. Sozialberufegesetz (Oö. SBG), LGBl. Nr. 63/2008, in der Fassung des Landesgesetzes', 'LGBl. Nr. 49/2017, wird wie folgt geändert:', '1. § 1 entfällt.')])!
     expect(untitled.find((b) => b.kind === 'article')!.text).toBe('Artikel I')
+  })
+
+  it('drops the number Burgenland\'s Landtag stamps on the first page, at its head, its foot or behind its last word (27.12.2026)', () => {
+    expect(withoutLandtagStamp(page('22 - 1914', 'Gesetz vom ……, mit dem …'))).toBe('Gesetz vom ……, mit dem …')
+    expect(withoutLandtagStamp(page('2100-0030', 'Gesetz'))).toBe('Gesetz')
+    expect(withoutLandtagStamp(page('… die Identität', '22 - 940'))).toBe('… die Identität\n')
+    expect(withoutLandtagStamp(page('4. …', '§§ 8 bis 10.“22 - 1282'))).toBe('4. …\n§§ 8 bis 10.“')
+    // Another number at the page's edge is the law's.
+    for (const line of ['LGBl. Nr. 22 - 1282', '§§ 22 - 128', '12 bis 2100', '10–22 - 1282']) expect(withoutLandtagStamp(page('Text', line))).toBe(page('Text', line))
+    const law = (first: string[], last: string[]) => [
+      page(...first, 'Gesetz vom ……, mit dem das X-Gesetz geändert wird', 'Der Landtag hat beschlossen:', 'Das X-Gesetz, LGBl. Nr. 1/2020, wird wie folgt geändert:', '1. § 4 lautet: „Die Behörde', ...last),
+      page('entscheidet.“'),
+    ]
+    expect(landDraftUnits(law([], ['22 - 940']))).toEqual(landDraftUnits(law([], [])))
+    expect(landDraftUnits(law(['22 - 940'], []))).toEqual(landDraftUnits(law([], [])))
   })
 
   it('keeps a quoted list’s numbers in the payload', () => {

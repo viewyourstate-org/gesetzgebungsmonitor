@@ -207,9 +207,9 @@ describe('a cell\'s mark and words', () => {
   it('says of Burgenland what its archive names, and leaves open only what nobody could read (04.12.2026)', () => {
     const of = (key: string) => DATENLAGE_SOURCES.find((s) => s.key === key)!.cells
     // The archive prints „Beschluss des Landtags, vom …, LGBl. Nr. …" under 1,099 of 1,166
-    // closed drafts, and the monitor reads the line since 26.12.2026. Three cells follow.
-    expect(of('bgld').way).toEqual({ source: 'partial', monitor: 'all', text: 'das Archiv nennt zu abgeschlossenen Entwürfen den Beschluss und das Gesetzblatt, die Vorlage nicht; deren Nummer liest der Monitor ab 2015 im RIS' })
-    expect(of('bgld').texts).toEqual({ source: 'partial', monitor: 'none', text: 'das Archiv verlinkt das Gesetzblatt; Vorlage und beschlossenen Text führt der Landtag, ohne Verweis auf den Entwurf' })
+    // closed drafts, and the monitor reads the line since 26.12.2026, the Landtag's register since 27.12.2026. Three cells follow.
+    expect(of('bgld').way).toEqual({ source: 'partial', monitor: 'all', derived: true, text: 'das Archiv nennt zu abgeschlossenen Entwürfen den Beschluss und das Gesetzblatt, die Vorlage nicht; der Monitor sucht sie seit 2022 im Register des Landtags, über das Gesetzblatt oder den Titel, davor nennt er nur ihre Nummer aus dem RIS, ab 2015' })
+    expect(of('bgld').texts).toEqual({ source: 'partial', monitor: 'part', text: 'Vorlage und beschlossener Text stehen im Register des Landtags, der beschlossene nicht bei jedem Gesetz; der Monitor liest beide seit 2022, das Gesetzblatt verlinkt er nur' })
     expect(of('bgld').kundmachung).toEqual({ source: 'partial', monitor: 'all', derived: true, text: 'das Archiv nennt zu abgeschlossenen Gesetzes- und Verordnungsentwürfen fast immer Beschluss und Gesetzblatt; wo die Angabe fehlt oder das genannte Gesetzblatt zu einem anderen Entwurf gehört, sucht der Monitor im RIS' })
     expect(datenlageCellMark(of('bgld').kundmachung)).toBe('partial')
     // The mark and the label say what the monitor reads; that it works the answer out itself
@@ -241,7 +241,7 @@ describe('a cell\'s mark and words', () => {
   it('says per source whether it publishes the vote by Klub, and never books a vote the monitor lacks to a Land (05.12.2026)', () => {
     const vote = Object.fromEntries(DATENLAGE_SOURCES.map((s) => [s.key, datenlageCellMark(s.cells.vote)]))
     // The Bund: a second reading that adopts the bill is published and not read (27.12.2026).
-    expect(vote).toEqual({ bund: 'publishedPart', bgld: 'publishedNone', ktn: 'closed', noe: 'publishedNone', ooe: 'published', sbg: 'published', stmk: 'published', t: 'closed', vbg: 'publishedNone', w: 'publishedNone' })
+    expect(vote).toEqual({ bund: 'publishedPart', bgld: 'published', ktn: 'closed', noe: 'publishedNone', ooe: 'published', sbg: 'published', stmk: 'published', t: 'closed', vbg: 'publishedNone', w: 'publishedNone' })
     for (const source of DATENLAGE_SOURCES) expect(source.cells.vote.source, source.key).not.toBe('none')
     const of = (key: string) => DATENLAGE_SOURCES.find((s) => s.key === key)!.cells.vote.text!
     // The places not read are named: Kärnten's protocols behind its robots.txt, Tirol's not read (05.12.2026).

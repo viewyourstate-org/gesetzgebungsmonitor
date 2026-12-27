@@ -285,10 +285,12 @@ export function landPublicationNote(land: LandCode, kind: LandDraftKind | undefi
  * the chip says why. Niederösterreich's page shows a draft only while its
  * Begutachtung runs (30.10.2026): nothing of it reaches a later station here.
  * Vorarlberg's page per Gesetzesvorhaben gives Vorlage, Beschluss and
- * Landesgesetzblatt under the draft (`vbgVorhaben.ts`, 26.12.2026). Shared by `/entwuerfe` and the homepage's boxes since
+ * Landesgesetzblatt under the draft (`vbgVorhaben.ts`, 26.12.2026), and
+ * Burgenland's Landtag Vorlage and Beschluss in its register
+ * (`bgldLandtag.ts`, 27.12.2026). Shared by `/entwuerfe` and the homepage's boxes since
  * 30.10.2026, so a chip cannot be open in one and dashed in the other. */
 export const LAND_FOLLOWED_STATIONS: Record<LandCode, readonly DraftStation[] | 'all'> = {
-  bgld: ['begutachtung', 'bgbl'],
+  bgld: 'all',
   ktn: 'all',
   noe: ['begutachtung'],
   ooe: 'all',
@@ -326,6 +328,8 @@ export const LAND_FOLLOWED_STATIONS: Record<LandCode, readonly DraftStation[] | 
 export type LandCommitteeText = 'inReport' | 'reportWithoutText' | 'reportNotRead'
 
 export const LAND_COMMITTEE_TEXT: Partial<Record<LandCode, LandCommitteeText>> = {
+  // Five „ab <Beilage>" of 2022–2024 read on 27.12.2026: a page each, no law text; one carries its Abänderungsantrag, a sentence.
+  bgld: 'reportWithoutText',
   ktn: 'reportNotRead',
   ooe: 'inReport',
   sbg: 'reportWithoutText',
@@ -367,12 +371,16 @@ export const LAND_COMMITTEE_TEXT: Partial<Record<LandCode, LandCommitteeText>> =
  *    of 16. and 17.12.2026: EZ 363 (Beschluss Nr. 39, the Vorlage's file
  *    byte for byte: 6 of 6 units unchanged) and EZ 1409 (Nr. 477: 65 of 66
  *    unchanged, one editorial, a „§" the Vorlage had left out in § 33).
+ *  - `bgld` — the register lists the law as passed beside the Vorlage, the
+ *    same file marked „(fertig)" (`bgldLandtag.ts`, 27.12.2026): 128 of the
+ *    141 decided since 2022. Over 19 sampled pairs 463 of 465 units as in
+ *    the Vorlage, both changes the Landtag's own.
  *  - `vbg` — the „Gesetzesbeschluss" on the Land's page per Gesetzesvorhaben
  *    (`vbgVorhaben.ts`, 26.12.2026). Read in two: 51/2026 and 34/2025, all
  *    65 units as in the Vorlage.
  */
 export const LAND_PLENUM_TEXT: Record<LandCode, boolean> = {
-  bgld: false,
+  bgld: true,
   ktn: false,
   noe: false,
   ooe: false,
@@ -488,11 +496,17 @@ export const LAND_LANDTAG_DE: Record<LandCode, string> = {
  *  - `stmk` — the monitor found the Beschluss itself, in the Landtag's
  *    PALLAST (`stmkLandtag.ts`), and searched under the Vorlage's title
  *    (`lgblOfBeschluss`).
+ *  - `bgld` — the register or RIS names no committee report, by which the two
+ *    are joined else (`isLawOf` in `bgldLandtag.ts`).
  */
 const LGBL_BY_BESCHLUSS_DE: Partial<Record<LandCode, string>> = {
   ktn: 'Vom Monitor im Rechtsinformationssystem gefunden: das einzige Landesgesetzblatt, das mit dem Datum des Landtagsbeschlusses, den das Land verzeichnet, und unter dem Titel des Entwurfs kundgemacht wurde.',
+  bgld: 'Vom Monitor im Rechtsinformationssystem gefunden: das einzige Landesgesetzblatt, das mit dem Datum des Landtagsbeschlusses und unter dem Titel der Regierungsvorlage kundgemacht wurde, die der Monitor dem Entwurf zugeordnet hat.',
   stmk: 'Vom Monitor im Rechtsinformationssystem gefunden: das einzige Landesgesetzblatt, das mit dem Datum des Landtagsbeschlusses, den der Monitor im Landtag Steiermark gefunden hat, und unter dem Titel der Regierungsvorlage kundgemacht wurde.',
 }
+
+/** The note under a Landesgesetzblatt that names the committee's report on the draft's Vorlage (`LandStage.certainBy: 'ausschussbericht'`, Burgenland). */
+export const LGBL_BY_REPORT_DE = 'Vom Monitor im Rechtsinformationssystem gefunden: Dieses Landesgesetzblatt nennt den Bericht des Ausschusses zu der Regierungsvorlage, die der Monitor dem Entwurf zugeordnet hat.'
 
 /** The note under a Landesgesetzblatt found by the Beschluss's day (`LGBL_BY_BESCHLUSS_DE`); null for a Land that finds none so. */
 export function lgblByBeschlussDe(land: LandCode): string | null {
@@ -522,9 +536,13 @@ export function lgblByBeschlussDe(land: LandCode): string | null {
  *  - `stmk` — the vote is read from the head of the Beschluss the monitor
  *    found in PALLAST (`stmkVoteOf`, 17.12.2026); a Beschluss stands on the
  *    draft's page only once read, so a missing vote is one in a form not read.
+ *  - `bgld` — the register of the Landtag gives the vote at the Beschluss
+ *    (`bgldVoteOf`; 141 of 141 read, 27.12.2026): one in a form not read, or
+ *    `bgldNoBeschluss`, a law already in RIS whose Beschluss the register
+ *    does not show yet (`LandLandtag.decisionFrom`).
  *  - `ris` — a record of RIS's fields (a Landesgesetz without a draft,
- *    `LandLawPage`; a draft of Burgenland, `LandEnacted`): RIS gives the day
- *    of the Beschluss and no vote.
+ *    `LandLawPage`; a draft of Burgenland without the register, `LandEnacted`):
+ *    RIS gives the day of the Beschluss and no vote.
  */
 const LAND_VOTE_GAP_DE = {
   ooe: gapDe('outOfScope', 'Eine Abstimmung nennt das Verzeichnis des Oö. Landtags bei diesem Beschluss nicht, und seine Wortprotokolle liest der Monitor nicht.'),
@@ -535,6 +553,8 @@ const LAND_VOTE_GAP_DE = {
   sbgUnread: gapDe('unreadable', 'Wie der Salzburger Landtag abgestimmt hat, las der Monitor aus dem Bericht des Ausschusses nicht heraus.'),
   sbgFailed: gapDe('unavailable', 'Den Bericht des Ausschusses, aus dem der Monitor die Abstimmung des Salzburger Landtags liest, konnte er nicht laden.'),
   stmk: gapDe('unreadable', 'Wie der Landtag Steiermark abgestimmt hat, las der Monitor aus dem Beschluss nicht heraus.'),
+  bgld: gapDe('unreadable', 'Wie der Burgenländische Landtag abgestimmt hat, las der Monitor aus dem Register des Landtags nicht heraus.'),
+  bgldNoBeschluss: gapDe('outOfScope', 'Wie der Burgenländische Landtag abgestimmt hat, liest der Monitor aus dem Register des Landtags; dort steht zu dieser Regierungsvorlage kein Beschluss.'),
   sbgNoReport: gapDe('outOfScope', 'Wie der Salzburger Landtag abgestimmt hat, liest der Monitor aus dem Bericht des Ausschusses; einen solchen verknüpft das Rechtsinformationssystem bei diesem Gesetz nicht.'),
   ris: (landtag: string) => gapDe('outOfScope', `Wie ${landtag} abgestimmt hat, liest der Monitor bei diesem Gesetz nicht: Das Rechtsinformationssystem nennt nur den Tag des Beschlusses.`),
   other: (landtag: string) => gapDe('outOfScope', `Wie ${landtag} abgestimmt hat, liest der Monitor nicht.`),
@@ -545,7 +565,7 @@ const LAND_VOTE_GAP_DE = {
  * the Land's own record or from RIS's fields (`fromRis`), and for Salzburg
  * from the report where RIS links one.
  */
-export function landVoteGapDe(land: LandCode, landtag: Pick<LandLandtag, 'report' | 'reportRead' | 'committeeVote' | 'decision'>, fromRis: boolean): string {
+export function landVoteGapDe(land: LandCode, landtag: Pick<LandLandtag, 'report' | 'reportRead' | 'committeeVote' | 'decision' | 'decisionFrom'>, fromRis: boolean): string {
   const g = LAND_VOTE_GAP_DE
   if (land === 'sbg') {
     // Read without a vote, not loaded, or never tried (a law page from RIS alone).
@@ -556,7 +576,8 @@ export function landVoteGapDe(land: LandCode, landtag: Pick<LandLandtag, 'report
   // RIS's day, where it gives one; without it the sentence names no source that gives the day.
   if (fromRis) return landtag.decision?.date ? g.ris(LAND_LANDTAG_DE[land]) : g.other(LAND_LANDTAG_DE[land])
   if (land === 't') return landtag.committeeVote ? g.t : g.tNoCommittee
-  if (land === 'ooe' || land === 'ktn' || land === 'stmk') return g[land]
+  if (land === 'bgld' && landtag.decisionFrom === 'ris') return g.bgldNoBeschluss
+  if (land === 'ooe' || land === 'ktn' || land === 'stmk' || land === 'bgld') return g[land]
   return g.other(LAND_LANDTAG_DE[land])
 }
 

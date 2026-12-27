@@ -109,7 +109,9 @@ describe('a Landtag\'s vote the monitor does not have', async () => {
     expect(lgblByBeschlussDe('ktn')).toBe('Vom Monitor im Rechtsinformationssystem gefunden: das einzige Landesgesetzblatt, das mit dem Datum des Landtagsbeschlusses, den das Land verzeichnet, und unter dem Titel des Entwurfs kundgemacht wurde.')
     // Steiermark: the monitor found the Beschluss in the Landtag, and searched under the Vorlage's title.
     expect(lgblByBeschlussDe('stmk')).toBe('Vom Monitor im Rechtsinformationssystem gefunden: das einzige Landesgesetzblatt, das mit dem Datum des Landtagsbeschlusses, den der Monitor im Landtag Steiermark gefunden hat, und unter dem Titel der Regierungsvorlage kundgemacht wurde.')
-    for (const land of ['bgld', 'noe', 'ooe', 'sbg', 't', 'vbg', 'w'] as LandCode[]) expect(lgblByBeschlussDe(land), land).toBeNull()
+    // Burgenland: under the title of the Vorlage the monitor assigned to the draft (27.12.2026).
+    expect(lgblByBeschlussDe('bgld')).toBe('Vom Monitor im Rechtsinformationssystem gefunden: das einzige Landesgesetzblatt, das mit dem Datum des Landtagsbeschlusses und unter dem Titel der Regierungsvorlage kundgemacht wurde, die der Monitor dem Entwurf zugeordnet hat.')
+    for (const land of ['noe', 'ooe', 'sbg', 't', 'vbg', 'w'] as LandCode[]) expect(lgblByBeschlussDe(land), land).toBeNull()
   })
 
   it('on a law\'s page, RIS\'s day without a vote, for every other Land', () => {

@@ -16,7 +16,8 @@
  * host, not how they are spaced (`upstream/fetch.ts`, `HOST_CONCURRENCY`). Steiermark's
  * PALLAST shares the pacer of its Begutachtungen (`STMK_PACER`, one
  * request every ten seconds), so the two reads never add up to more than
- * the operator asked for. One read per Land at a time (`oneAtATime`): a
+ * the operator asked for; the register of Burgenland's Landtag shares its
+ * pacer with the drafts' way (`BGLD_LANDTAG_PACER`). One read per Land at a time (`oneAtATime`): a
  * second period waits for the first, and Oberösterreich's search, whose
  * session breaks once a motion's page is opened, gets a fresh cookie
  * session per read (`COOKIE_LANDS`, `LandSession`).
@@ -58,6 +59,8 @@ import { pauseFile } from '../pauseFile'
 import { LandSession, LandSiteBlockedError, SitePacer } from '../session'
 import { landJoins } from '../sources'
 import { STMK_ORIGIN, STMK_PACER } from '../steiermark'
+import { BGLD_LANDTAG_PACER } from '../bgldLandtagStore'
+import { BGLD_LANDTAG_ORIGIN } from './burgenland'
 import { antragPeriod, antragPeriodsIn, publicAntrag, type AntragFetch, type AntragFetchInit, type AntragPeriod, type AntragPeriodRead, type LandAntragReader } from './common'
 import { devStubReaders } from './devStub'
 import { LAND_ANTRAG_READERS } from './index'
@@ -112,9 +115,10 @@ function readers(): Partial<Record<LandCode, LandAntragReader>> {
 }
 
 const pacers = new Map<string, SitePacer>()
-/** One pacer per host, for every reader in the process; PALLAST's is Steiermark's own. */
+/** One pacer per host, for every reader in the process; PALLAST's is Steiermark's own, and the register of Burgenland's Landtag is read for the drafts too. */
 function pacerFor(host: string): SitePacer {
   if (host === new URL(STMK_ORIGIN).host) return STMK_PACER
+  if (host === new URL(BGLD_LANDTAG_ORIGIN).host) return BGLD_LANDTAG_PACER
   let p = pacers.get(host)
   if (!p) {
     p = new SitePacer(ANTRAG_GAP_MS, ANTRAG_PAUSE_MS, ANTRAG_MAX_WAIT_MS, pauseFile(`landtag-${host.replace(/[^a-z0-9.-]/gi, '_')}`))
