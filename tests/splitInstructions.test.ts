@@ -53,6 +53,57 @@ describe('one instruction in one text, two in the other', () => {
       ['1. § 1 Abs. 2 lautet:', `„${FLAECHE}“`, '2. Dem § 9 wird folgender Abs. 3 angefügt:', `„${PLAN}“`]).map((u) => u.change)).toEqual(['changed', 'inserted'])
   })
 
+  it('stands as one with the instruction that says it among more, where neither has a partner (LGBl. Nr. 20/2024, Z 4)', () => {
+    const kosten = '(7) Die Kosten der Brauchbarkeitsprüfung werden durch Nenngelder, welche die Eigentümer der Hunde vor der Prüfung zu entrichten haben, gedeckt.'
+    const units = compared(
+      ['1. § 3 Abs. 6 und 7 lauten:', `„(6) Bereichshundeführer sind Hundeführer, die sich bereiterklären, für die Nachsuche mit ihren entsprechend dieser Verordnung ausgebildeten Jagdhunden zur Verfügung zu stehen, wenn der Jagdausübungsberechtigte oder ein Organ des öffentlichen Sicherheitsdienstes sie darum ersucht und die Umstände eine Nachsuche erlauben.`, `${kosten}“`, '2. § 9 entfällt.'],
+      ['1. Dem § 3 wird folgender Abs. 7 angefügt:', `„${kosten}“`, '2. § 9 entfällt.'],
+    )
+    expect(units.map((u) => [unitMovedFrom(u), unitDesignation(u), u.change])).toEqual([[null, 'Z 1', 'changed'], [null, 'Z 2', 'unchanged']])
+    expect(marks(units[0]!).join(' ')).toContain('Bereichshundeführer')
+    expect(marks(units[0]!).join(' ')).not.toContain('Nenngelder')
+  })
+
+  it('knows a word swap by what it says, whose address the other text gives once (LGBl. Nr. 64/2019, Z 61 to 65)', () => {
+    const units = compared(
+      ['1. In § 81 Abs. 1 Z 2 wird das Zitat „BGBl. I Nr. 144/2013“ durch das Zitat „BGBl. I Nr. 56/2018“ ersetzt; in Z 3 wird das Zitat „BGBl. I Nr. 40/2014“ durch das Zitat „BGBl. I Nr. 25/2019“ ersetzt.'],
+      ['1. In § 81 Abs. 1 Z 2 wird das Zitat „BGBl. I Nr. 144/2013“ durch das Zitat „BGBl. I Nr. 56/2018“ ersetzt.', '2. In § 81 Abs. 1 Z 3 wird das Zitat „BGBl. I Nr. 40/2014“ durch das Zitat „BGBl. I Nr. 25/2019“ ersetzt.'],
+    )
+    expect(units.map((u) => [unitDesignation(u), u.change])).toEqual([['Z 1 und Z 2', 'changed']])
+    expect(marks(units[0]!).join(' ')).not.toMatch(/40\/2014|25\/2019/)
+  })
+
+  const law = (...lines: string[]) => {
+    const pages = [['Der Landtag hat beschlossen:', '§ 1', 'Ziele', '(1) Dieses Gesetz regelt die Vergütung für Dienstwohnungen.', ...lines].join('\n')]
+    return { units: landDraftUnits(pages)!, pages, text: pages.join('\n') } as never
+  }
+
+  it('stands as one § where the later text took two together (LGBl. Nr. 13/2016, § 10)', () => {
+    const alt = 'Mit dem Inkrafttreten dieser Verordnung tritt die Wohnungsvergütungsverordnung 2011, LGBl. Nr. 12/2011, außer Kraft.'
+    const units = compareReadTexts('entwurf', 'lgbl', [law('§ 10', 'Inkrafttreten', 'Diese Verordnung tritt mit 1. Jänner 2016 in Kraft.', '§ 11', 'Außerkrafttreten', alt), law('§ 10', 'Inkrafttreten, Außerkrafttreten', '(1) Diese Verordnung tritt mit 1. Jänner 2016 in Kraft.', `(2) ${alt}`)], [document, document]).units
+    expect(units.map((u) => [unitMovedFrom(u), unitDesignation(u), u.change])).toEqual([[null, '§ 1', 'unchanged'], ['§ 10 und § 11', '§ 10', 'changed']])
+    expect(marks(units[1]!)).toEqual(['+(1)', '+(2)'])
+  })
+
+  it('stands as one § where the later text made two of it (LGBl. Nr. 86/2022, §§ 11 and 12)', () => {
+    const [inKraft, organe] = ['Dieses Gesetz tritt mit dem der Kundmachung folgenden Tag in Kraft.', 'Die bisher bestellten Mitglieder der Organe bleiben bis zum Ablauf ihrer Funktionsdauer im Amt.']
+    const units = compareReadTexts('entwurf', 'lgbl', [law('§ 11', 'Schlussbestimmungen', `(1) ${inKraft}`, `(2) ${organe}`), law('§ 11', 'Übergangsbestimmungen', organe, '§ 12', 'Inkrafttreten', inKraft)], [document, document]).units
+    expect(units.map((u) => [unitMovedFrom(u), unitDesignation(u), u.change])).toEqual([[null, '§ 1', 'unchanged'], ['§ 11', '§ 11 und § 12', 'changed']])
+    expect(units[1]!.toText).toContain('Funktionsdauer')
+  })
+
+  it('finds a sentence whose words the word diff shares out between itself and the next (LGBl. Nr. 57/2023, § 4)', () => {
+    const [inKraft, alt] = ['Die Verordnung tritt mit dem der Kundmachung folgenden Monatsersten in Kraft.', 'Die Verordnung der Landesregierung vom 19. Dezember 1990 über die Bildung des Gemeindeverbandes wird aufgehoben.']
+    const units = compareReadTexts('entwurf', 'lgbl', [law('§ 4', 'Aufhebung', alt, '§ 5', 'Inkrafttreten', inKraft), law('§ 4', 'Inkrafttreten', `${inKraft} ${alt}`)], [document, document]).units
+    expect(units.map((u) => [unitMovedFrom(u), unitDesignation(u), u.change])).toEqual([[null, '§ 1', 'unchanged'], ['§ 4 und § 5', '§ 4', 'changed']])
+  })
+
+  it('does not find an instruction in words that lie scattered over a long text', () => {
+    const scattered = Array.from({ length: 12 }, (_, i) => `(${i + 1}) Die Behörde ${['kann', 'hat', 'darf', 'soll'][i % 4]} bei Bedarf ${['nähere', 'weitere', 'andere', 'eigene'][i % 4]} Vorgaben zum Betrieb der Anlage Nummer ${i} treffen und ${['Ausnahmen', 'Auflagen', 'Fristen', 'Pläne'][i % 4]} festlegen.`).join(' ')
+    expect(compared(['1. § 1 Abs. 2 lautet:', '„(2) Die Behörde hat nähere Vorgaben und andere Fristen und eigene Pläne und weitere Auflagen und Ausnahmen zum Betrieb festlegen.“', '2. § 9 entfällt.'],
+      ['1. § 1 lautet:', `„§ 1 ${scattered}“`, '2. § 9 entfällt.']).map((u) => u.change).sort()).toEqual(['inserted', 'removed', 'unchanged'])
+  })
+
   it('keeps the two apart towards the Vorlage, whose Begründung is joined to each by its number', () => {
     expect(compared(['1. § 1 Abs. 2 und 3 lauten:', `„${FLAECHE}`, `${PLAN}“`],
       ['1. § 1 Abs. 2 lautet:', `„${FLAECHE}“`, '2. Dem § 1 wird folgender Abs. 3 angefügt:', `„${PLAN}“`], 'rv').map((u) => u.change)).toEqual(['changed', 'inserted'])

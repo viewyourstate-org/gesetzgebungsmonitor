@@ -9,13 +9,18 @@
  * that insert § 11b and § 11c become one (LGBl. Nr. 58/2015). The comparison
  * pairs one unit with one, so it paired the first half and showed the same
  * Absatz twice: struck in the one instruction, and as new or gone under the
- * other. Nothing of that is in the documents.
+ * other. Or it paired neither: „§ 3 Abs. 6 und 7 lauten" stood as gone and
+ * „Dem § 3 wird folgender Abs. 7 angefügt" as new, with the same Abs. 7
+ * (LGBl. Nr. 20/2024). Nothing of that is in the documents.
  *
- * An instruction left over goes to the changed unit whose other side holds it:
- * in the words that unit marks as gone or new, at the same §, and as good as
- * whole. The two instructions then stand as one unit against the one that
- * says both, with the word diff over all of it: nothing is hidden, and what
- * remains marked is what the texts say differently.
+ * An instruction left over goes to the unit whose other side holds it, at the
+ * same § and as good as whole, in one stretch: to a changed one that marks
+ * most of it as gone or new, or else to one left over on the other side. The
+ * two then stand as one unit against the one that says both, with the word
+ * diff over all of it: nothing is hidden, and what remains marked is what the
+ * texts say differently. The same for the §§ of a new law, whose number is no
+ * part of what they say: two that became one (LGBl. Nr. 13/2016, § 10), one
+ * that became two (LGBl. Nr. 86/2022, §§ 11 and 12).
  */
 import type { LawDiffUnit } from '../../../shared/types'
 import { PARAGRAPH_NUMBER } from '../../../shared/utils/paragraphNumber'
@@ -37,59 +42,108 @@ function paragraphsOf(line: string | null): Set<string> {
   return new Set([...(created ?? text).matchAll(PARAGRAPHS_RE)].flatMap((m) => numbersIn(m[0])))
 }
 
-/** What an instruction announces, or the instruction itself where it announces nothing. */
-const saidBy = (text: string): string[] => compareWords(/:\s+(\S[\s\S]*)$/.exec(text)?.[1] ?? text)
+/** What an instruction announces; what it does, behind its address, where it announces nothing. */
+const saidBy = (text: string): string[] =>
+  compareWords(/:\s+(\S[\s\S]*)$/.exec(text)?.[1] ?? text.replace(/^.*?\s(?=(?:wird|werden|entfällt|entfallen|lautet|lauten)\s)/, ''))
 
 type Side = 'from' | 'to'
+const otherSide = (side: Side): Side => (side === 'to' ? 'from' : 'to')
 const textOf = (u: LawDiffUnit, side: Side) => (side === 'from' ? u.fromText : u.toText) ?? ''
+const idOf = (u: LawDiffUnit, side: Side) => (side === 'from' ? u.fromId ?? u.id : u.id)
 
-/** How much of an instruction stands in the words the unit marks on its other side. */
-function heldBy(unit: LawDiffUnit, words: readonly string[], side: Side): number {
-  const marked = compareWords((unit.segments ?? []).filter((s) => s.type === (side === 'from' ? 'removed' : 'inserted')).map((s) => s.text).join(' '))
-  return marked.length ? (tokenSimilarity(marked, words) * (marked.length + words.length)) / 2 / words.length : 0
+/**
+ * How much of `words` stands in `text`, in order and in one stretch of twice
+ * their length: over a long text the words of any sentence lie
+ * scattered somewhere.
+ */
+function heldIn(text: readonly string[], words: readonly string[]): number {
+  const length = words.length * 2
+  const step = Math.max(1, Math.floor(words.length / 4))
+  let best = 0
+  for (let at = 0; at === 0 || at + length - step < text.length; at += step) {
+    const stretch = text.slice(at, at + length)
+    if (stretch.length) best = Math.max(best, (tokenSimilarity(stretch, words) * (stretch.length + words.length)) / 2 / words.length)
+  }
+  return best
+}
+
+/** The words a changed unit marks on one side. */
+const markedWords = (unit: LawDiffUnit, side: Side): string[] =>
+  compareWords((unit.segments ?? []).filter((s) => s.type === (side === 'from' ? 'removed' : 'inserted')).map((s) => s.text).join(' '))
+/** So much of it a changed unit has to mark: words it holds against its partner's are the partner's. */
+const MARKED_SHARE = 0.5
+
+/** Whether both can be about one place: two §§ of one new law, or two instructions about a § they share. */
+function atOnePlace(left: LawDiffUnit, own: Side, host: LawDiffUnit): boolean {
+  if ((host.article ?? '') !== (left.article ?? '') || isInstruction(host.id) !== isInstruction(left.id)) return false
+  if (!isInstruction(left.id)) return true
+  const paragraphs = paragraphsOf(textOf(left, own))
+  return [...paragraphsOf(textOf(host, otherSide(own)))].some((p) => paragraphs.has(p))
 }
 
 /** „Z 12" before „Z 12a" before „Z 13". */
 function byNumber(a: string, b: string): number {
-  const [x, y] = [a, b].map((id) => /^Z(\d+)([a-z]*)/.exec(id)!)
+  const [x, y] = [a, b].map((id) => /^\D*(\d+)([a-z]*)/.exec(id)!)
   return Number(x![1]) - Number(y![1]) || x![2]!.localeCompare(y![2]!)
 }
 
 /** The comparison with every instruction left over joined to the unit that holds it. */
 export function joinSplitInstructions(units: readonly LawDiffUnit[]): LawDiffUnit[] {
   const joined = new Map<LawDiffUnit, LawDiffUnit[]>()
-  for (const left of units) {
-    if (left.change !== 'removed' && left.change !== 'inserted') continue
-    if (!isInstruction(left.id)) continue
-    // An inserted instruction is one the draft may hold; a removed one, the later text.
-    const own: Side = left.change === 'inserted' ? 'to' : 'from'
-    const other: Side = own === 'to' ? 'from' : 'to'
-    const words = saidBy(textOf(left, own))
-    if (words.length < MIN_WORDS) continue
-    const paragraphs = paragraphsOf(textOf(left, own))
-    let best: { unit: LawDiffUnit; share: number } | null = null
-    for (const unit of units) {
-      if (unit.change !== 'changed' || !isInstruction(unit.id) || (unit.article ?? '') !== (left.article ?? '')) continue
-      if (![...paragraphsOf(textOf(unit, other))].some((p) => paragraphs.has(p))) continue
-      const share = heldBy(unit, words, other)
-      if (share >= SAME_PLACE_CONTAINED && share > (best?.share ?? 0)) best = { unit, share }
+  const gone = new Set<LawDiffUnit>()
+  const join = (hosts: readonly LawDiffUnit[]) => {
+    for (const left of units) {
+      if ((left.change !== 'removed' && left.change !== 'inserted') || gone.has(left) || joined.has(left)) continue
+      // An inserted instruction is one the draft may hold; a removed one, the later text.
+      const own: Side = left.change === 'inserted' ? 'to' : 'from'
+      const words = isInstruction(left.id) ? saidBy(textOf(left, own)) : compareWords(textOf(left, own))
+      if (words.length < MIN_WORDS) continue
+      let best: { host: LawDiffUnit; share: number } | null = null
+      for (const host of hosts) {
+        if (host.change === left.change || gone.has(host) || !atOnePlace(left, own, host)) continue
+        const whole = compareWords(textOf(host, otherSide(own)))
+        // Of two left over, the longer one holds the other.
+        if (host.change !== 'changed' && whole.length <= words.length) continue
+        const share = heldIn(whole, words)
+        if (share < SAME_PLACE_CONTAINED || share <= (best?.share ?? 0)) continue
+        if (host.change === 'changed' && heldIn(markedWords(host, otherSide(own)), words) < MARKED_SHARE) continue
+        best = { host, share }
+      }
+      if (!best) continue
+      joined.set(best.host, [...(joined.get(best.host) ?? []), left])
+      gone.add(left)
     }
-    if (best) joined.set(best.unit, [...(joined.get(best.unit) ?? []), left])
   }
-  const gone = new Set([...joined.values()].flat())
-  return units.filter((u) => !gone.has(u)).map((u) => (joined.has(u) ? together(u, joined.get(u)!) : u))
+  join(units.filter((u) => u.change === 'changed'))
+  join(units.filter((u) => u.change === 'removed' || u.change === 'inserted'))
+  // A removed host stands where the first of the later text's instructions does.
+  const at = new Map<LawDiffUnit, LawDiffUnit>()
+  for (const [host, others] of joined) {
+    const place = host.change === 'removed' ? others[0]! : host
+    at.set(place, together(host, others))
+    gone.add(host).delete(place)
+  }
+  return units.filter((u) => !gone.has(u)).map((u) => at.get(u) ?? u)
 }
 
-function together(unit: LawDiffUnit, others: readonly LawDiffUnit[]): LawDiffUnit {
-  const side = (change: LawDiffUnit['change'], id: string, text: string) =>
-    [{ id, text }, ...others.filter((o) => o.change === change).map((o) => ({ id: o.id, text: textOf(o, change === 'removed' ? 'from' : 'to') }))].sort((a, b) => byNumber(a.id, b.id))
-  const from = side('removed', unit.fromId ?? unit.id, unit.fromText ?? '')
-  const to = side('inserted', unit.id, unit.toText ?? '')
+function together(host: LawDiffUnit, others: readonly LawDiffUnit[]): LawDiffUnit {
+  const all = [host, ...others]
+  const side = (s: Side, without: LawDiffUnit['change']) =>
+    all.filter((u) => u.change !== without).map((u) => ({ id: idOf(u, s), text: textOf(u, s) })).sort((a, b) => byNumber(a.id, b.id))
+  const from = side('from', 'inserted')
+  const to = side('to', 'removed')
   const fromText = from.map((p) => p.text).join(' ')
   const toText = to.map((p) => p.text).join(' ')
   const { segments } = diffTokens(fromText, toText, { beyondCeiling: true })
+  const earlier = host.change === 'inserted' ? others[0]! : host
+  const later = host.change === 'removed' ? others[0]! : host
   return {
-    ...unit,
+    ...later,
+    fromArticleKey: earlier.fromArticleKey,
+    ...(earlier.fromArticle ? { fromArticle: earlier.fromArticle } : {}),
+    fromId: earlier.fromId ?? earlier.id,
+    quotedHeading: later.quotedHeading ?? earlier.quotedHeading,
+    change: 'changed',
     fromText,
     toText,
     segments,
