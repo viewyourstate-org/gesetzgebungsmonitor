@@ -51,6 +51,7 @@ import { mapWithConcurrency } from '../pool'
 import { getBgblTeil1Year } from '../ris/bgblService'
 import { BGBL_AUTH_FROM, isLawOfPeriod, yearsOfPeriod } from '../ris/skippedLaws'
 import { fetchDocument } from '../upstream/fetchDocument'
+import { gatheredFromParliament } from '../upstream/parliament'
 import { findRvLinks, parseStages } from './detailJson'
 import { getAntraegeForGp, getCurrentGp, getDraftsForGp, getGegenstand, getItemsForGp } from './drafts'
 import { dedupeDraftList } from './draftList'
@@ -183,7 +184,7 @@ async function shinglesOfRecord(detail: { content?: { documents?: unknown } | nu
 }
 
 const buildLiveRoutes = defineCachedFunction(
-  async (gp: string): Promise<Gathered<LiveRoutes>> => {
+  (gp: string): Promise<Gathered<LiveRoutes>> => gatheredFromParliament(async () => {
     let complete = true
     const years = yearsOfPeriod(gp, todayIso()) ?? []
     const [{ items: drafts }, antraege, periodItems, records] = await Promise.all([
@@ -273,7 +274,7 @@ const buildLiveRoutes = defineCachedFunction(
     unreadable.motions.initiativantrag.sort((a, b) => a - b)
     unreadable.motions.ausschussantrag.sort((a, b) => a - b)
     return { value: { ...matchRoutes(routeDrafts, motions), unreadable }, complete }
-  },
+  }),
   {
     // `-v2` since 04.12.2026: the value names what could not be read.
     // `-v3` since 05.12.2026: the texts are compared without the frame of

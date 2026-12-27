@@ -50,6 +50,11 @@ const props = withDefaults(
   { listUrl: undefined, items: null, partial: false, headingLevel: 3 },
 )
 
+const emit = defineEmits<{
+  /** The list came fresh under a summary that is a last known one: the page can read its summary again. */
+  current: []
+}>()
+
 /* The page size, shared with a Land's list (`statementRows.ts`). */
 const PAGE_SIZE = STATEMENT_PAGE_SIZE
 
@@ -202,10 +207,21 @@ const {
  * last-good fallback, the detail page states it under this panel and the
  * list would only repeat it. This note is for the other case: the summary
  * rendered live, and by the time the user switched segments the cache
- * window had passed and the list-142 fetch failed. */
+ * window had passed and the list-142 fetch failed or was late. */
 const listStaleAsOf = computed(() =>
   !props.summary.staleAsOf ? (data.value?.staleAsOf ?? null) : null,
 )
+
+/* And the third (27.12.2026): the summary is a last known one because the
+ * list was late, and by now the list is here. The sentence below the panel
+ * would call it not available over its own rows, and the segments would
+ * count an older state than they show. */
+const listIsCurrent = computed(() => Boolean(props.summary.staleAsOf && data.value && !data.value.staleAsOf))
+onMounted(() => {
+  watch(listIsCurrent, (is) => {
+    if (is) emit('current')
+  }, { immediate: true })
+})
 
 /* Sorting, grouping and the rows themselves live in
  * `app/utils/statementRows.ts`, where they are tested. */

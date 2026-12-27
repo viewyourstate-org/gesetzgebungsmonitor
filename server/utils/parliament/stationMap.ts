@@ -68,6 +68,7 @@ import { mapWithConcurrency } from '../pool'
 import { answerWithinBudget, type Budgeted } from '../http/budget'
 import { DERIVED_CACHE } from '../cache/base'
 import { keepIncompleteFor, type Gathered } from '../cache/gathered'
+import { gatheredFromParliament } from '../upstream/parliament'
 import { staleWithin } from '../cache/stale'
 import { DAY_STALE_S } from '../cache/ttl'
 import { findBgblForTreaty, findBgblIForVorlage, getBgblIssueDate } from '../ris/bgblService'
@@ -402,7 +403,7 @@ interface StationMapBuild {
 
 /** The map below, and whether every read it rests on answered — the cached half. */
 const buildStationMap = defineCachedFunction(
-  async (gp: string): Promise<Gathered<StationMapBuild>> => {
+  (gp: string): Promise<Gathered<StationMapBuild>> => gatheredFromParliament(async () => {
     const [{ items }, currentGp] = await Promise.all([getDraftsForGp(gp), getCurrentGp()])
 
     /* The Vorlagen list of a period, for the two facts the Vorlage's own
@@ -451,7 +452,7 @@ const buildStationMap = defineCachedFunction(
      * „Noch ohne Thema" — and a changed record format shows here first. */
     if (topicsUnread) console.warn(`[stations] ${gp}: Themen bei ${topicsUnread} Entwürfen in unbekannter Form, nicht gelesen`)
     return { value: { chains: out, topics, routesCheckedThrough: routes.checkedThrough }, complete: housesRead && routes.checkedThrough === null && reads.every((r) => r.complete) }
-  },
+  }),
   {
     /* `-v2` since 03.12.2026: the value holds the topics beside the chains.
      * An entry written before holds the chains alone, and read as the new

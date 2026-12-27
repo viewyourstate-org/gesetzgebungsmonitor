@@ -108,6 +108,15 @@ watch(error, (e) => {
   if (e?.statusCode === 404) showError(notFound())
 })
 
+/* The Stellungnahmen arrived after this page had fallen back to the last
+ * known ones (`StatementsPanel`): the draft once more, with their counts.
+ * Not `refresh()`, whose failure would put an error in the page's place. */
+async function readAgain() {
+  const of = url.value
+  const fresh = await $fetch<DraftDetail>(of).catch(() => null)
+  if (fresh && of === url.value) data.value = fresh
+}
+
 /* Whether a Vorlage exists: the endpoints of the two fetches below have
  * nothing to answer otherwise. A ref, not a value read once — after a click
  * it turns true only when the draft arrives. */
@@ -803,7 +812,7 @@ const ministryLinks = computed(() => {
             </template>
           </SectionCredits>
         </div>
-        <DraftStatementsBlock :draft="data" :list-url="`${url}/statements`" />
+        <DraftStatementsBlock :draft="data" :list-url="`${url}/statements`" @current="readAgain" />
       </DetailSection>
 
       <!-- The stations after the Begutachtung, one section each, rendered

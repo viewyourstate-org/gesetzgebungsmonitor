@@ -49,7 +49,7 @@ import {
   type RawPhase,
 } from './detailJson'
 import { getGegenstand } from './drafts'
-import { assertListHeader, assertRowsMatchGp, fetchFilterList } from '../upstream/parliament'
+import { assertListHeader, assertRowsMatchGp, fetchFilterList, gatheredFromParliament } from '../upstream/parliament'
 import { mapWithConcurrency } from '../pool'
 import { answerWithinBudget } from '../http/budget'
 import { DERIVED_CACHE } from '../cache/base'
@@ -90,7 +90,7 @@ export interface EbrEntry {
  * the one list call.
  */
 const buildEbrIndex = defineCachedFunction(
-  async (gp: string): Promise<Gathered<EbrEntry[]>> => {
+  (gp: string): Promise<Gathered<EbrEntry[]>> => gatheredFromParliament(async () => {
     const res = await fetchFilterList(101, { GP_CODE: [gp], ITYP: ['I'], DOKTYP: [EBR_DOKTYP] })
     const rows = res.rows ?? []
     assertRowsMatchGp(rows, gp, 101)
@@ -111,7 +111,7 @@ const buildEbrIndex = defineCachedFunction(
       }
     })
     return { value, complete }
-  },
+  }),
   {
     name: 'ebr-index',
     base: DERIVED_CACHE,

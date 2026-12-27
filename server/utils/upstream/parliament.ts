@@ -21,7 +21,7 @@ import type {
   RawVote,
 } from '../parliament/detailJson'
 import type { RawCorrespondence } from '../parliament/correspondence'
-import { upstreamJson, UpstreamHttpError, UpstreamTooLargeError, type UpstreamLane, type UpstreamPolicy } from './fetch'
+import { silenceOf, upstreamJson, UpstreamHttpError, UpstreamSilentError, UpstreamTooLargeError, UpstreamUnreachableError, type UpstreamLane, type UpstreamPolicy, withoutTrace } from './fetch'
 
 /**
  * Timeout per attempt. Deliberately tight: the risk is not the fast 502 but
@@ -156,12 +156,38 @@ async function parliamentJson<T>(
         statusMessage: `Parlament-API antwortete mit Status ${err.status}`,
       })
     }
-    throw createError({
-      statusCode: 502,
-      statusMessage: 'Parlament-API nicht erreichbar',
-      cause: err,
-    })
+    throw unreachable(err)
   }
+}
+
+function unreachable(cause: unknown) {
+  const error = createError({ statusCode: 502, statusMessage: 'Parlament-API nicht erreichbar', cause })
+  if (cause instanceof UpstreamUnreachableError && cause.cause instanceof UpstreamSilentError) withoutTrace(error)
+  return error
+}
+
+/**
+ * A build that reads many records of Parliament and goes out without those
+ * that failed, kept for minutes as incomplete (`Gathered`,
+ * `keepIncompleteFor`): the station map, the motion routes and their like.
+ *
+ * While Parliament is silent (`silence.ts`, 27.12.2026) every read of it
+ * fails within two seconds, so such a build would end at once with next to
+ * nothing, and be stored over the whole one that is already there: no
+ * station and no topic on any list, for a source that comes back in a
+ * minute. So it does not begin while Parliament is silent, and throws where
+ * Parliament went silent under it and something is missing. A refresh that
+ * throws writes nothing, and the old value stands until its own limit
+ * (`staleWithin`); without one the caller says that it is not at hand.
+ */
+export async function gatheredFromParliament<T extends { complete: boolean }>(build: () => Promise<T>): Promise<T> {
+  const silence = silenceOf(PARLIAMENT_BASE)!
+  const silent = () => unreachable(new UpstreamUnreachableError(PARLIAMENT_BASE, new UpstreamSilentError(PARLIAMENT_BASE)))
+  const startedAt = Date.now()
+  if (!(await silence.signOfLife())) throw silent()
+  const built = await build()
+  if (!built.complete && silence.silentSince(startedAt)) throw silent()
+  return built
 }
 
 /** The ME list's page configuration, as served. */

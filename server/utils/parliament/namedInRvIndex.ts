@@ -40,6 +40,7 @@ import { SETTLED_STALE_S, SETTLED_TTL_S } from '../cache/ttl'
 import { withinBudget } from '../http/budget'
 import { upstreamBytes, type UpstreamPolicy } from '../upstream/fetch'
 import { fetchDocument } from '../upstream/fetchDocument'
+import { gatheredFromParliament } from '../upstream/parliament'
 import { mapDocuments } from './detailJson'
 import { dedupeDraftList } from './draftList'
 import { getCurrentGp, getDraftsForGp, getGegenstand, getVorlagenForGp } from './drafts'
@@ -81,7 +82,7 @@ function listsFingerprint(drafts: readonly DraftSummary[], vorlagen: readonly { 
 const builtFrom = new Map<string, string>()
 
 const buildIndex = defineCachedFunction(
-  async (gp: string, fingerprint: string): Promise<Gathered<NamedIndex>> => {
+  (gp: string, fingerprint: string): Promise<Gathered<NamedIndex>> => gatheredFromParliament(async () => {
     const n = romanToInt(gp)
     const [own, vorlagen, currentGp] = await Promise.all([getDraftsForGp(gp), getVorlagenForGp(gp), getCurrentGp()])
     // The successor of a draft of an ENDED period is filed in the next one (`findRelated`).
@@ -147,7 +148,7 @@ const buildIndex = defineCachedFunction(
     })
     builtFrom.set(gp, fingerprint)
     return { value: { named: result.named, fingerprint }, complete: complete && result.complete }
-  },
+  }),
   {
     name: 'rv-genannt-gp',
     base: DERIVED_CACHE,

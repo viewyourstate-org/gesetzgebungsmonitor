@@ -19,6 +19,11 @@ const props = defineProps<{
   listUrl: string
 }>()
 
+defineEmits<{
+  /** The list is fresher than `draft` (`StatementsPanel`). */
+  current: []
+}>()
+
 /* Above STATEMENTS_CAP only the institutions are read and `unlisted`
  * counts the rest (since 22.10.2026) — the state the Vorlage's list has
  * been in since 26.09.2026, and rendered the way `RvStatements` renders it:
@@ -80,6 +85,7 @@ const STATEMENTS_SOURCES: SourceEntry[] = [{ what: 'Stellungnahmen', publisher: 
         :list-url="listUrl"
         :summary="draft.statements"
         :partial="unlisted > 0"
+        @current="$emit('current')"
       />
       <!-- The two upstream counts, where they disagree (`countDrift`). -->
       <p v-if="countDrift" class="mt-3 text-xs text-ink-muted">

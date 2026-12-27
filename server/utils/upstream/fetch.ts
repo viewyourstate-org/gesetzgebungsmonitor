@@ -17,7 +17,7 @@
 
 import { isClosedUrl } from '../../../shared/utils/closedSources'
 import { safeExternalUrl } from '../../../shared/utils/safeExternalUrl'
-import { createSilence, type Silence } from './silence'
+import { createSilence, KNOCK_TIMEOUT_MS, type Silence } from './silence'
 import { createSlots, type Slots } from './slots'
 
 /**
@@ -146,6 +146,12 @@ function slotsFor(host: string): Slots {
 }
 
 /**
+ * What a silent Parliament is asked (`knockAt`): the record of one closed
+ * draft, 7 KB in 0.1 s, from the same service every page's reads need.
+ */
+const PARLIAMENT_KNOCK_URL = 'https://www.parlament.gv.at/gegenstand/XXVII/ME/1?json=True'
+
+/**
  * The hosts whose silence one read learns for all (`silence.ts`,
  * 27.12.2026). Parliament alone: every page of the Bund waits on it, and its
  * healthy answer, 0.1 to 0.5 s, is far below the two seconds a read then
@@ -153,8 +159,26 @@ function slotsFor(host: string): Slots {
  * Land is asked one request at a time as it is (`laender/session.ts`).
  */
 const SILENCE_BY_HOST: ReadonlyMap<string, Silence> = new Map(
-  ['www.parlament.gv.at'].map((host) => [host, createSilence(host)]),
+  [PARLIAMENT_KNOCK_URL].map((url) => [hostOf(url), createSilence(hostOf(url), () => knockAt(url))]),
 )
+
+/** The silence of the host `url` names, for a build that must not rest on it (`gatheredFromParliament`); none for a host that is not watched. */
+export function silenceOf(url: string): Silence | undefined {
+  return SILENCE_BY_HOST.get(hostOf(url))
+}
+
+/** The one request a silent source is asked: resolves with an answer of any status, whose body nobody reads. */
+async function knockAt(url: string): Promise<void> {
+  // One clock for the slot and the answer: past it the next one may be sent.
+  const signal = AbortSignal.timeout(KNOCK_TIMEOUT_MS)
+  const release = await slotsFor(hostOf(url)).acquire(signal)
+  try {
+    const res = await fetch(url, { ...requestInit({ timeoutMs: KNOCK_TIMEOUT_MS, retries: 0, accept: 'application/json' }), signal })
+    abandon(res.body)
+  } finally {
+    release()
+  }
+}
 
 /** The RIS OGD endpoint every Applikation (Begut, BrKons, BgblAuth) is queried through. */
 export const RIS_API_BASE = 'https://data.bka.gv.at/ris/api/v2.6/Bundesrecht'
@@ -309,6 +333,16 @@ export class UpstreamQueueTimeoutError extends UpstreamError {
 }
 
 /**
+ * Its message for its stack trace. While a source is silent every read of it
+ * fails within two seconds, and Nitro logs each refresh behind a request
+ * that failed so, with the whole trace: on a page a second that would be
+ * some hundred lines a second beside the two that say it (`silence.ts`).
+ */
+export function withoutTrace(error: Error): void {
+  error.stack = `${error.name}: ${error.message}`
+}
+
+/**
  * The source is silent (`silence.ts`), so this read did not wait it out:
  * the one request under way got no answer in time. Only where no attempt of
  * its own failed before, as with the queue. Never retried here.
@@ -318,6 +352,7 @@ export class UpstreamSilentError extends UpstreamError {
   constructor(readonly url: string) {
     super(`Quelle antwortet auf keine Anfrage: ${url}`)
     this.name = 'UpstreamSilentError'
+    withoutTrace(this)
   }
 }
 
@@ -375,6 +410,7 @@ export class UpstreamUnreachableError extends UpstreamError {
     super(`Upstream nicht erreichbar (${reason}): ${url}`)
     this.name = 'UpstreamUnreachableError'
     this.reason = reason
+    if (cause instanceof UpstreamSilentError) withoutTrace(this)
   }
 }
 
@@ -489,15 +525,6 @@ async function withRetries<T>(
       throw err
     }
   }
-  /** The one request a silent source is asked (`silence.ts`); its answer counts, not its body. */
-  const knock = async () => {
-    const release = await slots.acquire(AbortSignal.timeout(policy.timeoutMs))
-    try {
-      abandon((await send(policy.timeoutMs)).body)
-    } finally {
-      release()
-    }
-  }
   const unanswered = () => new UpstreamUnreachableError(url, lastError ?? new UpstreamSilentError(url))
   for (let attempt = 0; attempt <= policy.retries; attempt++) {
     if (attempt > 0 && policy.backoffMs) {
@@ -505,7 +532,12 @@ async function withRetries<T>(
       deadline += backoff
       await sleep(backoff)
     }
-    if (silence && !(await silence.signOfLife(knock))) throw unanswered()
+    if (silence) {
+      const asked = Date.now()
+      if (!(await silence.signOfLife())) throw unanswered()
+      // Added like the backoff: the attempt gets its whole timeout.
+      deadline += Date.now() - asked
+    }
 
     // The wait for a slot ends with the read's deadline: a read past it
     // leaves the queue instead of holding its place behind a stalled host.
