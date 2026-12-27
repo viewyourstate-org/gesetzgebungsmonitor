@@ -1044,6 +1044,18 @@ describe('diffAtSamePlace — an instruction reworded at the same place', () => 
     expect(diffAtSamePlace([swap(1, '§ 24a Abs. 5', 'Hauptverband', 'Dachverband')], [swap(1, '§ 84 Abs. 1', 'Verschwiegenheitspflicht', 'Geheimhaltungspflicht')]).map((u) => u.change)).toEqual(['inserted', 'removed'])
   })
 
+  it('reads one place in two spellings as one place (Burgenland LGBl. Nr. 12/2015 and 8/2019; 27.12.2026)', () => {
+    const line = (n: number, text: string) => z(n, text, text)
+    expect(diffAtSamePlace(
+      [line(11, 'In § 14 a Abs. 2 entfällt die Wortfolge für Arbeiten im Rahmen einer Arbeitskräfteüberlassung oder.')],
+      [line(4, 'In § 14a Abs. 2 entfällt die Wortfolge für Arbeiten im Rahmen einer Arbeitskräfteüberlassung oder .')],
+    ).map((u) => u.change)).toEqual(['unchanged'])
+    expect(diffAtSamePlace(
+      [line(2, 'Im Besonderen Teil des Tarifes entfällt im Tarifansatz 151. lit. a) die Wortfolge je Stück.')],
+      [line(2, 'Im Besonderen Teil des Tarifes entfällt im Tarifansatz 151 lit. a die Wortfolge je Stück .')],
+    ).map((u) => u.change)).toEqual(['changed'])
+  })
+
   it('keeps two places of one Absatz apart', () => {
     const units = diffAtSamePlace(
       [z(1, 'In § 22 Abs. 5 Z 1 wird das Wort "Gemeinde" ersetzt.', 'In § 22 Abs. 5 Z 1 wird das Wort "Gemeinde" durch das Wort "Behörde" ersetzt.')],

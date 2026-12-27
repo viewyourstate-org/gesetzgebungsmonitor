@@ -32,7 +32,7 @@ import { articleNameTokens, jaccardSimilarity } from '../lawtext/lawNames'
 import { leadingArticleKey } from '../text/designation'
 import { sameStammnormCited, type BgblCitation } from '../lawtext/bgblCitation'
 import { instructionParagraphs } from '../lawtext/instructionAddress'
-import { compareWords, diffTokens, isAddressOnlyDifference, isEditorialChange, renumberingOf, tokenSimilarity, type DiffOptions, type TokenDiff } from './wordDiff'
+import { compareWords, diffTokens, isAddressOnlyDifference, isEditorialChange, renumberingOf, sameWording, tokenSimilarity, type DiffOptions, type TokenDiff } from './wordDiff'
 import { PARAGRAPH_NUMBER } from '../../../shared/utils/paragraphNumber'
 
 // ---------------------------------------------------------------------------
@@ -468,9 +468,14 @@ function isInstruction(u: LawUnit): boolean {
  * WITHOUT the heading: step 1 pairs on the instruction line itself and is
  * therefore already right. A refused pair costs one removed plus one
  * inserted unit, which is what the documents say.
+ *
+ * Not where the two say the same letters and digits: „§ 14 a" and „§ 14a",
+ * „151. lit. a)" and „151 lit. a" are one address in two spellings, and the
+ * instruction stood as gone and as new (Burgenland LGBl. Nr. 12/2015 and
+ * 8/2019; 27.12.2026).
  */
 function addressOnlyPair(a: LawUnit, b: LawUnit): boolean {
-  if (!isInstruction(a) || !isInstruction(b)) return false
+  if (!isInstruction(a) || !isInstruction(b) || sameWording(a.text, b.text)) return false
   return isAddressOnlyDifference(diffTokens(a.text, b.text).segments) || bareInOtherParagraphs(a, b)
 }
 
