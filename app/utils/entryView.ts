@@ -79,6 +79,7 @@ import { mergedDe } from '#shared/utils/miterledigung'
 import { LAW_ROUTE_DE } from '#shared/utils/lawRoutes'
 import { lawMoversDe } from '#shared/utils/searchHaystack'
 import { antragMoversDe, committeeMoverDe } from './movers'
+import { type EntryPath, pathOfAntrag, pathOfDraft, pathOfLand, pathOfLandAntrag, pathOfLandLaw, pathOfLaw, pathOfRis, pathOfTreaty, pathOfVorlage } from './entryPath'
 
 /**
  * Zone 3 — what was filed in this Verfahren.
@@ -295,6 +296,13 @@ export interface EntryView {
   /** The column before the Stellungnahmen, where the list has one (`SecondCount`). */
   secondCount?: SecondCount
   state: EntryState
+  /**
+   * The stations of the row's way, drawn in the Stand box (`entryPath.ts`).
+   * Null where the row's own data does not settle them; absent on the kinds
+   * without one: an Anliegen's and the EU's rows, a hit of the full text no
+   * list row stands for.
+   */
+  path?: EntryPath | null
 }
 
 /** What a list draws: an entry, or a row with neither Stand nor count (`viewOfAccountExample`), which has no right-hand columns. */
@@ -621,6 +629,7 @@ export function viewOfDraft(
     newLabel: draftNewLabel(draft, outcome),
     participation: { kind: 'count', count: draft.statementCount, whose: STATEMENTS_WHOSE_DE.begutachtung },
     state,
+    path: pathOfDraft(draft, outcome),
   }
 }
 
@@ -691,6 +700,7 @@ export function viewOfRis(c: RisConsultation): EntryView {
       : c.outcome?.state === 'kundgemacht' && c.outcome.nummer
         ? promulgatedState(c.outcome.nummer, c.outcome.datum)
         : endedState(c.deadline, 'Begutachtung abgeschlossen'),
+    path: pathOfRis(c),
   }
 }
 
@@ -764,6 +774,7 @@ export function viewOfVorlage(v: OpenVorlage): EntryView {
     participation:
       v.statementCount === null ? { kind: 'unavailable' } : { kind: 'count', count: v.statementCount, whose: STATEMENTS_WHOSE_DE.nationalrat },
     state: openVorlageState(v.date || null, kind !== 'regierungsvorlage'),
+    path: pathOfVorlage(v),
   }
 }
 
@@ -859,6 +870,7 @@ export function viewOfLand(c: LandConsultation): EntryView {
             : c.deadline || !c.startedAt
               ? withFurtherLaws(endedState(c.deadline, 'Begutachtung abgeschlossen'), c)
               : { label: 'Begutachtung abgeschlossen', detail: `begonnen am ${formatDateDe(c.startedAt)}`, tone: 'inactive', actionable: false },
+    path: pathOfLand(c),
   }
 }
 
@@ -930,6 +942,7 @@ export function viewOfLaw(law: FederalLaw): EntryView {
     newLabel: stationNewLabel('bgbl', law.bgblDate),
     participation: { kind: 'unasked' },
     state: outcomeState({ rvCitation: null, bgblNumber: law.bgblNumber, bgblDate: law.bgblDate }, null),
+    path: pathOfLaw(law),
   }
 }
 
@@ -970,6 +983,7 @@ export function viewOfLandLaw(law: LandLaw, antrag?: LandAntrag | null): EntryVi
     newLabel: stationNewLabel('bgbl', law.date, 'land'),
     participation: { kind: 'unasked' },
     state: promulgatedState(law.nr, law.date),
+    path: pathOfLandLaw(law),
   }
 }
 
@@ -1043,6 +1057,7 @@ export function viewOfAntrag(a: AntragRow, law?: FederalLaw | null): EntryView {
           // „Mit 1637 d.B. miterledigt": the item it went with, as Parliament cites it.
           ? { label: mergedDe(a.mergedWith ?? null), detail: filed, tone: 'inactive', actionable: false }
           : { label: ANTRAG_STATE_DE[a.state === 'promulgated' ? 'decided' : a.state], detail: filed, tone: 'inactive', actionable: false },
+    path: pathOfAntrag(a, law),
   }
 }
 
@@ -1091,6 +1106,7 @@ export function viewOfTreaty(t: TreatyRow): EntryView {
     state: t.state === 'promulgated' && t.bgbl
       ? outcomeState({ rvCitation: null, bgblNumber: t.bgbl.number, bgblDate: t.bgbl.date }, null)
       : { label: TREATY_STATE_DE[t.state === 'promulgated' ? 'approved' : t.state], detail: arrived, tone: 'inactive', actionable: false },
+    path: pathOfTreaty(t),
   }
 }
 
@@ -1128,6 +1144,7 @@ export function viewOfLandAntrag(a: LandAntrag, join?: LandAntragJoin | null): E
       : a.state === 'promulgated' ? stationNewLabel('bgbl', a.stateDate || null, 'land') : null,
     participation: { kind: 'unasked' },
     state: { ...state, tone: 'inactive', actionable: false },
+    path: pathOfLandAntrag(a, join),
   }
 }
 

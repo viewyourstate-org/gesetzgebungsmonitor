@@ -32,6 +32,7 @@ import { BUND_ANLIEGEN_PATH, BUND_DRAFTS_PATH, EU_ANLIEGEN_PATH, EU_COUNTRY_PATH
 import { listDe } from './geltendeFassung'
 import { formatNumberDe } from '#shared/utils/format'
 import { matchesQuery } from '#shared/utils/textMatch'
+import type { EntryPath } from './entryPath'
 import type { EntryState, EntryView } from './entryView'
 import { EU_ECI_LIST_DE, type EuEciListView } from './euEciList'
 import { EU_FENSTER_DE, type EuFensterView } from './euFenster'
@@ -48,6 +49,8 @@ export interface SearchHit {
   /** What it is and which one: „Ministerialentwurf 132/ME", „Öffentliche Konsultation · Richtlinie". */
   detail: string | null
   state: EntryState
+  /** The row's way (`EntryView.path`); absent on the EU's rows. */
+  path?: EntryPath | null
 }
 
 /** The rows a group shows before its link into the list. */
@@ -179,7 +182,7 @@ export const SEARCH_DRAFT_SOURCES: Record<'bund-entwuerfe' | 'laender-entwuerfe'
 
 export function hitOfEntry(v: EntryView): SearchHit {
   const detail = [v.kindLabel, v.citation && !v.kindLabel.includes(v.citation) ? v.citation : null].filter(Boolean).join(' ')
-  return { key: v.key, to: v.to, href: v.href, title: v.title, detail: detail || null, state: v.state }
+  return { key: v.key, to: v.to, href: v.href, title: v.title, detail: detail || null, state: v.state, path: v.path }
 }
 
 /** One of the EU's lists as an answer: its hits, or null where its source could not be read. */

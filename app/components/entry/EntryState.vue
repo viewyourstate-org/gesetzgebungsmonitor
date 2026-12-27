@@ -1,10 +1,14 @@
 <script setup lang="ts">
 import { deadlineGroundClass } from '~/utils/deadlines'
+import type { EntryPath } from '~/utils/entryPath'
 import type { EntryState } from '~/utils/entryView'
 
 /**
- * Zone 4 — „wo steht es", as ONE box of two lines: the state, and beneath it
- * what pins it down. A third where a citation carries its day (18.12.2026).
+ * Zone 4 — „wo steht es", as ONE box: the state, and beneath it what pins it
+ * down; one more line where a citation carries its day (18.12.2026). Above
+ * them the way to it, as a strip of dots (`path`, `EntryPathStrip`), where
+ * the row's own data settles every station; without it the box starts with
+ * the state, as it does on the rows that have no way to draw.
  *
  * ONE COMPONENT FOR EVERY STATE. It replaces `DeadlineBlock`, `StationBlock`
  * and `OutcomeChip`, all three of which claimed to share "the same two-line
@@ -12,7 +16,7 @@ import type { EntryState } from '~/utils/entryView'
  *
  * THE BOX ALWAYS STANDS (correction of 18.09.2026): only the FILLING varies,
  * never the form — the silhouette is the same over all 336 rows, and it
- * encloses BOTH lines, because „Kundgemacht" and „BGBl. I Nr. 69/2026" are
+ * encloses EVERY line, because „Kundgemacht" and „BGBl. I Nr. 69/2026" are
  * one statement and its Fundstelle.
  *
  * THE FILLING: urgency gets colour (red ≤3 days, orange ≤7, pale blue for an
@@ -22,11 +26,12 @@ import type { EntryState } from '~/utils/entryView'
  * rule). Rejected: `mark-wash` (yellow), the highlighter, whose
  * job in lists is „Neu", and which would be 84 yellow boxes on
  * `/entwuerfe?station=bgbl`; a larger size for the running countdown, a
- * second carrier of what the colour already says; the dot, a third one.
+ * second carrier of what the colour already says; a dot beside the label, a
+ * third one (the strip's dots carry the way, never the urgency).
  * „Noch 3 Tage" says the urgency in words, so meaning never rides on colour
  * alone (WCAG 1.4.1).
  *
- * BOTH LINES IN `text-ink`, not `ink-secondary`: on a wash only ink stays AAA
+ * EVERY LINE IN `text-ink`, not `ink-secondary`: on a wash only ink stays AAA
  * — secondary lands at 6,0:1, muted at 5,6:1 (tokens in `main.css`). The
  * hierarchy between the lines is carried by SIZE instead.
  *
@@ -35,7 +40,7 @@ import type { EntryState } from '~/utils/entryView'
  * `tone` — a Frist still carried as active upstream but expired arrives as
  * `inactive` AND actionable (`deadlineTone`'s stale-data guard).
  */
-defineProps<{ state: EntryState }>()
+defineProps<{ state: EntryState; path?: EntryPath | null }>()
 </script>
 
 <template>
@@ -44,6 +49,7 @@ defineProps<{ state: EntryState }>()
        always right — an `align` prop would have to name each of those cases
        again where inheritance already knows it. -->
   <div class="rounded-lg px-2.5 py-1.5" :class="deadlineGroundClass[state.tone]">
+    <EntryPathStrip v-if="path" :path="path" />
     <!-- Wrapping is allowed since the pill went: „Bisher keine
          Regierungsvorlage" and „Stellungnahme möglich" run onto two lines in
          the md column and stay whole. The short forms they used to need
