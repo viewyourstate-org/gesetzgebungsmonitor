@@ -30,7 +30,7 @@ import type { LandDraftRecord } from '../server/utils/laender/texts/stations'
 import { UpstreamHttpError } from '../server/utils/upstream/fetch'
 
 // The Landesgesetzblatt's index is a cached Nitro function; no Kundmachung is read here.
-vi.mock('../server/utils/laender/lgblIndex', () => ({ lgblXmlUrl: vi.fn() }))
+vi.mock('../server/utils/laender/lgblIndex', () => ({ lgblRecord: vi.fn() }))
 const { comparisonsOf, textSources } = await import('../server/utils/laender/texts/stations')
 
 /* Fetched once on 27.12.2026 through scripts/lib/http.ts (`pnpm harness:bgld-landtag`). */

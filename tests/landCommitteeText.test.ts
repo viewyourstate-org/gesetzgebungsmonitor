@@ -11,7 +11,7 @@ import { LAND_COMMITTEE_SENTENCE_DE, LAND_COMMITTEE_TEXT, LAND_PLENUM_SENTENCE_D
 import type { LandDraftRecord } from '../server/utils/laender/texts/stations'
 
 // The Landesgesetzblatt's index is a cached Nitro function; no Kundmachung is read here.
-vi.mock('../server/utils/laender/lgblIndex', () => ({ lgblXmlUrl: vi.fn() }))
+vi.mock('../server/utils/laender/lgblIndex', () => ({ lgblRecord: vi.fn() }))
 const { textSources } = await import('../server/utils/laender/texts/stations')
 
 /**

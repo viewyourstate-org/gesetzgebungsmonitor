@@ -26,6 +26,7 @@
  * unit.
  */
 import type { TextBlock } from '../lawtext/lawUnits'
+import { ANNEX_CLS } from './annexesApart'
 import { RUNS_ON_RE } from './landTgu'
 import { SIGNING_OFFICE } from './lgblSignature'
 
@@ -188,6 +189,16 @@ const SIGNATURE_RE = new RegExp(String.raw`^(?:(?:${SIGNING_OFFICE}:(?: |$))+|(?
 /** An Anlage's heading, at the line's start. */
 const ANNEX_LINE_RE = /^(?:Anlagen?|Anhang|Beilagen?)\b/
 
+/** The lines behind this one, up to the Erläuterungen. */
+function linesBehind(lines: readonly string[], at: number): readonly string[] {
+  const end = lines.findIndex((line, i) => i > at && AFTER_LAW_RE.test(line))
+  return lines.slice(at + 1, end < 0 ? undefined : end)
+}
+
+/** Whether the lines hold law still: a §, an instruction, or the end of a quotation opened above them. */
+const lawGoesOn = (lines: readonly string[]): boolean => quoteDepth(lines.join(' ')) < 0 ||
+  lines.some((line) => BARE_PARAGRAPH_RE.test(line) || (NUMBERED_RE.test(line) && opensInstruction(line)))
+
 /**
  * The law without its signature. The Landesgesetzblatt's side takes its own
  * out (`lgblSignature.ts`); left in, it read as text the Kundmachung struck
@@ -195,19 +206,12 @@ const ANNEX_LINE_RE = /^(?:Anlagen?|Anhang|Beilagen?)\b/
  * sentence. It closes the law only where no law follows it: a form that a
  * Novelle quotes has a signature of its own, inside the quotation. Read over
  * the 1,973 cached Land PDFs: 162 drafts lose one, every line left out a
- * signature. Two print an Anlage behind it, which stays the last §'s text:
- * left out, it would be missing from the comparison and nothing said so.
+ * signature. An Anlage printed behind it stays (`opensAnnexes`).
  */
 function lawUnsigned(lines: readonly string[]): readonly string[] {
-  const lawBehind = (at: number) => {
-    const end = lines.findIndex((line, i) => i > at && AFTER_LAW_RE.test(line))
-    return lines.slice(at + 1, end < 0 ? undefined : end)
-  }
-  const goesOn = (behind: readonly string[]) => quoteDepth(behind.join(' ')) < 0 ||
-    behind.some((line) => BARE_PARAGRAPH_RE.test(line) || (NUMBERED_RE.test(line) && opensInstruction(line)))
-  const at = lines.findIndex((line, i) => SIGNATURE_RE.test(line) && (line.endsWith(':') || /[.“”]$/.test(lines[i - 1] ?? '')) && !goesOn(lawBehind(i)))
+  const at = lines.findIndex((line, i) => SIGNATURE_RE.test(line) && (line.endsWith(':') || /[.“”]$/.test(lines[i - 1] ?? '')) && !lawGoesOn(linesBehind(lines, i)))
   if (at < 0) return lines
-  const behind = lawBehind(at)
+  const behind = linesBehind(lines, at)
   const annex = behind.findIndex((line) => ANNEX_LINE_RE.test(line))
   return [...lines.slice(0, at), ...(annex < 0 ? [] : behind.slice(annex))]
 }
@@ -522,11 +526,14 @@ function titleLinesToAbsatz(law: readonly string[], from: number): number {
  * sets before the title in one heading, „(Verfassungsbestimmung)
  * Inkrafttreten". Read as text until then, the second line stood in the
  * §'s first Absatz against the Landesgesetzblatt (Oberösterreich's KFG,
- * 16087, §§ 24, 43 and 72 of its null comparison).
+ * 16087, §§ 24, 43 and 72 of its null comparison). Or it breaks off at a
+ * comma, which ends no title: „… Vordrucke für Jagdkarten," / „Jagdgastkarten
+ * und Jagderlaubnisscheine" (Burgenland LGBl. Nr. 34/2017, § 2; 27.12.2026).
  */
 function titleRunsOn(title: string, line: string, next: string | undefined): boolean {
   if (OPENS_RE.test(line) || BARE_PARAGRAPH_RE.test(line) || /[.;:,]$/.test(line) || line.length > 90) return false
   if (/^\(Verfassungsbestimmung\)$/.test(title)) return true
+  if (title.endsWith(',')) return true
   return (RUNS_ON_RE.test(title) || /\([^)]*$/.test(title)) && OPENS_RE.test(next ?? '')
 }
 
@@ -551,6 +558,19 @@ const endsInBareAnnexes = (body: readonly string[], from: number): boolean => {
   const end = body.findIndex((line, i) => i >= from && (AFTER_LAW_RE.test(line) || ARTICLE_LINE_RE.test(line)))
   return body.slice(from, end < 0 ? undefined : end).every((line) => BARE_ANNEX_RE.test(line))
 }
+
+/**
+ * The heading of the first Anlage behind the law: „Anlage 1", „Anhang", with
+ * its title on the line or the § it belongs to, under the end of a sentence.
+ * Its blocks stay the last §'s text, as the Landesgesetzblatt's are where it
+ * prints its Anlagen; the heading's class says where they begin
+ * (`annexesApart.ts`). Not an Anlage that an instruction above sets („Die
+ * Anlage lautet:"), and not one that law follows.
+ */
+const ANNEX_HEADING_RE = /^(?:(?:Anlage|ANLAGE|Anhang|ANHANG|Beilage|BEILAGE)(?:\s+(?:\d[\d./]*[a-z]?|[IVX]+|[A-Z]))?(?:\s*[(:–-].*|\s+zu\s.*|\s+\p{Lu}.*)?|Anlagen:?.{0,40})$/u
+const opensAnnexes = (body: readonly string[], at: number): boolean =>
+  ANNEX_HEADING_RE.test(body[at]!) && /[.;“”"]$/.test(body[at - 1] ?? '') &&
+  !lawGoesOn(linesBehind(body, at)) && !linesBehind(body, at).some((line) => ARTICLE_LINE_RE.test(line))
 
 /**
  * The legal text of a draft PDF as blocks, or null where no enacting clause
@@ -696,6 +716,7 @@ export function lawBlocksFromPdfPages(pages: readonly string[]): TextBlock[] | n
     return body.slice(from, next < 0 ? undefined : next)
   }
   let placeOfTitles = titlePlace(lawAt(0))
+  let annexes = false
   for (const [i, line] of body.entries()) {
     // The law ends at its Erläuterungen — also a law of two §§, whose blocks
     // are still few when they begin (Salzburg 33878, 23.10.2026).
@@ -709,6 +730,12 @@ export function lawBlocksFromPdfPages(pages: readonly string[]): TextBlock[] | n
     }
     if (BARE_ANNEX_RE.test(line) && endsInBareAnnexes(body, i)) {
       drop(line)
+      continue
+    }
+    if (!annexes && opensAnnexes(body, i)) {
+      annexes = true
+      flush()
+      blocks.push({ kind: 'ziff', cls: ANNEX_CLS, text: line, gld: null })
       continue
     }
     // Not where the line above runs on into it: „… sowie der 2. bis" / „8. Abschnitt (§§ 5 bis 40)." cites it (Burgenland LGBl. Nr. 40/2018; 27.12.2026). A list's comma is no such line.

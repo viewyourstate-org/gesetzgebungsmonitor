@@ -50,7 +50,7 @@ import { stmkCurrentMaxAgeMs, stmkLandtagFact, stmkLandtagStore } from '../serve
 import { lawDecidedAt, type LgblEntry } from '../server/utils/laender/lgblSearch'
 
 // The Landesgesetzblatt's index is a cached Nitro function; no Kundmachung is read here.
-vi.mock('../server/utils/laender/lgblIndex', () => ({ lgblXmlUrl: vi.fn() }))
+vi.mock('../server/utils/laender/lgblIndex', () => ({ lgblRecord: vi.fn() }))
 const { comparisonsOf, textSources } = await import('../server/utils/laender/texts/stations')
 
 const FX = 'tests/fixtures/laender/'

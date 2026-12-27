@@ -38,6 +38,7 @@ import { LAND_COMPARISON_STALE_S } from '../cache/ttl'
 import { isAboutContents } from '../diff/instructionPlace'
 import { pairOtherTexts, summarizeDiff } from '../diff/lawDiff'
 import type { LawUnit } from '../lawtext/lawUnits'
+import { withoutAnnexesApart } from './annexesApart'
 import { announcedKey, announcedReading, announcedVerdict } from './announcedText'
 import { comparedText, diffLandDraft, packageChanges } from './landLawDiff'
 import { joinSplitInstructions } from './splitInstructions'
@@ -96,7 +97,7 @@ export async function compareLandTexts(
   const b = sources[to]
   if (!a || !b) return whole(unavailable(from, to, gapDe('unreadable', 'Einen der beiden Texte fand der Monitor unter den Dokumenten des Landes nicht.')))
   const read = await Promise.all([a.read(), b.read()])
-  const compared = withAnnexesUnread(compareReadTexts(from, to, read, [a.document, b.document]), a, b)
+  const compared = compareReadTexts(from, to, read, [a.document, b.document])
   if (!compared.available) return whole(compared)
   const stage = detail.draft.stage
   // The other drafts in the same Kundmachung are a warning above the list:
@@ -118,29 +119,22 @@ export async function compareLandTexts(
 }
 
 /**
- * Anlagen either text files apart, which neither reader opens
- * (`LandProcedureStep.annexes`): carried per side on an answer that
- * compares, so the page says the comparison is without them and links each
- * (`annexesUnread`). Never dropped unsaid; on an answer that compares
- * nothing there is nothing to say it of.
- */
-export function withAnnexesUnread(texts: LandLawDiffResponse, a: Pick<TextSource, 'annexes'>, b: Pick<TextSource, 'annexes'>): LandLawDiffResponse {
-  if (!texts.available || (!a.annexes?.length && !b.annexes?.length)) return texts
-  return { ...texts, annexesUnread: { from: a.annexes ?? [], to: b.annexes ?? [] } }
-}
-
-/**
  * Two texts of a draft as read, compared — the step every station pair
  * shares, apart from the reads and the drafts sharing a Kundmachung.
  * Exported for the Länder station harness (`scripts/harness/landStations.ts`),
  * so what it measures is this decision and not a copy of it.
+ *
+ * The Anlagen a text files apart (`ReadText.annexes`) are carried per side, so
+ * the page says the comparison is without them and links each; where the
+ * other text prints them, it is compared without them (`annexesApart.ts`).
  */
 export function compareReadTexts(from: LandTextStation, to: LandTextStation, read: readonly [ReadText, ReadText], named: readonly [LandTextDocument, LandTextDocument]): LandLawDiffResponse {
   // The document read, where the draft's content chose another than its title (`draftByContent`).
   const docs = { fromDocument: read[0].document ?? named[0], toDocument: read[1].document ?? named[1] }
   // What the Land filed as the draft and evidently is none is not read as it (`notADraft`).
   if (read.some((r) => r.notDraft)) return unavailable(from, to, NOT_A_DRAFT, docs)
-  const [x, y] = read.map((r) => r.units)
+  const [x, y] = withoutAnnexesApart(read)
+  const annexes = { from: read[0].annexes ?? [], to: read[1].annexes ?? [] }
   if (!x?.length || !y?.length) {
     const side = !x?.length ? 0 : 1
     const missing = side === 0 ? docs.fromDocument.label : docs.toDocument.label
@@ -174,6 +168,7 @@ export function compareReadTexts(from: LandTextStation, to: LandTextStation, rea
     withheld,
     ...(unread.length ? { unreadAnnounced: unread } : {}),
     ...(droppedPages ? { droppedPages } : {}),
+    ...(annexes.from.length || annexes.to.length ? { annexesUnread: annexes } : {}),
     // Only a Landesgesetzblatt carries it, and none is compared with another.
     ...(read[0].unread || read[1].unread ? { unreadText: read[0].unread ?? read[1].unread } : {}),
   }

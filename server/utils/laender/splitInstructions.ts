@@ -52,6 +52,19 @@ const saidBy = (text: string): string[] =>
  */
 const HEADING_RE = new RegExp(String.raw`^Die Überschrift (?:des|zu|zum) (§\s*${PARAGRAPH_NUMBER}) lautet:\s+(\S[\s\S]*)$`)
 
+/**
+ * „Die Bestimmung des bisherigen § 4 erhält die Absatzbezeichnung „(1)"." is
+ * an instruction of its own in a draft, and in the Landesgesetzblatt the
+ * first half of the next one: „Dem bisherigen Wortlaut des § 4 wird die
+ * Absatzbezeichnung „(1)" vorangestellt; folgender Abs. 2 wird angefügt"
+ * (LGBl. Nr. 89/2016 and three more). The § it numbers.
+ */
+const NUMBERS_TEXT_RE = new RegExp(String.raw`^(?:Die|Der|Dem) (?:[^§.;:]{0,40} )?bisherige[nr]? (?:[^§.;:]{0,30} )?(§\s*${PARAGRAPH_NUMBER}) (?:erhält|wird) die Absatzbezeichnung \(1\)`)
+const numbersTextOf = (text: string): string | null => NUMBERS_TEXT_RE.exec(text)?.[1]?.replace(/\s+/g, '') ?? null
+/** Whether numbering it is all the instruction says, and the host says it too. */
+const numbersSameText = (left: string, holds: string): boolean =>
+  /\(1\)\.?$/.test(left) && numbersTextOf(left) !== null && numbersTextOf(left) === numbersTextOf(holds)
+
 type Side = 'from' | 'to'
 const otherSide = (side: Side): Side => (side === 'to' ? 'from' : 'to')
 const textOf = (u: LawDiffUnit, side: Side) => (side === 'from' ? u.fromText : u.toText) ?? ''
@@ -185,12 +198,12 @@ function joinOnce(units: readonly LawDiffUnit[]): LawDiffUnit[] {
         if (host.change === left.change || gone.has(host) || !inOneLaw(left, host)) continue
         const holds = textOf(host, otherSide(own))
         // The place first: it rules out nearly every host, and the likeness is what costs time.
-        const ofPlace = isInstruction(left.id) && saidOfPlace(text, holds, textOf(host, own))
+        const ofPlace = isInstruction(left.id) && (numbersSameText(text, holds) || saidOfPlace(text, holds, textOf(host, own)))
         if (isInstruction(left.id) && !ofPlace && !atOnePlace(text, holds)) continue
         const whole = compareWords(holds)
         // Of two left over, the longer one holds the other.
         if (host.change !== 'changed' && whole.length <= words.length) continue
-        const share = Math.max(heldIn(whole, words), isInstruction(left.id) ? heldWithoutPlaces(text, holds) : 0)
+        const share = numbersSameText(text, holds) ? 1 : Math.max(heldIn(whole, words), isInstruction(left.id) ? heldWithoutPlaces(text, holds) : 0)
         if (share > (best?.share ?? 0) && (ofPlace || isHeld(host, whole, share))) best = { host, share }
       }
       if (!best) continue

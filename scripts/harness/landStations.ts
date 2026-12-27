@@ -289,6 +289,8 @@ interface ComparisonLine {
   symmetry: string[]
   /** Pages inside either PDF without text (`textlessPages`), which the page says (20.11.2026). */
   droppedPages?: number
+  /** Anlagen each text files apart, which the comparison is without (`annexesUnread`). */
+  annexes?: [number, number]
   /** A Land law's page (an Initiativantrag or Vorlage without a draft), not a draft's. */
   law?: true
 }
@@ -411,6 +413,7 @@ for (const item of [...items, ...lawItems]) {
       line.withheld = value.withheld.map((w) => `${w.law ?? '-'}|${w.id}|${w.reason ?? 'standing'}`)
       line.unread = (value.unreadAnnounced ?? []).map((w) => `${w.law ?? '-'}|${w.id}`)
       if (value.droppedPages) line.droppedPages = value.droppedPages
+      if (value.annexesUnread) line.annexes = [value.annexesUnread.from.length, value.annexesUnread.to.length]
       // The Bund's checks (`landPairChecks`).
       const back = compareReadTexts(to, from, [reads[1], reads[0]], [b.document, a.document])
       const checks = landPairChecks({
@@ -561,6 +564,8 @@ for (const k of stale) out.push(`- [angenommen, tritt nicht mehr auf] ${k} — $
 const withheldUnits = draftLines.flatMap((l) => l.withheld.filter((w) => w.endsWith('|announced')))
 const unreadUnits = draftLines.flatMap((l) => l.unread)
 out.push('')
+const annexLines = lines.filter((l) => l.annexes)
+out.push(`Vergleiche ohne Anlagen, die ein Text als eigene Dokumente führt (annexesUnread): ${annexLines.length}, höchstens ${Math.max(0, ...annexLines.flatMap((l) => l.annexes!))} Anlagen in einem`)
 const droppedLines = lines.filter((l) => l.droppedPages)
 out.push(`Seiten ohne Text im Dokument (textlessPages): ${droppedLines.reduce((n, l) => n + l.droppedPages!, 0)} in ${droppedLines.length} Vergleichen${droppedLines.length ? ` — ${droppedLines.map((l) => `${l.draft} ${l.pair}`).join(', ')}` : ''}`)
 const noneUnchanged = lgblNoneUnchanged(lines)

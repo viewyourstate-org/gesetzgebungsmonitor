@@ -19,7 +19,7 @@ import type { LandDraftRecord } from '../server/utils/laender/texts/stations'
 import { landStations } from '../app/utils/spine'
 
 // The Landesgesetzblatt's index is a cached Nitro function; no Kundmachung is read here.
-vi.mock('../server/utils/laender/lgblIndex', () => ({ lgblXmlUrl: vi.fn() }))
+vi.mock('../server/utils/laender/lgblIndex', () => ({ lgblRecord: vi.fn() }))
 const { comparisonsOf, textSources } = await import('../server/utils/laender/texts/stations')
 
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/laender/${name}`, import.meta.url), 'utf8')

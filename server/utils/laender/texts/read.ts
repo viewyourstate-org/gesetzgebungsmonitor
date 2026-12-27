@@ -39,6 +39,8 @@ export interface ReadText {
   droppedPages?: number
   /** What a Landesgesetzblatt's own headings name and `units` lack (`lgblReading`); absent where nothing is. */
   unread?: LandLawUnread[]
+  /** The text's Anlagen that its publisher files as documents of their own, which no reader opens: the comparison is without them and says so (`annexesUnread`). */
+  annexes?: LandAnnexRef[]
   /** Every page is a scan's text recognition, which the reader does not compare (`plenumSource`): the gap names the scan. */
   scanned?: true
 }
@@ -71,7 +73,7 @@ export function notADraft(read: ReadText): boolean {
 export interface TextSource {
   document: LandTextDocument
   read: () => Promise<ReadText>
-  /** The Anlagen of the text that stand apart and are not read (`LandProcedureStep.annexes`). */
+  /** The Anlagen a Landtag's step files beside the text (`LandProcedureStep.annexes`), known before it is read: part of the answer's key. A Landesgesetzblatt's come with its record (`ReadText.annexes`). */
   annexes?: LandAnnexRef[]
   /** The text's Erläuterungen, a document of their own (`LandProcedureStep.explanations`): the Begründungsvergleich's source for this side. */
   explanations?: LandTextDocument

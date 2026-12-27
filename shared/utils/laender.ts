@@ -606,14 +606,13 @@ export const LAND_NAMES_LGBL: readonly LandCode[] = ['bgld', 'ooe']
 
 /**
  * The Länder whose Landesgesetzblatt is known for a draft and not held
- * against it yet: too many pairs still show as changed what both documents
- * print. A Land leaves this list once at most one pair in 20, drawn at random
- * and read by eye against both documents, shows a false mark. Burgenland's
- * three samples of 27.12.2026 had five, three and three. What is left has no
- * one cause: an Anlage printed behind the draft's last §, which reads as
- * struck there, is the only one that comes back. The figures, and what the
- * last sample found: `scripts/harness/bgldArchive.ts`, whose `--details`
- * compares them still. The page says that nothing is compared.
+ * against it yet. A Land leaves this list once at most one pair in 20, drawn
+ * at random and read by eye against both documents, shows as changed what
+ * both print, and the maintainer says so. Burgenland is there since
+ * 27.12.2026: one in 45, its cause cured since, after five, three and three
+ * in 20 the same day. The figures: `scripts/harness/bgldArchive.ts`, whose
+ * `--details` compares them. Until then the page says that nothing is
+ * compared.
  */
 export const LAND_LGBL_NOT_COMPARED: readonly LandCode[] = ['bgld']
 

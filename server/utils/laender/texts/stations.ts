@@ -29,8 +29,8 @@
 import type { LandCode, LandDraftDetail, LandProcedureStep, LandTextStation } from '#shared/types'
 import { LAND_COMMITTEE_TEXT, LAND_LGBL_NOT_COMPARED, LAND_NAME, LAND_PLENUM_TEXT } from '#shared/utils/laender'
 import { safeExternalUrl } from '#shared/utils/safeExternalUrl'
-import { lgblXmlUrl } from '../lgblIndex'
-import { draftSource, pdfSource, plenumSource, readLgbl, type PagesReader, type TextSource } from './read'
+import { lgblRecord } from '../lgblIndex'
+import { draftSource, pdfSource, plenumSource, readLgbl, type PagesReader, type ReadText, type TextSource } from './read'
 
 /** A draft as its Land records it, before its comparisons are known. */
 export type LandDraftRecord = Omit<LandDraftDetail, 'comparisons'>
@@ -57,13 +57,20 @@ function withAnnexes(source: TextSource, step: LandProcedureStep): TextSource {
     const url = safeExternalUrl(a.url)
     return url ? [{ ...a, url }] : []
   })
-  return annexes.length ? { ...source, annexes } : source
+  return annexes.length ? { ...source, annexes, read: async () => ({ ...(await source.read()), annexes }) } : source
 }
 
 /** A text whose step files its Erläuterungen apart (`LandProcedureStep.explanations`): named, by the text's own publisher. */
 function withExplanations(source: TextSource, step: LandProcedureStep, publisher: string): TextSource {
   const url = step.explanations ? safeExternalUrl(step.explanations.url) : null
   return url ? { ...source, explanations: { label: step.explanations!.label, url, publisher } } : source
+}
+
+/** The Landesgesetzblatt a comparison reads, by its number, with the Anlagen RIS files beside it. */
+async function readLgblOf(land: LandCode, nr: string): Promise<ReadText> {
+  const record = await lgblRecord(land, nr)
+  const read = await readLgbl(record?.xmlUrl ?? null)
+  return record?.annexes.length ? { ...read, annexes: record.annexes } : read
 }
 
 /** The texts of a draft's stations. `pagesOf`: how their PDFs are read — the comparison hands in the cached read (`pdfPagesService.ts`). */
@@ -98,7 +105,7 @@ export function textSources(land: LandCode, detail: LandDraftRecord, pagesOf?: P
   const stage = detail.enacted?.from === 'land' ? null : detail.draft.stage
   if (stage && stage !== 'unknown' && stage.station === 'bgbl' && stage.from !== 'land' && stage.detail && (stage.via !== 'suche' || stage.certainBy)) {
     const nr = stage.detail
-    out.lgbl = { document: { label: nr, url: stage.url ?? null, publisher: 'RIS' }, read: async () => readLgbl(await lgblXmlUrl(land, nr)) }
+    out.lgbl = { document: { label: nr, url: stage.url ?? null, publisher: 'RIS' }, read: () => readLgblOf(land, nr) }
   }
   return out
 }

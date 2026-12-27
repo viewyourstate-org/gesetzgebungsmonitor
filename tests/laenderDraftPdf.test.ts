@@ -1047,6 +1047,13 @@ describe('the whole law text of a draft, whatever its form (26.12.2026)', () => 
     }
   })
 
+  it('reads a § title on that breaks off at a comma (Burgenland LGBl. Nr. 34/2017, § 2)', () => {
+    expect(read('Auf Grund des § 5 wird verordnet:', '§ 1', 'Mindestversicherungssumme', 'Die Versicherungssumme beträgt zwei Millionen Euro.', '§ 2', 'Form und Inhalt der zu verwendenden Vordrucke für Jagdkarten,', 'Jagdgastkarten und Jagderlaubnisscheine', 'Zur Ausstellung sind ausschließlich die Vordrucke der Anlage zu verwenden.').map((u) => [u.heading, u.text])).toEqual([
+      ['Mindestversicherungssumme', 'Die Versicherungssumme beträgt zwei Millionen Euro.'],
+      ['Form und Inhalt der zu verwendenden Vordrucke für Jagdkarten, Jagdgastkarten und Jagderlaubnisscheine', 'Zur Ausstellung sind ausschließlich die Vordrucke der Anlage zu verwenden.'],
+    ])
+  })
+
   describe('the signature is no law text', () => {
     const VERORDNUNG = ['Auf Grund des § 5 wird verordnet:', '§ 1', '(1) Text.', '§ 2', '(1) Diese Verordnung tritt mit dem der Kundmachung folgenden Tag in Kraft.']
     const LAST = '§2 (1) Diese Verordnung tritt mit dem der Kundmachung folgenden Tag in Kraft.'

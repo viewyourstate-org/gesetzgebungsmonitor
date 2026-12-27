@@ -321,7 +321,7 @@ const unshownLaws = computed(() => [...new Set([...unshownByLaw.value.keys(), ..
 const droppedNote = computed(() => annexDroppedPagesNote(data.value?.droppedPages ?? 0))
 const unreadNote = computed(() => landLawPartsUncomparedNote(data.value?.unreadText))
 /* Anlagen a text's record files as documents of their own, which no reader
-   opens (`annexesUnread`, 12.12.2026: Tirol's 2026-271 and 2026-277): said
+   opens (`annexesUnread`: a Landtag's, and a Landesgesetzblatt's in RIS): said
    above the list, so a list without them is not read as all that changed,
    and each linked under its text, so the reader reaches what is not
    compared (maintainer, 12.12.2026; a count per side until then). */

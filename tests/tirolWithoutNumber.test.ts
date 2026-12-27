@@ -11,7 +11,7 @@ import { withoutClosed } from './helpers/closedSources'
 
 /* The list is not read since 26.12.2026 (`gesetzentwuerfe-t`); its reader is held here as if it were. */
 vi.mock('../shared/utils/closedSources', async (actual) => withoutClosed(await actual<typeof ClosedSources>(), 'gesetzentwuerfe-t'))
-vi.mock('../server/utils/laender/lgblIndex', () => ({ fetchLgblIndex: vi.fn(async () => []), lgblXmlUrl: vi.fn() }))
+vi.mock('../server/utils/laender/lgblIndex', () => ({ fetchLgblIndex: vi.fn(async () => []), lgblRecord: vi.fn() }))
 vi.mock('../server/utils/laender/texts/kundmachung', () => ({
   RESOLVED: {},
   resolveKundmachung: vi.fn(async () => ({ value: null, complete: true })),

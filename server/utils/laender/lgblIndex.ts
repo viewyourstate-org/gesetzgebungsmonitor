@@ -3,7 +3,7 @@
  * `matchLgbl` searches. Apart from the
  * matcher because it is cached, and the matcher is tested without Nitro.
  */
-import type { LandCode } from '#shared/types'
+import type { LandAnnexRef, LandCode } from '#shared/types'
 import { safeExternalUrl } from '#shared/utils/safeExternalUrl'
 import { DERIVED_CACHE } from '../cache/base'
 import { staleWithin } from '../cache/stale'
@@ -99,6 +99,8 @@ export interface LgblRecord {
   datum: string | null
   url: string | null
   xmlUrl: string | null
+  /** The Anlagen RIS files beside the law's text, each a document of its own, mostly a signed PDF (`Attachment`). */
+  annexes: LandAnnexRef[]
   /** Salzburg's `RegierungsvorlageLink`: the Landtag's PDF, where the law came from one. */
   vorlageUrl: string | null
   /** „26": the Vorlage's number among the Landtag's Beilagen. */
@@ -119,10 +121,13 @@ function recordOf(ref: any): LgblRecord | null {
   const nr = meta?.LgblAuth?.Lgblnummer
   if (typeof nr !== 'string') return null
   let xmlUrl: string | null = null
+  const annexes: LandAnnexRef[] = []
   for (const content of asArray<any>(ref?.Data?.Dokumentliste?.ContentReference)) {
-    for (const u of asArray<any>(content?.Urls?.ContentUrl)) {
-      if (!xmlUrl && typeof u?.Url === 'string' && u.Url.endsWith('.xml')) xmlUrl = safeExternalUrl(u.Url)
-    }
+    const urls = asArray<any>(content?.Urls?.ContentUrl).map((u) => u?.Url).filter((u): u is string => typeof u === 'string')
+    const annexUrl = content?.ContentType === 'Attachment' && urls[0] ? safeExternalUrl(urls[0]) : null
+    const name = String(content?.Name ?? '').replace(/\s+/g, ' ').trim()
+    if (annexUrl) annexes.push({ label: `${nr}, ${name || 'Anlage'}`, name: name || 'Anlage', url: annexUrl })
+    else xmlUrl ??= safeExternalUrl(urls.find((u) => u.endsWith('.xml')) ?? null)
   }
   const a = meta?.LgblAuth ?? {}
   const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null)
@@ -131,6 +136,7 @@ function recordOf(ref: any): LgblRecord | null {
     datum: str(meta?.Kundmachungsdatum),
     url: str(a.EuropeanLegislationIdentifier) ? safeExternalUrl(a.EuropeanLegislationIdentifier) : null,
     xmlUrl,
+    annexes,
     vorlageUrl: str(a.RegierungsvorlageLink) ? safeExternalUrl(a.RegierungsvorlageLink) : null,
     vorlageNr: str(a.Regierungsvorlage),
     ausschussUrl: str(a.AusschussberichtLink) ? safeExternalUrl(a.AusschussberichtLink) : null,
@@ -167,11 +173,3 @@ export async function lgblFullText(land: LandCode, phrase: string): Promise<Lgbl
   return asArray<any>(result?.OgdDocumentResults?.OgdDocumentReference).map(recordOf).filter((r): r is LgblRecord => r !== null)
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
-
-/**
- * The XML of one Landesgesetzblatt, by its number — the document the
- * comparison reads (`landLawDiffService`). Null where RIS does not hold it.
- */
-export async function lgblXmlUrl(land: LandCode, nr: string): Promise<string | null> {
-  return (await lgblRecord(land, nr))?.xmlUrl ?? null
-}
