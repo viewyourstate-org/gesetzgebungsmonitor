@@ -5,11 +5,11 @@ import { SECTION_ID } from '~/utils/detailPage'
 import type { LandStationView } from '~/utils/landStationView'
 import { citeLineDe } from '#shared/utils/citations'
 import { formatDateDe } from '#shared/utils/format'
-import { LAND_LGBL_NOT_COMPARED, LAND_NAMES_LGBL, landtagPairOf, landVoteGapDe, LGBL_BY_REPORT_DE, lgblByBeschlussDe } from '#shared/utils/laender'
+import { LAND_LGBL_NOT_COMPARED, LAND_NAMES_LGBL, landPassedTextMissing, landtagPairOf, landVoteGapDe } from '#shared/utils/laender'
 import { risSource } from '#shared/utils/provenance'
 import { LAND_ADDRESSES, type LandAddresses } from '#shared/utils/quellenAdressen'
 import { afterFristDe, landFirstTextToLgbl, landRouteNumberDe } from '~/utils/spine'
-import { LAND_GAP_ROWS_DE, landEnactedRow, landFurtherLaws, landLgblFoundDe, landStageGapOf, landVorlageGap, type LandGap } from '~/utils/landDraftFacts'
+import { LAND_GAP_ROWS_DE, landEnactedRow, landFurtherLaws, landLgblCertainDe, landLgblFoundDe, landStageGapOf, landVorlageGap, type LandGap } from '~/utils/landDraftFacts'
 
 /**
  * The stations after a Land's Begutachtung, one section each, as the
@@ -162,6 +162,7 @@ const lgblFacts = computed<Fact[]>(() => [
   ...(furtherLgbls.value.length ? [{ key: 'weiteres', title: LAND_GAP_ROWS_DE.furtherLaw }] : []),
 ])
 const kundmachung = computed(() => props.view.lgbl?.kundmachung ?? null)
+const lgblCertainDe = computed(() => (kundmachung.value ? landLgblCertainDe(props.land, kundmachung.value) : null))
 /* Vorarlberg's own file, where RIS was not read or does not hold the number yet (`LandStage.from`). */
 const lgblAtLand = computed(() => kundmachung.value?.from === 'land')
 /* RIS did not answer: what only it could say is „gerade nicht abrufbar", never the Land's gap. */
@@ -204,12 +205,19 @@ const UNNAMED_LGBL_ROW: Fact[] = [{ key: 'kundgemacht', title: 'Kundgemacht' }]
    (`view.landtagDecided`): the section has „Stand" and „Abstimmung" whatever
    the record names. */
 const decided = computed(() => !!props.landtag?.decision || props.view.landtagDecided)
+const standDe = computed(() => {
+  if (!decided.value) return 'In Behandlung'
+  const { date, refused } = props.landtag?.decision ?? {}
+  return `${refused ? 'Abgelehnt' : 'Beschlossen'}${date ? ` am ${formatDateDe(date)}` : ''}`
+})
+/* The Landtag's text not found in its register, so no comparison after the Vorlage; while the register is not read, its own gap says so (`voteGap`). */
+const passedTextMissing = computed(() => !fromRis.value && landPassedTextMissing(props.land, props.landtag, props.comparisons))
 const landtagFacts = computed<Fact[]>(() => {
   const l = props.landtag
   if (!l && !props.view.landtagDecided) return []
   const date = l?.decision?.date
   return [
-    { key: 'stand', title: 'Stand', text: decided.value ? (date ? `Beschlossen am ${formatDateDe(date)}` : 'Beschlossen') : 'In Behandlung' },
+    { key: 'stand', title: 'Stand', text: standDe.value },
     // A Vorlage has its own section; an Initiativantrag is a step of the Landtag.
     ...(props.law && props.law.route?.kind !== 'vorlage' ? [{ key: 'weg', title: 'Eingebracht' }] : []),
     ...(l?.committee || l?.report ? [{ key: 'ausschuss', title: 'Im Ausschuss' }] : []),
@@ -218,6 +226,7 @@ const landtagFacts = computed<Fact[]>(() => {
     // With its vote, or with the reason for its absence: never an empty row.
     ...(ofProject.value && decided.value && !date ? [{ key: 'tag', title: LAND_GAP_ROWS_DE.decisionDay }] : []),
     ...(decided.value ? [{ key: 'abstimmung', title: 'Abstimmung', text: l?.decision?.vote ?? undefined }] : []),
+    ...(passedTextMissing.value ? [{ key: 'beschlossen', title: LAND_GAP_ROWS_DE.passedText }] : []),
     ...(props.law?.materials || props.law?.materialsText ? [{ key: 'materialien', title: 'Unterlagen des Landtags' }] : []),
   ]
 })
@@ -237,7 +246,7 @@ const antragName = computed(() => {
   return r?.kind === 'antrag' ? (r.number ? `Initiativantrag ${r.number}` : 'Initiativantrag') : ''
 })
 /* Which text the Vorlage is held against after it (`landtagPairOf`), for the „Methode" of Entwurf → Regierungsvorlage. */
-const landtagPair = computed(() => landtagPairOf(props.comparisons))
+const landtagPair = computed(() => (passedTextMissing.value ? 'none' : landtagPairOf(props.comparisons)))
 /* What the Landtag changed against the Kundmachung: from the Vorlage, or from the Initiativantrag (a law's page). */
 const toLgbl = computed(() => landFirstTextToLgbl(props.comparisons))
 /* A Kundmachung the rail marks reached whose number the record does not give: its day, where it has one. */
@@ -360,6 +369,9 @@ function withheldLinkDe(to: 'zur Regierungsvorlage' | 'zum Initiativantrag'): st
         <template v-if="voteGap" #value-abstimmung>
           <GapNote :text="voteGap" class="text-ink-secondary" />
         </template>
+        <template v-if="passedTextMissing" #value-beschlossen>
+          <GapNote kind="unreadable" :text="LAND_GAP_ROWS_DE.passedTextNotFound" class="text-ink-secondary" />
+        </template>
         <template v-if="law" #value-materialien>
           <p v-if="law.materials">
             <ExternalLink :href="law.materials.url" class="link-inline">{{ law.materials.label }}</ExternalLink>
@@ -472,52 +484,7 @@ function withheldLinkDe(to: 'zur Regierungsvorlage' | 'zum Initiativantrag'): st
       </SectionCredits>
       <!-- Whose finding it is, where the Land does not name it: ours. -->
       <template v-if="kundmachung.via === 'suche'">
-        <p v-if="kundmachung.searched" class="mt-3 text-sm text-ink-secondary">
-          Die Suche über den Titel fand {{ kundmachung.searched }}. Kundgemacht wurde
-          dieser Entwurf aber als {{ kundmachung.detail }}:
-          <template v-if="kundmachung.certainBy === 'vorlage'">Die Regierungsvorlage, die das
-            Rechtsinformationssystem mit diesem Landesgesetzblatt verknüpft, enthält
-            den Text des Entwurfs.</template><template v-else-if="kundmachung.certainBy === 'verweis'">Die Regierungsvorlage, die das
-            Rechtsinformationssystem mit diesem Landesgesetzblatt verknüpft, verweist
-            auf die Stellungnahmen zu diesem Entwurf.</template><template v-else-if="kundmachung.certainBy === 'ausschussbericht'">Dieses
-            Landesgesetzblatt nennt den Bericht des Ausschusses zu seiner Regierungsvorlage.</template><template v-else-if="kundmachung.certainBy === 'beschluss'">Dieses
-            Landesgesetzblatt trägt den Tag des Landtagsbeschlusses und den Titel seiner Regierungsvorlage.</template><template v-else>Dieses Landesgesetzblatt enthält den Text des Entwurfs.</template>
-        </p>
-        <p v-else-if="kundmachung.certainBy === 'vorlage'" class="mt-3 text-sm text-ink-secondary">
-          Vom Monitor über den Titel im Rechtsinformationssystem gefunden und bestätigt:
-          Die Regierungsvorlage, die das Rechtsinformationssystem mit diesem
-          Landesgesetzblatt verknüpft, enthält den Text des Entwurfs.
-        </p>
-        <p v-else-if="kundmachung.certainBy === 'verweis'" class="mt-3 text-sm text-ink-secondary">
-          Vom Monitor über den Titel im Rechtsinformationssystem gefunden und bestätigt:
-          Die Regierungsvorlage, die das Rechtsinformationssystem mit diesem
-          Landesgesetzblatt verknüpft, verweist auf die Stellungnahmen zu diesem
-          Entwurf.
-        </p>
-        <p v-else-if="kundmachung.certainBy === 'wortlaut'" class="mt-3 text-sm text-ink-secondary">
-          Vom Monitor über den Titel im Rechtsinformationssystem gefunden und bestätigt:
-          Das Landesgesetzblatt enthält den Text des Entwurfs.
-        </p>
-        <p v-else-if="kundmachung.certainBy === 'kette'" class="mt-3 text-sm text-ink-secondary">
-          Vom Monitor über den Titel im Rechtsinformationssystem gefunden und bestätigt:
-          Entwurf und Landesgesetzblatt nennen dieselbe letzte Änderung des Gesetzes.
-        </p>
-        <!-- Kärnten (`ktnKundmachung`): the Land records the Beschluss;
-             Steiermark (`lgblOfBeschluss`): the monitor found it in the
-             Landtag. Its laws are kundgemacht under that date. The sentence
-             per Land: `lgblByBeschlussDe`. -->
-        <p v-else-if="kundmachung.certainBy === 'beschluss' && lgblByBeschlussDe(land)" class="mt-3 text-sm text-ink-secondary">
-          {{ lgblByBeschlussDe(land) }}
-        </p>
-        <p v-else-if="kundmachung.certainBy === 'ausschussbericht'" class="mt-3 text-sm text-ink-secondary">
-          {{ LGBL_BY_REPORT_DE }}
-        </p>
-        <!-- The search's single candidate, nothing in the texts against it
-             (`followsOn`): compared, and said on what it rests. -->
-        <p v-else-if="kundmachung.certainBy === 'treffer'" class="mt-3 text-sm text-ink-secondary">
-          Vom Monitor über den Titel im Rechtsinformationssystem gefunden: der
-          einzige Treffer der Suche, und nichts in den Texten spricht dagegen.
-        </p>
+        <p v-if="lgblCertainDe" class="mt-3 text-sm text-ink-secondary">{{ lgblCertainDe }}</p>
         <!-- By title alone, no text confirms it: why the Land does not say
              it (`landLgblFoundDe`), and that it can be wrong where the same
              law changed twice within two years.

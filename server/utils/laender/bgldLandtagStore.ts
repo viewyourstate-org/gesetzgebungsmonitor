@@ -9,8 +9,8 @@
  *
  * ON DISK, one file per period (`<stateDir>/bgld-landtag/<period>.json`):
  * the period's rows under `zeilen`, and every law's Vorlage under its
- * document id, as `parseBgldVorlage` reads it — no name of a person but a
- * deputy's without a Klub, whose vote the register gives by name. A cold
+ * document id, as `parseBgldVorlage` reads it — no name of a person but the
+ * one deputy's without a Klub, whose vote the register gives by name. A cold
  * read is some 200 requests, a quarter of an hour; each item is saved as it
  * arrives, so a read a block or a restart breaks off goes on where it
  * stopped.
@@ -24,16 +24,14 @@ import { createFactStore, type FactStore, type StoreFile } from '../cache/factSt
 import { UpstreamHttpError, upstreamBytes, upstreamText, type UpstreamPolicy } from '../upstream/fetch'
 import { BGLD_LANDTAG_ORIGIN, BGLD_PERIODS, type BgldRow } from './antraege/burgenland'
 import type { AntragFetch } from './antraege/common'
+import { landtagPacer } from './antraege/pace'
 import { bgldRegisterReads, isBgldLawRow, type BgldPeriod, type BgldRegisterReads, type BgldVorlage } from './bgldLandtag'
-import { pauseFile } from './pauseFile'
-import { SitePacer } from './session'
 
 /* ------------------------------------------------------------------ *
  * The site
  * ------------------------------------------------------------------ */
 
-const HOST = new URL(BGLD_LANDTAG_ORIGIN).host
-export const BGLD_LANDTAG_PACER = new SitePacer(5_000, 2 * 60 * 60 * 1000, 5 * 60 * 1000, pauseFile(`landtag-${HOST}`))
+export const BGLD_LANDTAG_PACER = landtagPacer(new URL(BGLD_LANDTAG_ORIGIN).host)
 
 export const isBgldLandtagUrl = (url: string): boolean => url.startsWith(`${BGLD_LANDTAG_ORIGIN}/`)
 

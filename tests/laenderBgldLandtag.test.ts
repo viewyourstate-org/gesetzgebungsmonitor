@@ -42,15 +42,25 @@ describe('a draft\'s page while the register is not read', () => {
   const enacted = { from: 'ris' } as unknown as NonNullable<LandDraftDetail['enacted']>
   const landtag = (date: string) => ({ decision: { date, vote: null } }) as unknown as LandDraftDetail['landtag']
 
+  const ended = (deadline: string | null) => ({ draft: { deadline } })
+
   it('says it at the vote where RIS draws the way, at the Vorlage where nothing does', () => {
-    expect(bgldUnreadGap({ enacted, landtag: landtag('2022-04-07') }).chainGap).toMatchObject({ station: 'parlament', kind: 'unavailable' })
-    expect(bgldUnreadGap({ landtag: null }).chainGap).toMatchObject({ station: 'rv', kind: 'unavailable' })
+    expect(bgldUnreadGap({ ...ended('2022-01-31'), enacted, landtag: landtag('2022-04-07') }).chainGap).toMatchObject({ station: 'parlament', kind: 'unavailable' })
+    expect(bgldUnreadGap({ ...ended('2026-05-11'), landtag: null }).chainGap).toMatchObject({ station: 'rv', kind: 'unavailable' })
+    expect(bgldUnreadGap({ ...ended(null), landtag: null }).chainGap).toMatchObject({ station: 'rv', kind: 'unavailable' })
     expect(landVoteGapDe('bgld', { report: null, decision: { date: '2022-04-07', vote: null } }, true, true)).toMatch(/^Gerade nicht abrufbar: das Register des Burgenländischen Landtags/)
   })
 
   it('says nothing of a law passed before the register\'s new form: its vote is not read later either', () => {
-    expect(bgldUnreadGap({ enacted, landtag: landtag('2021-12-09') })).toEqual({})
-    expect(bgldUnreadGap({ enacted, landtag: null })).toEqual({})
+    expect(bgldUnreadGap({ ...ended('2021-10-01'), enacted, landtag: landtag('2021-12-09') })).toEqual({})
+    expect(bgldUnreadGap({ ...ended('2021-10-01'), enacted, landtag: null })).toEqual({})
+  })
+
+  it('says of a draft from before the register\'s new form what it says once the register is read', () => {
+    const { chainGap } = bgldUnreadGap({ ...ended('2021-05-11'), landtag: null })
+    expect(chainGap).toEqual({ station: 'rv', kind: 'notSearched', text: 'Nicht im Monitor: die Regierungsvorlage zu diesem Entwurf. Der Monitor liest das Register des Burgenländischen Landtags ab 25.01.2022.' })
+    const old = draft({ deadline: '2021-05-11' })
+    expect(bgldWayOf(old, register(), bgldFindsByTitle([old], register()), []).gap).toEqual(chainGap)
   })
 })
 
@@ -96,10 +106,16 @@ describe('a Regierungsvorlage of the register', () => {
 describe('bgldVoteOf', () => {
   const vote = (text: string) => bgldVoteOf({ text })
 
-  it('gives the Klubs, and a deputy without one by name', () => {
+  it('gives the Klubs, and the deputy without one by name', () => {
     expect(vote('Abstimmungsergebnis: angenommen (dafür: SPÖ ; GRÜNE , dagegen: FPÖ ; ÖVP ) 2100-0343.pdf')).toBe('Angenommen (dafür: SPÖ, GRÜNE; dagegen: FPÖ, ÖVP)')
-    expect(read('22 - 936').decision?.vote).toBe('Angenommen (dafür: SPÖ, GRÜNE, Géza Molnár, Ilse Benkö, Alexander Petschnig; dagegen: ÖVP, Johann Tschürtz)')
+    // The register writes „Grüne ; Molnár" here, and says the same as elsewhere.
+    expect(read('22 - 1230').decision?.vote).toBe('Angenommen (dafür: SPÖ, ÖVP, FPÖ, GRÜNE, Géza Molnár)')
     expect(vote('Abstimmungsergebnis: angenommen (dafür: einstimmig ) x.pdf')).toBe('Einstimmig angenommen')
+  })
+
+  it('passes no vote that names a deputy with a Klub: three of the FPÖ\'s, beside Géza Molnár', () => {
+    expect(item('22 - 936')).toMatch(/dafür:[^)]*Géza Molnár/)
+    expect(read('22 - 936').decision).toMatchObject({ accepted: true, vote: null })
   })
 
   it('gives each part of a split vote', () => {
@@ -176,6 +192,27 @@ describe('the join', () => {
   })
 })
 
+describe('one Vorlage, one draft', () => {
+  const title = (rest: string) => `Entwurf eines Gesetzes, mit dem das Burgenländische Jagdgesetz 2017${rest}`
+  const states = (drafts: LandConsultation[], v: BgldVorlage) => Object.fromEntries([...bgldFindsByTitle(drafts, register(v))].map(([id, f]) => [id, f.state]))
+
+  it('goes to the draft of the same title, not to a near one beside it', () => {
+    const near = draft({ id: 'bgld-b', title: title(' und Wildgesetz geändert wird') })
+    const v = vorlage({})
+    expect(states([near], vorlage({ title: 'Gesetzesentwurf, mit dem das Burgenländische Jagdgesetz 2017 und das Wildgesetz geändert wird' }))).toEqual({ 'bgld-b': 'gefunden' })
+    expect(states([draft(), near], v)).toEqual({ 'bgld-a': 'gefunden', 'bgld-b': 'keine' })
+  })
+
+  it('goes to nobody where two drafts have it by a near title', () => {
+    const laws = ', das Fischereigesetz, das Naturschutzgesetz, das Tourismusgesetz und das Raumplanungsgesetz geändert werden'
+    const one = draft({ title: title(`${laws}, Novelle`) })
+    const two = draft({ id: 'bgld-b', title: title(`${laws}, Neufassung`) })
+    const v = vorlage({ title: `Gesetzesentwurf, mit dem das Burgenländische Jagdgesetz 2017${laws}` })
+    expect(states([one], v)).toEqual({ 'bgld-a': 'gefunden' })
+    expect(states([one, two], v)).toEqual({ 'bgld-a': 'keine', 'bgld-b': 'keine' })
+  })
+})
+
 describe('the way', () => {
   const wayOf = (d: LandConsultation, r: BgldRegister, index: LgblEntry[] = []) => bgldWayOf(d, r, bgldFindsByTitle([d], r), index)
 
@@ -205,6 +242,22 @@ describe('the way', () => {
     const { chain } = wayOf(draft(), register(vorlage({ decision: null, steps: [{ date: '2026-05-20', label: 'Einbringung', url: null }] })), [law()])
     expect(chain?.landtag).toMatchObject({ decision: { date: '2026-06-25', vote: null }, decisionFrom: 'ris' })
     expect(chain?.procedure.find((s) => s.station === 'parlament')?.label).toBe('Beschluss des Landtags, laut Landesgesetzblatt')
+  })
+
+  it('says that the Landtag voted a Vorlage down, and gives it no station past the Vorlage', () => {
+    const refused = vorlage({ decision: { ...vorlage({}).decision!, accepted: false, vote: 'Abgelehnt (dafür: SPÖ; dagegen: ÖVP, FPÖ, GRÜNE)' } })
+    const { chain } = wayOf(draft(), register(refused))
+    expect(chain?.stage).toEqual({ station: 'rv', label: 'Im Landtag abgelehnt', detail: null, date: '2026-06-25', refused: true })
+    expect(chain?.landtag?.decision).toEqual({ date: '2026-06-25', vote: 'Abgelehnt (dafür: SPÖ; dagegen: ÖVP, FPÖ, GRÜNE)', refused: true })
+    expect(chain?.procedure.at(-1)).toEqual({ date: '2026-06-25', label: 'Beschluss, abgelehnt (dafür: SPÖ; dagegen: ÖVP, FPÖ, GRÜNE)', url: null })
+    // What the Landtag voted down is no text it passed.
+    const record = { draft: { documents: [], stage: chain!.stage }, procedure: chain!.procedure, landtag: chain!.landtag } as unknown as LandDraftRecord
+    expect(comparisonsOf('bgld', record, false)).toEqual([])
+  })
+
+  it('words a motion as every Land\'s: the Klub moved it', () => {
+    const { chain } = bgldChainOf(read('2100-0343'), null, null, null)
+    expect(chain?.landtag?.motions.map((m) => m.label)).toEqual(['Abänderungsantrag der FPÖ im Landtag, mehrheitlich abgelehnt'])
   })
 
   it('says „in Behandlung" of the running period only', () => {

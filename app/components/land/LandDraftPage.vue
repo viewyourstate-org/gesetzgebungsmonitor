@@ -140,7 +140,7 @@ const tguDocument = computed(() => landTguDocument(draft.value?.documents ?? [])
    where it stands; where the monitor finds none among the documents, the
    row holds that gap (12.12.2026, `landDraftFacts.ts`). */
 const TGU_ROW: Fact[] = [{ key: 'tgu', title: 'Textgegenüberstellung des Landes' }]
-const tguGap = computed(() => landTguGap(props.land))
+const tguGap = computed(() => (draft.value ? landTguGap(draft.value) : null))
 /** Where the documents stand when the monitor may not read them (`documentsElsewhere`): the row the Stellungnahmen use. */
 const DOCUMENTS_ELSEWHERE_ROW: Fact[] = [{ key: 'veroeffentlicht', title: 'Veröffentlichung' }]
 
@@ -398,7 +398,7 @@ useSeoMeta({ ogTitle: () => draft.value?.title ?? 'Entwurf', ogType: 'article' }
           <FactList :facts="TGU_ROW">
             <template #value-tgu>
               <p v-if="tguDocument">im Dokument <ExternalLink :href="tguDocument.url" class="link-inline">{{ tguDocument.title }}</ExternalLink></p>
-              <GapNote v-else :kind="tguGap.kind" :text="tguGap.text" />
+              <GapNote v-else-if="tguGap" :kind="tguGap.kind" :text="tguGap.text" />
             </template>
           </FactList>
         </PageSubsection>

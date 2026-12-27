@@ -894,6 +894,18 @@ describe('landStations — a Land\'s draft', () => {
     expect(landStatusDe(land({ stage: s }))).toBe('Im Landtag')
   })
 
+  it('ends at the Landtag that voted the Vorlage down (Burgenland)', () => {
+    const refused = land({ land: 'bgld', stage: stage({ station: 'rv', label: 'Im Landtag abgelehnt', date: '2026-07-03', refused: true }) })
+    const steps = [{ date: '2026-05-20', label: 'Regierungsvorlage, Zahl 2100-0100, eingebracht', url: null, station: 'rv' as const }]
+    const list = landStations(refused, null, steps)
+    expect(list[2]!.facts[0]).toMatch(/^20\.05\.2026/)
+    expect(list[3]).toMatchObject({ state: 'current', facts: ['abgelehnt am 03.07.2026'] })
+    expect(railSpeech(list)[4]).toEqual({ silent: true, lines: [], announce: null })
+    expect(landStatusDe(refused)).toBe('Im Landtag abgelehnt')
+    // Without the record's steps the Vorlage's day is not known; the Beschluss's is not it.
+    expect(landStations(refused)[2]!.facts).toEqual([])
+  })
+
   it('waits for the Kundmachung after the Beschluss', () => {
     const s = stage({ station: 'parlament', detail: 'einstimmig', date: '2026-07-03' })
     const list = landStations(land({ land: 'ooe', stage: s }))

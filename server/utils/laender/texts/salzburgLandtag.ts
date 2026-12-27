@@ -18,6 +18,7 @@
  */
 import type { LandLandtag, LandProcedureStep } from '#shared/types'
 import type { LgblRecord } from '../lgblIndex'
+import { motionLabel } from '../motionLabel'
 import { pdfPages } from './read'
 
 const MONTHS = ['jänner', 'februar', 'märz', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'dezember']
@@ -253,14 +254,11 @@ export function reportFacts(text: string): ReportFacts {
  * mehrstimmig abgelehnt - Dagegen: …"), so both read the same in the frame.
  */
 export function motionStep(m: ReportMotion, date: string | null): LandProcedureStep {
-  const party = m.party ? ` der ${m.party === 'GRÜNE' ? 'GRÜNEN' : m.party}` : ''
   const vote = m.vote ? /^(Einstimmig|Mehrstimmig)(?:, (.+))?$/.exec(m.vote) : null
-  const outcome = !m.outcome
-    ? ''
-    : vote
-      ? `, ${m.each ? 'jeweils ' : ''}${vote[1]!.toLowerCase()} ${m.outcome}${vote[2] ? ` – ${vote[2]}` : ''}`
-      : `, ${m.outcome}`
-  return { date, label: `${m.kind}${party} im ${m.where === 'ausschuss' ? 'Ausschuss' : 'Landtag'}${outcome}`, url: null }
+  const outcome = m.outcome && vote
+    ? `${m.each ? 'jeweils ' : ''}${vote[1]!.toLowerCase()} ${m.outcome}${vote[2] ? ` – ${vote[2]}` : ''}`
+    : m.outcome
+  return { date, label: motionLabel(m.kind, m.party, m.where, outcome), url: null }
 }
 
 /**

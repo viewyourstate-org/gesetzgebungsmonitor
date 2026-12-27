@@ -5,7 +5,7 @@ import { isNovelleUnits } from '#shared/utils/changeShare'
 import { diffUnitKey } from '#shared/utils/diffKey'
 import { formatDateDe } from '#shared/utils/format'
 import { gapDe } from '#shared/utils/gaps'
-import { landDiffKey, landExplanationsKey, landLawGroupTitle, landReasoningKey, landShortTitle, type LandtagPair } from '#shared/utils/laender'
+import { landDiffKey, landExplanationsKey, landLawGroupTitle, landReasoningKey, landShortTitle, type LandtagAgainst } from '#shared/utils/laender'
 import { landStationPairQuestion } from '#shared/utils/lawStations'
 import { LAND_STATION_AS_LAW, LAND_TEXT_IN, LAND_TEXT_LABEL, landComparisonAnchor } from '#shared/utils/landTextStations'
 import { UNTITLED_TEXT_DE } from '#shared/utils/risConsultations'
@@ -68,7 +68,7 @@ const props = withDefaults(defineProps<{
    * for the „Methode" of Entwurf → Regierungsvorlage, which says it
    * (`landCommitteeSentenceDe`); null where none is offered yet.
    */
-  against?: LandtagPair | null
+  against?: LandtagAgainst | null
   /** The other laws of the draft (`landFurtherLaws`), where the draft is held against its first law's text: what is missing there can stand in theirs. */
   furtherLaws?: readonly LandFurtherLaw[]
 }>(), { from: 'entwurf', to: 'lgbl', kind: 'gesetz', against: null, furtherLaws: () => [] })

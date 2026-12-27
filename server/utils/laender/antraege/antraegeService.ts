@@ -8,7 +8,7 @@
  *
  * PACE. Every request of every motions reader goes through the fetch it
  * is handed here: the allowlist on every hop (`upstreamHostsOnly`), one
- * motions request per host every `ANTRAG_GAP_MS` at most (`SitePacer`),
+ * motions request per host every five seconds at most (`landtagPacer`),
  * and after a 403 none to that host for two hours, kept on disk
  * (`pauseFile`). The pace holds for the motions only: the drafts' readers
  * on the same hosts (Oberösterreich's LIS, `www.wien.gv.at`) use no pacer,
@@ -55,8 +55,7 @@ import { settleWithinBudget, withinBudget } from '../../http/budget'
 import { fetchLgblIndex } from '../lgblIndex'
 import { isLawEntry, routeOf } from '../landLaws'
 import { lawDecidedAt } from '../lgblSearch'
-import { pauseFile } from '../pauseFile'
-import { LandSession, LandSiteBlockedError, SitePacer } from '../session'
+import { LandSession, LandSiteBlockedError, type SitePacer } from '../session'
 import { landJoins } from '../sources'
 import { STMK_ORIGIN, STMK_PACER } from '../steiermark'
 import { BGLD_LANDTAG_PACER } from '../bgldLandtagStore'
@@ -66,13 +65,8 @@ import { devStubReaders } from './devStub'
 import { LAND_ANTRAG_READERS } from './index'
 import { joinMotionsToLaws, type JoinLaw } from './join'
 import { FailureHold, pageOutcome, sourceOfOutcome, withJoins } from './outcome'
+import { landtagPacer } from './pace'
 
-/** At most one request per host this often (coordinator's pace, 19.12.2026: at least five seconds). */
-const ANTRAG_GAP_MS = 5_000
-/** No request to a host for this long after it answered 403. */
-const ANTRAG_PAUSE_MS = 2 * 60 * 60 * 1000
-/** The longest a request waits for its turn. One read per Land at a time, so the queue is the read itself. */
-const ANTRAG_MAX_WAIT_MS = 5 * 60 * 1000
 /** How long the list waits for one Land's motions. */
 const ANTRAEGE_BUDGET_MS = 8_000
 /** How long a motion's page waits for its Land's motions: the list's budget, the periods its id may stand in read side by side. */
@@ -121,7 +115,7 @@ function pacerFor(host: string): SitePacer {
   if (host === new URL(BGLD_LANDTAG_ORIGIN).host) return BGLD_LANDTAG_PACER
   let p = pacers.get(host)
   if (!p) {
-    p = new SitePacer(ANTRAG_GAP_MS, ANTRAG_PAUSE_MS, ANTRAG_MAX_WAIT_MS, pauseFile(`landtag-${host.replace(/[^a-z0-9.-]/gi, '_')}`))
+    p = landtagPacer(host)
     pacers.set(host, p)
   }
   return p

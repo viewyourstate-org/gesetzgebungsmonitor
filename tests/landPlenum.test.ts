@@ -8,9 +8,9 @@
  */
 import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
-import type { LandProcedureStep } from '../shared/types'
+import type { LandLandtag, LandProcedureStep } from '../shared/types'
 import { landTextCiteDe } from '../shared/utils/citations'
-import { LAND_PLENUM_TEXT, landCommitteeSentenceDe, landTextSourcesDe, landtagPairOf } from '../shared/utils/laender'
+import { LAND_PLENUM_TEXT, landCommitteeSentenceDe, landPassedTextMissing, landTextSourcesDe, landtagPairOf } from '../shared/utils/laender'
 import { LAW_STATION_LABEL } from '../shared/utils/lawStations'
 import { LAND_STATION_AS_LAW, LAND_TEXT_IN, LAND_TEXT_LABEL, landComparisonAnchor } from '../shared/utils/landTextStations'
 import { isOcrPage, pagesOfBytes, plenumSource, withoutCertification, type PagesReader } from '../server/utils/laender/texts/read'
@@ -233,6 +233,18 @@ describe('the Plenarfassung on the page', () => {
     expect(landCommitteeSentenceDe('t', 'plenum')).toBe(landCommitteeSentenceDe('t'))
   })
 
+  it('misses a comparison after the Vorlage only where neither text can be held against it (Burgenland)', () => {
+    const landtag = (decision: LandLandtag['decision']) => ({ committee: null, subcommittee: false, report: null, motions: [], decision }) as LandLandtag
+    const passed = landtag({ date: '2026-06-25', vote: null })
+    expect(landPassedTextMissing('bgld', passed, [['entwurf', 'rv']])).toBe(true)
+    expect(landPassedTextMissing('bgld', passed, [['entwurf', 'rv'], ['rv', 'plenum']])).toBe(false)
+    expect(landPassedTextMissing('bgld', landtag({ date: '2026-06-25', vote: null, refused: true }), [['entwurf', 'rv']])).toBe(false)
+    expect(landPassedTextMissing('bgld', landtag(null), [['entwurf', 'rv']])).toBe(false)
+    // Elsewhere the Kundmachung stands in once it is there.
+    expect(landPassedTextMissing('stmk', passed, [['entwurf', 'rv']])).toBe(false)
+    expect(landCommitteeSentenceDe('bgld', 'none')).toMatch(/^Was Ausschuss und Landtag geändert haben, zeigen wir hier nicht/)
+  })
+
   // One answer for the rail and the „Methode": the pair offered from the Vorlage on.
   it('reads which text the Vorlage is held against from the pairs offered (landtagPairOf)', () => {
     expect(landtagPairOf([['entwurf', 'rv'], ['rv', 'plenum'], ['entwurf', 'lgbl']])).toBe('plenum')
@@ -250,9 +262,11 @@ describe('the Plenarfassung on the page', () => {
     const tail = 'die Landtag oder Land veröffentlichen, das kundgemachte Gesetz aus dem Landesgesetzblatt im Rechtsinformationssystem.'
     // Until 17.12.2026 Steiermark's named an Ausschussbericht it does not read, and every Land's „PDF oder Word".
     expect(landTextSourcesDe('stmk')).toBe(`${head} Regierungsvorlage und den Text, den der Landtag beschlossen hat, aus den Dokumenten (PDF oder Word), ${tail}`)
-    for (const land of ['bgld', 't'] as const) {
-      expect(landTextSourcesDe(land)).toBe(`${head} Regierungsvorlage, Ausschussbericht und den Text, den der Landtag beschlossen hat, aus den Dokumenten (PDF), ${tail}`)
-    }
+    expect(landTextSourcesDe('t')).toBe(`${head} Regierungsvorlage, Ausschussbericht und den Text, den der Landtag beschlossen hat, aus den Dokumenten (PDF), ${tail}`)
+    // Burgenland's report is linked and not read, and its Landesgesetzblatt compared on a law's page alone.
+    const bgld = `${head} Regierungsvorlage und den Text, den der Landtag beschlossen hat, aus den Dokumenten (PDF), die Landtag oder Land veröffentlichen`
+    expect(landTextSourcesDe('bgld', 'plenum')).toBe(`${bgld}.`)
+    expect(landTextSourcesDe('bgld', 'lgbl')).toBe(`${bgld}, das kundgemachte Gesetz aus dem Landesgesetzblatt im Rechtsinformationssystem.`)
     for (const land of ['ooe', 'sbg'] as const) {
       expect(landTextSourcesDe(land)).toBe(`${head} Regierungsvorlage und Ausschussbericht aus den Dokumenten (PDF), ${tail}`)
     }

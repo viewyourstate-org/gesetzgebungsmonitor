@@ -15,13 +15,13 @@
 -->
 <script setup lang="ts">
 import type { LandCode } from '#shared/types'
-import { landCommitteeSentenceDe, landTextSourcesDe, type LandtagPair } from '#shared/utils/laender'
+import { landCommitteeSentenceDe, landTextSourcesDe, type LandtagAgainst } from '#shared/utils/laender'
 
 /* `against`: the text the page holds the Vorlage against (`landtagPairOf`),
-   null where none is offered yet. */
-const props = withDefaults(defineProps<{ land: LandCode; against?: LandtagPair | null }>(), { against: null })
+   null where none is offered yet, `none` where none can be (`landPassedTextMissing`). */
+const props = withDefaults(defineProps<{ land: LandCode; against?: LandtagAgainst | null }>(), { against: null })
 
-const sourcesSentence = computed(() => landTextSourcesDe(props.land))
+const sourcesSentence = computed(() => landTextSourcesDe(props.land, props.against))
 const committeeSentence = computed(() => landCommitteeSentenceDe(props.land, props.against))
 </script>
 

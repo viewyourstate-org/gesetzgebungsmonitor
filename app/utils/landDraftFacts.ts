@@ -7,11 +7,11 @@
  *
  * Pure: no Nuxt auto-imports, so vitest reads it as it is.
  */
-import type { LandCode, LandConsultation, LandDocument, LandDraftDetail, LandDraftKind, LandEnacted, LandLawOfDraft, LandStage, LandTextStation } from '#shared/types'
+import type { LandCode, LandConsultation, LandDocument, LandDraftDetail, LandDraftKind, LandEnacted, LandKundmachungCertainty, LandLawOfDraft, LandStage, LandTextStation } from '#shared/types'
 import { formatDateDe } from '#shared/utils/format'
 import type { GapKind } from '#shared/utils/gaps'
 import { listDe } from '#shared/utils/draftList/listDe'
-import { LAND_STAGE_GAP_DE, landLawPath, landStageGapKind, stageLgbl } from '#shared/utils/laender'
+import { LAND_STAGE_GAP_DE, landLawPath, landStageGapKind, LGBL_BY_REPORT_DE, lgblByBeschlussDe, stageLgbl } from '#shared/utils/laender'
 import { DOCUMENT_REPLACED_DE, landReplaced } from '#shared/utils/landReplaced'
 import { LAND_TEXT_IN } from '#shared/utils/landTextStations'
 
@@ -73,6 +73,8 @@ export const LAND_GAP_ROWS_DE = {
   vorlageNotLinked: 'Die Regierungsvorlage ist im RIS nicht verlinkt.',
   vorlageTextNotFound: 'ihren Text fand der Monitor nicht; mit dem Entwurf vergleicht er sie deshalb nicht.',
   vorlageNotFound: 'der Monitor fand sie in den Unterlagen des Landes nicht; mit dem Entwurf vergleicht er sie deshalb nicht.',
+  passedText: 'Beschlossener Text',
+  passedTextNotFound: 'den Gesetzestext, den der Landtag beschlossen hat, fand der Monitor im Register des Landtags nicht; mit der Regierungsvorlage vergleicht er ihn deshalb nicht.',
   lgblNumberNotFound: 'die Nummer des Landesgesetzblatts fand der Monitor im Verzeichnis des Landtags nicht.',
   enacted: 'Erlassen',
   enactedBy: {
@@ -119,6 +121,35 @@ export const LAND_GAP_ROWS_DE = {
   bundlesAloneWhy: 'Wie viele Stellungnahmen darin stehen und wer sie eingebracht hat, liest der Monitor nicht aus.',
 } as const
 const DE = LAND_GAP_ROWS_DE
+
+const VORLAGE_OF_LGBL_DE = 'Die Regierungsvorlage, die das Rechtsinformationssystem mit diesem Landesgesetzblatt verknüpft,'
+const CONFIRMED_DE = 'Vom Monitor über den Titel im Rechtsinformationssystem gefunden und bestätigt:'
+/** The two sentences on what a Landesgesetzblatt the monitor found rests: under the find itself, and as the reason why it is not the one the title search had. */
+type LgblCertain = { found: string | ((land: LandCode) => string | null); instead: string }
+const certainly = (because: string): LgblCertain => ({ found: `${CONFIRMED_DE} ${because}`, instead: because })
+const LGBL_CERTAIN_DE: Record<Exclude<LandKundmachungCertainty, 'land'>, LgblCertain> = {
+  vorlage: certainly(`${VORLAGE_OF_LGBL_DE} enthält den Text des Entwurfs.`),
+  verweis: certainly(`${VORLAGE_OF_LGBL_DE} verweist auf die Stellungnahmen zu diesem Entwurf.`),
+  wortlaut: { found: `${CONFIRMED_DE} Das Landesgesetzblatt enthält den Text des Entwurfs.`, instead: 'Dieses Landesgesetzblatt enthält den Text des Entwurfs.' },
+  kette: certainly('Entwurf und Landesgesetzblatt nennen dieselbe letzte Änderung des Gesetzes.'),
+  // The search's single candidate (`followsOn`): compared, and said on what it rests.
+  treffer: { found: 'Vom Monitor über den Titel im Rechtsinformationssystem gefunden: der einzige Treffer der Suche, und nichts in den Texten spricht dagegen.', instead: 'In den Texten spricht nichts dagegen.' },
+  // Kärnten (`ktnKundmachung`), Steiermark (`lgblOfBeschluss`), Burgenland (`bgldLawOfVorlage`), each by its own record.
+  beschluss: { found: lgblByBeschlussDe, instead: 'Dieses Landesgesetzblatt trägt den Tag des Landtagsbeschlusses und den Titel seiner Regierungsvorlage.' },
+  ausschussbericht: { found: LGBL_BY_REPORT_DE, instead: 'Dieses Landesgesetzblatt nennt den Bericht des Ausschusses zu seiner Regierungsvorlage.' },
+}
+
+/**
+ * On what a Landesgesetzblatt rests that the monitor found itself and that
+ * is certain (`LandStage.certainBy`); null where the title alone found it
+ * (`landLgblFoundDe`).
+ */
+export function landLgblCertainDe(land: LandCode, k: Pick<LandStage, 'certainBy' | 'searched' | 'detail'>): string | null {
+  const by = k.certainBy && k.certainBy !== 'land' ? LGBL_CERTAIN_DE[k.certainBy] : null
+  if (!by) return null
+  if (k.searched) return `Die Suche über den Titel fand ${k.searched}. Kundgemacht wurde dieser Entwurf aber als ${k.detail}: ${by.instead}`
+  return typeof by.found === 'string' ? by.found : by.found(land)
+}
 
 const FOUND_ONCE_CHANGED_DE = (kind: LandDraftKind | undefined) => `Wurde ${kind === 'verordnung' ? 'dieselbe Verordnung' : 'dasselbe Gesetz'} kurz hintereinander zweimal geändert, kann die Zuordnung die frühere Änderung treffen.`
 /**
@@ -246,17 +277,17 @@ export function landTguDocument(documents: readonly LandDocument[]): LandDocumen
 }
 
 /**
- * The Länder whose list names every Textgegenüberstellung they attach, so
- * that a list without one proves the gap theirs (27.12.2026, maintainer).
- * Burgenland: seven under its 1,166 drafts since 2007, each named in its
- * document's title; read were 727 of the draft files since 2014, and none
- * holds one the list does not name.
+ * The Länder whose list names every Textgegenüberstellung they attach, and
+ * from which Fristende on that is proven, so that a list without one proves
+ * the gap theirs (27.12.2026, maintainer). Burgenland: read were 727 of the
+ * draft files since 2014, and none holds one its list does not name.
  */
-const LISTS_EVERY_TGU: ReadonlySet<LandCode> = new Set(['bgld'])
+const LISTS_EVERY_TGU: Partial<Record<LandCode, string>> = { bgld: '2014-01-01' }
 
 /** The row where `landTguDocument` finds none: the Land's gap where its list proves it, else the monitor's. */
-export function landTguGap(land: LandCode): LandGap {
-  return LISTS_EVERY_TGU.has(land) ? { kind: 'notPublished', text: DE.tguNotAttached } : { kind: 'unreadable', text: DE.tguNotFound }
+export function landTguGap(draft: Pick<LandConsultation, 'land' | 'deadline'>): LandGap {
+  const since = LISTS_EVERY_TGU[draft.land]
+  return since && draft.deadline && draft.deadline >= since ? { kind: 'notPublished', text: DE.tguNotAttached } : { kind: 'unreadable', text: DE.tguNotFound }
 }
 
 /** What became of a draft where nobody can say, as the row under „Im Landesgesetzblatt" (`LandConsultation.stageGap`). */

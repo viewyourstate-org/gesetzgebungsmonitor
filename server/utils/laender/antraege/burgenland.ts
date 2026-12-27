@@ -377,13 +377,6 @@ export async function* bgldViewPages(fetch: AntragFetch, view: string, kinds: Re
   throw new LandSourceError('bgld', `Mehr als ${MAX_PAGES} Seiten: ${view}`)
 }
 
-/** Every row of one period's view of the kinds asked for. */
-export async function readBgldView(fetch: AntragFetch, view: string, kinds: RegExp = MOTION_KINDS): Promise<BgldRow[]> {
-  const rows: BgldRow[] = []
-  for await (const page of bgldViewPages(fetch, view, kinds)) rows.push(...page)
-  return rows
-}
-
 /** The day after an ISO day. */
 function dayAfter(iso: string): string {
   const d = new Date(`${iso}T12:00:00Z`)

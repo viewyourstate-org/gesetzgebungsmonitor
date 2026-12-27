@@ -7,7 +7,7 @@
  * carry no statement — ends in silence, never in „ohne Begutachtung".
  */
 import { describe, expect, it } from 'vitest'
-import type { LandConsultation } from '../shared/types'
+import type { LandConsultation, LandStage } from '../shared/types'
 import {
   classifyLandLaw,
   docSignalOf,
@@ -15,6 +15,7 @@ import {
   isLandBudgetLaw,
   landLawOf,
   lawMetaOf,
+  landJoinsOf,
   lgblNrKey,
   materialsOf,
   routeOf,
@@ -173,6 +174,18 @@ describe('the law and its row', () => {
     const d = (startedAt: string | null, kind: 'gesetz' | 'verordnung' = 'gesetz') => ({ id: 'x', land: 'sbg', kind, title: '', startedAt, deadline: null, url: '', documents: [], active: false }) as LandConsultation
     expect(registerCoversFrom([d('2004-03-01'), d('2010-01-01'), d('2001-01-01', 'verordnung')])).toBe('2006-03-01')
     expect(registerCoversFrom([d(null)])).toBeNull()
+  })
+
+  it('ties a Landesgesetzblatt to the draft a record names, before one found by the title alone', () => {
+    const lgbl = (detail: string, over: Partial<LandStage> = {}): LandStage => ({ station: 'bgbl', label: 'Kundgemacht', detail, date: null, ...over })
+    const joins = landJoinsOf([
+      { id: 'titel', stage: lgbl('LGBl. Nr. 50/2026', { via: 'suche', unique: true }) },
+      { id: 'register', stage: lgbl('LGBl. Nr. 50/2026', { via: 'suche', certainBy: 'ausschussbericht' }) },
+      { id: 'allein', stage: lgbl('LGBl. Nr. 51/2026', { via: 'suche' }) },
+      { id: 'land', stage: lgbl('LGBl. Nr. 52/2026'), furtherLaws: [{ title: 'Gesetz', url: 'https://land.example/2', vorlage: null, stage: lgbl('LGBl. Nr. 53/2026') }] },
+      { id: 'landtag', stage: { station: 'rv', label: 'Regierungsvorlage', detail: null, date: null } },
+    ])
+    expect([...joins].sort()).toEqual([['50/2026', 'register'], ['51/2026', 'allein'], ['52/2026', 'land'], ['53/2026', 'land']])
   })
 
   it('a similar draft before the Beschluss, within two years', () => {

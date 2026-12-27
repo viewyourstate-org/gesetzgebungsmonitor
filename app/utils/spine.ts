@@ -1855,6 +1855,7 @@ export function landStatusDe(d: Pick<LandConsultation, 'active' | 'stage' | 'kin
   // Kundmachung may stand in RIS under a title our search missed. Nor where
   // RIS did not answer: the Land's page can be behind it (Vorarlberg).
   if (s.station === 'parlament') return s.joined || d.lgblSearch === 'nicht-abrufbar' ? 'Im Landtag beschlossen' : 'Beschlossen – Kundmachung ausständig'
+  if (s.refused) return 'Im Landtag abgelehnt'
   return s.joined ? 'Regierungsvorlage beschlossen' : 'Im Landtag'
 }
 
@@ -2054,7 +2055,8 @@ function landRows(
      Vorlage before the Fristende is the finding, not its date. */
   const reachedFacts = (id: StationId): string[] => {
     const step = steps?.find((st) => st.station === id)
-    const date = step?.date ?? (id === known?.station ? known.date : null)
+    // A refused Vorlage's stage is dated by the Beschluss, not by its arrival.
+    const date = step?.date ?? (id === known?.station && !known.refused ? known.date : null)
     if (id === 'rv') {
       const span = afterFristDe(d.deadline, date, d.startedAt)
       // Salzburg's Vorlage is known by its Beilage, Vorarlberg's by its number, not by the day of arrival.
@@ -2069,6 +2071,8 @@ function landRows(
     const i = order.indexOf(id)
     if (i <= reached) return { state: 'done', facts: reachedFacts(id) }
     if (d.active || i > reached + 1) return { state: 'open', facts: [] }
+    // The Landtag voted it down: no station after it is pending.
+    if (known?.refused) return { state: 'current', joinEnd: true, facts: [known.date ? `abgelehnt am ${formatDateDe(known.date)}` : 'abgelehnt'] }
     const ris = { href: risLgblSearchUrl(d.land), label: 'im RIS nachsehen' }
     if (!known && s === 'unknown') {
       return { state: 'current', joinEnd: true, facts: [gapLabelDe('Stand', landStageGapKind(d.stageGap))], source: { lead: null, ...ris } }

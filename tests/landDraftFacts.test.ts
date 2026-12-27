@@ -4,9 +4,9 @@
  * and which draft gets it.
  */
 import { describe, expect, it } from 'vitest'
-import type { LandLawOfDraft } from '../shared/types'
+import type { LandCode, LandLawOfDraft, LandStage } from '../shared/types'
 import { LAND_NAMES_LGBL } from '../shared/utils/laender'
-import { landDocumentGapRows, landFristElsewhere, landFristElsewhereRows, landFristGapRows, landFurtherLaws, landLgblFoundDe, landNoteRows, landReplacedArticleDe, landSecondLawDe, landStageGapOf, landTguDocument, landTguGap, landVorlageGap } from '../app/utils/landDraftFacts'
+import { landDocumentGapRows, landFristElsewhere, landFristElsewhereRows, landFristGapRows, landFurtherLaws, landLgblCertainDe, landLgblFoundDe, landNoteRows, landReplacedArticleDe, landSecondLawDe, landStageGapOf, landTguDocument, landTguGap, landVorlageGap } from '../app/utils/landDraftFacts'
 
 describe('landFristElsewhere — Steiermark’s Frist on the Landtag’s page', () => {
   const draft = (over: Record<string, unknown>) => ({ deadline: null, startedAt: '2026-11-20', ...over }) as Parameters<typeof landFristElsewhere>[0]
@@ -46,8 +46,12 @@ describe('landTguDocument — the Land’s own Textgegenüberstellung', () => {
 
   // Burgenland names every one it attaches in its list (27.12.2026); of no other Land is that read.
   it('says whose gap a missing one is: the Land\'s where its list proves it, else the monitor\'s', () => {
-    expect(landTguGap('bgld')).toEqual({ kind: 'notPublished', text: 'Das Land hat diesem Entwurf keine beigelegt.' })
-    for (const land of ['sbg', 'stmk', 'ooe', 'vbg'] as const) expect(landTguGap(land).kind).toBe('unreadable')
+    const gap = (land: LandCode, deadline: string | null = '2026-05-11') => landTguGap({ land, deadline })
+    expect(gap('bgld')).toEqual({ kind: 'notPublished', text: 'Das Land hat diesem Entwurf keine beigelegt.' })
+    // The proof reaches back to 2014, as far as the draft files were read.
+    expect(gap('bgld', '2013-12-31').kind).toBe('unreadable')
+    expect(gap('bgld', null).kind).toBe('unreadable')
+    for (const land of ['sbg', 'stmk', 'ooe', 'vbg'] as const) expect(gap(land).kind).toBe('unreadable')
   })
 })
 
@@ -142,6 +146,25 @@ describe('landLgblFoundDe — why the Land does not name the Landesgesetzblatt i
       expect(found(land)).toContain('Wurde dasselbe Gesetz kurz hintereinander zweimal geändert')
       expect(found(land, 'verordnung')).toContain('Wurde dieselbe Verordnung kurz hintereinander zweimal geändert')
     }
+  })
+})
+
+describe('landLgblCertainDe — on what a Landesgesetzblatt rests that the monitor found', () => {
+  const found = (over: Partial<LandStage>, land: LandCode = 'sbg') => landLgblCertainDe(land, { detail: 'LGBl. Nr. 50/2026', ...over })
+
+  it('says nothing of a find by the title alone', () => {
+    expect(found({})).toBeNull()
+  })
+
+  it('names what confirms it, for every certainty', () => {
+    expect(found({ certainBy: 'vorlage' })).toBe('Vom Monitor über den Titel im Rechtsinformationssystem gefunden und bestätigt: Die Regierungsvorlage, die das Rechtsinformationssystem mit diesem Landesgesetzblatt verknüpft, enthält den Text des Entwurfs.')
+    expect(found({ certainBy: 'ausschussbericht' }, 'bgld')).toContain('nennt den Bericht des Ausschusses')
+    expect(found({ certainBy: 'beschluss' }, 'ktn')).toContain('mit dem Datum des Landtagsbeschlusses')
+    for (const certainBy of ['verweis', 'wortlaut', 'kette', 'treffer'] as const) expect(found({ certainBy }), certainBy).toMatch(/^Vom Monitor über den Titel/)
+  })
+
+  it('says why it is not the one the title search had', () => {
+    expect(found({ certainBy: 'ausschussbericht', searched: 'LGBl. Nr. 9/2026' }, 'bgld')).toBe('Die Suche über den Titel fand LGBl. Nr. 9/2026. Kundgemacht wurde dieser Entwurf aber als LGBl. Nr. 50/2026: Dieses Landesgesetzblatt nennt den Bericht des Ausschusses zu seiner Regierungsvorlage.')
   })
 })
 

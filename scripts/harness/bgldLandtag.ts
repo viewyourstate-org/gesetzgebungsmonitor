@@ -54,7 +54,7 @@ const fill = argFlag('fill')
 mkdirSync(cache, { recursive: true })
 const script = 'harness/bgldLandtag'
 
-/** The production's pace for this host (`ANTRAG_GAP_MS`). */
+/** The production's pace for this host (`BGLD_LANDTAG_PACER`). */
 const PACE_MS = 5_000
 let last = 0
 async function turn(): Promise<void> {

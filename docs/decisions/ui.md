@@ -136,7 +136,9 @@ act. How to change one: skill `detail-pages`.
   ink, and nothing inside its sentence outweighs it.
 - **Which lead word a missing document gets.** A record that lists no
   document proves no absence: that gap is „Nicht lesbar", never „Nicht
-  veröffentlicht". A kind of document the monitor does not read at a source
+  veröffentlicht". It proves one only where the files themselves were read
+  and none held a document the record did not name, and for no year further
+  back (maintainer; `LISTS_EVERY_TGU`). A kind of document the monitor does not read at a source
   is „Nicht im Monitor": every Bund text held only as a PDF that is not read
   (a Gesetzestext, a draft's Erläuterungen, a draft's or an Antrag's
   Textgegenüberstellung). A Regierungsvorlage's Textgegenüberstellung and

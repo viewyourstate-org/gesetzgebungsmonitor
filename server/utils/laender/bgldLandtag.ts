@@ -9,12 +9,14 @@
  * is asked, when and at which pace: `sources.ts` and `bgldLandtagStore.ts`.
  */
 import type { LandAnnexRef, LandChainGap, LandConsultation, LandDraftDetail, LandLandtag, LandProcedureStep, LandStage } from '#shared/types'
+import { formatDateDe } from '#shared/utils/format'
 import { gapDe } from '#shared/utils/gaps'
 import { LandEntryError, LandSourceError } from './gate'
 import { BGLD_KLUBS, BGLD_PERIODS, bgldItemUrl, bgldSteps, bgldViewPages, isBgldOldPageForm, VORLAGE_KIND, type BgldRow, type BgldStep } from './antraege/burgenland'
 import type { AntragFetch } from './antraege/common'
 import { isLawEntry } from './landLaws'
 import { lawDecidedAt, lgblWords, type LgblEntry } from './lgblSearch'
+import { motionLabel } from './motionLabel'
 import { UpstreamHttpError } from '../upstream/fetch'
 
 export interface BgldDocument {
@@ -32,7 +34,7 @@ export interface BgldMotion {
   url: string | null
 }
 
-/** A Regierungsvorlage as the chain needs it. No name of a person but one the vote carries (`bgldVoteOf`). */
+/** A Regierungsvorlage as the chain needs it. No name of a person but the one a vote may carry (`VOTERS`). */
 export interface BgldVorlage {
   unid: string
   /** The Landtag's Zahl, as the register writes it: „22 - 1992", „2100-0343". */
@@ -69,18 +71,28 @@ export const isBgldLawRow = (row: Pick<BgldRow, 'betreff'>): boolean => /^\s*Ges
  * The vote
  * ------------------------------------------------------------------ */
 
-/** A deputy without a Klub, whom the register lists among the Klubs by name, or by the surname alone. */
-const DEPUTY_RE = /^\p{Lu}\p{Ll}+(?:[ -]\p{Lu}\p{Ll}+){0,3}$/u
-/** A word that says a role or a thing, never a name. */
-const NO_NAME_RE = /(?:Klub|Abgeordnet|Landes|Präsident|Partei|Liste|Stimm|Bürger|Mitglied|Antrag|Ausschuss|Rest|Regierung)/iu
+/**
+ * Who votes, as the register writes it, and the name the page gives: the
+ * Klubs, and the one deputy who sat without a Klub in the periods read.
+ *
+ * A CLOSED LIST: the register names a deputy with a Klub too, where the Klub
+ * voted apart (22 - 936: three of the FPÖ's, beside „FPÖ" at the other votes
+ * of that sitting), and does not say which it is. Only a vote cast without a
+ * Klub is the member's own (`docs/decisions/legal.md`, „A holder of public
+ * office is named …"), so a vote with any other name is null. A new deputy
+ * without a Klub shows as a vote not read in `pnpm harness:bgld-landtag`.
+ */
+const VOTERS: ReadonlyMap<string, string> = new Map([
+  ...[...BGLD_KLUBS].map((klub) => [klub, klub] as const),
+  ['Grüne', 'GRÜNE'],
+  ['Géza Molnár', 'Géza Molnár'],
+  ['Molnár', 'Géza Molnár'],
+])
 
-/** „MMag. Alexander Petschnig": the titles before a name, which the page leaves out. */
-const ACADEMIC_RE = /^(?:(?:M?Mag|Dr|Ing|Dipl|DI|Prof)\.?(?:-Ing\.?)?\s+)+/u
-
-/** „SPÖ ; GRÜNE ; Géza Molnár" → „SPÖ, GRÜNE, Géza Molnár"; null where one is neither a Klub nor a deputy's name. */
+/** „SPÖ ; Grüne ; Molnár" → „SPÖ, GRÜNE, Géza Molnár"; null where one is not on the list. */
 function votersOf(list: string): string | null {
-  const names = list.split(';').map((n) => n.replace(/\s+/g, ' ').trim().replace(ACADEMIC_RE, ''))
-  return names.every((n) => BGLD_KLUBS.has(n) || (DEPUTY_RE.test(n) && !NO_NAME_RE.test(n))) ? names.join(', ') : null
+  const names = list.split(';').map((n) => VOTERS.get(n.replace(/\s+/g, ' ').trim()))
+  return names.every((n) => n !== undefined) ? names.join(', ') : null
 }
 
 /*
@@ -104,14 +116,13 @@ function resultOf(text: string): { label: string; rest: string } | null {
 
 /**
  * The vote at the Beschluss in the register's words, with the Klubs and the
- * deputies without one: „Angenommen (dafür: SPÖ, GRÜNE; dagegen: FPÖ, ÖVP)";
+ * deputy without one: „Angenommen (dafür: SPÖ, GRÜNE; dagegen: FPÖ, ÖVP)";
  * where the parts were voted on apart, each part: „§ 17 angenommen (…); Rest
  * angenommen (…); Gesetz als Ganzes angenommen (…)".
  *
  * FAIL-SAFE, as every Landtag's vote (`docs/decisions/laender.md`, „Only the
  * forms read are passed, never half a vote"): one word outside these forms
- * and the vote is null. A deputy's name passes only in a name's shape; a vote
- * cast without a Klub is the member's own (`docs/decisions/legal.md`).
+ * and the vote is null (`VOTERS`).
  */
 export function bgldVoteOf(step: Pick<BgldStep, 'text'>): string | null {
   const text = step.text.replace(/\s+/g, ' ').trim()
@@ -330,49 +341,63 @@ const titleWords = (title: string) => lgblWords(bgldTitleKey(title))
 /** „Gesetz vom 2. März 2023, mit dem …" → without its day, which no Vorlage has. */
 const undated = (title: string) => title.replace(/^(\s*\p{L}*gesetz)\s+vom\s+\d{1,2}\.\s*\p{L}+\s+\d{4}/iu, '$1')
 
+/** By what a law of RIS is a Vorlage's (`LandKundmachungCertainty`). */
+type LawTie = 'ausschussbericht' | 'beschluss'
+
 /**
- * Whether a law of RIS is a Vorlage's: RIS and the register name one
- * committee report. Where either names none — the session of 2.3.2023 has no
+ * Whether a law of RIS is a Vorlage's, and by what: RIS and the register name
+ * one committee report. Where either names none — the session of 2.3.2023 has no
  * report in the register, the two laws of 12.12.2024 none in RIS —, the day
  * of the Beschluss and nearly the same title.
  */
-function isLawOf(law: LgblEntry, v: BgldVorlage): boolean {
+function lawTie(law: LgblEntry, v: BgldVorlage): LawTie | null {
   const inRis = bgldReportKey(law.meta?.periode, law.meta?.ausschuss)
   const inRegister = bgldReportKey(v.period, v.report?.nr)
-  if (inRis && inRegister) return inRis === inRegister
-  return !!v.decision && v.decision.date === lawDecidedAt(law) && nearlyOneTitle(titleWords(v.title), titleWords(undated(law.titel)))
+  if (inRis && inRegister) return inRis === inRegister ? 'ausschussbericht' : null
+  return v.decision && v.decision.date === lawDecidedAt(law) && nearlyOneTitle(titleWords(v.title), titleWords(undated(law.titel))) ? 'beschluss' : null
 }
 const only = <T>(hits: readonly T[]): T | null => (hits.length === 1 ? hits[0]! : null)
 
 /** The Vorlage of a law that stands in RIS; null where none is its, or two. */
-export const bgldVorlageOfLaw = (law: LgblEntry, register: BgldRegister): BgldVorlage | null => only(register.vorlagen.filter((v) => isLawOf(law, v)))
+export const bgldVorlageOfLaw = (law: LgblEntry, register: BgldRegister): BgldVorlage | null => only(register.vorlagen.filter((v) => lawTie(law, v)))
 /** The law a Vorlage became; null where RIS holds none of it yet, or two. */
-export const bgldLawOfVorlage = (v: BgldVorlage, index: readonly LgblEntry[]): LgblEntry | null => only(index.filter((e) => isLawEntry(e) && isLawOf(e, v)))
+export const bgldLawOfVorlage = (v: BgldVorlage, index: readonly LgblEntry[]): LgblEntry | null => only(index.filter((e) => isLawEntry(e) && lawTie(e, v)))
 
 /**
  * Per Gesetzesentwurf its Vorlage by the title: the same title, else the one
  * whose words nearly equal it, filed around the end of its Frist
  * (`inWindow`). A Vorlage goes to the last draft of its title before it, and
- * to one draft; a draft with two of the same title takes the first.
- * `drafts`: all of the Land's, or a rival is not seen.
+ * to one draft: what a draft has by the same title no other gets by a near
+ * one, and what several have by a near one is nobody's. A draft with two of
+ * the same title takes the first. `drafts`: all of the Land's, or a rival is
+ * not seen. A draft too old for any Vorlage read is not compared.
  */
 export function bgldFindsByTitle(drafts: readonly TitledDraft[], register: BgldRegister): Map<string, BgldFind> {
-  const vorlagen = register.vorlagen.map((v) => ({ v, key: bgldTitleKey(v.title), words: titleWords(v.title) }))
-  const laws = drafts.filter((d): d is TitledDraft & { deadline: string } => d.kind === 'gesetz' && d.deadline !== null)
-    .map((d) => ({ d, key: bgldTitleKey(d.title), words: titleWords(d.title) }))
-  const nextOf = (x: (typeof laws)[number]) => laws.filter((o) => o.key === x.key && o.d.deadline > x.d.deadline).map((o) => o.d.deadline).sort()[0]
   const finds = new Map<string, BgldFind>()
-  for (const x of laws) {
+  const vorlagen = register.vorlagen.map((v) => ({ v, key: bgldTitleKey(v.title), words: titleWords(v.title) }))
+  const since = new Date(Date.parse(register.completeFrom) - (FILED_WITHIN_DAYS + 1) * DAY_MS).toISOString().slice(0, 10)
+  const laws = drafts.filter((d): d is TitledDraft & { deadline: string } => d.kind === 'gesetz' && d.deadline !== null).flatMap((d) => {
+    if (d.deadline >= since) return [{ d, key: bgldTitleKey(d.title), words: titleWords(d.title) }]
+    finds.set(d.id, { state: 'vorher' })
+    return []
+  })
+  const nextOf = (x: (typeof laws)[number]) => laws.filter((o) => o.key === x.key && o.d.deadline > x.d.deadline).map((o) => o.d.deadline).sort()[0]
+  const fitting = laws.map((x) => {
     const next = nextOf(x)
     const open = vorlagen.filter((y) => inWindow(y.v.filed, x.d.deadline) && !(next && inWindow(y.v.filed, next)))
       .sort((a, b) => a.v.filed.localeCompare(b.v.filed))
-    const same = open.filter((y) => y.key === x.key)
-    const near = same.length ? same.slice(0, 1) : open.filter((y) => nearlyOneTitle(x.words, y.words))
-    const unread = near.length ? [] : register.unread.filter((u) => bgldTitleKey(u.title) === x.key)
-    finds.set(x.d.id, near.length === 1
-      ? { state: 'gefunden', vorlage: near[0]!.v }
-      : near.length
-        ? { state: 'mehrere', numbers: near.map((y) => y.v.number) }
+    return { x, open, same: open.find((y) => y.key === x.key) }
+  })
+  const held = new Set(fitting.flatMap(({ same }) => (same ? [same] : [])))
+  const near = fitting.map((f) => ({ ...f, near: f.same ? [] : f.open.filter((y) => !held.has(y) && nearlyOneTitle(f.x.words, y.words)) }))
+  const wanted = near.filter((f) => f.near.length === 1).map((f) => f.near[0]!)
+  for (const { x, same, near: hits } of near) {
+    const own = same ?? (hits.length === 1 && wanted.filter((y) => y === hits[0]).length === 1 ? hits[0] : undefined)
+    const unread = own || hits.length > 1 ? [] : register.unread.filter((u) => bgldTitleKey(u.title) === x.key)
+    finds.set(x.d.id, own
+      ? { state: 'gefunden', vorlage: own.v }
+      : hits.length > 1
+        ? { state: 'mehrere', numbers: hits.map((y) => y.v.number) }
         : unread.length
           ? { state: 'ungelesen', numbers: unread.map((u) => u.number) }
           : { state: x.d.deadline >= register.completeFrom ? 'keine' : 'vorher' })
@@ -384,11 +409,15 @@ export function bgldFindsByTitle(drafts: readonly TitledDraft[], register: BgldR
  * The draft's way
  * ------------------------------------------------------------------ */
 
+/** The day the register's new page form begins; what the Landtag passed before has its Vorlage in the old one, which is not read. */
+const REGISTER_SINCE = '2022-01-25'
+
 /** Where the join stopped, said at the Vorlage (`LandDraftDetail.chainGap`), as Steiermark's (`STMK_CHAIN_GAP_DE`). */
 export const BGLD_CHAIN_GAP_DE = {
   unavailable: gapDe('unavailable', 'die Regierungsvorlagen im Register des Landtags, unter denen der Monitor die zu diesem Entwurf sucht. Er liest sie nach und nach ein.'),
   periodOver: (period: string) => `Keiner gefunden. Im Register des Landtags steht die Vorlage ohne Beschluss, und die ${period}. Gesetzgebungsperiode, in der sie eingebracht wurde, ist zu Ende.`,
-  notFound: 'Keine gefunden. Der Monitor sucht die Regierungsvorlage im Register des Landtags über den Titel des Entwurfs; eine unter einem anderen Titel findet er nicht.',
+  notFound: `Keine gefunden. Der Monitor sucht die Regierungsvorlage im Register des Landtags über den Titel des Entwurfs, bis ${FILED_WITHIN_DAYS} Tage nach dem Ende der Frist; eine spätere oder eine unter einem anderen Titel findet er nicht.`,
+  before: gapDe('outOfScope', `die Regierungsvorlage zu diesem Entwurf. Der Monitor liest das Register des Burgenländischen Landtags ab ${formatDateDe(REGISTER_SINCE)}.`),
   unread: (numbers: readonly string[]) => gapDe('unreadable', `Unter dem Titel dieses Entwurfs steht im Register des Landtags die Zahl ${numbers.join(', ')}; die Seite dazu kann der Monitor nicht lesen.`),
   ambiguous: (numbers: readonly string[]) => gapDe('unreadable', `Zu diesem Entwurf passen ${numbers.length} Regierungsvorlagen des Landtags (Zahl ${numbers.join(', Zahl ')}); welche ihn umsetzt, entscheidet der Monitor nicht.`),
 } as const
@@ -426,18 +455,24 @@ export function bgldChainOf(v: BgldVorlage, law: LgblEntry | null, stage: LandSt
   const running = v.period === BGLD_PERIODS.at(-1)!.name
   const procedure: LandProcedureStep[] = v.steps.map((s) => {
     if (s.label === 'Einbringung') return { date: s.date, label: `Regierungsvorlage, Zahl ${v.number}, eingebracht`, url: v.text?.url ?? null, station: 'rv', ...(v.annexes.length ? { annexes: v.annexes } : {}) }
-    if (d && /^Beschluss\b/.test(s.label) && s.date === d.date) return { date: s.date, label: beschlussLabel(d.vote), url: d.text?.url ?? null, station: 'parlament', ...(d.annexes.length ? { annexes: d.annexes } : {}) }
+    if (d && /^Beschluss\b/.test(s.label) && s.date === d.date) {
+      const label = beschlussLabel(d.vote)
+      // A Vorlage voted down passes no station, and its text is none the Landtag passed.
+      return d.accepted ? { date: s.date, label, documentName: `Beschluss vom ${formatDateDe(d.date)}`, url: d.text?.url ?? null, station: 'parlament', ...(d.annexes.length ? { annexes: d.annexes } : {}) } : { date: s.date, label, url: null }
+    }
     return { date: s.date, label: s.label, url: s.url }
   })
   const lawDay = law ? lawDecidedAt(law) : null
   if (!d && lawDay) procedure.push({ date: lawDay, label: 'Beschluss des Landtags, laut Landesgesetzblatt', url: null, station: 'parlament' })
   if (law) procedure.push({ date: law.datum, label: `Kundmachung, ${law.nr}`, url: law.url, station: 'bgbl' })
   const own: LandStage = law
-    ? { station: 'bgbl', label: 'Kundgemacht', detail: law.nr, date: law.datum, url: law.url, via: 'suche', unique: true, certainBy: v.report && law.meta?.ausschuss ? 'ausschussbericht' : 'beschluss', ...(searched && searched !== law.nr ? { searched } : {}) }
+    ? { station: 'bgbl', label: 'Kundgemacht', detail: law.nr, date: law.datum, url: law.url, via: 'suche', unique: true, certainBy: lawTie(law, v) ?? 'beschluss', ...(searched && searched !== law.nr ? { searched } : {}) }
     : d?.accepted
       // RIS does not name the report at every law, so what it does not show is „nicht gefunden", never pending (`LandStage.joined`).
       ? { station: 'parlament', label: 'Im Landtag beschlossen', detail: null, date: d.date, joined: true }
-      : { station: 'rv', label: 'Regierungsvorlage', detail: `Zahl ${v.number}`, date: v.filed, ...(running ? {} : { joined: true as const }) }
+      : d
+        ? { station: 'rv', label: 'Im Landtag abgelehnt', detail: null, date: d.date, refused: true }
+        : { station: 'rv', label: 'Regierungsvorlage', detail: `Zahl ${v.number}`, date: v.filed, ...(running ? {} : { joined: true as const }) }
   if (!d && !law && !running) {
     return { chain: { stage: own, procedure: procedure.slice(0, 1), landtag: null }, gap: { station: 'parlament', kind: 'notFound', text: BGLD_CHAIN_GAP_DE.periodOver(v.period) } }
   }
@@ -448,8 +483,8 @@ export function bgldChainOf(v: BgldVorlage, law: LgblEntry | null, stage: LandSt
       committee: v.committee,
       subcommittee: false,
       report: v.report ? { date: v.report.date, label: `Ausschussbericht, Beilage ${v.report.nr}`, url: v.report.url, linkText: `Beilage ${v.report.nr}` } : null,
-      motions: v.motions.map((m) => ({ date: m.date, label: ['Abänderungsantrag', m.club, m.outcome].filter(Boolean).join(', '), url: m.url })),
-      decision: d ? { date: d.date, vote: d.vote } : lawDay ? { date: lawDay, vote: null } : null,
+      motions: v.motions.map((m) => ({ date: m.date, label: motionLabel('Abänderungsantrag', m.club, 'landtag', m.outcome), url: m.url })),
+      decision: d ? { date: d.date, vote: d.vote, ...(d.accepted ? {} : { refused: true as const }) } : lawDay ? { date: lawDay, vote: null } : null,
       ...(d ? {} : lawDay ? { decisionFrom: 'ris' as const } : {}),
     },
   }
@@ -482,21 +517,27 @@ export function bgldWayOf(draft: Pick<LandConsultation, 'id' | 'stage'>, registe
   if (find?.state === 'mehrere') return gap('ambiguous', BGLD_CHAIN_GAP_DE.ambiguous(find.numbers))
   if (find?.state === 'ungelesen') return gap('ambiguous', BGLD_CHAIN_GAP_DE.unread(find.numbers))
   if (find?.state === 'keine') return gap('notFound', BGLD_CHAIN_GAP_DE.notFound)
+  if (find?.state === 'vorher') return gap('notSearched', BGLD_CHAIN_GAP_DE.before)
   return find?.state === 'gefunden' ? bgldChainOf(find.vorlage, bgldLawOfVorlage(find.vorlage, index), null, stage?.detail ?? null) : NOTHING
 }
 
-/** The day the register's new page form begins; what the Landtag passed before has its Vorlage in the old one, which is not read. */
-const REGISTER_SINCE = '2022-01-25'
+/** Whether every Vorlage of this draft would stand in the register's old page form (`inWindow`). */
+const isBeforeRegister = (deadline: string | null) => deadline !== null && Date.parse(deadline) + FILED_WITHIN_DAYS * DAY_MS < Date.parse(REGISTER_SINCE)
 
 /**
  * What a draft's page says while the register is not read: at the Vorlage,
  * or, where the Land names the Landesgesetzblatt and RIS's fields draw the
- * way, at the vote. Nothing of a law passed before the register's new form,
- * whose vote is not read later either.
+ * way, at the vote. Of a draft from before the register's new form what it
+ * says once the register is read (`bgldWayOf`), and nothing of a law passed
+ * before it, whose vote is not read later either.
  */
-export function bgldUnreadGap(record: Pick<LandDraftDetail, 'enacted' | 'landtag'>): Pick<LandDraftDetail, 'chainGap'> {
-  if (record.enacted && (record.landtag?.decision?.date ?? '') < REGISTER_SINCE) return {}
-  return { chainGap: { station: record.enacted ? 'parlament' : 'rv', kind: 'unavailable', text: BGLD_CHAIN_GAP_DE.unavailable } }
+export function bgldUnreadGap(record: Pick<LandDraftDetail, 'enacted' | 'landtag'> & { draft: Pick<LandConsultation, 'deadline'> }): Pick<LandDraftDetail, 'chainGap'> {
+  if (record.enacted) {
+    return (record.landtag?.decision?.date ?? '') < REGISTER_SINCE ? {} : { chainGap: { station: 'parlament', kind: 'unavailable', text: BGLD_CHAIN_GAP_DE.unavailable } }
+  }
+  return { chainGap: isBeforeRegister(record.draft.deadline)
+    ? { station: 'rv', kind: 'notSearched', text: BGLD_CHAIN_GAP_DE.before }
+    : { station: 'rv', kind: 'unavailable', text: BGLD_CHAIN_GAP_DE.unavailable } }
 }
 
 /** A list's rows with the station the register gives them: a closed Gesetzesentwurf without a Landesgesetzblatt its Land names (`bgldWayOf`). */

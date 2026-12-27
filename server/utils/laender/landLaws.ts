@@ -30,7 +30,7 @@
  * Initiativanträge (10.11.2026).
  */
 import type { LandCode, LandConsultation, LandLandtag, LandLaw, LandLawBegutachtung, LandLawLinkedDoc, LandLawRoute, LandProcedureStep } from '#shared/types'
-import { lgblParts } from '#shared/utils/laender'
+import { lgblParts, stageLgbl } from '#shared/utils/laender'
 import { isSafeLinkHref, safeExternalUrl } from '#shared/utils/safeExternalUrl'
 import { lawDecidedAt, lgblWords, type LgblEntry } from './lgblSearch'
 
@@ -366,6 +366,28 @@ export function landLawOf(land: LandCode, e: LawEntry, begutachtung: LandLawBegu
     begutachtung,
     ...register,
   }
+}
+
+/**
+ * Per Landesgesetzblatt („57/2026", `lgblNrKey`) the draft whose law it is,
+ * from the stages of a Land's rows. What the Land's record or its Landtag's
+ * says comes first; a find by the title alone is left where no such record
+ * claims the Landesgesetzblatt.
+ */
+export function landJoinsOf(rows: readonly Pick<LandConsultation, 'id' | 'stage' | 'furtherLaws'>[]): Map<string, string> {
+  const joins = new Map<string, string>()
+  const byTitle: [string, string][] = []
+  for (const d of rows) {
+    for (const s of [d.stage, ...(d.furtherLaws ?? []).map((l) => l.stage)]) {
+      const lgbl = stageLgbl(s)
+      if (!lgbl || !s || s === 'unknown') continue
+      const key = `${lgbl.number}/${lgbl.year}`
+      if (s.via === 'suche' && !s.certainBy && !s.named) byTitle.push([key, d.id])
+      else joins.set(key, d.id)
+    }
+  }
+  for (const [key, id] of byTitle) if (!joins.has(key)) joins.set(key, id)
+  return joins
 }
 
 /**

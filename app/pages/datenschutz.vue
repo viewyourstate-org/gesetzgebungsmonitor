@@ -116,11 +116,11 @@ const siteFeedback = isSiteFeedbackOn(useRuntimeConfig().public.siteFeedback)
    Tirol's stand at its Verordnungsentwürfe, which come from data.gv.at: the sentence names that source by itself. */
 const STATEMENT_LANDS: readonly LandCode[] = ['bgld', 'ktn', 'sbg', 'vbg', 'w']
 const statementLands = listDe(STATEMENT_LANDS.filter((land) => !LAND_DRAFTS_CLOSED.includes(land)).map((land) => LAND_NAME[land]))
-/* The Landtage whose pages are read and hold names: three for the drafts'
+/* The Landtage whose pages are read and hold names: four for the drafts'
    way through the Landtag (Salzburg's its documents), and those whose
    register of motions is read (`LAND_ANTRAEGE_READ`). */
 const landtageRead = listDe(LAND_CODES
-  .filter((land) => land === 'ooe' || land === 'sbg' || land === 'stmk' || LAND_ANTRAEGE_READ.includes(land))
+  .filter((land) => ['bgld', 'ooe', 'sbg', 'stmk'].includes(land) || LAND_ANTRAEGE_READ.includes(land))
   .map((land) => LAND_NAME[land]))
 </script>
 

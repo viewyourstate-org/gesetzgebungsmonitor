@@ -23,7 +23,7 @@ import type {
   LaenderResponse,
   LandStatement,
 } from '#shared/types'
-import { LAND_CODES, LAND_DRAFTS_CLOSED, LAND_DRAFTS_MISSING, LAND_LAW_DRAFTS_CLOSED, stageLgbl } from '#shared/utils/laender'
+import { LAND_CODES, LAND_DRAFTS_CLOSED, LAND_DRAFTS_MISSING, LAND_LAW_DRAFTS_CLOSED } from '#shared/utils/laender'
 import { landDraftDate, landDraftInWindow } from '#shared/utils/draftOrder'
 import { todayIso } from '#shared/utils/format'
 import { landsNotWhole } from '#shared/utils/landUnreadEntries'
@@ -96,6 +96,7 @@ import {
 import { TIROL_LIST, TIROL_NUMBER_RE, TIROL_VO_PAGE, parseTirolList, parseTirolVoSearch, tirolFilingEmail, tirolLandtagPage, tirolVoOf, TIROL_VO_REGISTER, type TirolVoDraft } from './tirol'
 import { BGLD_CURRENT, BGLD_FILING_EMAIL, BGLD_FIRST_YEAR, BGLD_NUMBER_RE, BGLD_ORIGIN, bgldArchiveUrl, bgldNextPage, bgldUnidYear, parseBgldPage, type BgldEntry } from './burgenland'
 import { bgldFindsByTitle, bgldListStages, bgldUnreadGap, bgldWayOf, readBgldVorlagen, type BgldFind, type BgldRegister } from './bgldLandtag'
+import { FailureHold } from './antraege/outcome'
 import { bgldStoredReads } from './bgldLandtagStore'
 import { bgldStands, type BgldStand } from './bgldKundmachung'
 import { NOE_FILING_EMAIL, NOE_LIST, NOE_NUMBER_RE, NOE_RETENTION, noeDraftUrl, noeStatementsPlace, parseNoeDraftPage, parseNoeList } from './niederoesterreich'
@@ -125,7 +126,7 @@ import { VBG_PROJECTS, parseVbgProject, parseVbgProjects, vbgBegutachtungen, vbg
 import { LandEntryError, LandNotReadError, LandReadingError, LandSourceError, landSourceStateOf } from './gate'
 import { coldReads } from './coldReads'
 import { draftKindOfTitle } from './draftKind'
-import { LandSession } from './session'
+import { LandSession, LandSiteBlockedError } from './session'
 import { pdfPages } from './texts/read'
 import { fetchLgblIndex } from './lgblIndex'
 import { hasTgu } from './landTguService'
@@ -133,7 +134,7 @@ import { resolveKundmachung } from './texts/kundmachung'
 import { listVerdictOf, withListVerdicts, withVerdict, type VerdictsRead } from './verdicts'
 import { comparisonsOf, type LandDraftRecord } from './texts/stations'
 import { lawDecidedAt, lgblSearchDay, matchLgbl, type LgblEntry, type LgblResult } from './lgblSearch'
-import { lgblNrKey, registerCoversFrom } from './landLaws'
+import { landJoinsOf, registerCoversFrom } from './landLaws'
 
 const LAND_POLICY: UpstreamPolicy = {
   timeoutMs: 15_000,
@@ -1048,6 +1049,9 @@ function bgldMerged(...lists: BgldEntry[][]): BgldEntry[] {
 
 /* What became of a draft in the Landtag (27.12.2026, `bgldLandtag.ts`). */
 
+/** A failed read of the register held for half an hour, as a motions' register: no visitor starts it again. A block pauses by itself (`BGLD_LANDTAG_PACER`). */
+const bgldRegisterHold = new FailureHold(30 * 60 * 1000, (err) => err instanceof LandSiteBlockedError)
+
 /**
  * The register of the Landtag, every law's Vorlage since January 2022, read
  * in the background and held on disk (`bgldLandtagStore.ts`): cold some 200
@@ -1056,17 +1060,12 @@ function bgldMerged(...lists: BgldEntry[][]): BgldEntry[] {
  * Beschluss. No page waits for it longer than `BGLD_CHAIN_BUDGET_MS`.
  */
 const bgldRegister = defineCachedFunction(
-  (): Promise<BgldRegister> => readBgldVorlagen(bgldStoredReads()),
+  (): Promise<BgldRegister> => bgldRegisterHold.run('alle', () => readBgldVorlagen(bgldStoredReads())),
   { name: 'land-bgld-landtag', base: DERIVED_CACHE, getKey: () => 'alle', ...staleWithin(DAY_SCALE_TTL_S, DAY_STALE_S) },
 )
 
 /** What a draft's way is worked out from; the title's finds over every draft of the Land, or a rival is not seen (`bgldFindsByTitle`). */
 interface BgldMatch { register: BgldRegister; finds: ReadonlyMap<string, BgldFind>; index: LgblEntry[] }
-
-async function bgldMatch(drafts: () => Promise<readonly LandConsultation[]>): Promise<BgldMatch> {
-  const [register, all, index] = await Promise.all([bgldRegister(), drafts(), fetchLgblIndex('bgld')])
-  return { register, finds: bgldFindsByTitle(all, register), index }
-}
 
 /** How long a draft's page waits for its way; what is not in goes on behind it, and the page says „gerade nicht abrufbar". */
 const BGLD_CHAIN_BUDGET_MS = 3_000
@@ -1076,6 +1075,15 @@ const BGLD_LIST_BUDGET_MS = 200
 const bgldRegisterFailed = (err: unknown) => {
   console.warn('[laender] Landtag bgld nicht abrufbar:', err instanceof Error ? err.message : err)
   return null
+}
+
+/** Null where the register is not in within `budgetMs`. It is waited for alone: the first read takes a quarter of an hour, and a request that held the drafts and the index beside it would keep 2 MB for as long. */
+async function bgldMatch(drafts: () => Promise<readonly LandConsultation[]>, budgetMs: number): Promise<BgldMatch | null> {
+  const register = await withinBudget(bgldRegister().catch(bgldRegisterFailed), budgetMs)
+  if (!register) return null
+  const rest = Promise.all([drafts(), fetchLgblIndex('bgld')])
+    .then(([all, index]): BgldMatch => ({ register, finds: bgldFindsByTitle(all, register), index }))
+  return withinBudget(rest.catch(bgldRegisterFailed), budgetMs)
 }
 
 /** The Land's lines under these entries, as a key: a line the Land adds or corrects is another answer at once. */
@@ -1124,7 +1132,7 @@ const burgenland: LandReader = {
   /* The rows without a Landesgesetzblatt of the Land's own, by the register
    * once it is read; the lists start its reading, and wait for nothing. */
   listStages: async (rows) => {
-    const match = await withinBudget(bgldMatch(async () => rows).catch(bgldRegisterFailed), BGLD_LIST_BUDGET_MS)
+    const match = await bgldMatch(async () => rows, BGLD_LIST_BUDGET_MS)
     return match ? bgldListStages(rows, match.register, match.finds, match.index) : rows
   },
   detail: async (number) => {
@@ -1167,7 +1175,7 @@ const burgenland: LandReader = {
   chain: async (record) => {
     const { draft, enacted } = record
     if (draft.active || draft.kind !== 'gesetz' || (enacted && enacted.from !== 'ris')) return record
-    const match = await withinBudget(bgldMatch(bgldAll).catch(bgldRegisterFailed), BGLD_CHAIN_BUDGET_MS)
+    const match = await bgldMatch(bgldAll, BGLD_CHAIN_BUDGET_MS)
     if (!match) return { ...record, ...bgldUnreadGap(record) }
     const { chain, gap } = bgldWayOf(draft, match.register, match.finds, match.index)
     if (!chain) return gap ? { ...record, chainGap: gap } : record
@@ -2050,8 +2058,8 @@ const joining = new Map<string, Promise<LandJoins>>()
 
 /**
  * Which Landesgesetzblätter a draft of the Land's register is joined to: those the Land's own record names (Oberösterreich,
- * Burgenland, Kärnten's chain) and those the title search found (`lgblAssignment`) —
- * keyed by the LGBl number („57/2026", `lgblNrKey`), valued by the draft. A law here keeps its
+ * Burgenland, Kärnten's chain), the Landtag's register gives (Burgenland) and the title search found (`lgblAssignment`) —
+ * keyed by the LGBl number („57/2026"), valued by the draft (`landJoinsOf`). A law here keeps its
  * draft's page; a law not here gets one of its own.
  *
  * The title search's find, not the page's decision about it
@@ -2074,16 +2082,11 @@ async function readLandJoins(land: LandCode): Promise<LandJoins> {
   await fetchLgblIndex(land)
   const reader = readerOf(land)
   const [drafts, assigned] = await Promise.all([reader.all(), lgblAssigned(land)])
-  const joins = new Map<string, string>()
-  for (const d of drafts) {
-    for (const s of [d.stage, ...(d.furtherLaws ?? []).map((l) => l.stage)]) {
-      const lgbl = stageLgbl(s)
-      if (lgbl) joins.set(`${lgbl.number}/${lgbl.year}`, d.id)
-    }
-  }
-  for (const [id, r] of Object.entries(assigned.value)) {
-    const key = r.state === 'gefunden' && r.stage.detail ? lgblNrKey(r.stage.detail) : null
-    if (key && !joins.has(key)) joins.set(key, id)
-  }
+  // As the lists show them (`readLaenderInWindow`): a stage the Landtag's register gives stands over the title search's find.
+  const laid = withLandActiveOn(drafts).map((d) => {
+    const found = d.stage === undefined ? assigned.value[d.id] : undefined
+    return found?.state === 'gefunden' ? { ...d, stage: found.stage } : d
+  })
+  const joins = landJoinsOf(reader.listStages ? await reader.listStages(laid) : laid)
   return { drafts, joins, ...(reader.reach ? await reader.reach() : { coversFrom: registerCoversFrom(drafts) }) }
 }

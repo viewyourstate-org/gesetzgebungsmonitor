@@ -225,6 +225,8 @@ export interface LandStage {
    * Behandlung".
    */
   joined?: true
+  /** The Landtag voted the Vorlage down on `date` (Burgenland's register); with the station `rv`, the last one it reached. */
+  refused?: true
 }
 
 /**
@@ -395,6 +397,8 @@ export interface LandProcedureStep {
    * reads.
    */
   linkText?: string
+  /** What the step's document is called where `label` says more than its name: „Beschluss vom 26.01.2023" beside „Beschluss, angenommen (dafür: …)" (Burgenland). */
+  documentName?: string
   /**
    * The step that is an Initiativantrag: its text is the law's
    * first text where no Regierungsvorlage is (`texts/stations.ts`,
@@ -434,8 +438,8 @@ export interface LandLandtag {
   report: LandProcedureStep | null
   /** Abänderungs- and Zusatzanträge, each with its vote. */
   motions: LandProcedureStep[]
-  /** The Beschluss: its date and the vote, the record's text after „Antrag angenommen". */
-  decision: { date: string | null; vote: string | null } | null
+  /** The Beschluss: its date and the vote, the record's text after „Antrag angenommen"; `refused` where it voted the Vorlage down. */
+  decision: { date: string | null; vote: string | null; refused?: true } | null
   /** `ris`: the Landtag's record shows no Beschluss yet, and the day is RIS's about the Landesgesetzblatt (Burgenland, 27.12.2026); so it stands without a vote (`landVoteGapDe`). */
   decisionFrom?: 'ris'
   /**

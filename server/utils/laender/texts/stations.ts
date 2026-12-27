@@ -27,7 +27,6 @@
  * decided by text (`kundmachung.ts`, `LandStage.certainBy`).
  */
 import type { LandCode, LandDraftDetail, LandProcedureStep, LandTextStation } from '#shared/types'
-import { formatDateDe } from '#shared/utils/format'
 import { LAND_COMMITTEE_TEXT, LAND_LGBL_NOT_COMPARED, LAND_NAME, LAND_PLENUM_TEXT } from '#shared/utils/laender'
 import { safeExternalUrl } from '#shared/utils/safeExternalUrl'
 import { lgblXmlUrl } from '../lgblIndex'
@@ -51,10 +50,6 @@ function vorlageLabel(label: string): string {
   if (ooe) return `Regierungsvorlage, ${ooe}`
   return label.replace(/,\s*(?:eingebracht|beschlossen in der .+)$/, '')
 }
-
-/** Burgenland's step carries the vote („Beschluss, angenommen (dafür: …)", `bgldLandtag.ts`): its document is named by the day instead. */
-const plenaryLabel = (step: LandProcedureStep) =>
-  step.date && /^Beschluss, .*\(dafür: |^Beschluss, einstimmig /.test(step.label) ? `Beschluss vom ${formatDateDe(step.date)}` : step.label
 
 /** A text whose step files Anlagen apart: carried, so the comparison says it compares without them and links each (`annexesUnread`). */
 function withAnnexes(source: TextSource, step: LandProcedureStep): TextSource {
@@ -97,7 +92,7 @@ export function textSources(land: LandCode, detail: LandDraftRecord, pagesOf?: P
   // Landtagsbeschluss with its „Gesetzestext" since 17.12.2026 (`stmkChainOf`).
   const plenary = LAND_PLENUM_TEXT[land] ? detail.procedure?.find((s) => s.station === 'parlament') : undefined
   const plenaryUrl = plenary?.url ? safeExternalUrl(plenary.url) : null
-  if (plenary && plenaryUrl) out.plenum = withAnnexes(plenumSource(plenaryUrl, LANDTAG[land], pagesOf, plenaryLabel(plenary)), plenary)
+  if (plenary && plenaryUrl) out.plenum = withAnnexes(plenumSource(plenaryUrl, LANDTAG[land], pagesOf, plenary.documentName ?? plenary.label), plenary)
 
   // Named by the Land, but not in RIS (Burgenland's before 2015, `LandEnacted.from`; Vorarlberg's of the last days, `LandStage.from`): its text is not read.
   const stage = detail.enacted?.from === 'land' ? null : detail.draft.stage
