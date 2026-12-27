@@ -631,8 +631,8 @@ describe('Zone 2 — Kennung', () => {
     // take is tomorrow's date in Austria between 22:00 and 24:00 UTC, and the
     // first expectation then failed for two hours a night.
     const today = todayIso()
-    expect(viewOfRis(ris({ startedAt: today, active: true })).newLabel).toBe('Neu: Begutachtung')
-    expect(viewOfRis(ris({ startedAt: today, active: false })).newLabel).toBeNull()
+    expect(viewOfRis(ris({ startedAt: today, active: true })).newMark?.word).toBe('Begutachtung')
+    expect(viewOfRis(ris({ startedAt: today, active: false })).newMark).toBeNull()
   })
 
   /* The tab says „Parlament / Landtag"; a row knows its source and names one. */
@@ -642,7 +642,7 @@ describe('Zone 2 — Kennung', () => {
       deadline: '2026-11-12', url: 'https://www.land-oberoesterreich.gv.at/', documents: [], active: false,
       stage: { station: 'parlament', label: 'Im Landtag beschlossen', detail: null, date: todayIso() },
     }
-    expect(viewOfLand(land).newLabel).toBe('Neu: Landtag')
+    expect(viewOfLand(land).newMark?.word).toBe('Landtag')
   })
 
   it('names the Landesgesetzblatt on a Land row whose law was published this week, as its list\'s tab does', () => {
@@ -651,7 +651,7 @@ describe('Zone 2 — Kennung', () => {
       deadline: '2026-11-12', url: 'https://www.land-oberoesterreich.gv.at/', documents: [], active: false,
       stage: { station: 'bgbl', label: 'Kundgemacht', detail: 'LGBl. Nr. 45/2026', date: todayIso() },
     }
-    expect(viewOfLand(land).newLabel).toBe('Neu: Landesgesetzblatt')
+    expect(viewOfLand(land).newMark?.word).toBe('Landesgesetzblatt')
   })
 })
 
@@ -666,17 +666,17 @@ describe('The „Neu" mark', () => {
     filingOpen: false,
     ...overrides,
   })
-  const closed = (c: DraftChain) => viewOfDraft(draft({ active: false, chain: c })).newLabel
+  const closed = (c: DraftChain) => viewOfDraft(draft({ active: false, chain: c })).newMark?.word ?? null
 
   it('names the Begutachtung too, on one that began this week', () => {
-    expect(viewOfDraft(draft({ active: true, arrivedAt: daysAgo(0), deadline: daysAgo(-30) })).newLabel).toBe('Neu: Begutachtung')
+    expect(viewOfDraft(draft({ active: true, arrivedAt: daysAgo(0), deadline: daysAgo(-30) })).newMark?.word).toBe('Begutachtung')
   })
 
   it('names the station a chain reached inside the window', () => {
-    expect(closed(chain({ rvDate: daysAgo(3) }))).toBe('Neu: Regierungsvorlage')
-    expect(closed(chain({ station: 'parlament', rvDate: daysAgo(30), decidedAt: daysAgo(0) }))).toBe('Neu: Parlament')
+    expect(closed(chain({ rvDate: daysAgo(3) }))).toBe('Regierungsvorlage')
+    expect(closed(chain({ station: 'parlament', rvDate: daysAgo(30), decidedAt: daysAgo(0) }))).toBe('Parlament')
     expect(closed(chain({ station: 'bgbl', bgblNumber: 'Bundesgesetzblatt I Nr. 69/2026', bgblDate: daysAgo(NEW_ARRIVAL_DAYS) })))
-      .toBe('Neu: Bundesgesetzblatt')
+      .toBe('Bundesgesetzblatt')
   })
 
   it('stops at the window, and says nothing where the date was not read', () => {
@@ -688,7 +688,7 @@ describe('The „Neu" mark', () => {
   // Its event was the start, and „neu" on what nobody can act on stays wrong.
   it('never marks a closed Begutachtung', () => {
     expect(closed(chain({ station: 'begutachtung', rvCitation: null }))).toBeNull()
-    expect(viewOfDraft(draft({ active: false, arrivedAt: daysAgo(0) })).newLabel).toBeNull()
+    expect(viewOfDraft(draft({ active: false, arrivedAt: daysAgo(0) })).newMark).toBeNull()
   })
 
   it('marks the homepage’s enacted row by its Kundmachung', () => {
@@ -697,19 +697,19 @@ describe('The „Neu" mark', () => {
       rvCitation: '594 d.B.',
       bgblNumber: 'Bundesgesetzblatt I Nr. 69/2026',
       bgblDate: daysAgo(0),
-    } as ClosedOutcome).newLabel).toBe('Neu: Bundesgesetzblatt')
+    } as ClosedOutcome).newMark?.word).toBe('Bundesgesetzblatt')
   })
 
   it('marks a Verordnung promulgated this week', () => {
     const outcome = { state: 'kundgemacht' as const, nummer: 'BGBl. II Nr. 50/2026', datum: daysAgo(0), url: null, days: 12 }
-    expect(viewOfRis(ris({ active: false, outcome })).newLabel).toBe('Neu: Bundesgesetzblatt')
+    expect(viewOfRis(ris({ active: false, outcome })).newMark?.word).toBe('Bundesgesetzblatt')
   })
 
   // The chip names the station even where zone 2 already names the
   // document — one rule, no exception, and the repetition is its price.
   it('names the station on a Vorlage that arrived this week, too', () => {
-    expect(viewOfVorlage(vorlage({ date: daysAgo(0) })).newLabel).toBe('Neu: Regierungsvorlage')
-    expect(viewOfVorlage(vorlage({ date: daysAgo(NEW_ARRIVAL_DAYS + 1) })).newLabel).toBeNull()
+    expect(viewOfVorlage(vorlage({ date: daysAgo(0) })).newMark?.word).toBe('Regierungsvorlage')
+    expect(viewOfVorlage(vorlage({ date: daysAgo(NEW_ARRIVAL_DAYS + 1) })).newMark).toBeNull()
   })
 })
 
@@ -824,8 +824,8 @@ describe('viewOfLaw — a law without a Begutachtung', () => {
 
   it('names and links an open committee\'s motion as what it is', () => {
     const v = viewOfVorlage(vorlage({ kind: 'ausschussantrag', citation: '365 d.B.', parliamentUrl: 'https://www.parlament.gv.at/gegenstand/XXVIII/I/365', consultation: { kind: 'unknown' }, date: '2025-12-09' }))
-    expect(v).toMatchObject({ to: '/bund/ausschussantraege/XXVIII/365', kindLabel: 'Ausschussantrag', note: null, newLabel: null })
-    expect(viewOfVorlage(vorlage({ kind: 'ausschussantrag', date: daysAgo(0) })).newLabel).toBe('Neu: Ausschussantrag')
+    expect(v).toMatchObject({ to: '/bund/ausschussantraege/XXVIII/365', kindLabel: 'Ausschussantrag', note: null, newMark: null })
+    expect(viewOfVorlage(vorlage({ kind: 'ausschussantrag', date: daysAgo(0) })).newMark?.word).toBe('Ausschussantrag')
   })
 
   it('states the Kundmachung the way an enacted draft does', () => {
@@ -839,8 +839,8 @@ describe('viewOfLaw — a law without a Begutachtung', () => {
   })
 
   it('marks a Kundmachung of this week by the Bundesgesetzblatt\'s rule, and only then', () => {
-    expect(viewOfLaw(law({ bgblDate: daysAgo(0) })).newLabel).toBe('Neu: Bundesgesetzblatt')
-    expect(viewOfLaw(law({ bgblDate: daysAgo(NEW_ARRIVAL_DAYS + 1) })).newLabel).toBeNull()
+    expect(viewOfLaw(law({ bgblDate: daysAgo(0) })).newMark?.word).toBe('Bundesgesetzblatt')
+    expect(viewOfLaw(law({ bgblDate: daysAgo(NEW_ARRIVAL_DAYS + 1) })).newMark).toBeNull()
   })
 
   it('goes through viewOfRow with its own key', () => {

@@ -19,7 +19,7 @@ export function viewOfEarlyRow(row: ReturnType<typeof earlyRowView>): EntryView 
     topics: [],
     note: null,
     eu: null,
-    newLabel: null,
+    newMark: null,
     participation: { kind: 'count', count: row.statements, one: EARLY_ROW_DE.one, many: EARLY_ROW_DE.many },
     state: {
       label: `${EARLY_ROW_DE.tabled} ${row.rvDate}`,

@@ -25,7 +25,7 @@ export function viewOfTimeLaw(t: ParliamentTimeRowView): EntryView {
     key: `zeit-${t.nummer}`,
     ...lawRowIdentity(t),
     note: t.nummer,
-    newLabel: null,
+    newMark: null,
     participation: { kind: 'count', count: t.days, one: PARLIAMENT_TIME_DE.one, many: PARLIAMENT_TIME_DE.many },
     state: {
       label: `${PARLIAMENT_TIME_DE.arrived} ${t.arrived}`,
@@ -53,7 +53,7 @@ export function viewOfMoverLaw(l: MoverLawView, klubs: readonly string[]): Entry
     key: `klubs-${l.nummer}`,
     ...lawRowIdentity(l),
     note: moversNoteDe(klubs),
-    newLabel: null,
+    newMark: null,
     // Its Stellungnahmen exist at Parliament; this fold does not count them (`unasked`, as the list's row).
     participation: { kind: 'unasked' },
     state: { label: l.classLabel, detail: l.nummer, tone: 'inactive', actionable: false },

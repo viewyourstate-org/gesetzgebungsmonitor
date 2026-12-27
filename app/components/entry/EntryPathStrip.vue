@@ -3,8 +3,10 @@ import { type EntryPath, dotShapeOf, entryPathDe, lineShapeOf } from '~/utils/en
 
 /**
  * How far a row's item got and which way it took: the rail of its page
- * (`SpineRail`) lying down, 8 px a dot, without names, facts or links. The
- * row is the link, and the label under the strip says the state in words.
+ * (`SpineRail`) lying down, 8 px a dot, without facts or links, and one
+ * name: the marked dot's, which `EntryState` sets beside the strip
+ * (27.12.2026). The row is the link, and the label under the strip says the
+ * state in words.
  *
  * TWO RINGS OF THE RAIL ARE CHANGED FOR THE GROUND. The rail stands on
  * white, the strip on the Stand box's washes, where the rail's `baseline`
@@ -36,10 +38,9 @@ const marks = computed(() => props.path.map((dot, i) => {
 </script>
 
 <template>
-  <!-- `inline-flex` in a line of fixed height: the strip follows the box's
-       inherited `text-align`, as the words under it do. -->
-  <div class="mb-1.5 h-2 leading-none">
-    <span class="inline-flex items-center align-top" aria-hidden="true">
+  <!-- Where it stands on its line is the line's business (`EntryState`). -->
+  <div class="flex shrink-0">
+    <span class="flex items-center" aria-hidden="true">
       <template v-for="m in marks" :key="m.id">
         <span class="size-2 shrink-0 rounded-full" :class="m.dot" />
         <span v-if="m.line" class="h-0.5 w-1.5 shrink-0" :class="m.line" />

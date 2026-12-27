@@ -163,7 +163,7 @@ describe('the row’s words', () => {
       topics: [],
       note: null,
       eu: null,
-      newLabel: null,
+      newMark: null,
       participation: { kind: 'count', count: 4 },
       secondCount: { value: { kind: 'count', count: 997 }, one: 'Unterstützung', many: 'Unterstützungen' },
       state: {

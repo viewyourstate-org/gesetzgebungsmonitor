@@ -2379,7 +2379,7 @@ export function anliegenSupportCount(row: AnliegenRow): SecondCount {
  * One row of the list, in the draft lists' anatomy (`EntryList`/`EntryItem`):
  * the title, the Kennung under it („Petition 21/PET"), the Unterstützungen
  * and Stellungnahmen in two right-aligned columns, the Stand box at the
- * right. Nothing of the draft row's Ressort, EU or „Neu" tokens applies;
+ * right. Nothing of the draft row's Ressort and EU tokens or its „Neu" applies;
  * a carried row's note names the period it came from
  * („Bürgerinitiative 1/BI · aus der XXVII. GP").
  */
@@ -2399,7 +2399,7 @@ export function anliegenRowView(row: AnliegenRow): EntryView {
     // „· aus der XXVII. GP" after the citation, where the row was carried (`isCarried`).
     note: isCarried(row) ? ANLIEGEN_LIST_DE.carriedFrom(row.carriedFrom.gp) : null,
     eu: null,
-    newLabel: null,
+    newMark: null,
     participation: rowCountState(row, 'statements'),
     secondCount: anliegenSupportCount(row),
     state: anliegenRowStand(row),

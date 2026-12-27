@@ -56,7 +56,7 @@ describe('the Vorlagen of several ministries as rows of the list', () => {
     for (const r of rows) {
       expect(r.participation).toEqual({ kind: 'unasked' })
       expect(r.state).toBeNull()
-      expect(r.newLabel).toBeNull()
+      expect(r.newMark).toBeNull()
     }
     const passageKeys = new Set(BEDINGUNGEN.accounts.examples.map((e) => viewOfAccountExample(accountExampleView(e)).key))
     for (const r of rows) expect(passageKeys.has(r.key)).toBe(false)
