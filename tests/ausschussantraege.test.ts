@@ -183,6 +183,6 @@ describe('/bund\'s block of decided motions', () => {
 
   it('links the list with both kinds of motion ticked', () => {
     expect(BUND_BLOCKS_DE.enacted.decided.to).toContain('wer=klubs&wer=ausschuesse')
-    expect(BUND_BLOCKS_DE.enacted.decided.newProvisions.to).toContain('wer=klubs&wer=ausschuesse')
+    expect(BUND_BLOCKS_DE.enacted.decided.changedText.to).toContain('wer=klubs&wer=ausschuesse')
   })
 })

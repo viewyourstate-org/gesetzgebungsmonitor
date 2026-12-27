@@ -27,25 +27,23 @@ defineProps<{
       den der Nationalrat beschlossen hat, sonst dem des Ausschusses. Gezählt
       wird wie im Vergleich auf der Seite des Antrags. Die Zeile nennt, wie
       viele Änderungsanweisungen oder Paragraphen der Antrag hatte und wie
-      viele es jetzt sind, und dann, wie viele davon neu sind; sonst
-      „geändert“, wo eine geändert, redaktionell geändert oder entfallen ist
-      oder ein ganzes Gesetz wegfiel, und „unverändert“, wo nichts davon
-      geschah. Neue und entfallene können sich aufheben, darum steht die
-      Zahl der neuen eigens. Trägt der spätere Text ein Gesetz, das nicht im
+      viele es jetzt sind. Jede Zahl zählt die Anweisungen oder Paragraphen
+      ihres Textes, eine Anweisung gleich, ob sie etwas ändert, einfügt oder
+      streicht. Dahinter steht „geändert“, wo eine dazukam, geändert oder
+      redaktionell geändert wurde oder entfallen ist oder wo ein ganzes
+      Gesetz wegfiel oder dazukam, und „unverändert“, wo nichts davon
+      geschah. Neue und entfallene können sich aufheben: Dann steht vorne
+      und hinten dieselbe Zahl, und das Wort „geändert“ sagt, dass der Text
+      nicht derselbe blieb. Trägt der spätere Text ein Gesetz, das nicht im
       Antrag stand, nennt die Zeile es; seine Anweisungen sind in der
-      zweiten Zahl nicht mitgezählt. Was im Einzelnen geändert wurde oder
-      entfallen ist, und ob im Ausschuss oder im Nationalrat, zeigt der
-      Vergleich auf der Seite des Antrags.
-      „Neu“ heißt: Diese Anweisung stand nicht im Antrag. Ob sie eine neue
-      Regel bringt oder etwas Formales wie ein Zitat oder das Inkrafttreten,
-      sagt die Zahl nicht; das zeigt der Text. Ein Ausschussantrag ist
-      schon der Text des Ausschusses: Was bei ihm neu ist, kam im
-      Nationalrat oder erst mit dem Bundesgesetzblatt dazu.
-      <template v-if="list">
-        „Mit neuen Bestimmungen“ heißt: mindestens eine neue Anweisung, „nur
-        geändert“: keine neue, aber eine geänderte, redaktionell geänderte
-        oder entfallene, oder ein Gesetz, das wegfiel oder dazukam.
-      </template>
+      zweiten Zahl nicht mitgezählt. Was im Einzelnen neu ist, geändert
+      wurde oder entfallen ist, und ob im Ausschuss oder im Nationalrat,
+      zeigt der Vergleich auf der Seite des Antrags.
+      Ob eine Änderung eine neue Regel bringt oder etwas Formales wie ein
+      Zitat oder das Inkrafttreten, sagen die Zahlen nicht; das zeigt der
+      Text. Ein Ausschussantrag ist schon der Text des Ausschusses: Was
+      sich bei ihm geändert hat, geschah im Nationalrat oder erst mit dem
+      Bundesgesetzblatt.
       Eine Schwelle setzt der Monitor nicht, denn einen Maßstab eines
       offiziellen Gremiums dafür kennt er nicht; die Zahlen stehen in jeder
       Zeile. Der Rechts-, Legislativ- und Wissenschaftliche Dienst des

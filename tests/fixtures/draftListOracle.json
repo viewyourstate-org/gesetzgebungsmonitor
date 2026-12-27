@@ -2274,14 +2274,15 @@
   ],
   "rows": [
    "antrag:ausschussantrag-XXVIII-750 +law",
-   "antrag:antrag-XXVIII-1200 +law"
+   "antrag:antrag-XXVIII-1200 +law",
+   "antrag:antrag-XXVIII-1210 +law"
   ],
   "said": {
-   "countLabel": "1 Gesetz ohne Begutachtung · 1 Gesetz mit Ausschussbegutachtung",
-   "countSummary": "2 Anträge",
+   "countLabel": "1 Gesetz ohne Begutachtung · 1 Gesetz mit Ausschussbegutachtung · 1 Gesetz, Begutachtung nicht feststellbar",
+   "countSummary": "3 Anträge",
    "visibleKinds": {
     "drafts": 0,
-    "motions": 2,
+    "motions": 3,
     "vorlagen": 0,
     "treaties": 0,
     "laws": 0
@@ -2301,7 +2302,7 @@
     "begutachtung": "",
     "weg": []
    },
-   "appliedAfterMoving": "neu",
+   "appliedAfterMoving": "geaendert",
    "standing": {
     "level": "bund",
     "begutachtung": true,
@@ -2326,13 +2327,16 @@
    "/api/staatsvertraege {}"
   ],
   "rows": [
+   "antrag:ausschussantrag-XXVIII-750 +law",
+   "antrag:antrag-XXVIII-1200 +law",
    "antrag:antrag-XXVIII-1210 +law"
   ],
   "said": {
-   "countLabel": "1 Gesetz, Begutachtung nicht feststellbar",
+   "countLabel": "1 Gesetz ohne Begutachtung · 1 Gesetz mit Ausschussbegutachtung · 1 Gesetz, Begutachtung nicht feststellbar",
+   "countSummary": "3 Anträge",
    "visibleKinds": {
     "drafts": 0,
-    "motions": 1,
+    "motions": 3,
     "vorlagen": 0,
     "treaties": 0,
     "laws": 0
@@ -22636,7 +22640,7 @@
     ]
    },
    "appliedMovers": "NEOS,ÖVP,SPÖ",
-   "appliedAfterMoving": "neu",
+   "appliedAfterMoving": "geaendert",
    "standing": {
     "level": "bund",
     "begutachtung": true,
@@ -27187,7 +27191,7 @@
     ]
    },
    "appliedMovers": "NEOS,ÖVP,SPÖ",
-   "appliedAfterMoving": "neu",
+   "appliedAfterMoving": "geaendert",
    "standing": {
     "level": "bund",
     "begutachtung": true,
@@ -29877,7 +29881,7 @@
     ]
    },
    "appliedMovers": "NEOS,ÖVP,SPÖ",
-   "appliedAfterMoving": "neu",
+   "appliedAfterMoving": "geaendert",
    "standing": {
     "level": "bund",
     "begutachtung": true,
@@ -30719,7 +30723,7 @@
     ]
    },
    "appliedMovers": "NEOS,ÖVP,SPÖ",
-   "appliedAfterMoving": "neu",
+   "appliedAfterMoving": "geaendert",
    "standing": {
     "level": "bund",
     "begutachtung": true,
@@ -30739,7 +30743,7 @@
     "begutachtung": "ohne",
     "wer": "klubs",
     "eingebracht": "NEOS,ÖVP,SPÖ",
-    "nachher": "neu",
+    "nachher": "geaendert",
     "q": "gesetz"
    }
   }

@@ -17,7 +17,7 @@
  * it is a reader checking whether they differ. The rule is one link to the
  * section's own set: a link to a different, wider set stands under the rows
  * as a paragraph of its own (`/bund`'s decided Anträge,
- * `BUND_BLOCKS_DE.enacted.decided.newProvisions`, 20.12.2026).
+ * `BUND_BLOCKS_DE.enacted.decided.changedText`, 20.12.2026).
  *
  * WHERE THE LINK POINTS is the other half of the rule: the filter that
  * produces this same list, uncut. Not a related page, not the parent list —

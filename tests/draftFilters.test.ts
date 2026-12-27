@@ -114,7 +114,7 @@ describe('draftFiltersFromQuery', () => {
         begutachtung: 'ohne',
         thema: [' Klima, Umwelt und Energie ', 'Bildung', 'Bildung'],
         eingebracht: 'ÖVP,GRÜNE',
-        nachher: 'neu',
+        nachher: 'geaendert',
       }),
     ).toEqual({
       status: 'open',
@@ -137,7 +137,7 @@ describe('draftFiltersFromQuery', () => {
       // Under „Ohne Entwurf" too since 18.12.2026: the laws that came as an Antrag are their Anträge' rows.
       eingebracht: 'GRÜNE,ÖVP',
       // Under „Ohne Entwurf" with „Klubs" ticked the Antrag rows stand, and so does „Gesetzestext seit der Einbringung".
-      nachher: 'neu',
+      nachher: 'geaendert',
     })
     expect(draftFiltersFromQuery({ wer: 'klubs', eingebracht: 'ÖVP,GRÜNE' }).eingebracht).toBe('GRÜNE,ÖVP')
   })
@@ -173,23 +173,25 @@ describe('draftFiltersFromQuery', () => {
   })
 
   it('reads „Gesetzestext seit der Einbringung" only where Antrag rows can stand (18.12.2026)', () => {
-    for (const nachher of ['neu', 'geaendert', 'unveraendert'] as const) {
+    for (const nachher of ['geaendert', 'unveraendert'] as const) {
       expect(draftFiltersFromQuery({ nachher }).nachher, nachher).toBe(nachher)
     }
+    // The old value of the texts with inserted units, among the changed ones since 27.12.2026.
+    expect(draftFiltersFromQuery({ nachher: 'neu' }).nachher).toBe('geaendert')
     // Anything else reads as none.
     expect(draftFiltersFromQuery({ nachher: 'neuer' })).toEqual(empty)
     expect(draftFiltersFromQuery({ nachher: ['geaendert', 'neu'] }).nachher).toBe('geaendert')
     // It ticks no kind: it is no value of one.
     expect(draftFiltersFromQuery({ nachher: 'neu' }).weg).toEqual([])
     // Where no Antrag row can stand it drops: „Mit Entwurf", a norm that is no law, a route without „Klubs" or „Ausschüsse", a Ministerium.
-    expect(draftFiltersFromQuery({ nachher: 'neu', begutachtung: 'mit' }).nachher).toBe('')
-    expect(draftFiltersFromQuery({ nachher: 'neu', begutachtung: 'unzugeordnet' }).nachher).toBe('')
-    expect(draftFiltersFromQuery({ nachher: 'neu', norm: 'verordnung' }).nachher).toBe('')
-    expect(draftFiltersFromQuery({ nachher: 'neu', wer: 'ministerien' }).nachher).toBe('')
+    expect(draftFiltersFromQuery({ nachher: 'geaendert', begutachtung: 'mit' }).nachher).toBe('')
+    expect(draftFiltersFromQuery({ nachher: 'geaendert', begutachtung: 'unzugeordnet' }).nachher).toBe('')
+    expect(draftFiltersFromQuery({ nachher: 'geaendert', norm: 'verordnung' }).nachher).toBe('')
+    expect(draftFiltersFromQuery({ nachher: 'geaendert', wer: 'ministerien' }).nachher).toBe('')
     // A committee's motion carries the line too (22.12.2026).
-    expect(draftFiltersFromQuery({ nachher: 'neu', wer: 'ausschuesse' }).nachher).toBe('neu')
-    expect(draftFiltersFromQuery({ nachher: 'neu', ministry: 'BMF' }).nachher).toBe('')
-    expect(draftFiltersFromQuery({ nachher: 'neu', norm: 'gesetz', wer: ['klubs', 'ausschuesse'] }).nachher).toBe('neu')
+    expect(draftFiltersFromQuery({ nachher: 'geaendert', wer: 'ausschuesse' }).nachher).toBe('geaendert')
+    expect(draftFiltersFromQuery({ nachher: 'geaendert', ministry: 'BMF' }).nachher).toBe('')
+    expect(draftFiltersFromQuery({ nachher: 'geaendert', norm: 'gesetz', wer: ['klubs', 'ausschuesse'] }).nachher).toBe('geaendert')
     expect(draftFiltersFromQuery({ nachher: 'unveraendert', begutachtung: 'ohne', wer: 'klubs' }).nachher).toBe('unveraendert')
   })
 
@@ -286,7 +288,7 @@ describe('the round trip', () => {
     { ...empty, weg: ['ministerien', 'klubs'], ministry: 'BMF', eingebracht: 'FPÖ' },
     { ...empty, thema: ['ohne'] },
     { ...empty, thema: ['Bildung', 'Klima, Umwelt und Energie', 'ohne'] },
-    { ...empty, nachher: 'neu' },
+    { ...empty, nachher: 'geaendert' },
     { ...empty, status: 'open', weg: ['klubs', 'ausschuesse'], eingebracht: 'NEOS,ÖVP,SPÖ', nachher: 'geaendert' },
     { ...empty, begutachtung: 'ohne', stations: ['bgbl'], nachher: 'unveraendert' },
   ]
@@ -307,8 +309,8 @@ describe('the round trip', () => {
     // Turned round is the one direction that is not the default.
     expect(draftUrlQuery({ ...empty, reversed: true })).toEqual({ reverse: '1' })
     // „Gesetzestext seit der Einbringung": „alle" is absent, a value is `nachher=`, and one that cannot stand is not written.
-    expect(draftUrlQuery({ ...empty, nachher: 'neu' })).toEqual({ nachher: 'neu' })
-    expect(draftUrlQuery({ ...empty, begutachtung: 'mit', nachher: 'neu' })).toEqual({ begutachtung: 'mit' })
+    expect(draftUrlQuery({ ...empty, nachher: 'geaendert' })).toEqual({ nachher: 'geaendert' })
+    expect(draftUrlQuery({ ...empty, begutachtung: 'mit', nachher: 'geaendert' })).toEqual({ begutachtung: 'mit' })
   })
 })
 
@@ -330,10 +332,10 @@ describe('sameDraftFilters', () => {
     expect(sameDraftFilters({ ...open, q: 'klima' }, open)).toBe(false)
     expect(sameDraftFilters({ ...open, eu: 'umsetzung' }, open)).toBe(false)
     expect(sameDraftFilters({ ...open, begutachtung: 'ohne' }, open)).toBe(false)
-    expect(sameDraftFilters({ ...open, nachher: 'neu' }, open)).toBe(false)
-    expect(sameDraftFilters({ ...open, nachher: 'neu' }, { ...open, nachher: 'geaendert' })).toBe(false)
+    expect(sameDraftFilters({ ...open, nachher: 'geaendert' }, open)).toBe(false)
+    expect(sameDraftFilters({ ...open, nachher: 'geaendert' }, { ...open, nachher: 'unveraendert' })).toBe(false)
     // A value that cannot stand writes no address, so it is the same list.
-    expect(sameDraftFilters({ ...open, begutachtung: 'mit', nachher: 'neu' }, { ...open, begutachtung: 'mit' })).toBe(true)
+    expect(sameDraftFilters({ ...open, begutachtung: 'mit', nachher: 'geaendert' }, { ...open, begutachtung: 'mit' })).toBe(true)
   })
 
   it('compares what a URL carries, not how a link spelled it', () => {
@@ -466,11 +468,11 @@ describe('activeFilterChips', () => {
   })
 
   it('states „Gesetzestext seit der Einbringung" after „Eingebracht von", in the panel\'s order (18.12.2026)', () => {
-    expect(activeFilterChips({ ...empty, weg: ['klubs'], eingebracht: 'GRÜNE,ÖVP', nachher: 'neu' })).toEqual([
+    expect(activeFilterChips({ ...empty, weg: ['klubs'], eingebracht: 'GRÜNE,ÖVP', nachher: 'geaendert' })).toEqual([
       { key: 'eingebracht', label: 'Klubs: GRÜNE und ÖVP' },
-      { key: 'nachher', label: 'Gesetzestext seit der Einbringung: mit neuen Bestimmungen' },
+      { key: 'nachher', label: 'Gesetzestext seit der Einbringung: geändert' },
     ])
-    expect(activeFilterChips({ ...empty, nachher: 'geaendert' })).toEqual([{ key: 'nachher', label: 'Gesetzestext seit der Einbringung: nur geändert' }])
+    expect(activeFilterChips({ ...empty, nachher: 'geaendert' })).toEqual([{ key: 'nachher', label: 'Gesetzestext seit der Einbringung: geändert' }])
     expect(activeFilterChips({ ...empty, nachher: 'unveraendert' })).toEqual([{ key: 'nachher', label: 'Gesetzestext seit der Einbringung: unverändert' }])
   })
 
@@ -850,7 +852,7 @@ describe('„Art", „Entwurf" and the route (18.12.2026)', () => {
     })
     it('leave standing under a value of „Gesetzestext seit der Einbringung" the Antrag rows alone, as the row rule does (`rowKindsStanding`)', () => {
       expect([...rowKindsStanding('')].sort()).toEqual(['antrag', 'land', 'landAntrag', 'law', 'me', 'ris', 'treaty', 'vorlage'])
-      for (const value of ['neu', 'geaendert', 'unveraendert'] as const) expect([...rowKindsStanding(value)], value).toEqual(['antrag'])
+      for (const value of ['geaendert', 'unveraendert'] as const) expect([...rowKindsStanding(value)], value).toEqual(['antrag'])
     })
     it('draw „Gesetzestext seit der Einbringung" only on the Bund\'s list where Antrag rows can stand (18.12.2026)', () => {
       const bundStanding = (chosen: ArtView) => facetsStanding({ bund: true, chosen }).afterMoving
@@ -874,10 +876,10 @@ describe('„Art", „Entwurf" and the route (18.12.2026)', () => {
       expect(facetsStanding({ bund: false, chosen: V({ begutachtung: 'ohne', weg: ['klubs'] }) }).afterMoving).toBe(false)
       // Its value drops where it does not stand, and stays where it does.
       const land = facetsStanding({ bund: false, chosen: ALL_ARTS })
-      expect(coherentStanding(ALL_ARTS, '', land, 'neu').afterMoving).toBe('')
+      expect(coherentStanding(ALL_ARTS, '', land, 'geaendert').afterMoving).toBe('')
       const mit = V({ begutachtung: 'mit' })
-      expect(coherentStanding(mit, '', facetsStanding({ bund: true, chosen: mit }), 'neu').afterMoving).toBe('')
-      expect(coherentStanding(ALL_ARTS, '', facetsStanding({ bund: true, chosen: ALL_ARTS }), 'neu').afterMoving).toBe('neu')
+      expect(coherentStanding(mit, '', facetsStanding({ bund: true, chosen: mit }), 'geaendert').afterMoving).toBe('')
+      expect(coherentStanding(ALL_ARTS, '', facetsStanding({ bund: true, chosen: ALL_ARTS }), 'geaendert').afterMoving).toBe('geaendert')
       // Without a value, nothing changes.
       expect(coherentStanding(ALL_ARTS, '', facetsStanding({ bund: true, chosen: ALL_ARTS })).afterMoving).toBe('')
     })

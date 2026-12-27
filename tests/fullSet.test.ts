@@ -173,7 +173,7 @@ const valuesOf = (v: ArtView) => ({
   movers: v.weg.includes('klubs') ? ['', 'NEOS,ÖVP,SPÖ', 'FPÖ'] : [''],
 })
 /* „Gesetzestext seit der Einbringung": every value in every view; where it does not stand it drops (`coherentAfterMoving`). */
-const AFTER_MOVING_VALUES: AfterMovingFilter[] = ['', 'neu', 'geaendert', 'unveraendert']
+const AFTER_MOVING_VALUES: AfterMovingFilter[] = ['', 'geaendert', 'unveraendert']
 
 describe('every control only narrows (18.12.2026)', () => {
   it('holds in the default view the Anträge in every state and the treaties', () => {
@@ -378,30 +378,29 @@ describe('a list of the Länder: every control only narrows, one row per item (1
 })
 
 describe('„Gesetzestext seit der Einbringung" leaves only the Initiativanträge whose fact answers it (18.12.2026)', () => {
-  it('keeps under „mit neuen Bestimmungen" only the Antrag with new units: no draft, Vorlage, law or treaty', () => {
-    expect(keysOf(ALL_ARTS, 'all', '', true, '', 'known', 'neu')).toEqual(['antrag-XXVIII-10'])
-    expect(keysOf(ALL_ARTS, 'all', '', true, '', 'known', 'geaendert')).toEqual(['antrag-XXVIII-11'])
+  it('keeps under „geändert" only the Anträge whose text changed, with new units or without: no draft, Vorlage, law or treaty', () => {
+    expect(keysOf(ALL_ARTS, 'all', '', true, '', 'known', 'geaendert')).toEqual(['antrag-XXVIII-10', 'antrag-XXVIII-11'])
     expect(keysOf(ALL_ARTS, 'all', '', true, '', 'known', 'unveraendert')).toEqual(['antrag-XXVIII-14'])
     // Without the Anträge no row can answer: the laws that came as one stand under no value.
-    expect(keysOf(ALL_ARTS, 'all', '', false, '', 'known', 'neu')).toEqual([])
+    expect(keysOf(ALL_ARTS, 'all', '', false, '', 'known', 'geaendert')).toEqual([])
     // Under „Ohne Entwurf" too, where the Antrag rows stand; under „Mit Entwurf" it drops, and nothing is narrowed.
-    expect(keysOf({ ...ALL_ARTS, begutachtung: 'ohne' }, 'all', '', true, '', 'known', 'neu')).toEqual(['antrag-XXVIII-10'])
+    expect(keysOf({ ...ALL_ARTS, begutachtung: 'ohne' }, 'all', '', true, '', 'known', 'geaendert')).toEqual(['antrag-XXVIII-10', 'antrag-XXVIII-11'])
     const mit: ArtView = { ...ALL_ARTS, begutachtung: 'mit' }
-    expect(keysOf(mit, 'all', '', true, '', 'known', 'neu')).toEqual(keysOf(mit, 'all', ''))
+    expect(keysOf(mit, 'all', '', true, '', 'known', 'geaendert')).toEqual(keysOf(mit, 'all', ''))
   })
 
   it('tells each row by its own fact (`afterMovingAdmitsRow`)', () => {
     const withNew = antrag(40, 'promulgated', undefined, compared({ inserted: 2 }))
     const enacted = law('antrag', 'none', 40)
-    expect(afterMovingAdmitsRow('neu', antragRow(withNew))).toBe(true)
+    expect(afterMovingAdmitsRow('geaendert', antragRow(withNew))).toBe(true)
     // An Antrag that became a law is the Antrag's row, carrying the law.
-    expect(afterMovingAdmitsRow('neu', antragRow(withNew, enacted))).toBe(true)
-    expect(afterMovingAdmitsRow('geaendert', antragRow(withNew))).toBe(false)
+    expect(afterMovingAdmitsRow('geaendert', antragRow(withNew, enacted))).toBe(true)
+    expect(afterMovingAdmitsRow('unveraendert', antragRow(withNew))).toBe(false)
     // A law without its Antrag's row and a Ministerialentwurf lack the property.
-    expect(afterMovingAdmitsRow('neu', lawRow(enacted))).toBe(false)
-    expect(afterMovingAdmitsRow('neu', meRow({ gp: 'XXVIII', inr: 1 } as DraftSummary))).toBe(false)
+    expect(afterMovingAdmitsRow('geaendert', lawRow(enacted))).toBe(false)
+    expect(afterMovingAdmitsRow('geaendert', meRow({ gp: 'XXVIII', inr: 1 } as DraftSummary))).toBe(false)
     // No later text, and no comparison in the file: under no value.
-    for (const value of ['neu', 'geaendert', 'unveraendert'] as const) {
+    for (const value of ['geaendert', 'unveraendert'] as const) {
       expect(afterMovingAdmitsRow(value, antragRow(antrag(41, 'open', undefined, { kind: 'noLaterText' }))), value).toBe(false)
       expect(afterMovingAdmitsRow(value, antragRow(antrag(42, 'decided', undefined, null))), value).toBe(false)
       expect(afterMovingAdmitsRow(value, antragRow(antrag(43, 'decided', undefined, { kind: 'gap', reason: 'Nicht lesbar: x' }))), value).toBe(false)

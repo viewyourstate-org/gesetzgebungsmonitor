@@ -144,6 +144,7 @@ const DIMS: Record<string, (string | string[])[]> = {
   eu: ['', 'umsetzung'],
   thema: [[], ['Budget und Finanzen'], ['Gesundheit und Ernährung', 'Soziales'], ['ohne']],
   eingebracht: ['', 'NEOS,ÖVP,SPÖ', 'FPÖ', 'ohne'],
+  /* `neu` is the old address value of the texts with inserted units, read as `geaendert` (`parseAfterMoving`). */
   nachher: ['', 'neu', 'geaendert', 'unveraendert'],
   q: ['', 'gesetz', 'Salzburger', '1200/A'],
   span: ['', 'gp=XXVII', 'von=2026-09-01&bis=2026-12-15', 'von=2026-11-01', 'landtag=sbg-16'],

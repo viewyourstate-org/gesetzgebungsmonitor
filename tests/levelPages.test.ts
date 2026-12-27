@@ -583,12 +583,12 @@ describe('„Zuletzt Gesetz geworden": every new law of the Bund (19.12.2026)', 
     expect(bundDecidedRows(loading).notes).toEqual([])
   })
 
-  it('links the Anträge with new provisions to a view the list keeps as written', () => {
-    const { to } = BUND_BLOCKS_DE.enacted.decided.newProvisions
+  it('links the Anträge whose text changed to a view the list keeps as written', () => {
+    const { to } = BUND_BLOCKS_DE.enacted.decided.changedText
     const params = new URL(to, 'http://x').searchParams
     const query = Object.fromEntries([...params.keys()].map((k) => [k, params.getAll(k).length > 1 ? params.getAll(k) : params.get(k)]))
     const filters = draftFiltersFromQuery(query)
-    expect(filters.nachher).toBe('neu')
+    expect(filters.nachher).toBe('geaendert')
     // Both kinds of motion carry the line since 22.12.2026.
     expect(filters.weg).toEqual(['klubs', 'ausschuesse'])
     expect(filters.status).toBe('all')
