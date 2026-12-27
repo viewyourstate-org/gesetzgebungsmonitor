@@ -23,11 +23,11 @@ import {
   parliamentStandDe,
   railSpeech,
   stationFacts,
-  stationLines,
   vorlageStations,
   vorlageStatusDe,
   type Station,
 } from '../app/utils/spine'
+import { lineTexts } from './helpers/railLines'
 import { viewOfDraft } from '../app/utils/entryView'
 import { draftSummary } from './helpers/builders'
 import { notFollowedOf } from '../app/utils/notFollowed'
@@ -110,8 +110,8 @@ function pageOf(lawName: string, item: ProcedureRoot & { ityp: 'I' | 'A' }, ebrN
   })
 }
 
-/** A station as one string: its lines (`Station.factLines`) set apart by „ / ", the facts in a line by „ · ". */
-const rail = (stations: Station[]) => stations.map((s) => `${s.name}: ${s.state} [${stationLines(s).map((l) => l.join(' · ')).join(' / ')}]`)
+/** A station as one string: its lines (`Station.factLines`) set apart by „ / ", its day and its facts by „ · ". */
+const rail = (stations: Station[]) => stations.map((s) => `${s.name}: ${s.state} [${lineTexts(s).map((l) => l.join(' · ')).join(' / ')}]`)
 
 describe('findBundesratObjection — the anchor in the law’s Verlauf', () => {
   it('reads the day and the EBR from „Antrag, Einspruch zu erheben, angenommen"', () => {
@@ -238,7 +238,7 @@ describe('the five laws, as their pages say it', () => {
       'Der Bundesrat hat am 19.12.2019 Einspruch erhoben (20 d.B.); der Nationalrat hat seinen Beschluss am 27.02.2020 wiederholt (Beharrungsbeschluss).',
     )
     expect(rail(vorlageStations(d, {}, TODAY)).slice(2)).toEqual([
-      'Parlament: done [Initiativantrag · 13.11.2019 / im Nationalrat unverändert beschlossen am 11.12.2019 · ÖVP, GRÜNE und NEOS dafür, SPÖ und FPÖ dagegen / im Bundesrat: Einspruch am 19.12.2019 · Beharrungsbeschluss am 27.02.2020]',
+      'Parlament: done [13.11.2019 · Initiativantrag / 11.12.2019 · im Nationalrat unverändert beschlossen · ÖVP, GRÜNE und NEOS dafür, SPÖ und FPÖ dagegen / 19.12.2019 · im Bundesrat: Einspruch / 27.02.2020 · Beharrungsbeschluss]',
       'Bundesgesetzblatt: done [BGBl. I Nr. 11/2020]',
     ])
   })
@@ -260,7 +260,7 @@ describe('the five laws, as their pages say it', () => {
       'Der Bundesrat hat am 17.12.2020 Einspruch erhoben (616 d.B.); der Nationalrat hat am 21.12.2020 einen geänderten Text beschlossen.',
     )
     const parlament = rail(vorlageStations(d, {}, TODAY))[2]!
-    expect(parlament).toContain('im Bundesrat: Einspruch am 17.12.2020 · geänderter Text beschlossen am 21.12.2020')
+    expect(parlament).toContain('17.12.2020 · im Bundesrat: Einspruch / 21.12.2020 · geänderter Text beschlossen')
     expect(parlament).not.toContain('unverändert')
   })
 
@@ -274,7 +274,7 @@ describe('the five laws, as their pages say it', () => {
       'Der Bundesrat hat am 29.06.2022 Einspruch erhoben (1615 d.B.); bis zum Ende der Gesetzgebungsperiode hat der Nationalrat darüber nicht entschieden.',
     )
     expect(rail(vorlageStations(d, {}, TODAY)).slice(2)).toEqual([
-      'Parlament: done [Initiativantrag · 19.05.2022 / im Nationalrat beschlossen am 15.06.2022 · ÖVP, GRÜNE und NEOS dafür, SPÖ und FPÖ dagegen / im Bundesrat: Einspruch am 29.06.2022 · GP beendet]',
+      'Parlament: done [19.05.2022 · Initiativantrag / 15.06.2022 · im Nationalrat beschlossen · ÖVP, GRÜNE und NEOS dafür, SPÖ und FPÖ dagegen / 29.06.2022 · im Bundesrat: Einspruch · GP beendet]',
       'Bundesgesetzblatt: never []',
     ])
   })
@@ -284,7 +284,8 @@ describe('the five laws, as their pages say it', () => {
     expect(enactmentStatusDe({ enactment: e, textEvolution: [] }, TODAY)).toBe('Einspruch des Bundesrates – Gesetzgebungsperiode beendet')
     expect(parliamentStandDe({ enactment: e, textEvolution: [] }, TODAY)).toBe('Der Nationalrat hat den Text beschlossen.')
     const [parlament, bgbl] = laterStations({ enactment: e, textEvolution: [], gpEnded: true, active: false, motionPath: null }, TODAY)
-    expect(parlament.factLines!.at(-1)![0]).toMatch(/^im Bundesrat: Einspruch am \d{2}\.\d{2}\.\d{4}$/)
+    expect(parlament.factLines!.at(-1)).toMatchObject({ day: expect.stringMatching(/^\d{2}\.\d{2}\.\d{4}$/) })
+    expect(parlament.factLines!.at(-1)!.facts[0]).toBe('im Bundesrat: Einspruch')
     expect(stationFacts(parlament).join(' ')).not.toMatch(/nicht kundgemacht/)
     expect(bgbl).toMatchObject({ state: 'never', facts: [] })
   })
@@ -327,9 +328,10 @@ describe('„unverändert" needs more than a missing Plenarfassung', () => {
     expect(parliamentOutcome({ enactment: e, textEvolution: [] })).toBe('unchanged')
     expect(parliamentOutcome({ enactment: withMotion, textEvolution: [] })).toBe('amended')
     const [parlament] = laterStations({ enactment: withMotion, textEvolution: [], gpEnded: true, active: false, motionPath: null }, TODAY)
-    expect(parlament.factLines).toEqual([
-      ['im Nationalrat geändert beschlossen am 11.12.2019', 'ÖVP, GRÜNE und NEOS dafür, SPÖ und FPÖ dagegen'],
-      ['im Bundesrat: Einspruch am 19.12.2019', 'Beharrungsbeschluss am 27.02.2020'],
+    expect(lineTexts(parlament)).toEqual([
+      ['11.12.2019', 'im Nationalrat geändert beschlossen', 'ÖVP, GRÜNE und NEOS dafür, SPÖ und FPÖ dagegen'],
+      ['19.12.2019', 'im Bundesrat: Einspruch'],
+      ['27.02.2020', 'Beharrungsbeschluss'],
     ])
   })
 
@@ -342,9 +344,10 @@ describe('„unverändert" needs more than a missing Plenarfassung', () => {
     expect(parliamentStandDe({ enactment: e, textEvolution: [] }, TODAY, 'antrag')).toBe('Der Nationalrat hat den Text beschlossen.')
     const [parlament] = laterStations({ enactment: e, textEvolution: [], gpEnded: true, active: false, motionPath: null }, TODAY)
     // The step says the Beschluss; nothing is said about the text.
-    expect(parlament.factLines).toEqual([
-      ['im Nationalrat beschlossen am 11.12.2019', 'ÖVP, GRÜNE und NEOS dafür, SPÖ und FPÖ dagegen'],
-      ['im Bundesrat: Einspruch am 19.12.2019', 'Beharrungsbeschluss am 27.02.2020'],
+    expect(lineTexts(parlament)).toEqual([
+      ['11.12.2019', 'im Nationalrat beschlossen', 'ÖVP, GRÜNE und NEOS dafür, SPÖ und FPÖ dagegen'],
+      ['19.12.2019', 'im Bundesrat: Einspruch'],
+      ['27.02.2020', 'Beharrungsbeschluss'],
     ])
 
     const withMotion: EnactmentInfo = {
@@ -352,7 +355,7 @@ describe('„unverändert" needs more than a missing Plenarfassung', () => {
       plenaryAmendments: { session: null, amendments: [{ label: 'AA-38', url: 'https://www.parlament.gv.at/gegenstand/XXVII/AA/38', vote: null }], refused: [] },
     }
     const [amended] = laterStations({ enactment: withMotion, textEvolution: [], gpEnded: true, active: false, motionPath: null }, TODAY)
-    expect(amended.factLines![0]!.slice(0, 1)).toEqual(['im Nationalrat geändert beschlossen am 11.12.2019'])
+    expect(lineTexts(amended)[0]!.slice(0, 2)).toEqual(['11.12.2019', 'im Nationalrat geändert beschlossen'])
   })
 })
 
@@ -360,12 +363,12 @@ describe('railSpeech — what the screen reader hears is what the row shows', ()
   it('the pale Begutachtung of a law without a draft silences nothing behind it', () => {
     const speech = railSpeech([
       { id: 'begutachtung', name: 'Begutachtung', state: 'never', facts: ['nicht feststellbar'], comparison: null, trail: 'unknown' },
-      { id: 'rv', name: 'Initiativantrag', state: 'done', facts: ['13.11.2019'], comparison: null },
+      { id: 'rv', name: 'Initiativantrag', state: 'done', day: '13.11.2019', facts: [], comparison: null },
       { id: 'parlament', name: 'Parlament', state: 'done', facts: ['beschlossen', 'seit 19.12.2019 nicht kundgemacht'], comparison: null },
       { id: 'bgbl', name: 'Bundesgesetzblatt', state: 'open', facts: ['nicht kundgemacht'], comparison: null },
     ])
     // Until 14.11.2026: facts [] and „ausstehend" announced under „nicht kundgemacht".
-    expect(speech[3]).toEqual({ silent: false, lines: [['nicht kundgemacht']], announce: null })
+    expect(speech[3]).toEqual({ silent: false, lines: [{ day: null, facts: ['nicht kundgemacht'] }], announce: null })
   })
 
   it('a station behind one the text has not reached still falls silent, and says its state', () => {

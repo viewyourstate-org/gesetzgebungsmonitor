@@ -56,7 +56,7 @@ function detail(nr: number): AnliegenDetail {
 }
 
 function line(row: AnliegenRailRow): string {
-  return `${row.name}${row.marked ? '*' : ''} [${row.state}] — ${row.facts.map(factText).join(' · ')}`
+  return `${row.name}${row.marked ? '*' : ''} [${row.state}] — ${[row.day, ...row.facts].filter(Boolean).join(' · ')}`
 }
 
 /** A section as lines: its heading, then „Title: fact · fact" per row, then „¶ note". */
@@ -134,8 +134,8 @@ describe('the course of a Petition an den Bundesrat — recorded items', () => {
     expect(c.documentsWithheld).toBe(false)
     // The Übermittlung ends the record: no Bundesrat row after it.
     expect(anliegenRail(detail(56)).map(line)).toEqual([
-      'Eingebracht [done] — am 05.04.2024',
-      'Ausschuss für BürgerInnenrechte und Petitionen* [done] — An das Bundesministerium für Klimaschutz, Umwelt, Energie, Mobilität, Innovation und Technologie übermittelt am 16.10.2024',
+      'Eingebracht [done] — 05.04.2024',
+      'Ausschuss für BürgerInnenrechte und Petitionen* [done] — 16.10.2024 · An das Bundesministerium für Klimaschutz, Umwelt, Energie, Mobilität, Innovation und Technologie übermittelt',
     ])
     expect(anliegenSections(detail(56)).map(section)).toEqual([
       ['## Eingebracht', 'Einlangen im Bundesrat: am 05.04.2024', 'Überreicht von: Mandatarin Beispiel (FPÖ), Mitglied des Bundesrates', 'Unterstützungen: 285'],
@@ -164,7 +164,7 @@ describe('the course of a Petition an den Bundesrat — recorded items', () => {
     expect(c.plenary).toMatchObject({ date: '2011-03-17', kind: 'bericht-zur-kenntnis', vote: null, majorityOnly: true })
     expect(c.resolutions).toEqual([{ date: '2011-03-17', ref: '235/E-BR/2011' }])
     expect(c.documentsWithheld).toBe(true)
-    expect(anliegenRail(detail(28)).map(line).at(-1)).toBe('Bundesrat* [done] — Bericht 8463/BR d.B. am 17.03.2011 zur Kenntnis genommen')
+    expect(anliegenRail(detail(28)).map(line).at(-1)).toBe('Bundesrat* [done] — 17.03.2011 · Bericht 8463/BR d.B. zur Kenntnis genommen')
     expect(section(anliegenSections(detail(28)).at(-1)!)).toEqual([
       '## Bundesrat',
       'Beschluss: Bericht 8463/BR d.B. am 17.03.2011 zur Kenntnis genommen · mit Mehrheit',

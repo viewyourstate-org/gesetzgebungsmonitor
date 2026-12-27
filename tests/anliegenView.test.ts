@@ -54,10 +54,10 @@ function detail(name: string, extra: Partial<AnliegenDetail> = {}, counts: Anlie
   return { ...assembleAnliegenDetail({ gp, kind, inr: Number(nr) }, content, counts), periodEnded: gp !== 'XXVIII', ...extra }
 }
 
-/** A row as one line of text: „Name [state] — fact · fact". */
+/** A row as one line of text: „Name [state] — day · fact". */
 function line(row: AnliegenRailRow): string {
   const mark = row.marked ? '*' : ''
-  return `${row.name}${mark} [${row.state}] — ${row.facts.map(factText).join(' · ')}`
+  return `${row.name}${mark} [${row.state}] — ${[row.day, ...row.facts].filter(Boolean).join(' · ')}`
 }
 
 /** A section as lines: its heading, then „Title: fact · fact" per row, then „¶ note". */
@@ -77,12 +77,10 @@ describe('anliegenRail — recorded items', () => {
     const rows = anliegenRail(d)
     expect(rows.map(line)).toEqual([
       'Eingebracht [done] — aus der XXVII. Gesetzgebungsperiode übernommen',
-      'Ausschuss für Petitionen und Bürgerinitiativen [done] — Zur Kenntnis genommen am 26.06.2025',
-      'Nationalrat* [done] — Sammelbericht 159 d.B. am 24.09.2025 zur Kenntnis genommen',
+      'Ausschuss für Petitionen und Bürgerinitiativen [done] — 26.06.2025 · Zur Kenntnis genommen',
+      'Nationalrat* [done] — 24.09.2025 · Sammelbericht 159 d.B. zur Kenntnis genommen',
     ])
     expect(rows.map((r) => r.href)).toEqual(['#eingebracht', '#ausschuss', '#nationalrat'])
-    // The rail's summaries hold no link: the row itself is the link.
-    expect(rows.flatMap((r) => r.facts).some((f) => f.link)).toBe(false)
     const sections = anliegenSections(d)
     expect(sections.map(section)).toEqual([
       [
@@ -113,9 +111,9 @@ describe('anliegenRail — recorded items', () => {
     expect(rows.map((r) => r.id)).toEqual(['eingebracht', 'ausschuss', 'nationalrat', 'fachausschuss'])
     expect(rows.map(line)).toEqual([
       'Eingebracht [done] — aus der XXVII. Gesetzgebungsperiode übernommen',
-      'Ausschuss für Petitionen und Bürgerinitiativen [done] — An den Bildungsausschuss weitergeleitet am 03.04.2025',
-      'Nationalrat [done] — Sammelbericht 65 d.B. am 24.04.2025 zur Kenntnis genommen',
-      'Bildungsausschuss* [current] — zuletzt am 25.06.2025 behandelt',
+      'Ausschuss für Petitionen und Bürgerinitiativen [done] — 03.04.2025 · An den Bildungsausschuss weitergeleitet',
+      'Nationalrat [done] — 24.04.2025 · Sammelbericht 65 d.B. zur Kenntnis genommen',
+      'Bildungsausschuss* [current] — 25.06.2025 · zuletzt behandelt',
     ])
     // The sections follow the rail's order: the subject committee last.
     expect(anliegenSections(d).map((s) => s.id)).toEqual(['eingebracht', 'ausschuss', 'nationalrat', 'fachausschuss'])
@@ -143,7 +141,7 @@ describe('anliegenRail — recorded items', () => {
   // XXV/BI/1: forwarded, and the subject committee has no entry at all.
   it('says that the subject committee has no entry (XXV/BI/1)', () => {
     const d = detail('XXV-BI-1')
-    expect(line(anliegenRail(d).at(-1)!)).toBe('Ausschuss für Arbeit und Soziales* [done] — zugewiesen am 26.03.2014')
+    expect(line(anliegenRail(d).at(-1)!)).toBe('Ausschuss für Arbeit und Soziales* [done] — 26.03.2014 · zugewiesen')
     expect(section(anliegenSections(d).at(-1)!)).toEqual([
       '## Ausschuss für Arbeit und Soziales',
       'Beratung: zugewiesen am 26.03.2014',
@@ -157,8 +155,8 @@ describe('anliegenRail — recorded items', () => {
     const d = detail('XXVIII-PET-13')
     const rows = anliegenRail(d)
     expect(rows.map(line)).toEqual([
-      'Eingebracht [done] — am 25.09.2025',
-      'Ausschuss für Petitionen und Bürgerinitiativen* [current] — zugewiesen am 26.09.2025',
+      'Eingebracht [done] — 25.09.2025',
+      'Ausschuss für Petitionen und Bürgerinitiativen* [current] — 26.09.2025 · zugewiesen',
       'Nationalrat [open] — ',
     ])
     expect(anliegenSections(d).map(section)).toEqual([
@@ -181,10 +179,10 @@ describe('anliegenRail — recorded items', () => {
     expect(anliegenRail(d).map(line)).toEqual([
       // Its first station, before it arrives (08.12.2026): the Innenministerium's part of its way.
       'Eintragung [done] — beim Bundesministerium für Inneres',
-      'Eingelangt [done] — am 28.05.2025',
-      'Erste Lesung [done] — am 11.07.2025',
+      'Eingelangt [done] — 28.05.2025',
+      'Erste Lesung [done] — 11.07.2025',
       'Verfassungsausschuss [done] — Bericht 200 d.B.',
-      'Nationalrat* [done] — Zur Kenntnis genommen am 24.09.2025',
+      'Nationalrat* [done] — 24.09.2025 · Zur Kenntnis genommen',
     ])
     // The Erste Lesung is a date and nothing more: no section, no link.
     expect(anliegenRail(d).map((r) => r.href)).toEqual(['#eintragung', '#eingebracht', null, '#ausschuss', '#nationalrat'])
@@ -212,7 +210,7 @@ describe('anliegenRail — recorded items', () => {
       'Eintragung [done] — beim Bundesministerium für Inneres',
       'Eingelangt [done] — aus der XXVII. Gesetzgebungsperiode übernommen',
       'Umweltausschuss [done] — Bericht 180 d.B.',
-      'Nationalrat* [done] — Zur Kenntnis genommen am 10.07.2025',
+      'Nationalrat* [done] — 10.07.2025 · Zur Kenntnis genommen',
     ])
     const sections = anliegenSections(d)
     expect(section(sections[1]!)).toEqual(['## Eingelangt', 'Übernommen: aus der XXVII. Gesetzgebungsperiode (2547 d.B.) · in der XXVIII. Gesetzgebungsperiode seit 24.10.2024'])
@@ -391,8 +389,8 @@ describe('an Abstandnahme von der weiteren Verhandlung (GP XIX–XXII, 12.12.202
     ]), true)
     expect(anliegenRail(d).map(line)).toEqual([
       'Eingebracht [done] — ',
-      'Ausschuss für Petitionen und Bürgerinitiativen [done] — Von der weiteren Verhandlung Abstand genommen am 19.03.1999',
-      'Nationalrat* [done] — Sammelbericht 1700 d.B. am 16.04.1999 zur Kenntnis genommen',
+      'Ausschuss für Petitionen und Bürgerinitiativen [done] — 19.03.1999 · Von der weiteren Verhandlung Abstand genommen',
+      'Nationalrat* [done] — 16.04.1999 · Sammelbericht 1700 d.B. zur Kenntnis genommen',
     ])
     expect(section(anliegenSections(d).find((s) => s.id === 'ausschuss')!)).toContain(
       'Beschluss: Von der weiteren Verhandlung Abstand genommen am 19.03.1999 · dafür: SPÖ, ÖVP, Liberales Forum, GRÜNE · dagegen: FPÖ',
@@ -450,7 +448,7 @@ describe('a Volksbegehren’s station „Eintragung“', () => {
 
   it('shows the Bundeswahlbehörde’s count, and links the Innenministerium for the days', () => {
     const v = anliegenView({ ...d, registration: { valid: 126767, share: '2,00', url } })
-    expect(v.rail[0]!.facts.map(factText)).toEqual(['126.767 gültige Eintragungen'])
+    expect(v.rail[0]!.facts).toEqual(['126.767 gültige Eintragungen'])
     expect(section(v.sections[0]!)).toEqual([
       '## Eintragung',
       'Gültige Eintragungen: 126.767 inklusive Unterstützungserklärungen · 2,00 % der Stimmberechtigten',
@@ -460,7 +458,7 @@ describe('a Volksbegehren’s station „Eintragung“', () => {
 
   it('without a result read, says where it happened and links the table', () => {
     const v = anliegenView(d)
-    expect(v.rail[0]!.facts.map(factText)).toEqual(['beim Bundesministerium für Inneres'])
+    expect(v.rail[0]!.facts).toEqual(['beim Bundesministerium für Inneres'])
     expect(section(v.sections[0]!)).toEqual(['## Eintragung', 'Ergebnis: beim Bundesministerium für Inneres'])
   })
 

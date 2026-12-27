@@ -5,6 +5,11 @@
  * or in force and applying). A rail of its own on the act's page, not a
  * sixth station of the national one (docs/decisions/routes.md).
  *
+ * THE DAY OPENS THE LINE, as on the national rail, whose shape a station's
+ * facts have (`RailFacts`, `RailLine`): a station with one dated event is one
+ * line, one with several gives each a line of its own, and what belongs to
+ * none of them (the procedure's number) stands last (`eventLines`).
+ *
  * DATES ONLY, NO VERDICT (rule D6): no duration between two steps, no „it
  * took", no word on whether a deadline has passed. A station that cannot be
  * shown says so in a sentence with its reason; it is never left empty.
@@ -31,12 +36,13 @@
  * component places what this returns, the tests read it without one.
  */
 import type { EuActResponse, EuConsultation, EuInitiative, EuPortalPublication, EuProcedure, EuProcedureEvent } from '#shared/types'
-import { euOjCiteDe } from '#shared/utils/citations'
+import { euOjCiteDe, euOjIssueDe } from '#shared/utils/citations'
 import { EU_MEMBER_STATE_NAME_DE } from '#shared/utils/eu'
 import { EU_EVENTS, EU_PROCEDURE_TYPES, type EuEventRole } from '#shared/utils/euEvents'
 import { EU_PORTAL_STAGE_DE } from '#shared/utils/euPortal'
 import { formatDateDe } from '#shared/utils/format'
 import { gapDe } from '#shared/utils/gaps'
+import { lined, stationLines, type RailFacts, type RailLine } from './spine'
 
 /**
  * `ruecknahme`: the station a withdrawn proposal ends on, in place of
@@ -48,14 +54,13 @@ export type EuRailStationId =
   | 'konsultation' | 'vorschlag' | 'beschluss' | 'amtsblatt' | 'wirkung' | 'ruecknahme'
   | 'registrierung' | 'sammlung' | 'pruefung' | 'einreichung' | 'antwort' | 'unterstuetzung'
 
-export interface EuRailStation {
+/** What the Cellar records at a station stands in `RailFacts`, its days in front (`stationLines` reads it). */
+export interface EuRailStation extends RailFacts {
   id: EuRailStationId
   /** „Vorschlag", „Parlament und Rat", „Amtsblatt", „Umsetzung" … */
   name: string
   /** The station the act is on: for an adopted act the last one. Carries the one yellow mark. */
   current: boolean
-  /** What the Cellar records at this station, each a fact of the line (`FactLine`). */
-  facts: string[]
   /** Why the station cannot be shown (in full or in part), as a sentence; null where nothing is missing. */
   gap: string | null
   /** The station's section on the page, „#eu-vorschlag": every station has one. */
@@ -254,11 +259,13 @@ const DE = {
     inForceUnread: gapDe('unavailable', 'das Inkrafttreten.'),
     noInForce: gapDe('notPublished', 'der Tag des Inkrafttretens; der Cellar nennt keinen.'),
   },
-  proposal: (reference: string, date: string | null) => (date ? `${reference} vom ${date}` : reference),
   proposalRow: (reference: string | null) => (reference ? `Vorschlag der Kommission ${reference}` : 'Vorschlag der Kommission'),
-  parliament: (date: string) => `Parlament ${date}`,
-  council: (date: string) => `Rat ${date}`,
-  signed: (date: string) => `unterzeichnet ${date}`,
+  /** The deciding station's steps, each behind its day (`decisionLines`). */
+  step: {
+    parliament: 'Parlament',
+    council: 'Rat',
+    signed: 'unterzeichnet',
+  },
   deadline: (date: string) => `Umsetzungsfrist ${date}`,
   inForceSince: (date: string) => `in Kraft seit ${date}`,
   inForceFrom: (date: string) => `in Kraft ab ${date}`,
@@ -422,8 +429,18 @@ export function procedureRowsOf(p: EuProcedure, commission: boolean): { proposal
   return { proposal, decision }
 }
 
+/** The dated events of a station and what belongs to none of them (see the head of this file). */
+export function eventLines(events: readonly RailLine[], rest: readonly string[] = []): RailFacts {
+  if (events.length > 1) return lined([...events, { day: null, facts: [...rest] }])
+  const only = events[0]
+  return { day: only?.day ?? null, facts: [...(only?.facts ?? []), ...rest] }
+}
+
+/** An event on its day: „27.02.2024 · Parlament". */
+export const eventLine = (iso: string | null, ...facts: string[]): RailLine => ({ day: iso ? formatDateDe(iso) : null, facts })
+
 /**
- * „Vorschlag": each proposal as „COM(2022) 177 vom 27.04.2022", one fact per
+ * „Vorschlag": each proposal as „27.04.2022 · COM(2022) 177", one line per
  * proposal so two proposals cannot be misread as one number and another's
  * date. A proposal without its own date takes the day of the first adoption
  * step of the Commission — the first proposal only: with two dossiers that
@@ -439,15 +456,13 @@ function proposalStation(r: EuActResponse): EuRailStation {
   const firstProposalEvent = p.events.find((e) => roleOf(e) === 'proposal') ?? null
   if (!p.proposals.length) {
     if (!firstProposalEvent) return { ...base, facts: [], gap: DE.gap.noProposal }
-    return { ...base, facts: [formatDateDe(firstProposalEvent.date)], gap: null }
+    return { ...base, ...eventLines([eventLine(firstProposalEvent.date)]), gap: null }
   }
-  const facts = p.proposals.flatMap((prop, i) => {
+  const proposals = p.proposals.flatMap((prop, i) => {
     const iso = prop.date ?? (i === 0 ? firstProposalEvent?.date ?? null : null)
-    const date = iso ? formatDateDe(iso) : null
-    if (prop.reference) return [DE.proposal(prop.reference, date)]
-    return date ? [date] : []
+    return iso || prop.reference ? [eventLine(iso, ...(prop.reference ? [prop.reference] : []))] : []
   })
-  return { ...base, facts, gap: facts.length ? null : DE.gap.proposalBare }
+  return { ...base, ...eventLines(proposals), gap: proposals.length ? null : DE.gap.proposalBare }
 }
 
 /**
@@ -537,6 +552,23 @@ export function consultationFacts(c: EuConsultation): EuSectionFact[] {
   return [...periodFacts(c.initiative.id, consultedOf(c)), initiativeFact(c.initiative)]
 }
 
+/**
+ * What the deciding station tells, on an act's rail and on a pending
+ * proposal's: the last decision of Parliament (`withParliament`, as in
+ * `procedureFacts`) and of the Council, then the signature, each on its day;
+ * then the procedure's number and `rest`.
+ */
+export function decisionLines(p: EuProcedure, withParliament: boolean, rest: readonly string[] = []): RailFacts {
+  const parliament = withParliament ? lastOf(p.events, 'parliament') : null
+  const council = lastOf(p.events, 'council')
+  const signed = lastOf(p.events, 'signature')
+  return eventLines([
+    ...(parliament ? [eventLine(parliament.date, DE.step.parliament)] : []),
+    ...(council ? [eventLine(council.date, DE.step.council)] : []),
+    ...(signed ? [eventLine(signed.date, DE.step.signed)] : []),
+  ], [...(p.reference ? [p.reference] : []), ...rest])
+}
+
 /** Station 2: who decided, named from the act's authors (`EuAdoptedBy`). */
 function decisionStation(r: EuActResponse): EuRailStation {
   const rail = r.rail
@@ -546,16 +578,9 @@ function decisionStation(r: EuActResponse): EuRailStation {
   if (!rail) return { ...base, facts: [], gap: DE.gap.unread }
   const p = rail.procedure
   if (!p) return { ...base, facts: [], gap: DE.gap.unlinkedSteps }
-  const parliament = adoptedBy === 'parlament-rat' ? lastOf(p.events, 'parliament') : null
-  const council = lastOf(p.events, 'council')
-  const signed = lastOf(p.events, 'signature')
-  const facts = [
-    ...(parliament ? [DE.parliament(formatDateDe(parliament.date))] : []),
-    ...(council ? [DE.council(formatDateDe(council.date))] : []),
-    ...(signed ? [DE.signed(formatDateDe(signed.date))] : []),
-    ...(p.reference ? [p.reference] : []),
-  ]
-  return { ...base, facts, gap: parliament || council ? null : DE.gap.noDecision }
+  const withParliament = adoptedBy === 'parlament-rat'
+  const decided = (withParliament && lastOf(p.events, 'parliament')) || lastOf(p.events, 'council')
+  return { ...base, ...decisionLines(p, withParliament), gap: decided ? null : DE.gap.noDecision }
 }
 
 function journalStation(r: EuActResponse): EuRailStation {
@@ -563,7 +588,7 @@ function journalStation(r: EuActResponse): EuRailStation {
     id: 'amtsblatt',
     name: DE.name.amtsblatt,
     current: false,
-    facts: r.oj ? [euOjCiteDe(r.oj)] : [],
+    ...eventLines(r.oj ? [eventLine(r.oj.date, euOjIssueDe(r.oj))] : []),
     // The Cellar not answering is no unreadable reference (`ojUnread`).
     gap: r.oj ? null : r.ojUnread ? DE.gap.ojUnread : DE.gap.noOj,
     anchor: anchorOf('amtsblatt'),
@@ -671,7 +696,7 @@ function proposalFacts(st: EuRailStation, p: EuProcedure | null): EuSectionFact[
   })
   if (!p.proposals.length && firstProposalEvent) facts.push(fact('vorschlag-0', DE.fact.proposal, [formatDateDe(firstProposalEvent.date)]))
   // Only where the station shows a proposal at all: an amended proposal alone is no „Vorschlag" shown.
-  if (st.facts.length) {
+  if (stationLines(st).length) {
     p.events.filter((e) => roleOf(e) === 'amended-proposal').forEach((e, i) => {
       facts.push(fact(`geaendert-${i}`, EU_EVENTS[e.code]!.label, [formatDateDe(e.date)]))
     })

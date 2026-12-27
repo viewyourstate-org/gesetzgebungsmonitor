@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { BgblOutcome, DraftDetail, LandConsultation, LandLawOfDraft, LandStage, LawStationId } from '../shared/types'
 import { bgblShort, formatNumberDe } from '../shared/utils/format'
+import { lineTexts } from './helpers/railLines'
 import {
   houseOutcomeOf,
   landStations,
@@ -12,7 +13,6 @@ import {
   railSpeech,
   regulationStations,
   stationFacts,
-  stationLines,
   stations,
   voteLineDe,
 } from '../app/utils/spine'
@@ -57,15 +57,15 @@ const rvRow = (d: DraftDetail, ctx?: Parameters<typeof stations>[1]) =>
 
 describe('stations — the Regierungsvorlage row', () => {
   it('adds the Vorlage\'s own Stellungnahmen after its date, bare, as the row names whose count it is', () => {
-    expect(rvRow(draft(), { rvStatementTotal: 10 }).facts).toEqual(['04.10.2023, 30 Monate nach Fristende', '10 Stellungnahmen'])
-    expect(rvRow(draft(), { rvStatementTotal: 1 }).facts).toEqual(['04.10.2023, 30 Monate nach Fristende', '1 Stellungnahme'])
+    expect(rvRow(draft(), { rvStatementTotal: 10 })).toMatchObject({ day: '04.10.2023', facts: ['30 Monate nach Fristende', '10 Stellungnahmen'] })
+    expect(rvRow(draft(), { rvStatementTotal: 1 }).facts).toEqual(['30 Monate nach Fristende', '1 Stellungnahme'])
   })
 
   it('says nothing about them while unknown or when there are none', () => {
-    const date = ['04.10.2023, 30 Monate nach Fristende']
-    expect(rvRow(draft()).facts).toEqual(date)
-    expect(rvRow(draft(), { rvStatementTotal: 0 }).facts).toEqual(date)
-    expect(rvRow(draft(), { rvStatementTotal: null }).facts).toEqual(date)
+    const date = { day: '04.10.2023', facts: ['30 Monate nach Fristende'] }
+    expect(rvRow(draft())).toMatchObject(date)
+    expect(rvRow(draft(), { rvStatementTotal: 0 })).toMatchObject(date)
+    expect(rvRow(draft(), { rvStatementTotal: null })).toMatchObject(date)
   })
 
   it('formats large counts the Austrian way, on both rows', () => {
@@ -82,16 +82,16 @@ describe('stations — the Regierungsvorlage row', () => {
      day the draft went out, two weeks before its own Frist ended. The bar
      used to show that as two identical dates in two rows. */
   it('names the distance to the Fristende, including when the Vorlage came first', () => {
-    const at = (rvDate: string) => rvRow(draft({
+    const at = (rvDate: string) => stationFacts(rvRow(draft({
       arrivedAt: '2026-06-10',
       deadline: '2026-06-24',
       enactment: { ...draft().enactment!, rvDate },
-    })).facts[0]
-    expect(at('2026-06-11')).toBe('11.06.2026, noch vor Fristende')
-    expect(at('2026-06-24')).toBe('24.06.2026, am Tag des Fristendes')
-    expect(at('2026-06-25')).toBe('25.06.2026, 1 Tag nach Fristende')
-    expect(at('2026-07-14')).toBe('14.07.2026, 20 Tage nach Fristende')
-    expect(at('2026-12-24')).toBe('24.12.2026, 6 Monate nach Fristende')
+    }))).join(' · ')
+    expect(at('2026-06-11')).toBe('11.06.2026 · noch vor Fristende')
+    expect(at('2026-06-24')).toBe('24.06.2026 · am Tag des Fristendes')
+    expect(at('2026-06-25')).toBe('25.06.2026 · 1 Tag nach Fristende')
+    expect(at('2026-07-14')).toBe('14.07.2026 · 20 Tage nach Fristende')
+    expect(at('2026-12-24')).toBe('24.12.2026 · 6 Monate nach Fristende')
   })
 
   /* 115/ME XXVIII again, tabled on the Frist's first day, and 116/ME, whose
@@ -99,45 +99,46 @@ describe('stations — the Regierungsvorlage row', () => {
      Begutachtung had not begun, which says more than „vor Fristende" — and it
      never counts the day. */
   it('says the Begutachtung had not begun where the Vorlage came before the Einlangen, and names the first day', () => {
-    const at = (rvDate: string) => rvRow(draft({
+    const at = (rvDate: string) => stationFacts(rvRow(draft({
       arrivedAt: '2026-06-10',
       deadline: '2026-06-24',
       enactment: { ...draft().enactment!, rvDate },
-    })).facts[0]
-    expect(at('2026-06-10')).toBe('10.06.2026, am Tag des Fristbeginns')
-    expect(at('2026-06-09')).toBe('09.06.2026, noch vor Beginn der Begutachtung')
+    }))).join(' · ')
+    expect(at('2026-06-10')).toBe('10.06.2026 · am Tag des Fristbeginns')
+    expect(at('2026-06-09')).toBe('09.06.2026 · noch vor Beginn der Begutachtung')
   })
 
   it('falls back to the citation when the stage carries no date', () => {
     const d = draft({ enactment: { ...draft().enactment!, rvDate: null } })
+    expect(rvRow(d)).toMatchObject({ day: null })
     expect(rvRow(d).facts[0]).toBe('2238 d.B.')
   })
 })
 
 describe('stations — how long the Frist ran', () => {
-  const beg = (d: DraftDetail) => stations(d).find((s) => s.id === 'begutachtung')!.facts
+  const beg = (d: DraftDetail) => stationFacts(stations(d).find((s) => s.id === 'begutachtung')!)
 
-  it('leads with the duration, in weeks where the span is a clean multiple', () => {
+  it('states the duration behind the range, in weeks where the span is a clean multiple', () => {
     expect(beg(draft({ arrivedAt: '2026-08-11', deadline: '2026-09-22', active: true })))
-      .toEqual(['Volle Frist: 6 Wochen', '11.08.–22.09.2026', '143 Stellungnahmen'])
+      .toEqual(['11.08.–22.09.2026', 'Volle Frist: 6 Wochen', '143 Stellungnahmen'])
     expect(beg(draft({ arrivedAt: '2026-06-10', deadline: '2026-06-24' })))
-      .toEqual(['Kurze Frist: 2 Wochen', '10.06.–24.06.2026', '143 Stellungnahmen'])
+      .toEqual(['10.06.–24.06.2026', 'Kurze Frist: 2 Wochen', '143 Stellungnahmen'])
   })
 
   it('names every level: short under three weeks, under the Regelfall up to six, full from six', () => {
-    expect(beg(draft({ arrivedAt: '2026-06-01', deadline: '2026-06-29' }))[0])
+    expect(beg(draft({ arrivedAt: '2026-06-01', deadline: '2026-06-29' }))[1])
       .toBe('Frist 4 Wochen')
-    expect(beg(draft({ arrivedAt: '2026-06-01', deadline: '2026-06-22' }))[0])
+    expect(beg(draft({ arrivedAt: '2026-06-01', deadline: '2026-06-22' }))[1])
       .toBe('Frist 3 Wochen')
-    expect(beg(draft({ arrivedAt: '2026-06-01', deadline: '2026-06-21' }))[0])
+    expect(beg(draft({ arrivedAt: '2026-06-01', deadline: '2026-06-21' }))[1])
       .toBe('Kurze Frist: 20 Tage')
-    expect(beg(draft({ arrivedAt: '2026-06-01', deadline: '2026-07-12' }))[0])
+    expect(beg(draft({ arrivedAt: '2026-06-01', deadline: '2026-07-12' }))[1])
       .toBe('Frist 41 Tage')
   })
 
   it('stays in days for spans that are not whole weeks', () => {
     expect(beg(draft({ arrivedAt: '2026-06-10', deadline: '2026-06-20' })))
-      .toEqual(['Kurze Frist: 10 Tage', '10.06.–20.06.2026', '143 Stellungnahmen'])
+      .toEqual(['10.06.–20.06.2026', 'Kurze Frist: 10 Tage', '143 Stellungnahmen'])
   })
 
   /* The duration is derived; the date is upstream's. Where the subtraction
@@ -155,38 +156,38 @@ describe('stations — how long the Frist ran', () => {
   describe('counted from the Frist\'s start (28.11.2026)', () => {
     it('30/ME: RIS 18.06., Einlangen 20.06., Frist 30.07.2025 → 42 days, „Volle Frist"', () => {
       expect(beg(draft({ arrivedAt: '2025-06-20', fristStart: '2025-06-18', deadline: '2025-07-30' })).slice(0, 2))
-        .toEqual(['Volle Frist: 6 Wochen', '18.06.–30.07.2025'])
+        .toEqual(['18.06.–30.07.2025', 'Volle Frist: 6 Wochen'])
     })
 
     it('12/ME: RIS 11.04., Einlangen 29.04., Frist 12.05.2025 → 31 days, under the Regelfall', () => {
       expect(beg(draft({ arrivedAt: '2025-04-29', fristStart: '2025-04-11', deadline: '2025-05-12' })).slice(0, 2))
-        .toEqual(['Frist 31 Tage', '11.04.–12.05.2025'])
+        .toEqual(['11.04.–12.05.2025', 'Frist 31 Tage'])
     })
 
     it('60/ME: no RIS record, so from Einlangen 13.10. to 10.11.2025 → 4 Wochen', () => {
       expect(beg(draft({ arrivedAt: '2025-10-13', deadline: '2025-11-10' })).slice(0, 2))
-        .toEqual(['Frist 4 Wochen', '13.10.–10.11.2025'])
+        .toEqual(['13.10.–10.11.2025', 'Frist 4 Wochen'])
     })
 
     it('keeps Einlangen as the Entwurf row\'s own date', () => {
       const d = draft({ arrivedAt: '2025-06-20', fristStart: '2025-06-18', deadline: '2025-07-30' })
-      expect(stations(d).find((s) => s.id === 'entwurf')!.facts[0]).toBe('20.06.2025')
+      expect(stations(d).find((s) => s.id === 'entwurf')!.day).toBe('20.06.2025')
     })
 
     it('says „vor Beginn der Begutachtung" against the Frist\'s start, not Einlangen', () => {
-      const at = (rvDate: string, fristStart?: string) => rvRow(draft({
+      const at = (rvDate: string, fristStart?: string) => stationFacts(rvRow(draft({
         arrivedAt: '2026-06-10',
         ...(fristStart ? { fristStart } : {}),
         deadline: '2026-06-24',
         enactment: { ...draft().enactment!, rvDate },
-      })).facts[0]
+      }))).join(' · ')
       // RIS's start two days before Einlangen: a Vorlage the day before
       // Einlangen came after the Begutachtung began.
-      expect(at('2026-06-09', '2026-06-08')).toBe('09.06.2026, noch vor Fristende')
-      expect(at('2026-06-08', '2026-06-08')).toBe('08.06.2026, am Tag des Fristbeginns')
-      expect(at('2026-06-07', '2026-06-08')).toBe('07.06.2026, noch vor Beginn der Begutachtung')
+      expect(at('2026-06-09', '2026-06-08')).toBe('09.06.2026 · noch vor Fristende')
+      expect(at('2026-06-08', '2026-06-08')).toBe('08.06.2026 · am Tag des Fristbeginns')
+      expect(at('2026-06-07', '2026-06-08')).toBe('07.06.2026 · noch vor Beginn der Begutachtung')
       // Without `fristStart` Einlangen decides, as before.
-      expect(at('2026-06-09')).toBe('09.06.2026, noch vor Beginn der Begutachtung')
+      expect(at('2026-06-09')).toBe('09.06.2026 · noch vor Beginn der Begutachtung')
     })
   })
 })
@@ -255,7 +256,7 @@ describe('stations — what parliament did with the Vorlage', () => {
     expect(parliamentOutcome(d)).toBe('amended')
     // Each change on the step that made it (08.12.2026): the committee's has
     // no line of its own here (no Zuweisung read), so it gets one without a day.
-    expect(parlament(d).factLines).toEqual([['im Ausschuss', 'Text geändert'], ['im Nationalrat geändert beschlossen']])
+    expect(lineTexts(parlament(d))).toEqual([['im Ausschuss', 'Text geändert'], ['im Nationalrat geändert beschlossen']])
   })
 
   /* And the other direction: a mirror full of a sibling's Ausschussfassungen
@@ -315,7 +316,7 @@ describe('stations — what parliament did with the Vorlage', () => {
     it('still says „im Nationalrat geändert" where the plenary adopted an Abänderungsantrag, and nothing about the committee', () => {
       const d = enacted({ amendedIn: null, plenaryAmendments: amendment as never })
       expect(parliamentOutcome(d)).toBe('amended')
-      expect(parlament(d).factLines).toEqual([['im Nationalrat geändert beschlossen']])
+      expect(lineTexts(parlament(d))).toEqual([['im Nationalrat geändert beschlossen']])
       for (const item of ['rv', 'antrag'] as const) {
         expect(parliamentStandDe(d, '2026-11-14', item)).toBe('Der Text wurde im Parlament weiter geändert.')
       }
@@ -475,7 +476,7 @@ describe('the four house outcomes on the page', () => {
         amendedIn: ['ausschuss'],
       },
     })
-    expect(row(d, 'parlament').factLines).toEqual([['im Ausschuss', 'Text geändert'], ['im Nationalrat beschlossen']])
+    expect(lineTexts(row(d, 'parlament'))).toEqual([['im Ausschuss', 'Text geändert'], ['im Nationalrat beschlossen']])
   })
 
   it('leaves the Parlament station reached, not unreachable, once the house is done', () => {
@@ -558,7 +559,7 @@ describe('the Vorlage\'s period, not the draft\'s', () => {
     const d = carried(false, { amendedIn: ['ausschuss'] })
     expect(procedureStatusDe(d)).toBe('Im Parlament')
     // The committee's step carries its change; a running procedure has no ending line.
-    expect(row(d, 'parlament').factLines).toEqual([['im Ausschuss', 'Text geändert']])
+    expect(lineTexts(row(d, 'parlament'))).toEqual([['im Ausschuss', 'Text geändert']])
   })
 
   it('lets it lapse once its own period is over too', () => {
@@ -618,7 +619,7 @@ describe('the third-reading vote on the Parlament row', () => {
   it('says „einstimmig" where the record says „Einstimmig"', () => {
     expect(voteLineDe({ einstimmig: true })).toBe('einstimmig')
     const d = draft({ enactment: { ...draft().enactment!, vote: { einstimmig: true, passed: true }, amendedIn: [] } })
-    expect(row(d).factLines).toEqual([['im Nationalrat unverändert beschlossen', 'einstimmig']])
+    expect(lineTexts(row(d))).toEqual([['im Nationalrat unverändert beschlossen', 'einstimmig']])
   })
 
   /* „OF" stands in no Nationalrat vote record of GP XXII–XXVIII (05.12.2026);
@@ -642,7 +643,7 @@ describe('the third-reading vote on the Parlament row', () => {
       houseStatusText: 'Beschlossen im Nationalrat',
       amendedIn: ['ausschuss'],
     })
-    expect(row(d).factLines).toEqual([['im Ausschuss', 'Text geändert'], ['im Nationalrat beschlossen', 'ÖVP und GRÜNE dafür, SPÖ dagegen']])
+    expect(lineTexts(row(d))).toEqual([['im Ausschuss', 'Text geändert'], ['im Nationalrat beschlossen', 'ÖVP und GRÜNE dafür, SPÖ dagegen']])
   })
 
   it('states it on a rejected Vorlage too — who was for it is the finding there', () => {
@@ -668,15 +669,15 @@ describe('regulationStations — the Verordnung path', () => {
   it('draws three stations, Entwurf · Begutachtung · Kundgemacht (BGBl. II)', () => {
     const list = regulationStations(ended, null)
     expect(list.map((s) => s.name)).toEqual(['Entwurf', 'Begutachtung', 'Bundesgesetzblatt'])
-    expect(list[0]!.facts).toEqual(['05.01.2026'])
-    expect(list[1]!.facts).toEqual(['Volle Frist: 6 Wochen', '05.01.–16.02.2026'])
+    expect(stationFacts(list[0]!)).toEqual(['05.01.2026'])
+    expect(stationFacts(list[1]!)).toEqual(['05.01.–16.02.2026', 'Volle Frist: 6 Wochen'])
   })
 
   it('marks the Begutachtung while the Frist runs, and the Kundmachung is simply ahead', () => {
     const running = { ...ended, active: true }
     const list = regulationStations(running, outcome({ state: 'begutachtung' }))
     expect(list[1]!.state).toBe('current')
-    expect(list[1]!.facts).toEqual(['Volle Frist: 6 Wochen', '05.01.–16.02.2026'])
+    expect(stationFacts(list[1]!)).toEqual(['05.01.–16.02.2026', 'Volle Frist: 6 Wochen'])
     expect(list[2]).toMatchObject({ state: 'open', facts: ['ausstehend'] })
   })
 
@@ -689,7 +690,7 @@ describe('regulationStations — the Verordnung path', () => {
       days: 32,
     }))
     expect(row.state).toBe('done')
-    expect(row.facts).toEqual(['BGBl. II Nr. 50/2026', '20.03.2026, 32 Tage nach Fristende'])
+    expect(row).toMatchObject({ day: '20.03.2026', facts: ['BGBl. II Nr. 50/2026', '32 Tage nach Fristende'] })
     // The record is linked from „Im Bundesgesetzblatt", the section the
     // row leads to (21.10.2026) — not from the row.
     expect(row.source).toBeUndefined()
@@ -726,7 +727,7 @@ describe('landStations — a Land\'s draft', () => {
   it('draws three rows where the monitor does not follow the draft, and the last one says so', () => {
     const list = landStations(land())
     expect(names(list)).toEqual(['Entwurf', 'Begutachtung', 'Landesgesetzblatt'])
-    expect(list[1]!.facts).toEqual(['Frist 6 Wochen', '05.01.–16.02.2026'])
+    expect(stationFacts(list[1]!)).toEqual(['05.01.–16.02.2026', 'Frist 6 Wochen'])
     expect(list[2]).toMatchObject({ state: 'open', facts: ['Nicht im Monitor'] })
     expect(list[2]!.source?.href).toBe('https://www.ris.bka.gv.at/Ergebnis.wxe?Abfrage=LgblAuth&Bundesland=Salzburg')
     expect(landStatusDe(land())).toBe('Begutachtung beendet')
@@ -779,7 +780,7 @@ describe('landStations — a Land\'s draft', () => {
     expect(landStations(land(), 0)[1]!.facts.at(-1)).toBe('keine veröffentlicht')
     expect(landStations(land({ active: true }), 0)[1]!.facts.at(-1)).toBe('noch keine veröffentlicht')
     // The length alone: the Regelfall is the Bund's, no Land's (29.11.2026).
-    expect(landStations(land(), null)[1]!.facts).toEqual(['Frist 6 Wochen', '05.01.–16.02.2026'])
+    expect(stationFacts(landStations(land(), null)[1]!)).toEqual(['05.01.–16.02.2026', 'Frist 6 Wochen'])
   })
 
   it('draws five rows from the Landtag\'s record, and „bisher keine" where no Vorlage came', () => {
@@ -822,7 +823,7 @@ describe('landStations — a Land\'s draft', () => {
     const list = landStations(land({ land: 'vbg', stage: lgbl('44/2025', '2025-09-04'), furtherLaws }), null, steps)
     expect(list[4]!.facts).toEqual(['LGBl. Nr. 44/2025 und Nr. 73/2025'])
     // The Landtag's day is the first law's own row.
-    expect(list[3]!.facts).toEqual(['03.07.2025'])
+    expect(list[3]).toMatchObject({ day: '03.07.2025', facts: [] })
   })
 
   /* What the row has no room beside the first law's number for stands on a
@@ -830,24 +831,24 @@ describe('landStations — a Land\'s draft', () => {
   it.each<[string, Partial<LandConsultation>, Partial<LandLawOfDraft>, string, string[][]]>([
     ['nothing came of the first yet, the second is kundgemacht', { stage: null }, {}, 'rv', [['bisher keine'], ['ein weiteres Gesetz: LGBl. Nr. 73/2025']]],
     ['the first is in the Landtag, the second not kundgemacht', { stage: stage({ station: 'rv', label: 'Im Landtag', detail: 'Nr. 9/2025' }) }, { stage: null }, 'parlament', [['in Behandlung'], ['ein weiteres Gesetz aus dem Entwurf ist noch nicht kundgemacht']]],
-    ['the first is kundgemacht, the second is not', {}, { stage: null }, 'bgbl', [['LGBl. Nr. 44/2025', '04.09.2025'], ['ein weiteres Gesetz aus dem Entwurf ist noch nicht kundgemacht']]],
-    ['nobody can say where the second is', {}, { stage: 'unknown' }, 'bgbl', [['LGBl. Nr. 44/2025', '04.09.2025'], ['ein weiteres Gesetz aus dem Entwurf']]],
-    ['RIS did not answer for the second', {}, { stage: stage({ station: 'parlament' }), lgblSearch: 'nicht-abrufbar' }, 'bgbl', [['LGBl. Nr. 44/2025', '04.09.2025'], ['ein weiteres Gesetz aus dem Entwurf']]],
-    ['nobody can say where the first is', { stage: 'unknown' }, {}, 'begutachtung', [['Frist 6 Wochen', '05.01.–16.02.2026'], ['ein weiteres Gesetz: LGBl. Nr. 73/2025']]],
+    ['the first is kundgemacht, the second is not', {}, { stage: null }, 'bgbl', [['04.09.2025', 'LGBl. Nr. 44/2025'], ['ein weiteres Gesetz aus dem Entwurf ist noch nicht kundgemacht']]],
+    ['nobody can say where the second is', {}, { stage: 'unknown' }, 'bgbl', [['04.09.2025', 'LGBl. Nr. 44/2025'], ['ein weiteres Gesetz aus dem Entwurf']]],
+    ['RIS did not answer for the second', {}, { stage: stage({ station: 'parlament' }), lgblSearch: 'nicht-abrufbar' }, 'bgbl', [['04.09.2025', 'LGBl. Nr. 44/2025'], ['ein weiteres Gesetz aus dem Entwurf']]],
+    ['nobody can say where the first is', { stage: 'unknown' }, {}, 'begutachtung', [['05.01.–16.02.2026', 'Frist 6 Wochen'], ['ein weiteres Gesetz: LGBl. Nr. 73/2025']]],
   ])('names a further law of the draft at the row the first stands at: %s', (_, first, second, at, lines) => {
     const lgbl = (nr: string, date: string) => stage({ station: 'bgbl', label: 'Kundgemacht', detail: `LGBl. Nr. ${nr}`, date })
     const list = landStations(land({ land: 'vbg', stage: lgbl('44/2025', '2025-09-04'), furtherLaws: [{ title: 'Gesetz', url: 'https://vorarlberg.at/2', vorlage: null, stage: lgbl('73/2025', '2025-12-04'), ...second }], ...first }))
-    expect(stationLines(list.find((s) => s.id === at)!)).toEqual(lines)
-    expect(list.filter((s) => stationLines(s).flat().some((f) => f.startsWith('ein weiteres Gesetz')))).toHaveLength(1)
+    expect(lineTexts(list.find((s) => s.id === at)!)).toEqual(lines)
+    expect(list.filter((s) => stationFacts(s).some((f) => f.startsWith('ein weiteres Gesetz')))).toHaveLength(1)
   })
 
   it('keeps the steps a page has where nobody can say what became of the draft, and says whose gap it is', () => {
     const rv = { date: null, label: 'Regierungsvorlage, Nr. 7/2026', url: 'https://vorarlberg.at/rv', station: 'rv' as const }
     const beschluss = { date: null, label: 'Gesetzesbeschluss, Nr. 7/2026', url: 'https://vorarlberg.at/gb', station: 'parlament' as const }
     const list = landStations(land({ land: 'vbg', stage: 'unknown', stageGap: 'noLaw' }), null, [rv, beschluss])
-    expect(list.map((s) => [s.id, s.state, s.facts])).toEqual([
+    expect(list.map((s) => [s.id, s.state, stationFacts(s)])).toEqual([
       ['entwurf', 'done', ['05.01.2026']],
-      ['begutachtung', 'done', ['Frist 6 Wochen', '05.01.–16.02.2026']],
+      ['begutachtung', 'done', ['05.01.–16.02.2026', 'Frist 6 Wochen']],
       ['rv', 'done', ['Nr. 7/2026']],
       ['parlament', 'done', ['beschlossen']],
       ['bgbl', 'current', ['Stand: nicht veröffentlicht']],
@@ -886,7 +887,7 @@ describe('landStations — a Land\'s draft', () => {
     const speech = railSpeech(landStations(land({ land: 'ktn', stage: tabled })))
     // Until 17.12.2026 the Landesgesetzblatt row, empty on the screen, announced „ausstehend".
     expect(speech[4]).toEqual({ silent: true, lines: [], announce: null })
-    expect(speech[3]!.lines).toEqual([['kein Beschluss gefunden']])
+    expect(speech[3]!.lines).toEqual([{ day: null, facts: ['kein Beschluss gefunden'] }])
     // A procedure the Land records itself still says what is ahead.
     const ooe = railSpeech(landStations(land({ land: 'ooe', stage: stage({ station: 'rv', date: '2026-09-28' }) })))
     expect(ooe[4]!.announce).toBe('ausstehend')
@@ -895,7 +896,7 @@ describe('landStations — a Land\'s draft', () => {
   it('puts the text in the Landtag once the Vorlage came, and says how it stood to the Frist', () => {
     const s = stage({ station: 'rv', detail: 'eingelangt am 28.09.2026', date: '2026-09-28' })
     const list = landStations(land({ land: 'ooe', stage: s, startedAt: '2026-06-11', deadline: '2026-07-27' }))
-    expect(list[2]).toMatchObject({ state: 'done', facts: ['28.09.2026, 2 Monate nach Fristende'] })
+    expect(list[2]).toMatchObject({ state: 'done', day: '28.09.2026', facts: ['2 Monate nach Fristende'] })
     expect(list[3]).toMatchObject({ state: 'current', facts: ['in Behandlung'] })
     expect(list[4]!.state).toBe('open')
     expect(landStatusDe(land({ stage: s }))).toBe('Im Landtag')
@@ -918,7 +919,7 @@ describe('landStations — a Land\'s draft', () => {
     const list = landStations(land({ land: 'ooe', stage: s }))
     // Without the record, the rows before the furthest have no date.
     expect(list[2]).toMatchObject({ state: 'done', facts: [] })
-    expect(list[3]).toMatchObject({ state: 'done', facts: ['einstimmig', '03.07.2026'] })
+    expect(list[3]).toMatchObject({ state: 'done', day: '03.07.2026', facts: ['einstimmig'] })
     expect(list[4]).toMatchObject({ state: 'current', facts: ['bisher keine Kundmachung'] })
     expect(landStatusDe(land({ stage: s }))).toBe('Beschlossen – Kundmachung ausständig')
   })
@@ -931,16 +932,16 @@ describe('landStations — a Land\'s draft', () => {
       { label: 'Kundmachung im Landesgesetzblatt LGBI. Nr. 57/2026', date: '2026-07-30', url: null, station: 'bgbl' as const },
     ]
     const list = landStations(land({ land: 'ooe', stage: s, startedAt: '2026-05-20', deadline: '2026-06-18' }), null, steps)
-    expect(list[2]!.facts).toEqual(['08.06.2026, noch vor Fristende'])
-    expect(list[3]!.facts).toEqual(['09.07.2026'])
-    expect(list[4]!.facts).toEqual(['LGBl. Nr. 57/2026', '30.07.2026'])
+    expect(list[2]).toMatchObject({ day: '08.06.2026', facts: ['noch vor Fristende'] })
+    expect(list[3]).toMatchObject({ day: '09.07.2026', facts: [] })
+    expect(list[4]).toMatchObject({ day: '30.07.2026', facts: ['LGBl. Nr. 57/2026'] })
   })
 
   it('ends on the Landesgesetzblatt', () => {
     const s = stage({ station: 'bgbl', detail: 'LGBl. Nr. 57/2026', date: '2026-07-30' })
     const list = landStations(land({ land: 'ooe', stage: s }))
     expect(list.every((r) => r.state === 'done')).toBe(true)
-    expect(list[4]!.facts).toEqual(['LGBl. Nr. 57/2026', '30.07.2026'])
+    expect(list[4]).toMatchObject({ day: '30.07.2026', facts: ['LGBl. Nr. 57/2026'] })
     expect(landStatusDe(land({ stage: s }))).toBe('Gesetz geworden')
   })
 
@@ -969,9 +970,9 @@ describe('landStations — a Land\'s draft', () => {
     const list = landStations(land({ stage: s, deadline: null, startedAt: '2025-12-04' }), 11, steps, [['entwurf', 'rv'], ['rv', 'lgbl'], ['entwurf', 'lgbl']])
     expect(names(list)).toEqual(['Entwurf', 'Begutachtung', 'Regierungsvorlage', 'Landtag', 'Landesgesetzblatt'])
     expect(list[2]).toMatchObject({ state: 'done', facts: ['Nr 258 der Beilagen'] })
-    expect(list[3]).toMatchObject({ state: 'done', facts: ['04.02.2026'] })
+    expect(list[3]).toMatchObject({ state: 'done', day: '04.02.2026', facts: [] })
     expect(list[3]!.comparison).toEqual({ id: 'parlament', question: 'Was sich von der Regierungsvorlage bis zum Gesetz geändert hat' })
-    expect(list[4]).toMatchObject({ state: 'done', facts: ['LGBl. Nr. 11/2026', '18.02.2026'] })
+    expect(list[4]).toMatchObject({ state: 'done', day: '18.02.2026', facts: ['LGBl. Nr. 11/2026'] })
     // The title search's find alone says nothing about a Vorlage: three rows.
     const found = stage({ station: 'bgbl', detail: 'LGBl. Nr. 30/2026', date: '2026-04-14', via: 'suche' })
     expect(names(landStations(land({ stage: found }), null, steps))).toEqual(['Entwurf', 'Begutachtung', 'Landesgesetzblatt'])
@@ -1016,9 +1017,9 @@ describe('a Gesetzesbeschluss that was not promulgated', () => {
       },
     })
     expect(parlament.state).toBe('done')
-    expect(parlament.factLines).toEqual([
-      ['im Nationalrat beschlossen am 10.07.2025'],
-      ['im Bundesrat: Beschluss am 17.07.2025'],
+    expect(lineTexts(parlament)).toEqual([
+      ['10.07.2025', 'im Nationalrat beschlossen'],
+      ['17.07.2025', 'im Bundesrat: Beschluss'],
       ['nicht kundgemacht – Formalfehler', 'neu eingebracht als Initiativantrag 416/A'],
     ])
     expect(bgbl).toMatchObject({
@@ -1034,7 +1035,7 @@ describe('a Gesetzesbeschluss that was not promulgated', () => {
       decidedAt: '2025-07-10',
       notPromulgated: { date: '2025-09-24', reason: 'unbekannt', successorAntrag: null },
     })
-    expect(parlament.factLines).toEqual([['im Nationalrat beschlossen am 10.07.2025'], ['nicht kundgemacht']])
+    expect(lineTexts(parlament)).toEqual([['10.07.2025', 'im Nationalrat beschlossen'], ['nicht kundgemacht']])
     expect(bgbl).toMatchObject({ state: 'never', facts: [] })
     expect(headline).toBe('Beschlossen – nicht kundgemacht')
   })
@@ -1044,7 +1045,7 @@ describe('a Gesetzesbeschluss that was not promulgated', () => {
   it('past the window without a stage: since when, and the last station stays open', () => {
     const { parlament, bgbl, headline } = at({ decidedAt: '2022-06-15', bundesratDecidedAt: '2022-06-29' })
     expect(parlament.state).toBe('done')
-    expect(parlament.factLines).toEqual([['im Nationalrat beschlossen am 15.06.2022'], ['im Bundesrat: Beschluss am 29.06.2022'], ['seit 29.06.2022 nicht kundgemacht']])
+    expect(lineTexts(parlament)).toEqual([['15.06.2022', 'im Nationalrat beschlossen'], ['29.06.2022', 'im Bundesrat: Beschluss'], ['seit 29.06.2022 nicht kundgemacht']])
     expect(bgbl).toMatchObject({ state: 'open', facts: ['nicht kundgemacht'] })
     expect(headline).toBe('Beschlossen – nicht kundgemacht')
   })

@@ -79,10 +79,33 @@ export type StationState = 'done' | 'current' | 'open' | 'never'
  *  exists, because that is when there is something to compare. */
 export type ComparisonId = 'vorschlag' | 'begutachtung' | 'parlament'
 
-export interface Station {
-  id: StationId
-  name: string
-  state: StationState
+/**
+ * One line of a rail row: the day, then the facts. On every rail the day
+ * opens the line, so a reader's eye runs down one edge and reads the
+ * procedure as a timeline.
+ */
+export interface RailLine {
+  /**
+   * The day the source dates the line's event with, formatted („21.10.2026",
+   * the Begutachtung's Frist as its range, „21.10.–10.11.2026"), and its ONE
+   * home: no fact of the line repeats it. Null where no day was read, never
+   * a guessed one.
+   *
+   * NOT A DAY, and so a fact in its own words: a deadline without a range
+   * („Frist bis …"), a state that lasts („im Ausschuss seit …", „seit …
+   * nicht kundgemacht"), a count of days („7 Tage nach Fristende"). There
+   * „bis", „seit" and „ab" say something; „am" and „vom" only attach a
+   * date. `tests/railDay.test.ts` holds the rule and lists the phrases.
+   */
+  day: string | null
+  /** Plain-text facts, rendered joined by " · ". */
+  facts: string[]
+}
+
+/** What a rail row tells, on the national rail and on the EU's (`EuRailStation`). */
+export interface RailFacts {
+  /** The day of the row's one line (`RailLine.day`); absent where it has none. */
+  day?: string | null
   /**
    * Plain-text facts, rendered joined by " · ". Temporal, never causal:
    * "nach der Begutachtung", not "durch die Stellungnahmen" (framing rule).
@@ -93,12 +116,18 @@ export interface Station {
   /**
    * The facts in lines, where a station has more than one thing to tell
    * (08.12.2026): the Parlament row, one line per step the item reached
-   * (`parliamentLinesDe`). Then the ONE home of its facts — `facts` stays
-   * empty (`lined`), so no spread that changes one can leave the other
-   * behind; the flat list is derived where it is read (`stationFacts`).
-   * Absent: the facts are one line, in `facts`.
+   * (`parliamentLinesDe`). Then the ONE home of its facts and their days —
+   * `day` and `facts` stay empty (`lined`), so no spread that changes one
+   * can leave the other behind; the flat list is derived where it is read
+   * (`stationFacts`). Absent: the facts are one line, in `day` and `facts`.
    */
-  factLines?: string[][]
+  factLines?: RailLine[]
+}
+
+export interface Station extends RailFacts {
+  id: StationId
+  name: string
+  state: StationState
   /** The comparison this station produced, as the question it answers; null
    *  where none exists or none can be shown. */
   comparison: { id: ComparisonId; question: string } | null
@@ -194,34 +223,33 @@ function fristDurationDe(start: string | null, deadline: string | null, yardstic
 }
 
 /**
- * The Begutachtung row's Frist facts, for both rails.
- *
- * Duration, then the dates — „Kurze Frist: 2 Wochen · 10.06.–24.06.2026" —
- * in the words of „Die Begutachtung" below („2 Wochen · 10.06.–24.06.2026",
- * `fristRangeDe`), so the rail and the section it summarises state one fact
- * one way. The level against the Regelfall leads on a federal draft
- * (`fristLevelDe`); a Land's row (`yardstick` false) states the length
- * alone, „Frist 5 Wochen", since the Regelfall binds no Land.
+ * The Begutachtung row's Frist, for both rails: its range is the row's day,
+ * its duration the first fact — „10.06.–24.06.2026 · Kurze Frist: 2 Wochen" —
+ * in the words of „Die Begutachtung" below (`fristRangeDe`), so the rail and
+ * the section it summarises state one fact one way. The level against the
+ * Regelfall leads on a federal draft (`fristLevelDe`); a Land's row
+ * (`yardstick` false) states the length alone, „Frist 5 Wochen", since the
+ * Regelfall binds no Land.
  *
  * Two parts, not one phrase: until 01.10.2026 the date rode on the duration
  * as „…, endete am 24.06.2026" and „…, bis …", a third wording beside the
  * section's range. The range reads the same while the Frist runs and after,
- * so the line no longer changes shape with the state. Without a duration the
- * line is the absence or the bare date, as before (`fristEndedDe`).
+ * so the line no longer changes shape with the state. Without a duration
+ * there is no range: the line has no day and says the absence or the
+ * deadline alone, which is no day of the Begutachtung (`fristEndedDe`).
  */
-function fristLineDe(start: string | null, deadline: string | null, active: boolean, yardstick = true): string[] {
-  if (!deadline) return ['keine Frist angegeben']
+function fristLineDe(start: string | null, deadline: string | null, active: boolean, yardstick = true): RailLine {
+  if (!deadline) return { day: null, facts: ['keine Frist angegeben'] }
   const dur = fristDurationDe(start, deadline, yardstick)
-  if (dur) return [dur, fristRangeDe(start, deadline)]
-  return [active ? `Frist bis ${formatDateDe(deadline)}` : fristEndedDe(deadline)]
+  if (dur) return { day: fristRangeDe(start, deadline), facts: [dur] }
+  return { day: null, facts: [active ? `Frist bis ${formatDateDe(deadline)}` : fristEndedDe(deadline)] }
 }
 
 /**
  * How long after the Fristende the next station came — the
  * Regierungsvorlage, or a Verordnung's Kundmachung. Temporal, never
- * causal (framing rule). Reads as an apposition to that date rather
- * than as a fact of its own, so the row keeps at most two middot-separated
- * parts.
+ * causal (framing rule). On a rail it follows the day that opens the line
+ * as a fact of its own.
  *
  * The negative case is not an error: 115/ME XXVIII was tabled as 525 d.B.
  * on the day the draft went out, a fortnight before its own Frist ended.
@@ -913,7 +941,7 @@ const OBJECTION_HEADLINE_DE = {
 } as const
 
 /** The few words the rail's Parlament row adds after „im Bundesrat:
- *  Einspruch am …", per outcome; null adds none. */
+ *  Einspruch", per outcome; null adds none. */
 const OBJECTION_FACT_DE: Record<BundesratObjection['outcome'], string | null> = {
   beharrung: 'Beharrungsbeschluss',
   'new-decision': 'geänderter Text beschlossen',
@@ -931,14 +959,13 @@ export function objectionStatusDe(e: EnactmentInfo): string | null {
 }
 
 /** What followed the Einspruch, as the rail's Parlament row says it after
- *  the step („im Bundesrat: Einspruch am …"): the Nationalrat's decision
- *  with its day where the record dates it („Beharrungsbeschluss am
- *  27.02.2020"), else the outcome's words alone; null where none is known. */
-export function objectionFollowUpDe(o: BundesratObjection): string | null {
-  const words = OBJECTION_FACT_DE[o.outcome]
-  if (!words) return null
-  const dated = (o.outcome === 'beharrung' || o.outcome === 'new-decision') && o.decidedAt
-  return dated ? `${words} am ${formatDateDe(o.decidedAt!)}` : words
+ *  the step („im Bundesrat: Einspruch"): the Nationalrat's decision with
+ *  its day where the record dates it („27.02.2020 · Beharrungsbeschluss"),
+ *  else the outcome's words alone; null where none is known. */
+function objectionFollowUpDe(o: BundesratObjection): { day: string | null; text: string } | null {
+  const text = OBJECTION_FACT_DE[o.outcome]
+  if (!text) return null
+  return { day: o.outcome === 'beharrung' || o.outcome === 'new-decision' ? dayDe(o.decidedAt) : null, text }
 }
 
 /* ------------------------------------------------------------------ *
@@ -957,13 +984,15 @@ export function objectionFollowUpDe(o: BundesratObjection): string | null {
  * happen gets no line.
  * ------------------------------------------------------------------ */
 
-/** A step a Parlament row lists, and its words. */
+/** A step a Parlament row lists: its day, where one was read, and its words. */
 export interface ParliamentStepFact {
   step: ParliamentStepKey
+  day: string | null
   text: string
 }
 
-const onDayDe = (iso: string | null | undefined): string => (iso ? ` am ${formatDateDe(iso)}` : '')
+/** The day of a line (`RailLine.day`); null where none was read. */
+const dayDe = (iso: string | null | undefined): string | null => (iso ? formatDateDe(iso) : null)
 
 /**
  * The steps the item reached, from the dates the Vorlage's record carries —
@@ -971,17 +1000,20 @@ const onDayDe = (iso: string | null | undefined): string => (iso ? ` am ${format
  * the order they happened:
  *
  *   im Ausschuss seit 16.06.2026                 `committeeAssignedAt`, no report yet
- *   im Ausschuss: Bericht am 30.06.2026          `committeeReport`, `committeeReportedAt`
- *   erste Lesung am 11.06.2026                   only after any Zuweisung (on the same day
+ *   30.06.2026 · im Ausschuss: Bericht           `committeeReport`, `committeeReportedAt`
+ *   11.06.2026 · erste Lesung                    only after any Zuweisung (on the same day
  *                                                the Zuweisung follows it); before or after
  *                                                the committee's line by their days
- *   im Nationalrat beschlossen am 07.07.2026     `decidedAt`; a treaty „genehmigt";
+ *   07.07.2026 · im Nationalrat beschlossen      `decidedAt`; a treaty „genehmigt";
  *                                                also without a day where a Kundmachung
  *                                                or the house status proves the Beschluss
  *   im Bundesrat seit 25.09.2026                 arrived, undecided, the window open
- *   im Bundesrat: kein Einspruch am 15.07.2026   a decision read (`bundesratDecisions`);
+ *   15.07.2026 · im Bundesrat: kein Einspruch    a decision read (`bundesratDecisions`);
  *                 Zustimmung / Beschluss          other forms, or only its day
- *   im Bundesrat: Einspruch am 19.12.2019        the Einspruch (`bundesratObjection`)
+ *   19.12.2019 · im Bundesrat: Einspruch         the Einspruch (`bundesratObjection`)
+ *
+ * A step the text is still at says since when („seit …"), in its words and
+ * without a day of its own (`RailLine.day`).
  *
  * Empty where none of them is known. Only the steps' own words: what a
  * step did to the text, the vote and how the procedure ended are the row's
@@ -995,11 +1027,11 @@ export function parliamentStepsDe(e: EnactmentInfo | null | undefined): Parliame
 
   const assigned = e.committeeAssignedAt ?? null
   const committee: ParliamentStepFact | null = e.committeeReport
-    ? { step: 'ausschuss', text: `im Ausschuss: Bericht${onDayDe(e.committeeReportedAt)}` }
-    : assigned ? { step: 'ausschuss', text: `im Ausschuss seit ${formatDateDe(assigned)}` } : null
+    ? { step: 'ausschuss', day: dayDe(e.committeeReportedAt), text: 'im Ausschuss: Bericht' }
+    : assigned ? { step: 'ausschuss', day: null, text: `im Ausschuss seit ${formatDateDe(assigned)}` } : null
   const firstReading = (e.debates ?? []).filter((d) => d.step === 'erste-lesung-nr' && d.date).at(-1)?.date ?? null
   const reading: ParliamentStepFact | null = firstReading && (!assigned || firstReading > assigned)
-    ? { step: 'erste-lesung', text: `erste Lesung am ${formatDateDe(firstReading)}` }
+    ? { step: 'erste-lesung', day: dayDe(firstReading), text: 'erste Lesung' }
     : null
   // The committee's line stands at its own day — the report's where it
   // reported, the Zuweisung's while it has not —, an undated one after the
@@ -1009,20 +1041,20 @@ export function parliamentStepsDe(e: EnactmentInfo | null | undefined): Parliame
   else steps.push(...[reading, committee].filter((s): s is ParliamentStepFact => s !== null))
 
   const decided = Boolean(e.decidedAt || e.bgblNumber) || houseOutcomeOf(e.houseStatus, e.houseStatusText) === 'decided'
-  if (decided) steps.push({ step: 'nationalrat', text: `im Nationalrat ${e.treaty ? 'genehmigt' : 'beschlossen'}${onDayDe(e.decidedAt)}` })
+  if (decided) steps.push({ step: 'nationalrat', day: dayDe(e.decidedAt), text: `im Nationalrat ${e.treaty ? 'genehmigt' : 'beschlossen'}` })
 
   const objection = e.bundesratObjection
   const decisions = e.bundesratDecisions ?? []
   if (objection) {
-    steps.push({ step: 'bundesrat', text: `im Bundesrat: Einspruch${onDayDe(objection.date)}` })
+    steps.push({ step: 'bundesrat', day: dayDe(objection.date), text: 'im Bundesrat: Einspruch' })
   } else if (decisions.length || e.bundesratDecidedAt) {
     const noObjection = decisions.find((d) => d.kind === 'kein-einspruch')
     const shown = noObjection ?? decisions[0]
     const word = noObjection ? 'kein Einspruch' : shown ? 'Zustimmung' : 'Beschluss'
-    steps.push({ step: 'bundesrat', text: `im Bundesrat: ${word}${onDayDe(shown?.date ?? e.bundesratDecidedAt)}` })
+    steps.push({ step: 'bundesrat', day: dayDe(shown?.date ?? e.bundesratDecidedAt), text: `im Bundesrat: ${word}` })
   } else if (decided) {
     const since = atBundesratSince(e)
-    if (since) steps.push({ step: 'bundesrat', text: `im Bundesrat seit ${formatDateDe(since)}` })
+    if (since) steps.push({ step: 'bundesrat', day: null, text: `im Bundesrat seit ${formatDateDe(since)}` })
   }
   return steps
 }
@@ -1119,20 +1151,24 @@ export const PARLIAMENT_HISTORY_SOURCES: SourceEntry[] = [{ what: 'Verlauf', pub
 const kept = (...facts: (string | null | undefined)[]): string[] =>
   facts.filter((f): f is string => Boolean(f))
 
-/** A station's facts in lines (`Station.factLines`), its one home of them;
+/** A line that says something: a day, a fact, or both. */
+const says = (l: RailLine): boolean => l.day !== null || l.facts.length > 0
+
+/** A station's facts in lines (`RailFacts.factLines`), their one home;
  *  an empty line is dropped, so no line stands blank. */
-function lined(lines: readonly string[][]): Pick<Station, 'facts' | 'factLines'> {
-  return { facts: [], factLines: lines.filter((l) => l.length > 0) }
+export function lined(lines: readonly RailLine[]): RailFacts {
+  return { day: null, facts: [], factLines: lines.filter(says) }
 }
 
-/** A station's facts in lines: its `factLines`, or its `facts` as one line; none where it has none. */
-export function stationLines(s: Pick<Station, 'facts' | 'factLines'>): string[][] {
-  return s.factLines ?? (s.facts.length ? [s.facts] : [])
+/** What a station tells, in lines: its `factLines`, or its `day` and `facts` as one line; none where it has none. */
+export function stationLines(s: RailFacts): RailLine[] {
+  return s.factLines ?? [{ day: s.day ?? null, facts: s.facts }].filter(says)
 }
 
-/** A station's facts as one list, whether it tells them in one line or in several. */
-export function stationFacts(s: Pick<Station, 'facts' | 'factLines'>): string[] {
-  return stationLines(s).flat()
+/** A station's facts as one list, line after line, each line's day before its
+ *  facts: a reader that knows no lines loses no date. */
+export function stationFacts(s: RailFacts): string[] {
+  return stationLines(s).flatMap((l) => kept(l.day, ...l.facts))
 }
 
 /**
@@ -1140,11 +1176,11 @@ export function stationFacts(s: Pick<Station, 'facts' | 'factLines'>): string[] 
  * (maintainer, 08.12.2026): one line per step it reached, in the order
  * they happened (`parliamentStepsDe`), each with what that step did:
  *
- *   im Ausschuss: Bericht am 30.06.2026 · Text geändert
- *   im Nationalrat beschlossen am 07.07.2026 · ÖVP, SPÖ und NEOS dafür, GRÜNE dagegen
- *   (im Nationalrat unverändert beschlossen am … where Parliament changed nothing,
- *   im Nationalrat geändert beschlossen am … where the plenary changed the text)
- *   im Bundesrat: kein Einspruch am 15.07.2026
+ *   30.06.2026 · im Ausschuss: Bericht · Text geändert
+ *   07.07.2026 · im Nationalrat beschlossen · ÖVP, SPÖ und NEOS dafür, GRÜNE dagegen
+ *   (im Nationalrat unverändert beschlossen where Parliament changed nothing,
+ *   im Nationalrat geändert beschlossen where the plenary changed the text)
+ *   15.07.2026 · im Bundesrat: kein Einspruch
  *
  * „Text geändert" stands on the step that changed the text — the
  * committee's for the Ausschussfassung, the Nationalrat's for the
@@ -1154,7 +1190,8 @@ export function stationFacts(s: Pick<Station, 'facts' | 'factLines'>): string[] 
  * (`parliamentOutcome`), and nothing where the list is missing. The
  * third-reading vote stands on the Nationalrat's line: the record is null
  * until that reading happens, so the phrase appears exactly where there is
- * one. What followed an Einspruch stands on the Bundesrat's line.
+ * one. What followed an Einspruch stands on the Bundesrat's line, or, where
+ * the record dates it, on a line of its own after it: its day is another.
  *
  * The last line, where the procedure ended otherwise, says how in the
  * outcome's own words: „abgelehnt", „zurückgezogen", „… miterledigt", „an
@@ -1167,7 +1204,7 @@ export function stationFacts(s: Pick<Station, 'facts' | 'factLines'>): string[] 
  * „im Nationalrat". A treaty is approved, not decided (Art. 50 B-VG), and
  * no change fact stands beside it.
  */
-function parliamentLinesDe(d: ParliamentFacts, e: EnactmentInfo, today: string): string[][] {
+function parliamentLinesDe(d: ParliamentFacts, e: EnactmentInfo, today: string): RailLine[] {
   const outcome = parliamentOutcome(d)
   const unpromulgated = promulgationState(e, today)
   const noPromulgation = e.notPromulgated ?? null
@@ -1200,7 +1237,7 @@ function parliamentLinesDe(d: ParliamentFacts, e: EnactmentInfo, today: string):
                       ? ['GP beendet']
                       : null
 
-  const lines = parliamentStepsDe(e).map((s) => ({ step: s.step, facts: [s.text] }))
+  const lines: (RailLine & { step: ParliamentStepKey })[] = parliamentStepsDe(e).map((s) => ({ step: s.step, day: s.day, facts: [s.text] }))
   /** The step's line, or a new one without a day where the record proves
    *  the step but dates it nowhere — before the steps that follow it. */
   const lineOf = (step: 'ausschuss' | 'nationalrat') => {
@@ -1208,14 +1245,17 @@ function parliamentLinesDe(d: ParliamentFacts, e: EnactmentInfo, today: string):
     if (found) return found
     const later: ParliamentStepKey[] = step === 'ausschuss' ? ['nationalrat', 'bundesrat'] : ['bundesrat']
     const at = lines.findIndex((l) => later.includes(l.step))
-    const line = { step, facts: [step === 'ausschuss' ? 'im Ausschuss' : 'im Nationalrat'] }
+    const line = { step, day: null, facts: [step === 'ausschuss' ? 'im Ausschuss' : 'im Nationalrat'] }
     lines.splice(at < 0 ? lines.length : at, 0, line)
     return line
   }
 
   if (objection) {
     const followUp = objectionFollowUpDe(objection)
-    if (followUp) lines.find((l) => l.step === 'bundesrat')?.facts.push(followUp)
+    // The Einspruch is the last step listed; the vote and the change facts
+    // look for the Nationalrat's line, which this one is not.
+    if (followUp?.day) lines.push({ step: 'bundesrat', day: followUp.day, facts: [followUp.text] })
+    else if (followUp) lines.find((l) => l.step === 'bundesrat')?.facts.push(followUp.text)
   }
   // What each step did to the text — where today's sources say it, and
   // never beside an outcome that ended the procedure without a Beschluss.
@@ -1225,7 +1265,7 @@ function parliamentLinesDe(d: ParliamentFacts, e: EnactmentInfo, today: string):
     if (changedIn.includes('ausschuss')) lineOf('ausschuss').facts.push('Text geändert')
     // The Nationalrat's word goes into its verb (maintainer, 08.12.2026):
     // „unverändert beschlossen" says what was decided and costs no fact of
-    // its own; „Text unverändert" after the date read as if only the plenary
+    // its own; „Text unverändert" beside it read as if only the plenary
     // were meant. A line without „beschlossen" (no day, no decision read)
     // keeps the fact.
     const nationalratSays = (word: 'geändert' | 'unverändert') => {
@@ -1247,8 +1287,8 @@ function parliamentLinesDe(d: ParliamentFacts, e: EnactmentInfo, today: string):
     else lineOf('nationalrat').facts.push(vote)
   }
 
-  const out = [...lines.map((l) => l.facts), ...(ending ? [ending] : [])]
-  return out.length ? out : [['in Behandlung']]
+  const out: RailLine[] = [...lines.map((l) => ({ day: l.day, facts: l.facts })), ...(ending ? [{ day: null, facts: ending }] : [])]
+  return out.length ? out : [{ day: null, facts: ['in Behandlung'] }]
 }
 
 /**
@@ -1262,13 +1302,13 @@ function parliamentLinesDe(d: ParliamentFacts, e: EnactmentInfo, today: string):
 export type LaterStationFacts = Pick<DraftDetail, 'enactment' | 'textEvolution' | 'gpEnded' | 'active' | 'motionPath'>
 
 /**
- * A Kundmachung's citation and, where its issue day was read, the day
- * (18.12.2026): „BGBl. I Nr. 50/2025", „14.03.2025", as a Verordnung's row
+ * A Kundmachung's line: its issue day, where it was read, and its citation
+ * (18.12.2026), „14.03.2025 · BGBl. I Nr. 50/2025", as a Verordnung's row
  * and a Land law's row carry it. Not read in time, the row keeps the number
  * alone: the number proves the Kundmachung, the day adds to it.
  */
-function bgblFactsDe(number: string, day: string | null | undefined): string[] {
-  return kept(bgblShort(number), day ? formatDateDe(day) : null)
+function bgblFactsDe(number: string, day: string | null | undefined, ...further: string[]): RailLine {
+  return { day: dayDe(day), facts: [bgblShort(number), ...further] }
 }
 
 /** The Parlament and Bundesgesetzblatt stations, out of `stations()`. */
@@ -1308,8 +1348,8 @@ export function laterStations(d: LaterStationFacts, today: string = todayIso()):
       id: 'parlament',
       name: 'Parlament',
       // No date of the station's own: parliament's dates are its steps'
-      // (the Vorlage's record), each on its step's line below („im
-      // Nationalrat beschlossen am …", 08.12.2026).
+      // (the Vorlage's record), each opening its step's line
+      // (`RailLine.day`, 08.12.2026).
       state: !e
         ? viaMotion ? 'done' : d.gpEnded && !d.active ? 'never' : 'open'
         : objection && !e.bgblNumber && objection.outcome === 'pending'
@@ -1323,7 +1363,7 @@ export function laterStations(d: LaterStationFacts, today: string = todayIso()):
       // Einlangen, the one date this station has there.
       ...lined(e
         ? parliamentLinesDe(d, e, today)
-        : viaMotion ? [[`${routeWordDe(viaMotion)} ${viaMotion.motion.citation}`, formatDateDe(viaMotion.motion.einlangen)]] : []),
+        : viaMotion ? [motionArrivalDe(viaMotion)] : []),
       // Only where a changed text is ON THIS PAGE — `lastParliamentStation`,
       // not the fact line above it. Where parliament changed the text of a
       // sibling Vorlage the fact is true and the comparison still has
@@ -1368,7 +1408,7 @@ export function laterStations(d: LaterStationFacts, today: string = todayIso()):
           ? successor?.bgblNumber
             ? {
                 state: 'done' as const,
-                facts: [...bgblFactsDe(successor.bgblNumber, successor.bgblDate), `über Initiativantrag ${successor.citation}`],
+                ...bgblFactsDe(successor.bgblNumber, successor.bgblDate, `über Initiativantrag ${successor.citation}`),
                 ...(successor.bgblRisUrl
                   ? { source: { lead: null, href: successor.bgblRisUrl, label: 'Kundmachung im RIS' } }
                   : {}),
@@ -1384,22 +1424,24 @@ export function laterStations(d: LaterStationFacts, today: string = todayIso()):
                     : periodEnded ? 'never' as const : 'open' as const,
               // "ausstehend" while the chain can still continue; nothing at all
               // once it cannot, because the station before it already says why.
-              facts: e?.bgblNumber
+              ...(e?.bgblNumber
                 ? bgblFactsDe(e.bgblNumber, e.bgblDate)
                 : viaMotion
                   ? bgblFactsDe(viaMotion.motion.bgblNumber, viaMotion.motion.bgblDate)
-                  : noBgblEver
-                    ? []
-                    : unpromulgated === 'overdue'
-                      ? ['nicht kundgemacht']
-                      : outcome === 'decided'
-                        // A treaty approved in an ended period: a statement
-                        // about our search, never „nicht kundgemacht"
-                        // (decision of 14.11.2026, `TREATY_UNLISTED_DE`).
-                        ? [e?.treaty && e.bgblUnread ? 'gerade nicht abrufbar' : e?.treaty && periodEnded ? TREATY_UNLISTED_DE : 'ausstehend']
-                        : periodEnded
-                          ? []
-                          : ['ausstehend'],
+                  : {
+                      facts: noBgblEver
+                        ? []
+                        : unpromulgated === 'overdue'
+                          ? ['nicht kundgemacht']
+                          : outcome === 'decided'
+                            // A treaty approved in an ended period: a statement
+                            // about our search, never „nicht kundgemacht"
+                            // (decision of 14.11.2026, `TREATY_UNLISTED_DE`).
+                            ? [e?.treaty && e.bgblUnread ? 'gerade nicht abrufbar' : e?.treaty && periodEnded ? TREATY_UNLISTED_DE : 'ausstehend']
+                            : periodEnded
+                              ? []
+                              : ['ausstehend'],
+                    }),
             }),
       comparison: null,
     },
@@ -1432,17 +1474,11 @@ export function stations(d: DraftDetail, ctx: StationContext = {}, today: string
    *  is over. */
   const named = !e && !viaMotion ? (d.namedInRv ?? null) : null
 
-  /** The RV's date with its distance to the Fristende as an apposition —
-   *  one fact, not two, so the row does not grow a third middot. */
+  /** How the Vorlage's day stood to the Frist, the fact after that day. */
   // „noch vor Beginn der Begutachtung" and „am Tag des Fristbeginns" are
   // about the Begutachtung's start, so they follow the Frist's start
   // (28.11.2026), not Einlangen.
   const latency = e ? afterFristDe(d.deadline, e.rvDate, fristStart) : null
-  const rvWhen = e
-    ? e.rvDate
-      ? latency ? `${formatDateDe(e.rvDate)}, ${latency}` : formatDateDe(e.rvDate)
-      : e.rvCitation
-    : null
 
   const n = d.statements.total
   const count = n === 0
@@ -1469,7 +1505,8 @@ export function stations(d: DraftDetail, ctx: StationContext = {}, today: string
       id: 'entwurf',
       name: 'Entwurf',
       state: 'done',
-      facts: kept(formatDateDe(d.arrivedAt), changes),
+      day: dayDe(d.arrivedAt),
+      facts: kept(changes),
       // A new law has nothing to be held against, so its question is what
       // it regulates, answered by its own text (23.11.2026, `NewLawSection`).
       comparison: { id: 'vorschlag', question: ctx.createsNewLaw ? 'Was regelt der Entwurf?' : 'Was ändert der Entwurf?' },
@@ -1485,12 +1522,14 @@ export function stations(d: DraftDetail, ctx: StationContext = {}, today: string
       // that separates a consultation from a formality, and it was the one
       // thing five dates on this card left the reader to work out.
       //
-      // The Frist first and the count last, in every state, as on every
-      // row: the station's own fact, then how many took part (01.10.2026).
+      // The Frist first (its range the row's day) and the count last, in every
+      // state, as on every row: the station's own fact, then how many took
+      // part (01.10.2026).
       // Until then the count led once the Frist had closed, so the two
       // counts on the card — here and „zur Vorlage" — stood at opposite
       // ends of their rows, and the row changed shape with the state.
-      facts: kept(...fristLine, count),
+      day: fristLine.day,
+      facts: kept(...fristLine.facts, count),
       comparison: null,
     },
     {
@@ -1502,8 +1541,9 @@ export function stations(d: DraftDetail, ctx: StationContext = {}, today: string
       // Vorlage is simply not due yet. Once the GP itself is over the
       // temporal word would mislead the other way, and the boundary becomes
       // the state.
+      day: e ? dayDe(e.rvDate) : null,
       facts: e
-        ? kept(rvWhen, rvCount)
+        ? kept(e.rvDate ? latency : e.rvCitation, rvCount)
         : d.active
           ? ['ausstehend']
           : viaMotion
@@ -1544,7 +1584,12 @@ export function stations(d: DraftDetail, ctx: StationContext = {}, today: string
  */
 function motionStations(d: DraftDetail, path: MotionPath, record: MotionRecord, today: string): [Station, Station] {
   const later = laterStations({ enactment: record.enactment, textEvolution: record.textEvolution, gpEnded: d.gpEnded, active: false, motionPath: null }, today)
-  return motionEntersParliament(later, [`${routeWordDe(path)} ${path.motion.citation}`, formatDateDe(path.motion.einlangen)])
+  return motionEntersParliament(later, motionArrivalDe(path))
+}
+
+/** The arrival of the motion that carried a draft: its Einlangen, its kind and its number. */
+function motionArrivalDe(path: MotionPath): RailLine {
+  return { day: dayDe(path.motion.einlangen), facts: [`${routeWordDe(path)} ${path.motion.citation}`] }
 }
 
 /**
@@ -1568,10 +1613,10 @@ export function vorlageStatusDe(d: VorlageDetail, today: string = todayIso()): s
  * Begutachtung that took place is an ordinary station. It replaced the
  * sentence that stood above the card, so the page says it once.
  */
-export function begutachtungStation(facts: string[], trail: 'walked' | 'not-walked' | 'unknown'): Station {
+export function begutachtungStation(facts: string[], trail: 'walked' | 'not-walked' | 'unknown', day: string | null = null): Station {
   return trail === 'walked'
-    ? { id: 'begutachtung', name: 'Begutachtung', state: 'done', facts, comparison: null }
-    : { id: 'begutachtung', name: 'Begutachtung', state: 'never', facts, comparison: null, trail }
+    ? { id: 'begutachtung', name: 'Begutachtung', state: 'done', day, facts, comparison: null }
+    : { id: 'begutachtung', name: 'Begutachtung', state: 'never', day, facts, comparison: null, trail }
 }
 
 /**
@@ -1589,9 +1634,9 @@ function vorlageBegutachtung(d: VorlageDetail): Station {
     return begutachtungStation(kept(
       'Ausschussbegutachtung',
       c.committee,
-      c.date ? `beschlossen am ${formatDateDe(c.date)}` : null,
+      c.date ? 'beschlossen' : null,
       c.invited > 0 ? `${formatNumberDe(c.invited)} ${c.invited === 1 ? 'Stelle' : 'Stellen'} angeschrieben` : null,
-    ), 'walked')
+    ), 'walked', dayDe(c.date))
   }
   // An Initiativantrag or a committee's motion that carries consulted
   // drafts' text (decision of 14.11.2026, `carriedDraftsDe`; the
@@ -1690,23 +1735,25 @@ function vorlageItemStations(d: VorlageDetail, ctx: VorlageStationContext, today
         : null
   const n = ctx.statementTotal ?? 0
   const count = n === 0 ? null : n === 1 ? '1 Stellungnahme' : `${formatNumberDe(n)} Stellungnahmen`
-  const arrival = d.arrivedAt ? formatDateDe(d.arrivedAt) : d.citation
+  const day = dayDe(d.arrivedAt)
+  /** Without a day the row names the item by its citation. */
+  const cited = day ? null : d.citation
   const own = ctx.showsAnnex && !ctx.createsNewLaw ? { id: 'vorschlag' as const, question: 'Was ändert der Entwurf?' } : null
   const later = laterStations({ enactment: d.enactment, textEvolution: d.textEvolution, gpEnded: d.gpEnded, active: false, motionPath: null }, today)
   const noRv = noRvReasonDe(d)
   if (!noRv) {
     return [
-      { id: 'rv', name: itemCopyDe(d).word, state: 'done', facts: kept(arrival, changes, count), comparison: own },
+      { id: 'rv', name: itemCopyDe(d).word, state: 'done', day, facts: kept(cited, changes, count), comparison: own },
       ...later,
     ]
   }
   // A motion (16.11.2026): no Regierungsvorlage, pale with its reason, and
-  // the motion enters at „Parlament" — its kind and Einlangen first, then
+  // the motion enters at „Parlament" — its Einlangen and its kind first, then
   // what it changes, the count last as on every row, all on the line of
   // its arrival; then the house's record, a line per step (08.12.2026).
   // The station was reached the day the motion arrived, so a motion that
   // lapsed with its period is `done` there („GP beendet"), not `never`.
-  const [parlament, bgbl] = motionEntersParliament(later, kept(itemCopyDe(d).word, arrival, changes, count))
+  const [parlament, bgbl] = motionEntersParliament(later, { day, facts: kept(itemCopyDe(d).word, cited, changes, count) })
   return [
     { id: 'rv', name: 'Regierungsvorlage', state: 'never', facts: ['keine', noRv], comparison: null, trail: 'not-walked' },
     { ...parlament, ...(own ? { arrivalComparison: own } : {}) },
@@ -1723,7 +1770,7 @@ function vorlageItemStations(d: VorlageDetail, ctx: VorlageStationContext, today
  * (`vorlageItemStations`) and, since 22.12.2026, on the page of a draft the
  * motion carries whole (`stations()`, `MotionRecord`), so both say the same.
  */
-function motionEntersParliament([parlament, bgbl]: [Station, Station], arrival: string[]): [Station, Station] {
+function motionEntersParliament([parlament, bgbl]: [Station, Station], arrival: RailLine): [Station, Station] {
   return [
     {
       ...parlament,
@@ -1764,17 +1811,13 @@ export function regulationStations(
   outcome: BgblOutcome | null,
 ): Station[] {
   const o = outcome
-  const bgbl: Pick<Station, 'state' | 'facts' | 'source'> = r.active || o?.state === 'begutachtung'
+  const bgbl: Pick<Station, 'state' | 'day' | 'facts' | 'source'> = r.active || o?.state === 'begutachtung'
     ? { state: 'open', facts: ['ausstehend'] }
     : o?.state === 'kundgemacht' && o.nummer
       ? {
           state: 'done',
-          facts: kept(
-            bgblShort(o.nummer),
-            o.datum
-              ? kept(formatDateDe(o.datum), daysAfterFristDe(o.days)).join(', ')
-              : null,
-          ),
+          day: dayDe(o.datum),
+          facts: kept(bgblShort(o.nummer), o.datum ? daysAfterFristDe(o.days) : null),
           // No link out since 21.10.2026: the Kundmachung, its citation and
           // the geltende Fassung stand in „Im Bundesgesetzblatt" on the
           // page, and the row links there — as the law's row does.
@@ -1803,7 +1846,8 @@ export function regulationStations(
       id: 'entwurf',
       name: 'Entwurf',
       state: 'done',
-      facts: kept(r.startedAt ? formatDateDe(r.startedAt) : null),
+      day: dayDe(r.startedAt),
+      facts: [],
       comparison: { id: 'vorschlag', question: 'Was ändert der Entwurf?' },
     },
     {
@@ -1812,7 +1856,7 @@ export function regulationStations(
       state: r.active ? 'current' : 'done',
       // No count beside the Frist: nobody publishes who filed on these —
       // the card says so once, under the bar, instead of a „0" here.
-      facts: fristLineDe(r.startedAt, r.deadline, r.active),
+      ...fristLineDe(r.startedAt, r.deadline, r.active),
       comparison: null,
     },
     {
@@ -1877,10 +1921,10 @@ function risLgblSearchUrl(land: LandCode): string {
 function searchedRow(
   d: Pick<LandConsultation, 'land' | 'active' | 'startedAt' | 'deadline' | 'placedAt' | 'stage' | 'stageGap' | 'lgblSearch' | 'lgblRefuted' | 'fristUnknown' | 'fristGap'>,
   noteHref: string | null,
-): Pick<Station, 'state' | 'facts' | 'source' | 'followUp'> {
+): Pick<Station, 'state' | 'day' | 'facts' | 'source' | 'followUp'> {
   const s = d.stage
   if (s && s !== 'unknown' && s.via === 'suche') {
-    return { state: 'done', facts: kept(s.detail, s.date ? formatDateDe(s.date) : null) }
+    return { state: 'done', day: dayDe(s.date), facts: kept(s.detail) }
   }
   if (d.active) return { state: 'open', facts: ['ausstehend'] }
   const ris = risLgblSearchUrl(d.land)
@@ -1989,7 +2033,7 @@ export function landStations(
   const rows = landRows(d, ...rest)
   const further = d.active ? null : furtherLawsDe(d)
   const at = further ? markedStation(rows) : null
-  return rows.map((s) => (further && s.id === at ? { ...s, ...lined([...stationLines(s), [further]]) } : s))
+  return rows.map((s) => (further && s.id === at ? { ...s, ...lined([...stationLines(s), { day: null, facts: [further] }]) } : s))
 }
 
 type LandRailDraft = Pick<LandConsultation, 'land' | 'active' | 'startedAt' | 'deadline' | 'placedAt' | 'stage' | 'stageGap' | 'lgblSearch' | 'lgblRefuted' | 'fristUnknown' | 'fristGap' | 'furtherLaws'>
@@ -2012,12 +2056,16 @@ function landRows(
       : statementCount === 0
         ? d.active ? 'noch keine veröffentlicht' : 'keine veröffentlicht'
         : `${formatNumberDe(statementCount)} ${statementCount === 1 ? 'Stellungnahme' : 'Stellungnahmen'}${bundleCount ? ` und ${bundles}` : ''} veröffentlicht`
+  const frist: RailLine = d.deadline
+    ? fristLineDe(d.startedAt, d.deadline, d.active, false)
+    : { day: null, facts: d.fristUnknown ? ['Frist unbekannt'] : [] }
   const head: Station[] = [
     {
       id: 'entwurf',
       name: 'Entwurf',
       state: 'done',
-      facts: kept(d.startedAt ? formatDateDe(d.startedAt) : null),
+      day: dayDe(d.startedAt),
+      facts: [],
       comparison: null,
     },
     {
@@ -2031,7 +2079,8 @@ function landRows(
       // Bund's (§ 9 Abs. 3 WFA-Grundsatz-Verordnung binds its organs), and
       // „Volle Frist" stood here until 29.11.2026 against the list, which
       // never marked a Land's row.
-      facts: kept(...(d.deadline ? fristLineDe(d.startedAt, d.deadline, d.active, false) : d.fristUnknown ? ['Frist unbekannt'] : []), count),
+      day: frist.day,
+      facts: kept(...frist.facts, count),
       comparison: null,
     },
   ]
@@ -2054,7 +2103,7 @@ function landRows(
      (`LandProcedureStep.station`); the stage knows only the furthest. The
      Vorlage says how it stood to the Frist, in the Bund row's words — a
      Vorlage before the Fristende is the finding, not its date. */
-  const reachedFacts = (id: StationId): string[] => {
+  const reachedFacts = (id: StationId): RailLine => {
     const step = steps?.find((st) => st.station === id)
     // A refused Vorlage's stage is dated by the Beschluss, not by its arrival.
     const date = step?.date ?? (id === known?.station && !known.refused ? known.date : null)
@@ -2062,15 +2111,15 @@ function landRows(
       const span = afterFristDe(d.deadline, date, d.startedAt)
       // Salzburg's Vorlage is known by its Beilage, Vorarlberg's by its number, not by the day of arrival.
       const beilage = /\bNr\s+\d+ der Beilagen\b|\bNr\. \d+\/\d{4}\b/.exec(step?.label ?? '')?.[0] ?? null
-      return kept(date ? (span ? `${formatDateDe(date)}, ${span}` : formatDateDe(date)) : beilage)
+      return { day: dayDe(date), facts: kept(date ? span : beilage) }
     }
     // A Beschluss the Land records without its day (Vorarlberg) is still said.
-    if (id === 'parlament' && step && !date) return ['beschlossen']
-    return kept(id === known?.station ? stageLawsDe(d) : null, date && !(id === 'bgbl' && severalLgbl(d)) ? formatDateDe(date) : null)
+    if (id === 'parlament' && step && !date) return { day: null, facts: ['beschlossen'] }
+    return { day: id === 'bgbl' && severalLgbl(d) ? null : dayDe(date), facts: kept(id === known?.station ? stageLawsDe(d) : null) }
   }
-  const after = (id: StationId): Pick<Station, 'state' | 'facts' | 'source' | 'joinEnd'> => {
+  const after = (id: StationId): Pick<Station, 'state' | 'day' | 'facts' | 'source' | 'joinEnd'> => {
     const i = order.indexOf(id)
-    if (i <= reached) return { state: 'done', facts: reachedFacts(id) }
+    if (i <= reached) return { state: 'done', ...reachedFacts(id) }
     if (d.active || i > reached + 1) return { state: 'open', facts: [] }
     // The Landtag voted it down: no station after it is pending.
     if (known?.refused) return { state: 'current', joinEnd: true, facts: [known.date ? `abgelehnt am ${formatDateDe(known.date)}` : 'abgelehnt'] }
@@ -2138,9 +2187,9 @@ function landRows(
 export interface RailSpeech {
   /** Behind a station the text has not reached, or past where the monitor's own join stopped (`joinEnd`), so it shows nothing. */
   silent: boolean
-  /** The visible facts, one array per line (`Station.factLines`); empty
+  /** The visible lines, each its day and its facts (`RailLine`); empty
    *  where the row shows none. */
-  lines: string[][]
+  lines: RailLine[]
   /** „ausstehend" or „nicht erreicht" where the row shows no fact — the
    *  state in words, never the hollow dot alone. */
   announce: string | null
@@ -2227,7 +2276,7 @@ type EnactedLaw = Pick<LandLaw, 'route' | 'decidedAt' | 'nr'> & { date: string |
 
 /** The Landesgesetzblatt, reached. Its day is missing where RIS does not hold it. */
 const lgblRow = (law: Pick<EnactedLaw, 'nr' | 'date'>): Station =>
-  ({ id: 'bgbl', name: 'Landesgesetzblatt', state: 'done', facts: kept(law.nr, law.date ? formatDateDe(law.date) : null), comparison: null })
+  ({ id: 'bgbl', name: 'Landesgesetzblatt', state: 'done', day: dayDe(law.date), facts: kept(law.nr), comparison: null })
 
 /**
  * The rows between the Begutachtung and the Landesgesetzblatt of a law that
@@ -2259,7 +2308,8 @@ function wayToLgbl(
     id: 'parlament',
     name: 'Landtag',
     state: 'done',
-    facts: kept(law.decidedAt ? `beschlossen am ${formatDateDe(law.decidedAt)}` : null),
+    day: dayDe(law.decidedAt),
+    facts: law.decidedAt ? ['beschlossen'] : [],
     comparison: toLgbl ? { id: 'parlament', question: lawStationPairQuestion(toLgbl === 'antrag' ? 'antrag' : 'rv', 'bgbl') } : null,
   })
   out.push(lgblRow(law))

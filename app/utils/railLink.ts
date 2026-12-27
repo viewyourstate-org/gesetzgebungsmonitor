@@ -1,3 +1,6 @@
+/** One line of several in a row's facts: flush start, indented wrap (`SpineRail`, `EuRail`). */
+export const RAIL_LINE_HANGING = 'pl-3 -indent-3 *:indent-0'
+
 /**
  * The station name of a rail row as a link to its section: the whole row is
  * the target (stretched-link pattern), the name underlines on hover, and at

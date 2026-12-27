@@ -16,7 +16,9 @@
  * an adopted act the last one. Every station before it was reached, so
  * every dot before it is ink and every segment between them too. A station
  * that cannot be shown says why in words on its fact line, in secondary
- * ink: text, never colour alone. Dates only (rule D6).
+ * ink: text, never colour alone. Dates only (rule D6), and the day opens
+ * the line; a station with several dated steps gives each a line of its own,
+ * hung as in `SpineRail` (`stationLines`).
  *
  * Every row is a stretched link around its name to the station's section
  * of the page, as in `SpineRail` (see there for the mechanics and the focus
@@ -24,8 +26,10 @@
  * linked in the section.
  */
 import type { EuRailStation } from '~/utils/euRail'
+import { RAIL_LINE_HANGING } from '~/utils/railLink'
+import { stationLines } from '~/utils/spine'
 
-defineProps<{
+const props = defineProps<{
   stations: EuRailStation[]
   /** The list's accessible name. */
   label: string
@@ -37,6 +41,8 @@ const STATION = [
   'focus-ring-off focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-accent',
   '[@media(hover:none)]:underline [@media(hover:none)]:decoration-baseline',
 ].join(' ')
+
+const rows = computed(() => props.stations.map((s) => ({ ...s, lines: stationLines(s) })))
 </script>
 
 <template>
@@ -45,7 +51,7 @@ const STATION = [
        link's overlay sized to the row. -->
   <ol :aria-label="label" class="isolate flex flex-col">
     <li
-      v-for="(s, i) in stations"
+      v-for="(s, i) in rows"
       :key="s.id"
       class="group relative -mx-2 flex gap-3 rounded-md px-2 py-2"
       :aria-current="s.current ? 'step' : undefined"
@@ -65,23 +71,26 @@ const STATION = [
            `SpineRail` draws an outstanding station. The geometry is
            `SpineRail`'s. -->
       <span
-        v-if="i < stations.length - 1"
+        v-if="i < rows.length - 1"
         aria-hidden="true"
         class="pointer-events-none absolute -bottom-3.5 left-3.25 top-6.5 z-10 w-0.5"
-        :class="stations[i + 1]?.ahead ? 'bg-hairline' : 'bg-ink'"
+        :class="rows[i + 1]?.ahead ? 'bg-hairline' : 'bg-ink'"
       />
       <span
         aria-hidden="true"
         class="pointer-events-none relative z-10 mt-1.5 box-border size-3 shrink-0 rounded-full border-2"
         :class="s.current ? 'border-ink bg-mark' : s.ahead ? 'border-baseline bg-surface' : 'border-ink bg-ink'"
       />
-      <div class="min-w-0 text-sm">
+      <!-- `flex-1`: a hanging line measured to its content breaks too early (`SpineRail`). -->
+      <div class="min-w-0 flex-1 text-sm">
         <p :class="s.ahead ? 'text-ink-secondary' : 'font-medium text-ink'">
           <a :href="s.anchor" :class="STATION">{{ s.name }}</a>
         </p>
-        <p v-if="s.facts.length" class="mt-0.5 leading-snug text-ink">
-          <FactLine :parts="s.facts" />
-        </p>
+        <div v-if="s.lines.length" class="mt-0.5 leading-snug text-ink">
+          <p v-for="(line, l) in s.lines" :key="l" :class="s.lines.length > 1 ? RAIL_LINE_HANGING : undefined">
+            <FactLine :day="line.day" :parts="line.facts" />
+          </p>
+        </div>
         <GapNote v-if="s.gap" :text="s.gap" class="mt-0.5 leading-snug text-ink-secondary" />
       </div>
     </li>

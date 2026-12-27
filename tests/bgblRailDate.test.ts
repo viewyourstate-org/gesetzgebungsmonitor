@@ -24,13 +24,13 @@ const bgblRow = (e: EnactmentInfo | null, motionPath: MotionPath | null = null) 
   laterStations({ enactment: e, textEvolution: [], gpEnded: true, active: false, motionPath }, TODAY)[1]
 
 describe('the Bundesgesetzblatt row of a Bund law', () => {
-  it('names the issue day after the number', () => {
-    expect(bgblRow(enactment({ bgblDate: '2026-07-14' })).facts).toEqual(['BGBl. I Nr. 50/2026', '14.07.2026'])
+  it('opens with the issue day, then the number', () => {
+    expect(bgblRow(enactment({ bgblDate: '2026-07-14' }))).toMatchObject({ day: '14.07.2026', facts: ['BGBl. I Nr. 50/2026'] })
   })
 
   it('keeps the number alone where the day was not read', () => {
-    expect(bgblRow(enactment({ bgblDate: null })).facts).toEqual(['BGBl. I Nr. 50/2026'])
-    expect(bgblRow(enactment()).facts).toEqual(['BGBl. I Nr. 50/2026'])
+    expect(bgblRow(enactment({ bgblDate: null }))).toMatchObject({ day: null, facts: ['BGBl. I Nr. 50/2026'] })
+    expect(bgblRow(enactment())).toMatchObject({ day: null, facts: ['BGBl. I Nr. 50/2026'] })
   })
 
   it('names the day of a successor’s Kundmachung', () => {
@@ -39,7 +39,7 @@ describe('the Bundesgesetzblatt row of a Bund law', () => {
       notPromulgated: { reason: 'nachfolger', successorAntrag: { gp: 'XXVIII', inr: 416, citation: '416/A' } } as never,
       successor: { citation: '416/A', url: 'https://www.parlament.gv.at/gegenstand/XXVIII/A/416', bgblNumber: 'BGBl. I Nr. 65/2025', bgblRisUrl: null, bgblDate: '2025-08-01' },
     })
-    expect(bgblRow(e).facts).toEqual(['BGBl. I Nr. 65/2025', '01.08.2025', 'über Initiativantrag 416/A'])
+    expect(bgblRow(e)).toMatchObject({ day: '01.08.2025', facts: ['BGBl. I Nr. 65/2025', 'über Initiativantrag 416/A'] })
   })
 
   it('names the day of a motion’s Kundmachung', () => {
@@ -47,6 +47,6 @@ describe('the Bundesgesetzblatt row of a Bund law', () => {
       motion: { citation: '1065/A', inr: 1065, title: 'X', einlangen: '2021-01-01', bgblNumber: 'BGBl. I Nr. 19/2021', bgblDate: '2021-02-03' },
       draftShare: 0.9, motionShare: 0.9, duringFrist: false,
     } as MotionPath
-    expect(bgblRow(null, path).facts).toEqual(['BGBl. I Nr. 19/2021', '03.02.2021'])
+    expect(bgblRow(null, path)).toMatchObject({ day: '03.02.2021', facts: ['BGBl. I Nr. 19/2021'] })
   })
 })
