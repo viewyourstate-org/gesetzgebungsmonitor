@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { PageDoor } from '../app/utils/pageDoors'
+import { chapterInView, inPageOrder } from '../app/utils/chapterNav'
 import { compactHeadingOf, doorActionsIn, doorGroupActions, doorSections, doorStationsShown, doorsIn } from '../app/utils/pageDoors'
 
 /**
@@ -89,6 +90,58 @@ describe('the detail pages', () => {
     // A component that hands the flag on to its chapter is held at its caller, which is in this list itself.
     const forwards = (text: string) => /doorsInline\?: boolean/.test(text)
     expect(files.filter((f) => !marks(read(f)) && !forwards(read(f))).map((f) => f.slice(ROOT.length + 1))).toEqual([])
+  })
+})
+
+describe('the navigation beside the column (`ChapterNav`)', () => {
+  it('is drawn by the skeleton alone, and every chapter registers itself', () => {
+    const DETAIL = join(ROOT, 'app/components/detail')
+    expect(read(join(DETAIL, 'DetailPage.vue'))).toContain('<ChapterNav :chapters="chapters" />')
+    expect(read(join(DETAIL, 'DetailPage.vue'))).toContain('provide(DETAIL_CHAPTERS, chapters)')
+    expect(read(join(DETAIL, 'DetailSection.vue'))).toContain('chapters?.add(chapter)')
+    expect(read(join(DETAIL, 'DetailSection.vue'))).toContain('chapters?.delete(chapter)')
+    const drawnBy = readdirSync(join(ROOT, 'app'), { encoding: 'utf8', recursive: true })
+      .filter((f) => f.endsWith('.vue') && read(join(ROOT, 'app', f)).includes('<ChapterNav'))
+    expect(drawnBy).toEqual([join('components', 'detail', 'DetailPage.vue')])
+  })
+
+  it('lists the chapters in the page\'s order, whatever order they registered in', () => {
+    // An element as far as the order asks: its place in the page.
+    interface Element { place: number; compareDocumentPosition(other: Element): number }
+    const chapter = (id: string, place: number): { id: string; el: Element } => ({
+      id,
+      el: { place, compareDocumentPosition: (other) => (other.place > place ? 4 : 2) },
+    })
+    const chapters = new Set([chapter('entwurf', 0), chapter('bundesgesetzblatt', 4), chapter('parlament', 3), chapter('begutachtung', 1)])
+    expect(inPageOrder(chapters).map((c) => c.id)).toEqual(['entwurf', 'begutachtung', 'parlament', 'bundesgesetzblatt'])
+  })
+})
+
+describe('the chapter in view', () => {
+  // A window 900 px high: the reading line is at 180 px.
+  const inView = (tops: number[], over: { atEnd?: boolean; followed?: number } = {}) => chapterInView(tops, { height: 900, atEnd: false, followed: -1, ...over })
+
+  it('is the last one whose top has passed the reading line', () => {
+    expect(inView([-2000, 180, 1200])).toBe(1)
+    expect(inView([-2000, 181, 1200])).toBe(0)
+  })
+
+  it('is none above the first', () => {
+    expect(inView([900, 2000])).toBe(-1)
+  })
+
+  it('is the last one at the page\'s very end, however short', () => {
+    expect(inView([-300, 100, 420, 640])).toBe(1)
+    expect(inView([-300, 100, 420, 640], { atEnd: true })).toBe(3)
+  })
+
+  it('is the one a link was followed to, where the page ends before its top reaches the line', () => {
+    expect(inView([-300, 100, 420, 640], { atEnd: true, followed: 2 })).toBe(2)
+  })
+
+  it('is the one in view again once the followed one has left the window', () => {
+    expect(inView([-900, -40, 1200], { followed: 0 })).toBe(1)
+    expect(inView([-300, 100, 1000], { followed: 2 })).toBe(1)
   })
 })
 

@@ -20,6 +20,7 @@ skill says how to work, not what the rules are.
 |---|---|---|
 | `DetailPage` | `app/components/detail/DetailPage.vue` | width (`max-w-3xl`), loading gate, `<article>`, back link, `#header`, `#state`, the door cards, `#notes`, the chapters |
 | `DetailSection` | `app/components/detail/DetailSection.vue` | one chapter: `<section id>`, h2 with `#` link, `space-y-8` body, the short door cards of its doors at its end |
+| `ChapterNav` | `app/components/detail/ChapterNav.vue` | „Auf dieser Seite" in the left margin from 1280 px: a link per chapter, the one in view marked; each `DetailSection` registers itself, two chapters or more |
 | `PageDoor` | `app/utils/pageDoors.ts` | one open window as data: its `section`, Frist or heading, note, gap, quote, expectation, groups, actions |
 | `DoorCard` | `app/components/detail/DoorCard.vue` | draws a door, full under the state card or `compact` at a section's end |
 | `SectionDoors` | `app/components/detail/SectionDoors.vue` | the short cards of a chapter: at its end, or under its list where the chapter is `doorsInline` |

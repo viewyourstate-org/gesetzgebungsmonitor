@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { doorsIn } from '~/utils/pageDoors'
+import { type Chapter, DETAIL_CHAPTERS } from '~/utils/detailChapters'
 import { DETAIL_DOORS, DETAIL_SECTION } from '~/utils/detailPage'
 
 /**
@@ -42,6 +43,15 @@ provide(DETAIL_SECTION, {
   get id() { return props.id },
   get inline() { return props.doorsInline },
 })
+
+/* Into the navigation beside the column (`ChapterNav`), while it stands. */
+const chapters = inject(DETAIL_CHAPTERS, null)
+let chapter: Chapter | null = null
+onMounted(() => {
+  chapter = { get id() { return props.id }, get heading() { return props.heading }, el: el.value! }
+  chapters?.add(chapter)
+})
+onBeforeUnmount(() => { if (chapter) chapters?.delete(chapter) })
 
 /* An inline chapter whose body forgot the marker would lose its short card
    without a word; in development it says so in the console. */
