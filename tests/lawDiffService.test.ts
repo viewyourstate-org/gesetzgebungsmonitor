@@ -40,6 +40,8 @@ vi.mock('../server/utils/parliament/routePathsService', () => ({ routePathsWithi
 vi.mock('../server/utils/ris/begutCorpus', () => ({ getRisMapForGp: vi.fn() }))
 vi.mock('../server/utils/ris/bgblService', () => ({ getBgblDocument: vi.fn(), findBgblIForItem: vi.fn(async () => null) }))
 vi.mock('../server/utils/upstream/fetchDocument', () => ({ fetchDocument: vi.fn() }))
+// A committee's report, asked only for a record without a list of versions (`textVersionsService.ts`).
+vi.mock('../server/utils/parliament/committeeReportService', () => ({ committeeTextOf: vi.fn(), REPORT_BUDGET_MS: 0 }))
 // No objection of the Bundesrat (15.11.2026): the real lookup fetched
 // Parliament's EBR list over the network, 0.6 s online and a timeout on a
 // slow network. The objection has its own tests (`bundesratObjection.test.ts`).
@@ -48,6 +50,7 @@ vi.mock('../server/utils/parliament/bundesratObjection', async (importOriginal) 
   bgblViaObjection: vi.fn(async () => null),
 }))
 
+const { committeeTextOf } = vi.mocked(await import('../server/utils/parliament/committeeReportService'))
 const { getGegenstand, requireDraft } = vi.mocked(await import('../server/utils/parliament/drafts'))
 const { routePathsWithin } = vi.mocked(await import('../server/utils/parliament/routePathsService'))
 const { draftMotionOf, motionBgblNumberOf, readDraftLawStationPair } = await import('../server/utils/diff/draftMotion')
@@ -310,8 +313,9 @@ describe('one text parses into no § (19.11.2026)', () => {
 
 /*
  * An Antrag's record that lists no versions of its text (7/A XXVII and every
- * GP-XXVII Antrag up to 1614/A, measured 19.12.2026): the committee's and
- * the plenary's station say so, never that no changed text was published.
+ * GP-XXVII Antrag up to 1614/A, measured 19.12.2026): where its report and
+ * its Beschluss do not say either, the committee's and the plenary's station
+ * say so, never that no changed text was published.
  */
 describe('an Antrag whose record lists no versions of its text', () => {
   const ANTRAG_HTML = 'https://www.parlament.gv.at/dokument/XXVII/A/7/antrag.html'
@@ -342,6 +346,35 @@ describe('an Antrag whose record lists no versions of its text', () => {
     rv = antragRecord({ documents: [{ title: 'Gesetzestext (Arbeitsdokument ParlDion)', documents: [{ link: ANTRAG_HTML, type: 'HTML' }] }] }) as never
     const reason = (await getRootLawDiff({ gp: 'XXVII', ityp: 'A', inr: 8 }, 'antrag', 'ausschuss')).unavailableReason
     expect(reason).toBe('Der Ausschuss hat keine geänderte Fassung des Gesetzestexts veröffentlicht.')
+  })
+
+  // 770 d.B. XXVII and 306 more: the text stands at the report and at the Beschluss (27.12.2026, `textVersionsOf`).
+  describe('and whose report and Beschluss carry them', () => {
+    const verlauf = [
+      { name: 'Ausschussberatungen NR', stages: [{ date: '13.04.2021', text: 'Justizausschuss: Bericht <a href="/gegenstand/XXVII/I/786">786 d.B.</a>' }] },
+      { name: 'Plenarberatungen NR', stages: [{ date: '22.04.2021', text: 'Beschluss im Nationalrat <a href="/gegenstand/XXVII/BNR/274">274/BNR</a>' }] },
+    ]
+    const record = () => ({ content: { ...antragRecord(null).content, phase: verlauf } }) as never
+    const COMMITTEE_HTML = 'https://www.parlament.gv.at/dokument/XXVII/I/786/bericht.html'
+
+    it('compares with the committee\'s text, and says of the plenary that it changed nothing', async () => {
+      rv = record()
+      committeeTextOf.mockResolvedValue({ changed: true, text: { title: 'Gesetzestext', documents: [{ link: COMMITTEE_HTML, type: 'HTML' }] } })
+      const root = { gp: 'XXVII', ityp: 'A' as const, inr: 11 }
+      const diff = await getRootLawDiff(root, 'antrag', 'ausschuss')
+      expect(diff.toDocument?.url).toBe(COMMITTEE_HTML)
+      expect(stationIds(diff)).toEqual(['antrag', 'ausschuss', 'bgbl'])
+      expect((await getRootLawDiff(root, 'antrag', 'plenum')).unavailableReason).toBe('Im Nationalrat wurde keine geänderte Fassung des Gesetzestexts veröffentlicht.')
+    })
+
+    it('throws where the report does not arrive, for a pair that needs it, and keeps no other answer', async () => {
+      rv = record()
+      committeeTextOf.mockRejectedValue(new Error('timeout: Bericht'))
+      const root = { gp: 'XXVII', ityp: 'A' as const, inr: 12 }
+      await expect(getRootLawDiff(root, 'antrag', 'ausschuss')).rejects.toThrow('timeout')
+      expect(stationIds(await getRootLawDiff(root, 'antrag', 'bgbl'))).toEqual(['antrag', 'bgbl'])
+      expect(stored()).toEqual([])
+    })
   })
 })
 

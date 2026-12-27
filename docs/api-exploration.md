@@ -326,8 +326,17 @@ Works on every `/gegenstand/{GP}/{ITYP}/{INR}`. The content is under
   „Verhältnismäßigkeitsprüfung" and „Vertragstext", which are not versions.
 - **As long as no Vorlage exists, the list repeats the draft's own
   Gesetzestext.** Where one draft became several Vorlagen, its list belongs to
-  one of them only (26/ME of GP XXVIII: 128, 129 and 130 d.B.). On 306 records
-  of GP XXVII and on many Anträge the list is missing, which says nothing.
+  one of them only (26/ME of GP XXVIII: 128, 129 and 130 d.B.).
+- **On 335 decided items of GP XXVII the list is missing, the texts are not**
+  (Vorlagen, Anträge and committees' motions, the last of March 2022; counted
+  on 27.12.2026). „Geändert im Ausschuss" is the „Gesetzestext" in
+  `documents[]` of the committee's report, „Geändert im Plenum" the one of the
+  `BNR` item the Verlauf links, each the same address wherever the list
+  exists. Both stand there whether or not the text was changed: the report's
+  stage („veränderten"/„unveränderten Gesetzesvorschlags") and an adopted
+  Abänderungsantrag in the Verlauf say that (`textVersions.ts`). Only the
+  Bundesfinanzgesetze 2020, 2021, 2025 and 2026 were changed in committee
+  with no such text at the report.
 - **The plenary version's path contains `/BNR/`,** so the path does not name
   the station.
 - **The draft's own text has several titles:** „Gesetzestext", „Gesetzestext

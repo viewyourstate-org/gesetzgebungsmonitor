@@ -26,6 +26,7 @@ import { carriesDraft, draftsCarriedBy, motionComparedOnDraftRoot, wholeCarrying
 import { itypOfItemKind } from '#shared/utils/procedureRoot'
 import { extractBgblLink, findComparisonRvLink, findRvLinks, parseStages } from '../parliament/detailJson'
 import { getGegenstand, requireDraft } from '../parliament/drafts'
+import { textVersionsOf, withVersions, type VersionsContent } from '../parliament/textVersionsService'
 import { ROUTES_BUDGET_MS, routePathsWithin, type RoutePaths } from '../parliament/routePathsService'
 import { readLawStationPair } from '../http/params'
 import { findLawStations } from './stationDocuments'
@@ -104,6 +105,16 @@ export function motionItemOf(gp: string, motion: Pick<DraftMotion, 'kind' | 'inr
 
 type Gegenstand = Awaited<ReturnType<typeof getGegenstand>>
 
+/** An item's stations with the versions of its text (`textVersionsOf`): `known` false where nobody can say, `failed` where a record did not arrive. */
+async function itemStationsOf(item: ProcedureRoot, content: VersionsContent & Parameters<typeof findLawStations>[0]) {
+  try {
+    const versions = await textVersionsOf(content, item)
+    return { found: findLawStations(withVersions(content, versions), item.ityp), versions: { known: versions !== null, failed: null } }
+  } catch (failed) {
+    return { found: findLawStations(content, item.ityp), versions: { known: false, failed } }
+  }
+}
+
 /**
  * The documents of a comparison's stations, for every reader of them — the
  * comparison (`readLawDiff`) and the § names' Promulgationsklauseln
@@ -131,26 +142,33 @@ export async function lawStationsOf(
   viaMotion: DraftMotion | null
   motionItem: ProcedureRoot | null
   motionDetail: Gegenstand | null
+  /**
+   * What is known of the item's versions; `known` on a draft's own texts,
+   * which are not asked. A pair that reaches the committee's or the
+   * plenary's text must not go on over `failed`: a station missing for want
+   * of an answer would read as a text nobody changed.
+   */
+  versions: { known: boolean; failed: unknown }
 }> {
   const isMe = root.ityp === 'ME'
-  const found = findLawStations(content, root.ityp)
+  const own = isMe ? { found: findLawStations(content, root.ityp), versions: { known: true, failed: null } } : await itemStationsOf(root, content)
+  const { found } = own
   // The Kundmachung of the Vorlage whose text this comparison reads, not
   // of the latest one: a split draft has one per Vorlage.
   const rvText = found.get('rv')
   const rvLink = isMe ? findComparisonRvLink(parseStages(content.stages), rvText?.html ?? rvText?.fallbackUrl) : null
   const viaMotion = isMe && !rvLink ? motion : null
-  if (!viaMotion) return { found, rvLink, viaMotion: null, motionItem: null, motionDetail: null }
+  if (!viaMotion) return { found, rvLink, viaMotion: null, motionItem: null, motionDetail: null, versions: own.versions }
   const motionItem = motionItemOf(root.gp, viaMotion)
   const motionDetail = await getGegenstand(motionItem.gp, motionItem.ityp, motionItem.inr)
   for (const id of ['rv', 'ausschuss', 'plenum'] as const) found.delete(id)
-  if (motionComparedOnDraftRoot(viaMotion.kind)) {
-    const own = findLawStations(motionDetail.content ?? {}, motionItem.ityp)
-    for (const id of ['antrag', 'ausschuss', 'plenum'] as const) {
-      const station = own.get(id)
-      if (station) found.set(id, station)
-    }
+  if (!motionComparedOnDraftRoot(viaMotion.kind)) return { found, rvLink, viaMotion, motionItem, motionDetail, versions: own.versions }
+  const motionStations = await itemStationsOf(motionItem, motionDetail.content ?? {})
+  for (const id of ['antrag', 'ausschuss', 'plenum'] as const) {
+    const station = motionStations.found.get(id)
+    if (station) found.set(id, station)
   }
-  return { found, rvLink, viaMotion, motionItem, motionDetail }
+  return { found, rvLink, viaMotion, motionItem, motionDetail, versions: motionStations.versions }
 }
 
 /**

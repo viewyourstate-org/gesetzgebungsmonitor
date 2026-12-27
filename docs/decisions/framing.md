@@ -155,15 +155,17 @@ holds, and the other areas: `docs/decisions.md`.
 - **A failed source refutes nothing.** A failed fetch never counts as empty,
   and an empty answer names what was searched. „Nothing found" for something
   unchecked is the most expensive lie the product can tell.
-- **„Text unverändert beschlossen" needs a text list that says so.** No list
-  is unknown, never „unverändert": the page then says „beschlossen" and
-  nothing about the text (`amendedStations`). Nor does a list prove it against
-  the committee's own report, which says whether it changed the text
-  (`committeeChangedTextOf`). Where the record lists no
-  versions at all, „Im Parlament" says „Nicht veröffentlicht", never „keine
-  geänderte Fassung" (maintainer). On a draft's page that sentence stands only
-  where the draft's own list names no later text either, never for a draft
-  with several Vorlagen or for a treaty (`draftVersionsUnlisted`).
+- **„Text unverändert beschlossen" needs a source that says so:**
+  Parliament's list of the text's versions, or, where the record has none, the
+  committee's report („unveränderten") together with a Verlauf that names no
+  adopted Abänderungsantrag (`textVersions.ts`). A text at the report or at
+  the Beschluss proves no change, and a list proves nothing against the
+  report. Where neither answers, the page says „beschlossen" and nothing about
+  the text (`amendedStations`), and „Im Parlament" says „Nicht
+  veröffentlicht", never „keine geänderte Fassung" (maintainer). On a draft's
+  page that sentence stands only where the draft's own list names no later
+  text either, never for a draft with several Vorlagen or for a treaty
+  (`draftVersionsUnlisted`).
 - **„Noch nicht kundgemacht" needs one of two signals:** Parliament's own
   stage „Keine Kundmachung", or no promulgation within
   `PROMULGATION_WINDOW_DAYS` after the final decision. While an Einspruch is

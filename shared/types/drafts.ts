@@ -767,10 +767,11 @@ export interface EnactmentInfo {
   bgblDate?: string | null
   /**
    * Where the Vorlage NAMED ABOVE published a changed text — `['ausschuss']`,
-   * `['ausschuss', 'plenum']`, or `[]` when its text list names neither. Null
-   * when its record could not be read or carries no text list at all (306
-   * records of GP XXVII, 14.11.2026) — unknown, never „unchanged"; only then
-   * may the draft's own mirror of that list answer instead.
+   * `['ausschuss', 'plenum']`, or `[]` when its text list names neither. Its
+   * record's list, or where it has none the one its report and its Beschluss
+   * give (`textVersionsOf`, 27.12.2026). Null when its record could not be
+   * read or nobody can say — unknown, never „unchanged"; only then may the
+   * draft's own mirror of that list answer instead.
    *
    * It exists because the mirror belongs to one Vorlage and the BGBl number
    * above to another whenever a draft produced several (ME→RV is 1:n).
@@ -779,6 +780,8 @@ export interface EnactmentInfo {
    * the Plenum had both changed.
    */
   amendedIn: LawStationId[] | null
+  /** Set where `amendedIn` is null because the report or the Beschluss did not arrive in time: „gerade nicht abrufbar", never the source's gap. */
+  textVersionsUnread?: true
   /** The Nationalrat committee's report on that Vorlage („11 d.B."), where
       the Abänderungsanträge behind the committee's text are named. Null
       while there is none, or when the Vorlage's record could not be read. */
@@ -975,8 +978,8 @@ export interface EnactmentInfo {
   /**
    * Whether the committee changed the text, in the report's own words
    * (27.12.2026, `committeeChangedTextOf`): the second witness beside
-   * `amendedIn`, for the records that list no versions of the text. Absent
-   * or null where it is not known.
+   * `amendedIn`, for a record whose list leaves the committee's text out or
+   * whose report carries none. Absent or null where it is not known.
    */
   committeeChangedText?: boolean | null
   /**

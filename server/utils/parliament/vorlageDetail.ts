@@ -17,6 +17,7 @@ import { enactmentOfItem } from './draftDetail'
 import { getCurrentGp, getDraftsForGp, getGegenstand } from './drafts'
 import { findPrecedingDraft } from './precedingDraft'
 import { ROUTES_BUDGET_MS, routePathsWithin, type RoutePaths } from './routePathsService'
+import { textVersionsWithin, withVersions } from './textVersionsService'
 import { draftMotionOf } from '../diff/draftMotion'
 import { assembleVorlageDetail, draftOfPreconst, pageKindOf, relatedItemsOf, relatedWithPages, type VorlageContent } from './vorlageDetailAssembly'
 import { EBR_DOKTYP, findBundesratObjection, lawOfEbr, type EbrContent } from './detailJson'
@@ -141,12 +142,15 @@ export async function getVorlageDetail(root: VorlageRoot): Promise<VorlageDetail
   const [content, currentGp] = await Promise.all([requireVorlageItem(root), getCurrentGp()])
   // Not null: `requireVorlageItem` refused every item without a kind.
   const itemKind = pageKindOf(root.ityp, content.doktyp)!
-  const enactment = await enactmentOfItem(
-    root,
-    { label: rootCitation(root), url: parliamentItemUrl(root), date: content.einlangen ? content.einlangen.slice(0, 10) : null },
-    [],
-    currentGp,
-  )
+  const [enactment, versions] = await Promise.all([
+    enactmentOfItem(
+      root,
+      { label: rootCitation(root), url: parliamentItemUrl(root), date: content.einlangen ? content.einlangen.slice(0, 10) : null },
+      [],
+      currentGp,
+    ),
+    textVersionsWithin(content, root),
+  ])
   // A Vorlage that names its draft redirects there; the check would be moot.
   const named = itemKind === 'regierungsvorlage' && (content.preconst ?? []).some((p) => p?.ityp === 'ME')
   // The motion routes of the page's period, beside the other reads.
@@ -179,7 +183,7 @@ export async function getVorlageDetail(root: VorlageRoot): Promise<VorlageDetail
   const ityp = itemKind === 'initiativantrag' ? 'A' as const : 'I' as const
   const budgetProcedure = lawItemKindOf(itemKind) !== null &&
     budgetExemptReason(root.gp, [{ ityp, inr: root.inr }], [(content.title ?? '').trim()]) !== null
-  return assembleVorlageDetail({ root, itemKind, content, enactment, currentGp, withoutBegutachtung, budgetProcedure, relatedItems, carriedDrafts, soleDraft })
+  return assembleVorlageDetail({ root, itemKind, content: withVersions(content, versions.documents), enactment, currentGp, withoutBegutachtung, budgetProcedure, relatedItems, carriedDrafts, soleDraft })
 }
 
 /**

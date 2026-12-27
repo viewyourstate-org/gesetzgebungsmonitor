@@ -117,7 +117,7 @@ export const VISION_BESTAND: Readonly<Record<VisionStelle, VisionBestand>> = {
         dokumente: ['ja', 'Ausschussbericht, Beschluss und Stenographisches Protokoll.'],
         auffindbar: ['ja', 'Beim Parlament, nach Gesetzgebungsperioden.'],
         ereignis: ['ja', 'Tag und Abstimmung nach Klubs.'],
-        text: ['fehlt', 'Zu manchen Gesetzen fehlen die Fassungen nach Ausschuss und Nationalrat.'],
+        text: ['fehlt', 'Bei vier Budgetgesetzen fehlt der vom Ausschuss geänderte Text.'],
         zusammenhang: ['ja', 'Alle Stationen stehen auf der Seite der Vorlage.'],
         mitreden: ['ja', 'Ein Formular für Stellungnahmen, solange das Parlament berät.'],
       },

@@ -76,6 +76,7 @@ by** is what would tell us in production:
 | `takenUpGuard.ts` | A new way of naming a person passes the guard | By hand: `pnpm corpus:taken-up-unread` |
 | `explanations/*` | A Begründung stands at the wrong change | By hand: harness rounds |
 | `routeMatch.ts`, `lawtext/textMatch.ts` | The overlap thresholds no longer separate true pairs: „Bisher keine Regierungsvorlage" | Calibration |
+| `textVersions.ts` `versionRecordsOf` | An adopted Abänderungsantrag in the Verlauf worded anew: „unverändert beschlossen" stands where the Nationalrat changed the text, on records without a list of versions | By hand: `pnpm harness:text-versions` |
 | `skippedLaws.ts` | A draft's Kundmachung read wrongly: its law reads „ohne Begutachtung" | – |
 | `committeeVote.ts` `committeeVoteOf` | A new motion that refuses the item in the words of one that adopts it | By hand: `pnpm harness:committee-vote` |
 | `plenaryDecision.ts` `findPlenaryDecision` | A reworded stage: the vote's row is missing | By hand: the same, section 7 |

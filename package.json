@@ -28,6 +28,7 @@
     "harness:stmk-chain": "vite-node -c vitest.config.ts scripts/harness/stmkChain.ts --",
     "harness:sbg-vorlage": "vite-node -c vitest.config.ts scripts/harness/sbgVorlageShare.ts --",
     "harness:committee-vote": "vite-node -c vitest.config.ts scripts/harness/committeeVote.ts --",
+    "harness:text-versions": "vite-node -c vitest.config.ts scripts/harness/textVersions.ts --",
     "harness:bgld-archive": "vite-node -c vitest.config.ts scripts/harness/bgldArchive.ts --",
     "harness:bgld-landtag": "vite-node -c vitest.config.ts scripts/harness/bgldLandtag.ts --",
     "harness:units": "vite-node -c vitest.config.ts scripts/harness/units.ts --",

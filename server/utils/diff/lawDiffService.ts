@@ -41,7 +41,7 @@ import { summarizeDiff } from './lawDiff'
 import { compareStationPair, cutsToDraft } from './stationPair'
 import { missingStationReason, motionTextOf } from './stationDocuments'
 import { parseLawUnits, parseLawUnitsFromRis, type LawUnit } from '../lawtext/lawUnits'
-import { bundlesOtherDrafts, otherBundledDrafts, findLastRvLink, findRvLinks, parseStages, textVersionsListed } from '../parliament/detailJson'
+import { bundlesOtherDrafts, otherBundledDrafts, findLastRvLink, findRvLinks, parseStages } from '../parliament/detailJson'
 import { getGegenstand } from '../parliament/drafts'
 import { bundesratVariantOf, pageKindOf, treatyKindOf } from '../parliament/vorlageDetailAssembly'
 import { getRisMapForGp } from '../ris/begutCorpus'
@@ -104,7 +104,7 @@ const readLawDiff = defineCachedFunction(
     const content = detail.content ?? {}
     // The stations' documents, the motion's where it stands in for the
     // Vorlage (`lawStationsOf`, shared with the § names).
-    const { found, rvLink, viaMotion, motionItem, motionDetail } = await lawStationsOf(root, content, motion)
+    const { found, rvLink, viaMotion, motionItem, motionDetail, versions } = await lawStationsOf(root, content, motion)
     // The first text's own name where the item is no Regierungsvorlage but
     // stands at its station — a committee's motion, a motion of the
     // Bundesrat (`firstTextNameOf`, 14.11.2026): every label and sentence
@@ -157,6 +157,11 @@ const readLawDiff = defineCachedFunction(
     // False where the Kundmachung's lookup failed and this pair could do
     // without it — the answer is then served and not stored.
     let complete = true
+    // The same for the committee's report and the Beschluss, where the record lists no versions of its text.
+    if (versions.failed) {
+      if ([from, to].some((id) => id === 'ausschuss' || id === 'plenum')) throw versions.failed
+      complete = false
+    }
     /*
      * A draft without a Vorlage whose text a motion carried whole
      * (22.12.2026, `lawStationsOf`): the motion's record is the Vorlage's
@@ -283,19 +288,19 @@ const readLawDiff = defineCachedFunction(
         complete = false
       }
     }
-    // An Antrag's or a Vorlage's record without a list of its text's
-    // versions says nothing of the committee's or the plenary's text
-    // (`textVersionsListed`, 19.12.2026): the source's gap instead of „keine
-    // geänderte Fassung", for the measured kinds (`unlistedSubjectDe`) and
-    // once the law is promulgated — before, a list not yet there is no
-    // evidence either way. A draft's record keeps the plain sentence: it
+    // Where neither an Antrag's or a Vorlage's record nor its report and its
+    // Beschluss say which versions its text has (`textVersionsOf`): the
+    // source's gap instead of „keine geänderte Fassung", for the measured
+    // kinds (`unlistedSubjectDe`) and once the law is promulgated — before, a
+    // list not yet there is no evidence either way. A draft's record keeps
+    // the plain sentence: it
     // carries a list of its own wherever its Vorlage's lacks one (111 of 111,
     // 20.12.2026), and its page offers only the stations that list names;
     // the page says the gap under „Im Parlament" instead
     // (`draftVersionsUnlisted`).
     // The item the page is of, for the gap sentences that name it: none on a draft's page.
     const itemKind = isMe ? null : pageKindOf(root.ityp === 'A' ? 'A' : 'I', content.doktyp)
-    const unlistedSubject = itemKind && promulgatedAs !== null && !textVersionsListed(content)
+    const unlistedSubject = itemKind && promulgatedAs !== null && !versions.known
       ? unlistedSubjectDe(itemKind)
       : null
     // A guard: the draft's page asks for no such pair (`RvStationSection`), and its endpoint refuses `antrag` there.

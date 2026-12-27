@@ -110,7 +110,7 @@ der Kopie gelesen, die der Monitor beim Abruf anlegt.
 | Parlament | Wo finde ich die Dokumente? | ja | Ausschussbericht und Stenographisches Protokoll bei allen 546 Vorlagen der XXVI. bis XXVIII. GP, über die in dritter Lesung abgestimmt wurde |
 | Parlament | Bleibt alles auffindbar? | ja | beim Parlament je Gesetzgebungsperiode, dieselben 546 Vorlagen |
 | Parlament | Was ist an der Station passiert? | ja | Tag und Abstimmung in dritter Lesung bei allen 546 Vorlagen; die Abstimmung im Ausschuss steht im Ausschussbericht (474 von 474 gespeicherten Berichten zu einer Vorlage, 22.12.2026) |
-| Parlament | Was steht im Text? | Lücke belegt | bei 67 Entwürfen der XXVI. und XXVII. GP führt das Parlament die Fassungen nach Ausschuss und Nationalrat nicht (gezählt am 20.12.2026, `draftVersionsUnlisted` in `shared/utils/lawStations.ts`) |
+| Parlament | Was steht im Text? | Lücke belegt | bei vier Bundesfinanzgesetzen (2020, 2021, 2025 und 2026) hat der Ausschuss den Text geändert, sein Bericht trägt ihn aber nicht; bei den übrigen von 1.143 beschlossenen Vorlagen und Anträgen steht er beim Bericht oder beim Beschluss (gezählt am 27.12.2026, `pnpm harness:text-versions`) |
 | Parlament | Womit hängt die Station zusammen? | ja | die Geschichtsseite der Vorlage trägt alle Schritte, dieselben 546 Vorlagen |
 | Parlament | Wie kann ich mitreden? | ja | Stellungnahme bis zum Ende des parlamentarischen Verfahrens, § 23b GOG-NR, eigenes Formular |
 | Parlament | Darf ich die Daten weiterverwenden? | ja | Listen CC BY 4.0, Dokumente freie Werke; Stellungnahmen ausgenommen (`/quellen`) |

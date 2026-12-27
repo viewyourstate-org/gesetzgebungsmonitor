@@ -518,19 +518,26 @@ export function lawStationPairQuestion(from: LawStationId, to: LawStationId, fir
 export type UnlistedSubject = 'zu diesem Antrag' | 'zu dieser Regierungsvorlage' | 'zur Regierungsvorlage'
 
 /**
- * Where a Vorlage's or an Antrag's record lists no versions of its text
- * (`textVersionsListed` in `server/utils/diff/stationDocuments.ts`,
- * 19.12.2026, maintainer's wording): the source's gap, with where the
- * answer stands. One sentence for the comparison's committee and plenary
- * station and for „Im Parlament" on the item's page and on its draft's.
+ * Where the versions of a Vorlage's or an Antrag's text are not known
+ * (19.12.2026, maintainer's wording): neither its record lists them nor do
+ * its report and its Beschluss carry them (`textVersionsOf` in
+ * `server/utils/parliament/textVersionsService.ts`). One sentence for the
+ * comparison's committee and plenary station and for „Im Parlament" on the
+ * item's page and on its draft's.
  *
- * `committeeChanged` is that answer where the page read the report
- * (27.12.2026, `committeeChangedTextOf`): then the sentence gives it.
+ * `committeeChanged` is what the report says where the page read it
+ * (27.12.2026, `committeeChangedTextOf`). Where it changed the text, its
+ * version alone is missing: the budget laws (55 and 380 d.B. XXVII, 67 and 68
+ * d.B. XXVIII). `unread`: one of the records did not arrive just now.
  */
-export function unlistedVersionsDe(subject: UnlistedSubject, committeeChanged?: boolean | null): string {
+export function unlistedVersionsDe(subject: UnlistedSubject, committeeChanged?: boolean | null, unread = false): string {
+  if (unread) return gapDe('unavailable', 'ob Ausschuss und Nationalrat den Text geändert haben.')
+  if (committeeChanged) {
+    return gapDe('notPublished', `Die Fassung des Gesetzestexts nach dem Ausschuss führt das Parlament ${subject} nicht. Der Ausschuss hat den Text geändert; das sagt sein Bericht.`)
+  }
   const answer = committeeChanged == null
     ? 'Ob der Ausschuss den Text geändert hat, steht in seinem Bericht.'
-    : `Der Ausschuss hat den Text ${committeeChanged ? '' : 'nicht '}geändert; das sagt sein Bericht.`
+    : 'Der Ausschuss hat den Text nicht geändert; das sagt sein Bericht.'
   return gapDe('notPublished', `Die Fassungen des Gesetzestexts nach Ausschuss und Nationalrat führt das Parlament ${subject} nicht. ${answer}`)
 }
 
@@ -547,16 +554,19 @@ export function unlistedSubjectDe(kind: ProcedureItemKind | null | undefined): U
 }
 
 /** What the page reads of its Vorlage's record for the gap. */
-type UnlistedEvidence = Pick<EnactmentInfo, 'amendedIn' | 'rvRecordUnread' | 'committeeReport' | 'committeeChangedText'>
+type UnlistedEvidence = Pick<EnactmentInfo, 'amendedIn' | 'textVersionsUnread' | 'rvRecordUnread' | 'committeeReport' | 'committeeChangedText'>
 
 /**
- * The record was read, a committee report exists to point to, and the
- * versions are missing: no list at all, or one that names neither text though
- * the report says the committee changed it (67 and 68 d.B. XXVIII, 27.12.2026).
+ * The record was read, and the versions are missing: not read just now; or,
+ * with a committee report to point to, not known at all, or known without a
+ * committee's text though the report says the committee changed it (67 and 68
+ * d.B. XXVIII, 27.12.2026).
  */
 function lacksVersions(e: UnlistedEvidence): boolean {
-  if (e.rvRecordUnread || !e.committeeReport) return false
-  return e.amendedIn === null || (e.amendedIn.length === 0 && Boolean(e.committeeChangedText))
+  if (e.rvRecordUnread) return false
+  if (e.textVersionsUnread) return true
+  if (!e.committeeReport) return false
+  return e.amendedIn === null || (!e.amendedIn.includes('ausschuss') && Boolean(e.committeeChangedText))
 }
 
 /**
@@ -570,13 +580,8 @@ export function itemVersionsUnlisted(e: UnlistedEvidence | null | undefined, kin
 
 /**
  * The same on a Ministerialentwurf's page, „zur Regierungsvorlage"
- * (20.12.2026). Measured on the cached GP XXVI–XXVIII records: 111 drafts
- * have a Vorlage whose record lists no versions (15 of GP XXVI, 96 of
- * XXVII, none of XXVIII), and the draft's own record carries a list in
- * each. In 41 that list names the committee's or the plenary's text, which
- * the page shows: the sentence stands only where it names neither
- * (`parliamentTexts` empty), 70 drafts, 67 after the exclusions below.
- * And only where the draft has one Vorlage: the draft's list
+ * (20.12.2026). The sentence stands only where the draft's own list names
+ * neither text (`parliamentTexts` empty). And only where the draft has one Vorlage: the draft's list
  * mirrors one Vorlage's documents, `enactment` is the last one
  * (`amendedStations` in `app/utils/spine.ts`), so with several the list
  * cannot speak for it (21/ME XXVII, 234 and 235 d.B.; branch review). Not

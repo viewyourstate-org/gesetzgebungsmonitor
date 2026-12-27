@@ -94,12 +94,12 @@ const standFacts = computed<Fact[]>(() => [
   ...(props.enactment.rvRecordUnread ? [{ key: 'verlauf', title: 'Verlauf' }] : []),
 ])
 
-/* The gap where the record lists no versions, after the Nationalrat's
- * Beschluss only: before it, a list not yet there says nothing. */
+/* The gap where the versions of the text are not known, after the
+ * Nationalrat's Beschluss only: before it, a list not yet there says nothing. */
 const unlistedNote = computed(() => {
   if (!props.versionsUnlisted) return null
   const outcome = parliamentOutcome(props.draft)
-  return outcome === 'decided' || outcome === 'amended' ? unlistedVersionsDe(props.versionsUnlisted, props.enactment.committeeChangedText) : null
+  return outcome === 'decided' || outcome === 'amended' ? unlistedVersionsDe(props.versionsUnlisted, props.enactment.committeeChangedText, props.enactment.textVersionsUnread) : null
 })
 
 /* One sub-section per step that happened and has something to say
@@ -200,9 +200,9 @@ const documents = computed(() =>
         <GapNote kind="unavailable" :text="PARLIAMENT_RECORD_DE.recordUnread(recordSubjectDe(item))" />
       </template>
     </FactList>
-    <!-- No list of the text's versions on the item's record (19.12.2026):
-         „Stand" then says nothing about the text (framing.md, „Text
-         unverändert beschlossen" needs a text list), and this says why —
+    <!-- The versions of the item's text are not known, or the committee's is
+         missing (19.12.2026): „Stand" then says nothing it cannot prove
+         (framing.md, „Text unverändert beschlossen"), and this says why —
          once the Nationalrat decided, where a committee's text would be. -->
     <GapNote v-if="unlistedNote" :text="unlistedNote" class="mt-3 text-sm" />
     <!-- On a motion's own page (16.11.2026): the motion itself — what it

@@ -227,9 +227,9 @@ export function missingStationReason(
   /** The linked Vorlage is a treaty's (`treatyKindOf`). */
   treaty: TreatyKind | null = null,
   /**
-   * The item as the gap names it („zu diesem Antrag") where its own record
-   * lists no versions of its text (`textVersionsListed`); null where it
-   * does, or on a draft's record.
+   * The item as the gap names it („zu diesem Antrag") where nobody can say
+   * which versions its text has (`textVersionsOf`); null where the list is
+   * known, or on a draft's record.
    */
   unlistedSubject: UnlistedSubject | null = null,
   /** The item the page is of; null for a Ministerialentwurf, whose sentence says „Entwurf". */

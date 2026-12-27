@@ -325,7 +325,9 @@ export function groupVersionsByStation(versions: readonly { station: string; url
  * committee's and the plenary's —, one document per station. The page of a
  * Vorlage or motion reads its record so (`assembleVorlageDetail`), and so
  * does a draft's page for the motion that carries it (`motionRecordOf`):
- * the list opens with the item's text, which its page shows elsewhere.
+ * the list opens with the item's text, which its page shows elsewhere. Where
+ * the record has no list, the caller has put the one its report and its
+ * Beschluss give in its place (`withVersions`).
  */
 export function itemTextEvolution(content: Pick<DraftDetailContent, 'statements'> | null | undefined): DraftDocument[] {
   return groupVersionsByStation(

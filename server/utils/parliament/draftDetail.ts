@@ -56,6 +56,7 @@ import { amendmentMoverClubsOf, amendmentOfUrl, moverClubsOf, treatyKindOf, type
 import { resolveTreatyBgbl } from './staatsvertraege'
 import { resolveMergedInto } from './mergedInto'
 import { committeeReportOf } from './committeeReportService'
+import { textVersionsWithin, withVersions } from './textVersionsService'
 import { ownMotionVoteOf } from './committeeVote'
 import { takenUpWithin } from './takenUpService'
 import { ROUTES_BUDGET_MS, routePathsWithin, type RoutePaths } from './routePathsService'
@@ -356,6 +357,8 @@ export async function enactmentOfItem(
     // never throws.
     const committeeReport = findCommitteeReport(phase)
     const reportReading = committeeReportOf(committeeReport?.url, item)
+    // The versions of its text, where the record lists none from that report and the Beschluss (27.12.2026); it never throws.
+    const versionsReading = textVersionsWithin(rv.content ?? {}, item)
     // The Parlamentskorrespondenz's articles, each with its section's
     // heading where the article is read in time (22.12.2026), read beside
     // the lookups below; it never throws.
@@ -402,13 +405,14 @@ export async function enactmentOfItem(
       // ../ris/bgblService, as `findBgblIForItem` above).
       if (bgbl.number) enactment.bgblDate = await withinBudget(getBgblIssueDate(bgbl.number), BGBL_DATE_BUDGET_MS)
     }
-    // Three cases (14.11.2026): stations where the record's text list names
-    // them; an empty array where a list is there and names neither —
-    // „this Vorlage published no changed text"; null where the record was
-    // unreadable or carries no list at all (306 of GP XXVII, e.g. 770 d.B.,
-    // changed in committee by report 786 d.B.). Only null lets the spine fall
-    // back to the draft's mirror, and without one the change is unknown.
-    enactment.amendedIn = amendedStationsOf(rv.content?.statements?.documents)
+    // Three cases (14.11.2026): stations where the list of versions names
+    // them; an empty array where it names neither — „this Vorlage published
+    // no changed text"; null where the record was unreadable or nobody can
+    // say (`textVersionsOf`). Only null lets the spine fall back to the
+    // draft's mirror, and without one the change is unknown.
+    const versions = await versionsReading
+    enactment.amendedIn = amendedStationsOf(versions.documents)
+    if (versions.unread) enactment.textVersionsUnread = true
     // Where the committee's changes are explained — the report it filed,
     // linked from the Verlauf of the same payload.
     enactment.committeeReport = committeeReport
@@ -634,16 +638,19 @@ export async function getDraftDetail(
 async function readMotion(gp: string, kind: MotionRoute, inr: number, einlangen: string, currentGp: string): Promise<MotionRead> {
   const root: ProcedureRoot = { gp, ityp: itypOfItemKind(kind), inr }
   const content = await getGegenstand(root.gp, root.ityp, root.inr)
-    .then((d) => (d.content ?? {}) as DraftDetailContent & Pick<VorlageContent, 'einlangen' | 'vote'>)
+    .then((d) => (d.content ?? {}) as DraftDetailContent & Pick<VorlageContent, 'einlangen' | 'vote' | 'doktyp'>)
     .catch(() => null)
   const date = content?.einlangen ? content.einlangen.slice(0, 10) : einlangen.slice(0, 10)
-  const enactment = await enactmentOfItem(root, { label: rootCitation(root), url: parliamentItemUrl(root), date }, [], currentGp)
+  const [enactment, versions] = await Promise.all([
+    enactmentOfItem(root, { label: rootCitation(root), url: parliamentItemUrl(root), date }, [], currentGp),
+    content ? textVersionsWithin(content, root) : null,
+  ])
   // What the Antrag's own page showed, read as that page reads it
   // (`assembleVorlageDetail`), for where the page leads to the draft's.
   const own = content && kind === 'initiativantrag'
     ? { parliamentUrl: parliamentItemUrl(root), moverClubs: moverClubsOf(content.names, content.vote), documents: mapDocuments(content.documents) }
     : null
-  return motionReadOf(kind, enactment, content, own)
+  return motionReadOf(kind, enactment, content && withVersions(content, versions?.documents ?? null), own)
 }
 
 /** The period before `gp` that `findRelated` searches — none before the

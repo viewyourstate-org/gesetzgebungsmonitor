@@ -2,9 +2,10 @@
  * What the page of an item takes from the report of a committee of the
  * Nationalrat: whether the committee heard Auskunftspersonen (08.12.2026),
  * how it voted on the item (26.12.2026) and on the Abänderungsanträge to it,
- * and whether it changed the text (27.12.2026). The rules are
- * `committeeHearing.ts`, `committeeVote.ts` and `committeeAmendments.ts`;
- * this file is the one cached reading around them.
+ * and whether it changed the text, with the text its record carries
+ * (27.12.2026). The rules are `committeeHearing.ts`, `committeeVote.ts`,
+ * `committeeAmendments.ts` and `textVersions.ts`; this file is the one cached
+ * reading around them.
  *
  * TWO REQUESTS PER REPORT, ONCE A WEEK. The report's record (its detail
  * JSON, for its vote and the address of the „Berichterstattung" document —
@@ -59,6 +60,7 @@ import { reportDocumentOf, reportHearingOf, reportItemOf, reportParagraphs, samm
 import { committeeVoteOf, namesItem, voteOnItem, type ItemRef } from './committeeVote'
 import { mapDocuments, type RawDocumentGroup, type RawStage } from './detailJson'
 import { mainItemsOfReport, type ReportReference } from './mergedInto'
+import { lawTextGroupOf, type VersionStep } from './textVersions'
 
 /** What the page waits for the reading: as long as the other enrichment of the same row (`RIS_JOIN_BUDGET_MS` in `draftDetail.ts`). */
 export const REPORT_BUDGET_MS = 2_000
@@ -95,6 +97,8 @@ interface ReportReading {
   amendments: CommitteeAmendments | null
   /** `committeeChangedTextOf`. */
   changedText: boolean | null
+  /** The addresses of the law text its record carries (`lawTextGroupOf`). */
+  lawText: RawDocumentGroup | null
   /** The items the report is on (`mainItemsOfReport`), by number. */
   items: ItemRef[]
 }
@@ -119,12 +123,13 @@ const readReport = defineCachedFunction(
       vote: committeeVoteOf(content?.stages, texts),
       amendments: committeeAmendmentsOf(content?.stages, texts),
       changedText: committeeChangedTextOf(content?.stages),
+      lawText: lawTextGroupOf(content?.documents),
       items: mainItemsOfReport(content?.reference).map(({ gp, ityp, inr }) => ({ gp, ityp, inr })),
     }
   },
   {
-    // v2 since 27.12.2026: the Abänderungsanträge and whether the text was
-    // changed beside the vote; `committee-hearing-v2` until 26.12.2026,
+    // v2 since 27.12.2026: the Abänderungsanträge, whether the text was
+    // changed and that text beside the vote; `committee-hearing-v2` until 26.12.2026,
     // which held the hearing alone.
     name: 'committee-report-v2',
     base: DERIVED_CACHE,
@@ -214,4 +219,16 @@ export async function committeeReportOf(
     amendments: onItem?.amendments ?? null,
     changedText: onItem?.changedText ?? null,
   }
+}
+
+/**
+ * Whether the committee changed the text of `item`, and the text its report
+ * carries, for the list of versions (`textVersionsService.ts`). Not known
+ * where the report is on another item. Throws where the report was not read:
+ * the caller states what follows from it.
+ */
+export async function committeeTextOf(reportUrl: string, item: ProcedureRoot): Promise<VersionStep> {
+  const ref = reportItemOf(reportUrl)
+  const reading = ref ? await readReport(ref.gp, ref.inr) : null
+  return reading && namesItem(reading.items, item) ? { changed: reading.changedText, text: reading.lawText } : { changed: null, text: null }
 }

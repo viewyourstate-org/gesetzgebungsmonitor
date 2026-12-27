@@ -110,7 +110,8 @@ async function clauseBlocks(
   motion: DraftMotion | null,
 ): Promise<TextBlock[][]> {
   const { gp, inr } = root
-  const { found: stations } = await lawStationsOf(root, detail.content ?? {}, motion)
+  const { found: stations, versions } = await lawStationsOf(root, detail.content ?? {}, motion)
+  if (versions.failed && [from, to].some((id) => id === 'ausschuss' || id === 'plenum')) throw versions.failed
   const out: TextBlock[][] = []
   for (const id of [from, to]) {
     const html = stations.get(id)?.html

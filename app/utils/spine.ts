@@ -454,14 +454,14 @@ const carries = (d: Pick<DraftDetail, 'textEvolution'>, prefix: string) =>
  * The bar read the silence and stated „Text unverändert beschlossen".
  *
  * THREE CASES, NOT TWO (14.11.2026). `amendedIn` is an array where the
- * Vorlage's record carries a text list — empty where the list names neither
- * station, which is the only ground for „unverändert" —, and null where the
- * record was unreadable or carries no list at all. Then the mirror is the
- * best evidence left; where it names no parliamentary text either, the
- * mirror cannot tell a list without changes from no list, and whether the
- * text changed is unknown (`listed: false`). 306 records of GP XXVII carry no
- * list: 770 d.B., whose committee report 786 d.B. adopts the text „unter
- * Berücksichtigung des … Abänderungsantrages", read „Text unverändert
+ * versions of the text are known, from the Vorlage's record or from its
+ * report and its Beschluss (`textVersionsOf`) — empty where neither step
+ * changed it, which is the only ground for „unverändert" —, and null where
+ * they are not. Then the mirror is the best evidence left; where it names no
+ * parliamentary text either, the mirror cannot tell a list without changes
+ * from no list, and whether the text changed is unknown (`listed: false`).
+ * Until the report was read, 770 d.B. XXVII, whose committee adopted the text
+ * „unter Berücksichtigung des … Abänderungsantrages", read „Text unverändert
  * beschlossen" (docs/research/plenum-aenderung-ohne-textliste.md).
  *
  * A SECOND WITNESS FOR THE PLENUM (14.11.2026): an Abänderungsantrag the
@@ -476,15 +476,11 @@ const carries = (d: Pick<DraftDetail, 'textEvolution'>, prefix: string) =>
  * where only the Verlauf does); it says nothing about the committee.
  *
  * AND ONE FOR THE COMMITTEE (27.12.2026): its report recommends the
- * „veränderten Gesetzesvorschlag" (`committeeChangedText`). It answers for
- * the Vorlagen whose record carries no list, 44 of those a committee changed
- * in GP XXVII (32 have a draft, whose own list names the texts), and corrects
- * the list where it leaves the committee's text out: 67 and 68 d.B. XXVIII,
- * the budget laws of 2025, stood as „unverändert beschlossen" though the
- * committee had changed both. All 46 reports were read; where the list names
- * an Ausschussfassung the two witnesses agree throughout. „unveränderten" is
- * no proof for the whole: the plenary comes after, so without a list the
- * outcome stays „beschlossen".
+ * „veränderten Gesetzesvorschlag" (`committeeChangedText`). It corrects the
+ * list where that leaves the committee's text out: 67 and 68 d.B. XXVIII, the
+ * budget laws of 2025, stood as „unverändert beschlossen" though the
+ * committee had changed both. „unveränderten" is no proof for the whole: the
+ * plenary comes after.
  */
 interface TextChanges {
   /** The bodies that changed the text, in procedural order. */

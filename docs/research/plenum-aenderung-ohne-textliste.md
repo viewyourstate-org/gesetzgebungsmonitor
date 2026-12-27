@@ -2,8 +2,13 @@
 
 **Stand 14.11.2026: gebaut.** Ein angenommener Abänderungsantrag zählt als
 Änderung im Plenum, und eine fehlende Textliste gilt als unbekannt
-(`amendedIn: null`), nicht als leer. Diese Notiz ist die Messung dazu; offen
-ist der Zeuge für den Ausschuss (unten).
+(`amendedIn: null`), nicht als leer. Diese Notiz ist die Messung dazu.
+
+**Nachtrag 27.12.2026: Die Texte gibt es doch.** Wo die Liste fehlt, stehen
+sie beim Bericht des Ausschusses und beim Beschluss des Nationalrats, und der
+Bericht sagt, ob der Ausschuss den Text geändert hat. Der Monitor liest sie
+seither dort (`server/utils/parliament/textVersions.ts`; nachgemessen mit
+`pnpm harness:text-versions`).
 
 ## Messung
 
