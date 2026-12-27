@@ -144,6 +144,24 @@ describe('compareReadTexts — an instruction whose announced text one side did 
     expect(got.unreadAnnounced).toBeUndefined()
   })
 
+  it('withholds what the two texts say of the Inhaltsverzeichnis each in its own way, where one announces an entry not found (Burgenland LGBl. Nr. 59/2018, Z 1 to 3; 27.12.2026)', () => {
+    const word = unit('Z4', 'Im § 2 wird das Wort „Rotwild“ durch das Wort „Rot- und Gamswild“ ersetzt.')
+    const contents = (id: string, text: string) => ({ ...unit(id, text) as object, heading: text }) as never
+    const entwurf = [
+      contents('Z1', 'Der Eintrag im Inhaltsverzeichnis zu § 28 lautet: „Kündigung“'),
+      contents('Z2', 'Der Eintrag im Inhaltsverzeichnis zu § 177 lautet: „Rechnungsprüferinnen und Rechnungsprüfer des Betriebsratsfonds“'),
+      word,
+    ]
+    const verdict = (entry: string) => compareReadTexts('entwurf', 'lgbl', [{ units: entwurf, text: '' }, { units: [contents('Z1', `Im Inhaltsverzeichnis lauten die Eintragungen zu §§ 28 und 177:${entry}`), word], text: '' }], [doc('Entwurf'), doc('LGBl. Nr. 59/2018')])
+    const got = verdict('')
+    expect(got.units.map((u) => [u.id, u.change])).toEqual([['Z4', 'unchanged']])
+    // The draft's Z 2 is no Z 2 of the Landesgesetzblatt: both went into its Z 1.
+    expect(got.withheld).toEqual([{ law: 'Abschussplanverordnung', id: 'Z1', reason: 'announced' }, { law: 'Abschussplanverordnung', id: 'Z1', fromId: 'Z2', reason: 'announced' }])
+    expect(got.unreadAnnounced).toBeUndefined()
+    // Where both texts were read, what they say differently is shown.
+    expect(verdict(' „Beendigung“').withheld).toEqual([])
+  })
+
   it('shows an instruction whose announced text both sides lack, and names it as unread', () => {
     const toc = unit('Z1', 'Im Inhaltsverzeichnis lautet die den § 27 betreffende Zeile:')
     const word = unit('Z2', 'Im § 2 wird das Wort „Rotwild“ durch das Wort „Rot- und Gamswild“ ersetzt.')

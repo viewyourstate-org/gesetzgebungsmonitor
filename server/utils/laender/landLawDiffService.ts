@@ -35,7 +35,7 @@ import { storageKeyOf } from '../cache/key'
 import { onlyComplete, type Gathered } from '../cache/gathered'
 import { staleWithin } from '../cache/stale'
 import { LAND_COMPARISON_STALE_S } from '../cache/ttl'
-import { summarizeDiff } from '../diff/lawDiff'
+import { isAboutContents, summarizeDiff } from '../diff/lawDiff'
 import type { LawUnit } from '../lawtext/lawUnits'
 import { announcedKey, announcedReading, announcedVerdict } from './announcedText'
 import { comparedText, diffLandDraft, packageChanges } from './landLawDiff'
@@ -195,10 +195,19 @@ function settleAnnounced(all: LawDiffUnit[], x: readonly LawUnit[], y: readonly 
   const units: LawDiffUnit[] = []
   const withheld: LandLawDiffResponse['withheld'] = []
   const unread: NonNullable<LandLawDiffResponse['unreadAnnounced']> = []
-  for (const u of all) {
+  const verdicts = new Map(all.map((u) => {
     const from = u.fromId === null || u.fromText === null ? undefined : before.get(announcedKey(u.fromId, u.fromText))
     const to = u.change === 'removed' || u.toText === null ? undefined : after.get(announcedKey(u.id, u.toText))
-    const verdict = announcedVerdict(u.change, from, to)
+    return [u, announcedVerdict(u.change, from, to)] as const
+  }))
+  const entries = lostEntries(all, (u) => verdicts.get(u) === 'unread')
+  for (const u of all) {
+    const lost = entries.get(u)
+    if (lost !== undefined) {
+      if (lost) withheld.push(lost)
+      continue
+    }
+    const verdict = verdicts.get(u)
     if (verdict === 'withhold') {
       withheld.push({ law: u.article, id: u.id, ...(u.fromId && u.fromId !== u.id ? { fromId: u.fromId } : {}), reason: 'announced' })
       continue
@@ -207,6 +216,29 @@ function settleAnnounced(all: LawDiffUnit[], x: readonly LawUnit[], y: readonly 
     units.push(u)
   }
   return { units, withheld, unread }
+}
+
+/**
+ * What the two texts say of one law's Inhaltsverzeichnis, each in its own
+ * way: the draft in three instructions, the Landesgesetzblatt in one that
+ * announces the entries, which no reader finds (Burgenland LGBl. Nr. 59/2018,
+ * 60/2024 and 12/2015; 27.12.2026). None pairs with another, and each stood
+ * as gone or as new with entries both documents carry. Withheld together:
+ * each of the draft's names the first of the later text, which needs no entry
+ * of its own then (null).
+ */
+function lostEntries(all: readonly LawDiffUnit[], isUnread: (u: LawDiffUnit) => boolean): Map<LawDiffUnit, LandLawDiffResponse['withheld'][number] | null> {
+  const left = all.filter((u) => (u.change === 'removed' || u.change === 'inserted') && isAboutContents(u.heading))
+  const lost: ReturnType<typeof lostEntries> = new Map()
+  for (const later of left.filter((u, i) => u.change === 'inserted' && left.findIndex((o) => o.change === 'inserted' && o.article === u.article) === i)) {
+    const ofLaw = left.filter((u) => u.article === later.article)
+    const earlier = ofLaw.filter((u) => u.change === 'removed')
+    if (!earlier.length || !ofLaw.some(isUnread)) continue
+    for (const u of ofLaw) lost.set(u, { law: u.article, id: u.id, reason: 'announced' })
+    for (const u of earlier) lost.set(u, { law: later.article, id: later.id, ...(u.id === later.id ? {} : { fromId: u.id }), reason: 'announced' })
+    lost.set(later, null)
+  }
+  return lost
 }
 
 /**
