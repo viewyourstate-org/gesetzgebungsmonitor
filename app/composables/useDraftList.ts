@@ -49,7 +49,7 @@ export function useDraftList(filters: DraftFilters, sources: {
   laender: Ref<LandCode[]>
 }) {
   const { bund, laender: chosenLaender } = sources
-  const { statusFilter, periodView, span, laenderSpan, ministry, qDebounced, sort, reversed, stations, eu, begutachtung, weg, impliedKinds, thema, eingebracht, nachher } = filters
+  const { statusFilter, periodView, span, laenderSpan, ministry, qDebounced, sort, reversed, stations, eu, begutachtung, weg, impliedKinds, thema, eingebracht } = filters
 
   /* What the list asks its sources for (`listRequestsOf`, 22.12.2026): the
    * halves and the late answers below read it, so the filtered feed asks
@@ -385,7 +385,6 @@ export function useDraftList(filters: DraftFilters, sources: {
     weg: weg.value,
     thema: thema.value,
     eingebracht: eingebracht.value,
-    nachher: nachher.value,
     impliedKinds: impliedKinds.value,
   }))
   const list = computed(() => listRowsOf(listFilters.value, { bund: bund.value, laender: chosenLaender.value }, listData.value))
@@ -400,7 +399,6 @@ export function useDraftList(filters: DraftFilters, sources: {
     if (patch.weg !== undefined) weg.value = patch.weg
     if (patch.begutachtung !== undefined) begutachtung.value = patch.begutachtung
     if (patch.eingebracht !== undefined) eingebracht.value = patch.eingebracht
-    if (patch.nachher !== undefined) nachher.value = patch.nachher
     if (patch.ministry !== undefined) ministry.value = patch.ministry
   }, { immediate: true })
 
@@ -411,7 +409,6 @@ export function useDraftList(filters: DraftFilters, sources: {
   const facetAnswers = part('facetAnswers')
   const appliedView = part('appliedView')
   const appliedMovers = part('appliedMovers')
-  const appliedAfterMoving = part('appliedAfterMoving')
   const ohneApplied = part('ohneApplied')
   const antraegeInView = part('antraegeInView')
   const antraegeOfPeriod = part('antraegeOfPeriod')
@@ -537,7 +534,6 @@ export function useDraftList(filters: DraftFilters, sources: {
     afterMovingAsOf,
     afterMovingSourceList,
     appliedMovers,
-    appliedAfterMoving,
     moverOptions,
     appliedView,
     chosenView,

@@ -270,9 +270,6 @@ const enactedGp = computed(() => enacted.value.gp ?? currentGp.value)
 /* The decided Anträge of the running period, whatever the block falls back to. */
 const decided = computed(() => bundDecidedRows(source(antraege), [...(meRv.data.value?.topics.named ?? []), ...(namedAtParlament.data.value ?? [])]))
 const decidedShown = computed(() => decided.value.rows)
-/* The link to the Anträge whose text changed, only where the period's count exists:
- * before the script has run for a new period its list holds no row (branch review, 20.12.2026). */
-const changedTextCounted = computed(() => !!antraege.data.value?.afterMovingMeasured)
 /* The count's day, where a shown row carries the two lines (`afterMovingRowDe`): the file's, or a live count's (`bundDecidedRows`). */
 const decidedAsOf = computed(() => decided.value.asOf)
 const decidedSources = computed(() => decided.value.sources)
@@ -502,15 +499,8 @@ const rankedStands = computed(() => meState.value !== 'ready' || rankedShown.val
         </ListHeader>
         <EntryList v-if="decidedShown.length" :entries="decidedShown" lead="Antrag" :heading-level="4" class="mt-3" />
         <!-- The committee's motions missing where the item list was not read
-             (22.12.2026), and why a shown row has no line, in the list's
-             words (22.12.2026). -->
+             (22.12.2026), and why a shown row has no line (22.12.2026). -->
         <GapNotes :notes="decided.notes" class="mt-3 text-sm text-ink-muted" />
-        <!-- The list by the rows' line (20.12.2026): every Antrag of the
-             period, decided or promulgated, whose text changed since it
-             was moved; a set wider than the block's, so its own link. -->
-        <p v-if="changedTextCounted" class="mt-3 text-sm">
-          <NuxtLink :to="ENACTED.decided.changedText.to" class="inline-flex min-h-target items-center link-nav">{{ ENACTED.decided.changedText.label }} →</NuxtLink>
-        </p>
         <!-- The line's credit and Methode, as under the list (branch
              review, 19.12.2026: CLAUDE.md, credit at the content), where a
              shown row carries a count. -->

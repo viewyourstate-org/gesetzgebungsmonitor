@@ -138,7 +138,9 @@ export function nachFilter(
   for (const d of split) for (const [key, z] of Object.entries(d.filter!)) {
     const teile = filterSchluesselTeile(key)
     if (!teile) continue
-    /* `nachher=neu`, counted before the merge (27.12.2026): `geaendert` is
+    /* The filter `nachher` went on 28.12.2026 (`AFTER_MOVING_FORMER_FILTER_DE`):
+     * no fetch counts under it any more, and these rows are its past. In it
+     * `nachher=neu` was counted until the merge of 27.12.2026: `geaendert` is
      * the union of the two old values, and a row of its own would stand as
      * raw `nachher=neu` on `/zugriffe`, which has no name for it. */
     const merged = teile.param === 'nachher' && teile.wert === 'neu' ? 'geaendert' : teile.wert

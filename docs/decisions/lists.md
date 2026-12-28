@@ -174,10 +174,7 @@ and the search answer. How a list loads and words its notes:
   Plenarfassung, else Ausschussfassung) by `getRootLawDiff`, the function
   behind the comparison on the motion's page, never a copy. An Antrag decided
   without a changed text and not yet promulgated says nothing about its text
-  (`framing.md`, „Text unverändert beschlossen"). The select knows one class
-  for every change, „geändert" (maintainer): the count cannot tell an inserted
-  rule from an inserted technicality, and a class of its own for inserted
-  units read as if it could. The row has two lines, each the pills of its
+  (`framing.md`, „Text unverändert beschlossen"). The row has two lines, each the pills of its
   comparison on the motion's page (maintainer): first what the motion as
   moved changes in the law in force, counted as the legend of „Was ändert der
   Entwurf?" counts its §§, the check's marks included; under it what
@@ -188,13 +185,15 @@ and the search answer. How a list loads and words its notes:
   as that many changes, and an arrow from count to count hid units in and
   out that cancel. „Trägerrakete" is never our label: the
   „Methode" quotes it as Parliament's word, with its source.
-- **The select sets no threshold, and nothing is ordered by these counts**
-  (maintainer; `shared/utils/draftList/afterMoving.ts`). „Geändert" is any
-  change, one word or a hundred units: no official body set a yardstick
-  (`antragAfterMoving.ts`). „Unverändert" stands beside it, so that standstill
-  is as findable as change. Motions no value can place are counted, each with
-  its lead word. `/bund` links the value „geändert" (maintainer): the list
-  behind it offers the other in the same select.
+- **No filter, no threshold and no order by these counts** (maintainer,
+  28.12.2026; `shared/utils/draftList/afterMoving.ts`). The pills stand in
+  every counted row, so the row says it: the select „geändert / unverändert"
+  and the link to it from `/bund` went when the rows began to carry both
+  lines. No official body set a yardstick for how much change fills a motion
+  (`antragAfterMoving.ts`), so nothing marks, sorts or narrows by the counts.
+  Why a decided motion's row stands without the lines its page says, and
+  `/bund` counts the cases over its rows (`afterMovingGapNotes`). An address
+  that still carries `?nachher=` is the list without it.
 - **The past stands in a committed file, what was decided since is counted
   live** (maintainer; `pnpm corpus:antrag-fuellung -- --gp <GP> --write`,
   `shared/data/antrag-nach-einbringung.json`, `antragAfterMovingLive.ts`). A

@@ -19,9 +19,9 @@
  * - `<liste>`: `bund` or `laender`. A Land's list folds into `laender`, so
  *   the set stays small.
  * - `<param>`: the address's own name for the filter (`status`, `station`,
- *   `norm`, `begutachtung`, `wer`, `nachher`, `eu`, `thema`, `ministry`,
+ *   `norm`, `begutachtung`, `wer`, `eu`, `thema`, `ministry`,
  *   `eingebracht`, `gp`, `landtag`, `zeitraum`, `q`).
- * - `<wert>`: the parsers' closed values for the first seven; a topic label
+ * - `<wert>`: the parsers' closed values for the first six; a topic label
  *   the list's answers carry (or `ohne`), a ministry code of the period's
  *   drafts (as `?ressort=` is checked, `ressortScope.ts`), a Klub set the
  *   list offers — anything else `andere`; a period the calendars hold; a
@@ -67,7 +67,6 @@ export interface FilterVokabular {
 const STATUS = new Set(['open', 'closed'])
 const NORM = new Set(['gesetz', 'verordnung', 'staatsvertrag', 'andere'])
 const BEGUTACHTUNG = new Set(['mit', 'ohne', 'unzugeordnet'])
-const NACHHER = new Set(['geaendert', 'unveraendert'])
 const STATIONS = new Set<string>(DRAFT_STATION_ORDER)
 const WEGE = new Set<string>(ROUTES)
 /* The newest period the calendar has a row for; one past it is the highest a list answers (`parseGp`). */
@@ -99,7 +98,6 @@ export function filterZaehlSchluessel(liste: ListFeedListe, f: Partial<ListRowsF
   const implied = new Set<string>(f.impliedKinds ?? [])
   const carriesValue = (k: string) => (k === 'ministerien' && !!f.ministry) || (k === 'klubs' && !!f.eingebracht)
   for (const k of f.weg ?? []) if (inSet(WEGE, k) && !implied.has(k) && !carriesValue(k)) add('wer', k)
-  if (inSet(NACHHER, f.nachher)) add('nachher', f.nachher)
   if (f.eu === 'umsetzung') add('eu', 'umsetzung')
   for (const t of f.thema ?? []) add('thema', t === TOPIC_NONE ? TOPIC_NONE : inSet(vocab.themen, t) ? t : ANDERER_WERT)
   if (f.ministry) {

@@ -1,25 +1,21 @@
 <!--
-  „Gesetzestext seit der Einbringung" (18.12.2026, maintainer's decision;
-  a committee's motion's too since 22.12.2026;
-  `shared/utils/draftList/afterMoving.ts`): what is compared, what a count cannot tell,
-  why there is no threshold, and the word „Trägerrakete" only as the
-  Parliament's own, with its source. One entry of a `<dl>`: in the list's
-  Methode (`MethodEntwurfsliste`, with the select's sentences, `list`) and
-  under the decided Anträge on `/bund` (branch review, 19.12.2026), so the
-  lines' method stands wherever the lines do.
+  „Bei der Einbringung" and „Seit der Einbringung", the two lines of a
+  motion's row (18.12.2026, maintainer's decision; a committee's motion's
+  too since 22.12.2026; `shared/utils/draftList/afterMoving.ts`): what is
+  compared, what a count cannot tell, why there is no threshold, the word
+  „Trägerrakete" only as the Parliament's own, with its source, and which
+  motions stand without the lines. One entry of a `<dl>`: in the list's
+  Methode (`MethodEntwurfsliste`) and under the decided Anträge on `/bund`
+  (branch review, 19.12.2026), so the lines' method stands wherever the
+  lines do.
 -->
 <script setup lang="ts">
 import { AFTER_MOVING_PERIODS_DE, TRAEGERRAKETEN_SOURCE } from '~/utils/afterMoving'
-
-defineProps<{
-  /** In the list, with its select: say what stands under no value. */
-  list?: boolean
-}>()
 </script>
 
 <template>
   <div>
-    <dt>„Gesetzestext seit der Einbringung“: was Ausschuss und Nationalrat am Gesetzestext eines Antrags geändert haben</dt>
+    <dt>„Bei der Einbringung“ und „Seit der Einbringung“: was ein Antrag am geltenden Recht ändert und was Ausschuss und Nationalrat seither an seinem Gesetzestext geändert haben</dt>
     <dd>
       Bei einem beschlossenen oder kundgemachten Initiativantrag oder
       Ausschussantrag vergleicht der Monitor den Gesetzestext, wie der
@@ -60,17 +56,12 @@ defineProps<{
       der letzten gespeicherten Zählung beschlossen oder kundgemacht, zählt
       der Monitor ihn beim Aufruf. Die Seite jedes Antrags vergleicht die
       Texte jederzeit.
-      <template v-if="list">
-        Unter „geändert“ steht jeder Antrag, dessen zweite Zeile mindestens
-        eine Änderung nennt, unter „unverändert“ jeder, dessen Text blieb,
-        wie er war.
-        Unter keiner Auswahl steht ein Antrag, dessen Texte sich nicht
-        vergleichen ließen, etwa weil einer nur als PDF vorliegt; die Liste
-        sagt, wie viele das sind. Auch ein Antrag, der beschlossen und noch
-        nicht kundgemacht ist und zu dem kein geänderter Text veröffentlicht
-        wurde, steht unter keiner Auswahl: Ob sein Text unverändert blieb,
-        belegt erst die Kundmachung.
-      </template>
+      Ohne die zwei Zeilen steht ein Antrag, dessen Texte sich nicht
+      vergleichen ließen, etwa weil einer nur als PDF vorliegt; die Seite
+      des Antrags nennt den Grund. Auch ein Antrag, der beschlossen und
+      noch nicht kundgemacht ist und zu dem kein geänderter Text
+      veröffentlicht wurde, hat sie nicht: Ob sein Text unverändert blieb,
+      belegt erst die Kundmachung.
     </dd>
   </div>
 </template>

@@ -25,6 +25,11 @@
  * empty. What the list says of a register that is not read is held in
  * `tests/listRows.test.ts` and `tests/closedSources.test.ts` (24.12.2026).
  *
+ * Many addresses carry `nachher=…`, a filter until 28.12.2026. The matrix
+ * keeps drawing it, since dropping a dimension would reshuffle every case
+ * drawn after it, and so freezes that an old address opens the list
+ * without it and loses the parameter.
+ *
  * `ORACLE_UPDATE=1 pnpm vitest run tests/draftListOracle.test.ts` writes
  * `tests/fixtures/draftListOracle.json`; every other run compares with it.
  */
@@ -144,7 +149,7 @@ const DIMS: Record<string, (string | string[])[]> = {
   eu: ['', 'umsetzung'],
   thema: [[], ['Budget und Finanzen'], ['Gesundheit und Ernährung', 'Soziales'], ['ohne']],
   eingebracht: ['', 'NEOS,ÖVP,SPÖ', 'FPÖ', 'ohne'],
-  /* `neu` is the old address value of the texts with inserted units, read as `geaendert` (`parseAfterMoving`). */
+  /* A former parameter: no value of it narrows the list (the header says why it stays). */
   nachher: ['', 'neu', 'geaendert', 'unveraendert'],
   q: ['', 'gesetz', 'Salzburger', '1200/A'],
   span: ['', 'gp=XXVII', 'von=2026-09-01&bis=2026-12-15', 'von=2026-11-01', 'landtag=sbg-16'],
@@ -312,7 +317,7 @@ function pageSteps(filters: Record<string, unknown>, sources: ListSources): void
   f.reversed!.value = settled.reversed
 }
 
-const FILTER_KEYS = ['statusFilter', 'norm', 'gp', 'landtag', 'von', 'bis', 'ministry', 'q', 'qDebounced', 'sort', 'reversed', 'stations', 'eu', 'begutachtung', 'weg', 'thema', 'eingebracht', 'nachher'] as const
+const FILTER_KEYS = ['statusFilter', 'norm', 'gp', 'landtag', 'von', 'bis', 'ministry', 'q', 'qDebounced', 'sort', 'reversed', 'stations', 'eu', 'begutachtung', 'weg', 'thema', 'eingebracht'] as const
 
 /* A value as frozen: refs read, empty values left out by the caller. */
 const plain = (v: unknown): unknown => JSON.parse(JSON.stringify(toValue(v) ?? null))
@@ -329,7 +334,7 @@ const SAID = [
   'nothingReadable', 'laenderFailed', 'unreadableLaender', 'unreadGaps',
   'countLabel', 'countPending', 'countSummary', 'visibleKinds', 'latePending', 'listPending', 'gateStatus',
   'afterMovingAsOf', 'pastSpan', 'bundGpInView', 'selectedGp', 'othersInView',
-  'chosenView', 'appliedView', 'appliedMovers', 'appliedAfterMoving', 'standing', 'applyingLaender',
+  'chosenView', 'appliedView', 'appliedMovers', 'standing', 'applyingLaender',
 ] as const
 
 interface Frozen {

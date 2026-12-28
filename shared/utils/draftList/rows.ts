@@ -49,9 +49,7 @@ import { landsWayUnread, landtagUnreadDe } from '../landtagUnread'
 import { antragHaystack, federalLawHaystack, landAntragHaystack, openVorlageHaystack, treatyHaystack } from '../searchHaystack'
 import { matchesQuery } from '../textMatch'
 import { topicMatches } from '../topics'
-import { antragAfterMovingAdmits } from './afterMoving'
 import {
-  afterMovingAdmitsRow,
   antraegeAtStations,
   antragDraftsKnownOf,
   antragStandsIn,
@@ -64,10 +62,8 @@ import {
   facetReasonsFor,
   facetsStanding,
   isWithoutDraft,
-  type ListRowKind,
   joinAntragLaws,
   openVorlagenAtStations,
-  rowKindsStanding,
   rowTotal,
   searchBundHalves,
   treatyRowsOf,
@@ -82,7 +78,7 @@ import { landAntraegeShownIn, landAntragStandsIn, landLawFacetsOf } from './land
 import { moverAdmitsAntrag } from './movers'
 import type { DraftCountInput, RowKinds } from './notes'
 import { landUnavailableOf, type ListRequests, listRequestsOf, type ListSources, OHNE_LANDS } from './requests'
-import { afterMovingApplyTo, ANTRAG_KINDS, antragOhneRowsOf, type ArtView, antragRowsOf, moversApplyTo, type RouteFilter, viewAdmitsLandLaw } from './view'
+import { ANTRAG_KINDS, antragOhneRowsOf, type ArtView, antragRowsOf, moversApplyTo, type RouteFilter, viewAdmitsLandLaw } from './view'
 
 /** What a Land's draft and an entry its list names without a number both carry, and the list's controls read (`landAdmitsAt`). */
 type LandItemFacts = Pick<LandConsultation, 'land' | 'kind' | 'title' | 'startedAt' | 'deadline' | 'placedAt'>
@@ -138,7 +134,7 @@ function countByKind(items: readonly { kind: RisConsultationKind }[]): Partial<R
  */
 export function listRowsOf(filters: ListRowsFilters, sources: ListSources, data: ListRowsData) {
   const { bund, laender: chosenLaender } = sources
-  const { status: statusFilter, stations, ministry, thema, eu, eingebracht, nachher, sort, reversed, q } = filters
+  const { status: statusFilter, stations, ministry, thema, eu, eingebracht, sort, reversed, q } = filters
 
   /* What the list asks its sources for (`listRequestsOf`): the page's
    * requests are decided by the same call, so the wanted-ness read below is
@@ -283,7 +279,7 @@ export function listRowsOf(filters: ListRowsFilters, sources: ListSources, data:
    * apply to the view's rows is not drawn, and its value drops (`coherent`).
    * By the sources and the chosen values only, never by a late answer, so a
    * value is never dropped while its answer is on its way. */
-  const standing = facetsStanding({ bund, chosen: chosenView, eu: Boolean(eu) })
+  const standing = facetsStanding({ bund, chosen: chosenView })
 
   /**
    * The options of „Art", „Entwurf" and the route that cannot be offered
@@ -324,21 +320,6 @@ export function listRowsOf(filters: ListRowsFilters, sources: ListSources, data:
    * are rows.
    */
   const appliedMovers = bund && eingebracht && moversApplyTo(appliedView) ? eingebracht : ''
-  /**
-   * „Gesetzestext seit der Einbringung" (18.12.2026, `afterMoving.ts`): a
-   * fact of an Initiativantrag's row alone, so a value leaves the Anträge
-   * whose fact answers it and no row of another kind — each kind's step
-   * below returns none, so the count line, the tabs and the notes count
-   * what stands (`afterMovingAdmitsRow`, the rule; `rowsAt` holds it once
-   * more over the rows). Applied where it stands: the Bund's list, a view
-   * that holds Antrag rows (`afterMovingApplyTo`).
-   */
-  const appliedAfterMoving = bund && nachher && !eu && afterMovingApplyTo(appliedView) ? nachher : ''
-  /* The kinds of row the chosen values leave standing at all
-   * (`rowKindsStanding`): each source of rows below asks it before its own
-   * view rules, so a value that admits one kind needs no word in each. */
-  const kinds = rowKindsStanding(appliedAfterMoving)
-  const kindStands = (kind: ListRowKind) => kinds.has(kind)
 
   /**
    * Where the EU map could not be read, per side, while „Setzt EU-Recht um" is
@@ -356,14 +337,14 @@ export function listRowsOf(filters: ListRowsFilters, sources: ListSources, data:
    * here, but the next view needs it. */
   const halvesShown = (() => {
     const shown = draftRowsOf(appliedView)
-    return { me: shown.me && kindStands('me'), ris: shown.ris && kindStands('ris') && !topicChosen, laender: shown.laender && kindStands('land') }
+    return { me: shown.me, ris: shown.ris && !topicChosen, laender: shown.laender }
   })()
   /* The Ministerialentwürfe under every filter but the topic — what the
    * sentences under a topic count (`topicUntaggedNote`, `topicUnknownNote`) —
    * and under the topic too: the rows. Under a set of „Eingebracht von" a
    * draft whose row names its Antrag stands by that Antrag's Klubs. */
   const meInView = (items: readonly DraftSummary[] | null) =>
-    (kindStands('me') ? items ?? [] : []).filter((d) => viewAdmitsMinisterialentwurf(appliedView, d, appliedMovers, ministry) && inSpan(meRow(d)))
+    (items ?? []).filter((d) => viewAdmitsMinisterialentwurf(appliedView, d, appliedMovers, ministry) && inSpan(meRow(d)))
   const risInView = (items: readonly RisConsultation[] | null) => (halvesShown.ris ? (items ?? []).filter((item) => inSpan(risRow(item))) : [])
   const meBeforeTopic = meInView(searched.me)
   const meOfView = underTopic(meBeforeTopic, !topicsMissing)
@@ -381,7 +362,7 @@ export function listRowsOf(filters: ListRowsFilters, sources: ListSources, data:
    * (`landItemsAt`). */
   function landAdmitsAt(st: readonly DraftStation[]): (item: LandItemFacts) => boolean {
     const applying = applyingLaenderAt(st)
-    if (!applying.length || !kindStands('land')) return () => false
+    if (!applying.length) return () => false
     return (item) => applying.includes(item.land) &&
       viewAdmitsDraft(appliedView, item.kind) &&
       matchesQuery(item.title, q) &&
@@ -439,7 +420,7 @@ export function listRowsOf(filters: ListRowsFilters, sources: ListSources, data:
    * A station does where none of its drafts can stand: a Verordnung passes
    * no Landtag. */
   const landUnreadEntries = (() => {
-    const applying = ohneApplied || !kindStands('land') ? [] : applyingLaenderAt(stations)
+    const applying = ohneApplied ? [] : applyingLaenderAt(stations)
     const verordnungStands = !stations.length || stations.includes('begutachtung') || stations.includes('bgbl')
     const admitted = (e: LandUnreadEntry) => viewAdmitsDraft(appliedView, e.archiveOf ?? 'gesetz') &&
       (e.archiveOf ? e.archiveOf !== 'verordnung' || verordnungStands : matchesQuery(e.title, q))
@@ -473,7 +454,6 @@ export function listRowsOf(filters: ListRowsFilters, sources: ListSources, data:
   function vorlagenInViewAt(st: readonly DraftStation[]): boolean {
     // A Ministerium leaves the Regierungsvorlagen out by their kind (`kindsAdmit`), not the motions beside them.
     if (!bund || statusFilter === 'closed') return false
-    if (!kindStands('vorlage')) return false
     /* Only under the views that can hold one (`withoutDraftRowsOf`): no
      * longer under „Gesetzesentwürfe" since 14.11.2026, a Vorlage without a
      * draft being no draft. Under „Mit Entwurf" an answer asked for
@@ -533,7 +513,7 @@ export function listRowsOf(filters: ListRowsFilters, sources: ListSources, data:
   /* The kinds the view holds: the count line's words while they load or fail, and the notes' kinds. */
   const antraegeKinds = ANTRAG_KINDS.filter((kind) => antragRowsKind[kind] !== null)
   /* Not under a Ministerium alone: it implies „Ministerien", and the Anträge stand only where „Klubs" or „Ausschüsse" is ticked too (`antragRowsOf`). */
-  const antraegeInView = requests.antraege.wanted && antraegeKinds.length > 0 && !eu && kindStands('antrag')
+  const antraegeInView = requests.antraege.wanted && antraegeKinds.length > 0 && !eu
   /* The second round's items, where they are the period's: the committee's motions there are its rows (`antraegeAtStations`). */
   const secondRoundOfPeriod = (gp: string) => (secondRound?.gp === gp ? secondRound.items : [])
   /* The Anträge of the period, as an answer for the view's period: what the join reads. */
@@ -582,10 +562,6 @@ export function listRowsOf(filters: ListRowsFilters, sources: ListSources, data:
     if (!bund) return false
     // A Ministerium leaves out the laws of its kind only (`kindsAdmit`).
     if (statusFilter === 'open' || eu || thema.length) return false
-    /* Nor where a law's row cannot stand (`rowKindsStanding`): one that
-     * came as an Antrag stands as the Antrag's row, its law read from the
-     * answer all the same (`antragJoin`). */
-    if (!kindStands('law')) return false
     /* Only under the Arts that can hold one (`withoutDraftRowsOf`) — no
      * longer under „Gesetzesentwürfe" since 14.11.2026: a law is no draft. */
     if (!withoutDraftRowsOf(appliedView).bundLaws) return false
@@ -654,7 +630,7 @@ export function listRowsOf(filters: ListRowsFilters, sources: ListSources, data:
    * Begutachtung", by the item they came as where the Art asks for one.
    */
   function landLawsInViewAt(st: readonly DraftStation[]): boolean {
-    if (!applyingLaenderAt(st).length || !kindStands('law')) return false
+    if (!applyingLaenderAt(st).length) return false
     /* „Alle Arten" and the group „Ohne Entwurf" only — no draft kind
      * (14.11.2026, `withoutDraftRowsOf`). */
     if (statusFilter === 'open' || !withoutDraftRowsOf(appliedView).landLaws) return false
@@ -701,9 +677,7 @@ export function listRowsOf(filters: ListRowsFilters, sources: ListSources, data:
       .filter((a) => inSpan(antragRow(a, lawOfAntrag(a))))
   }
   function antragItemsBeforeTopicAt(st: readonly DraftStation[], me: readonly DraftSummary[]) {
-    return antragItemsUnmovedAt(st, me)
-      .filter((a) => moverAdmitsAntrag(appliedMovers, a))
-      .filter((a) => antragAfterMovingAdmits(appliedAfterMoving, a))
+    return antragItemsUnmovedAt(st, me).filter((a) => moverAdmitsAntrag(appliedMovers, a))
   }
   function antragItemsAt(st: readonly DraftStation[], me: readonly DraftSummary[]) {
     return underThema(antragItemsBeforeTopicAt(st, me))
@@ -729,7 +703,7 @@ export function listRowsOf(filters: ListRowsFilters, sources: ListSources, data:
    * they reach: none under „Stellungnahme möglich" — Parliament takes none on
    * a treaty —, the station tabs by where each stands (`treatyStationOf`), a
    * Ressort or „Setzt EU-Recht um" leaves them out. */
-  const treatiesInView = requests.treaties.wanted && treatyRowsOf(appliedView) && !ministry && !eu && !thema.length && kindStands('treaty')
+  const treatiesInView = requests.treaties.wanted && treatyRowsOf(appliedView) && !ministry && !eu && !thema.length
   function treatyItemsAt(st: readonly DraftStation[]) {
     const answer = treatiesData
     if (!treatiesInView || !answer) return []
@@ -747,7 +721,7 @@ export function listRowsOf(filters: ListRowsFilters, sources: ListSources, data:
   const landAntragStatusOk = (st: readonly DraftStation[]) => ({ status: statusFilter, stations: st, eu: Boolean(eu) })
   function landAntragItemsAt(st: readonly DraftStation[]) {
     const answer = landAntraegeOfSpan
-    if (!answer || !kindStands('landAntrag')) return []
+    if (!answer) return []
     return landAntragJoin.own
       .filter((a) => landAntragStandsIn(appliedView, a, landAntragStatusOk(st)))
       .filter((a) => matchesQuery(landAntragHaystack(a, answer.joins[a.land]?.[a.id]), q))
@@ -755,7 +729,7 @@ export function listRowsOf(filters: ListRowsFilters, sources: ListSources, data:
   }
   const landAntragItems = landAntragItemsAt(stations)
   /* Whether motion rows can stand in the view: their count's term and their gap sentences stand only there. */
-  const landAntraegeInView = requests.landAntraege.wanted && kindStands('landAntrag') && appliedView.begutachtung === '' && landAntraegeShownIn(appliedView, landAntragStatusOk(stations))
+  const landAntraegeInView = requests.landAntraege.wanted && appliedView.begutachtung === '' && landAntraegeShownIn(appliedView, landAntragStatusOk(stations))
   /* Only the Länder whose register is read have motions on their way; the answer says the rest as gaps. */
   const landAntraegeAwaited = chosenLaender.filter((land) => LAND_ANTRAEGE_READ.includes(land))
   const landAntraegePending = landAntraegeInView && !landAntraegeError && !landAntraegeOfSpan && landAntraegeAwaited.length > 0
@@ -820,11 +794,8 @@ export function listRowsOf(filters: ListRowsFilters, sources: ListSources, data:
    * `listPending` waits for. */
   const latePending: string[] = [
     /* Under „als Initiativantrag" the RIS and Länder halves bring no row
-     * (`halvesShown`): not waited for. Where the Anträge stand and the
-     * drafts do not (`rowKindsStanding`), the drafts are, though none is a
-     * row: they name the Anträge that are their rows (`meNamingAntraege`),
-     * which must not stand meanwhile. */
-    ...pendingHalves.filter((half) => ohneApplied || halvesShown[half] || (half === 'me' && kindStands('antrag') && !kindStands('me'))),
+     * (`halvesShown`): not waited for. */
+    ...pendingHalves.filter((half) => ohneApplied || halvesShown[half]),
     ...(lawsPending ? ['laws'] : []),
     ...(landLawsPending.length ? ['landLaws'] : []),
     ...(vorlagenPending ? ['vorlagen'] : []),
@@ -845,10 +816,9 @@ export function listRowsOf(filters: ListRowsFilters, sources: ListSources, data:
       ...landLawRowsAt(st).map((l) => lawRow(l, antragOfLandLaw(l))),
       ...landAntragItemsAt(st).map((a) => landAntragRow(a, landAntraegeOfSpan?.joins[a.land]?.[a.id])),
     ]
-    const all = ohneApplied
+    return ohneApplied
       ? [...draftRows([], [], openVorlagenAt(st), [], laws), ...antraege]
       : [...draftRows(me, ris, openVorlagenAt(st), landItemsAt(st), laws), ...antraege, ...treatyItemsAt(st).map(treatyRow)]
-    return all.filter((row) => afterMovingAdmitsRow(appliedAfterMoving, row))
   }
   /**
    * One comparator per option (`shared/utils/draftOrder.ts`). „Nach Stand":
@@ -966,8 +936,6 @@ export function listRowsOf(filters: ListRowsFilters, sources: ListSources, data:
     applied,
     appliedView,
     appliedMovers,
-    appliedAfterMoving,
-    kinds,
     halvesShown,
     ohneApplied,
     bundEuMissing,
@@ -1034,7 +1002,7 @@ export type ListRows = ReturnType<typeof listRowsOf>
  *
  *  - a control that does not stand drops its value (18.12.2026,
  *    `coherentStanding`): the kinds of „Eingebracht von" it cannot hold,
- *    „Entwurf", the Klub set, „Gesetzestext seit der Einbringung";
+ *    „Entwurf", the Klub set;
  *  - while „Ohne Entwurf" applies, no Ministerium (`coherentFilters`): one
  *    chosen before, or carried by a link, is dropped, and with it the kind
  *    „Ministerien" where only it ticked the kind (`impliedKinds`,
@@ -1049,14 +1017,13 @@ export type ListRows = ReturnType<typeof listRowsOf>
 function coherentFiltersOf(
   f: ListRowsFilters,
   o: { chosenView: ArtView; standing: ReturnType<typeof facetsStanding>; ohneApplied: boolean },
-): Partial<Pick<DraftFilterValues, 'weg' | 'begutachtung' | 'eingebracht' | 'nachher' | 'ministry'>> {
-  const out: Partial<Pick<DraftFilterValues, 'weg' | 'begutachtung' | 'eingebracht' | 'nachher' | 'ministry'>> = {}
+): Partial<Pick<DraftFilterValues, 'weg' | 'begutachtung' | 'eingebracht' | 'ministry'>> {
+  const out: Partial<Pick<DraftFilterValues, 'weg' | 'begutachtung' | 'eingebracht' | 'ministry'>> = {}
   let weg = f.weg
-  const kept = coherentStanding(o.chosenView, f.eingebracht, o.standing, f.nachher)
+  const kept = coherentStanding(o.chosenView, f.eingebracht, o.standing)
   if (kept.view.weg.length !== weg.length) weg = out.weg = [...kept.view.weg]
   if (kept.view.begutachtung !== f.begutachtung) out.begutachtung = kept.view.begutachtung
   if (kept.movers !== f.eingebracht) out.eingebracht = kept.movers
-  if (kept.afterMoving !== f.nachher) out.nachher = kept.afterMoving
   let ministry = f.ministry
   const withoutDraft = coherentFilters({ ministry, weg, impliedKinds: f.impliedKinds ?? [] }, o.ohneApplied)
   if (withoutDraft.weg.length !== weg.length) weg = out.weg = withoutDraft.weg

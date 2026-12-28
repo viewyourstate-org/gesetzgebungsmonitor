@@ -13,7 +13,6 @@ import {
   type RouteFilter,
   ALL_ARTS,
   ROUTES,
-  afterMovingAdmitsRow,
   antraegeAtStations,
   coherentView,
   antragStandsIn,
@@ -21,8 +20,6 @@ import {
   antragOhneGapDe,
   type AntragDraftsKnown,
   bundLawStandsIn,
-  coherentAfterMoving,
-  facetsStanding,
   joinAntragLaws,
   moversApplyTo,
   treatyRowsOf,
@@ -34,28 +31,12 @@ import {
 import { landAntragStandsIn, landLawFacetsOf } from '../app/utils/landAntraege'
 import { joinLandAntraege, landAntragRowKey, landLawRowKey } from '../shared/utils/landAntraege'
 import { moverAdmitsAntrag } from '../app/utils/movers'
-import { type DraftListRow, antragRow, antragRowKey, federalLawRowKey, lawRow, meRow } from '../shared/utils/draftOrder'
-import type { AfterMoving, AfterMovingFilter } from '../shared/utils/antragAfterMoving'
+import { antragRowKey, federalLawRowKey } from '../shared/utils/draftOrder'
 
 const law = (kind: FederalLaw['item']['kind'], consultation: FederalLaw['consultation'], inr: number): FederalLaw =>
   ({ bgblNumber: `BGBl. I Nr. ${inr}/2026`, consultation, item: { kind, gp: 'XXVIII', inr } }) as unknown as FederalLaw
-const antrag = (inr: number, state: AntragState, moverClubs: string[] | null = ['NEOS', 'ÖVP', 'SPÖ'], afterMoving?: AfterMoving | null): AntragRow =>
-  ({ kind: 'initiativantrag', gp: 'XXVIII', inr, citation: `${inr}/A`, state, moverClubs, ...(afterMoving !== undefined ? { afterMoving } : {}) }) as unknown as AntragRow
-/* What became of an Antrag's text after it was moved: new units, changed only, or none. */
-const compared = (o: { inserted?: number; changed?: number } = {}): AfterMoving => ({
-  kind: 'compared',
-  to: 'bgbl',
-  unitsMoved: 4,
-  unitsNow: 4 + (o.inserted ?? 0),
-  inserted: o.inserted ?? 0,
-  changed: o.changed ?? 0,
-  editorial: 0,
-  removed: 0,
-  lawsDropped: 0,
-  lawsAdded: 0,
-  insertedBy: { ausschuss: o.inserted ?? 0, plenum: 0 },
-  unit: 'paragraph',
-})
+const antrag = (inr: number, state: AntragState, moverClubs: string[] | null = ['NEOS', 'ÖVP', 'SPÖ']): AntragRow =>
+  ({ kind: 'initiativantrag', gp: 'XXVIII', inr, citation: `${inr}/A`, state, moverClubs }) as unknown as AntragRow
 
 describe('joinAntragLaws — one row per Initiativantrag', () => {
   const laws = [law('antrag', 'none', 1), law('antrag', 'unknown', 2), law('rv', 'none', 3), { ...law('antrag', 'exempt', 1), bgblNumber: 'BGBl. I Nr. 99/2026' } as FederalLaw]
@@ -101,19 +82,16 @@ const ME = [
 ]
 const VORLAGEN: Pick<OpenVorlage, 'kind' | 'consultation'>[] = (['regierungsvorlage', 'ausschussantrag', 'bundesratsantrag'] as const).flatMap((kind) =>
   (['none', 'committee', 'unknown'] as const).map((c) => ({ kind, consultation: { kind: c } }) as Pick<OpenVorlage, 'kind' | 'consultation'>))
-/* With their text after the moving (18.12.2026): 10 new units, 11 changed
- * only, 14 unchanged; 12 has no later text, 13 is past the file's day, 15
- * carries no fact. */
 const ANTRAEGE = [
-  antrag(10, 'promulgated', undefined, compared({ inserted: 3, changed: 1 })),
-  antrag(11, 'promulgated', ['FPÖ'], compared({ changed: 2 })),
-  antrag(12, 'open', undefined, { kind: 'noLaterText' }),
-  antrag(13, 'rejected', undefined, null),
-  antrag(14, 'promulgated', undefined, compared()),
+  antrag(10, 'promulgated'),
+  antrag(11, 'promulgated', ['FPÖ']),
+  antrag(12, 'open'),
+  antrag(13, 'rejected'),
+  antrag(14, 'promulgated'),
   antrag(15, 'open', null),
 ]
 /* The Anträge the drafts' rows name, as an answer that read the station map later than the drafts' did. */
-const NAMED = [antrag(30, 'promulgated', undefined, compared({ inserted: 1 })), antrag(31, 'promulgated', ['FPÖ']), antrag(32, 'promulgated', null), antrag(416, 'promulgated')]
+const NAMED = [antrag(30, 'promulgated'), antrag(31, 'promulgated', ['FPÖ']), antrag(32, 'promulgated', null), antrag(416, 'promulgated')]
 const ANSWER = [...ANTRAEGE, ...NAMED]
 const WITHOUT_DRAFT = [law('antrag', 'none', 10), law('antrag', 'committee', 11), law('rv', 'none', 20), law('ausschussantrag', 'none', 21), law('bundesratsantrag', 'committee', 22)]
 const OTHERS = [law('antrag', 'unknown', 14), law('rv', 'exempt', 23)]
@@ -133,7 +111,7 @@ const RIS_MINISTRY: Record<RisConsultationKind, string> = { gesetz: 'BMF', veror
  * upstream, as `/api/ris-drafts?ministry=` does; the treaties step back
  * under a Ministerium, as `useDraftList` has them.
  */
-function keysOf(v: ArtView, status: Status, movers: string, anträgeThere = true, ministry = '', draftsKnown: AntragDraftsKnown = 'known', nachher: AfterMovingFilter = ''): string[] {
+function keysOf(v: ArtView, status: Status, movers: string, anträgeThere = true, ministry = '', draftsKnown: AntragDraftsKnown = 'known'): string[] {
   // Kept out by the period's drafts, never by those in view (`meNamingAntraege`).
   const items = antraegeAtStations(ANSWER, [], 'all', ME as unknown as DraftSummary[])
   const join = joinAntragLaws(anträgeThere ? items : null, [...WITHOUT_DRAFT, ...OTHERS])
@@ -141,25 +119,20 @@ function keysOf(v: ArtView, status: Status, movers: string, anträgeThere = true
   const appliedMovers = moversApplyTo(v) ? movers : ''
   const o = { represented: join.represented, anträgeStand, movers: appliedMovers, ministry }
   const closed = status !== 'open'
-  /* „Gesetzestext seit der Einbringung" on the Bund's list, where it stands: a row of
-   * any other kind lacks the fact and goes (`afterMovingAdmitsRow`). */
-  const afterMoving = facetsStanding({ bund: true, chosen: v }).afterMoving ? coherentAfterMoving(nachher, v) : ''
-  const other = (kind: Exclude<DraftListRow['kind'], 'antrag'>) => afterMovingAdmitsRow(afterMoving, { kind } as DraftListRow)
   return [
-    ...(other('ris') ? DRAFTS.filter((k) => viewAdmitsDraft(v, k) && (!ministry || RIS_MINISTRY[k] === ministry)).map((k) => `ris-${k}`) : []),
-    ...(other('me') ? ME.flatMap((d, i) => (viewAdmitsMinisterialentwurf(v, d, appliedMovers, ministry) ? [`me-${i}`] : [])) : []),
-    ...(status === 'closed' || !other('vorlage') ? [] : VORLAGEN.filter((x) => viewAdmitsOpenVorlage(v, x.consultation.kind, x.kind, ministry)).map((x) => `rv-${x.kind}-${x.consultation.kind}`)),
-    ...(closed && other('law') ? WITHOUT_DRAFT.filter((l) => bundLawStandsIn(v, l, 'withoutDraft', o)).map(federalLawRowKey) : []),
-    ...(closed && other('law') ? OTHERS.filter((l) => bundLawStandsIn(v, l, 'others', o)).map(federalLawRowKey) : []),
+    ...DRAFTS.filter((k) => viewAdmitsDraft(v, k) && (!ministry || RIS_MINISTRY[k] === ministry)).map((k) => `ris-${k}`),
+    ...ME.flatMap((d, i) => (viewAdmitsMinisterialentwurf(v, d, appliedMovers, ministry) ? [`me-${i}`] : [])),
+    ...(status === 'closed' ? [] : VORLAGEN.filter((x) => viewAdmitsOpenVorlage(v, x.consultation.kind, x.kind, ministry)).map((x) => `rv-${x.kind}-${x.consultation.kind}`)),
+    ...(closed ? WITHOUT_DRAFT.filter((l) => bundLawStandsIn(v, l, 'withoutDraft', o)).map(federalLawRowKey) : []),
+    ...(closed ? OTHERS.filter((l) => bundLawStandsIn(v, l, 'others', o)).map(federalLawRowKey) : []),
     ...(anträgeThere
       ? items
           .filter((a) => status === 'all' || (status === 'open') === (a.state === 'open'))
           .filter((a) => antragStandsIn(v, a, join.lawOf.get(antragRowKey(a)), draftsKnown))
           .filter((a) => moverAdmitsAntrag(appliedMovers, a))
-          .filter((a) => afterMovingAdmitsRow(afterMoving, antragRow(a, join.lawOf.get(antragRowKey(a)))))
           .map(antragRowKey)
       : []),
-    ...(closed && treatyRowsOf(v) && !ministry && other('treaty') ? TREATIES.map((t) => `staatsvertrag-${t}`) : []),
+    ...(closed && treatyRowsOf(v) && !ministry ? TREATIES.map((t) => `staatsvertrag-${t}`) : []),
   ]
 }
 
@@ -172,8 +145,6 @@ const valuesOf = (v: ArtView) => ({
   ministries: v.weg.includes('ministerien') || !v.weg.length ? ['', 'BMF', 'BMJ'] : [''],
   movers: v.weg.includes('klubs') ? ['', 'NEOS,ÖVP,SPÖ', 'FPÖ'] : [''],
 })
-/* „Gesetzestext seit der Einbringung": every value in every view; where it does not stand it drops (`coherentAfterMoving`). */
-const AFTER_MOVING_VALUES: AfterMovingFilter[] = ['', 'geaendert', 'unveraendert']
 
 describe('every control only narrows (18.12.2026)', () => {
   it('holds in the default view the Anträge in every state and the treaties', () => {
@@ -191,9 +162,7 @@ describe('every control only narrows (18.12.2026)', () => {
           for (const there of [true, false]) {
             const base = there ? all : new Set(keysOf(ALL_ARTS, status, '', false))
             for (const ministry of ministries) {
-              for (const nachher of AFTER_MOVING_VALUES) {
-                for (const key of keysOf(v, status, movers, there, ministry, 'known', nachher)) expect(base.has(key), `${JSON.stringify(v)} ${status} ${movers} ${there} ${ministry} ${nachher}: ${key}`).toBe(true)
-              }
+              for (const key of keysOf(v, status, movers, there, ministry)) expect(base.has(key), `${JSON.stringify(v)} ${status} ${movers} ${there} ${ministry}: ${key}`).toBe(true)
             }
           }
         }
@@ -218,12 +187,10 @@ describe('every control only narrows (18.12.2026)', () => {
     for (const v of VIEWS) {
       for (const there of [true, false]) {
         for (const movers of ['', 'NEOS,ÖVP,SPÖ', 'FPÖ']) {
-          for (const nachher of AFTER_MOVING_VALUES) {
-            const keys = keysOf(v, 'all', movers, there, '', 'known', nachher)
-            expect(new Set(keys).size, JSON.stringify(v)).toBe(keys.length)
-            // An Antrag a draft's row names is that draft's row, under every set and value too (18.12.2026).
-            for (const k of named) expect(keys, `${JSON.stringify(v)} ${movers} ${nachher}`).not.toContain(k)
-          }
+          const keys = keysOf(v, 'all', movers, there)
+          expect(new Set(keys).size, JSON.stringify(v)).toBe(keys.length)
+          // An Antrag a draft's row names is that draft's row, under every set too (18.12.2026).
+          for (const k of named) expect(keys, `${JSON.stringify(v)} ${movers}`).not.toContain(k)
         }
       }
     }
@@ -374,39 +341,5 @@ describe('a list of the Länder: every control only narrows, one row per item (1
     expect(landKeysOf({ ...ALL_ARTS, weg: ['klubs'] }, 'all')).toEqual(['law-stmk-2026-1', 'law-stmk-2026-2', 'law-stmk-2026-4', 'landantrag-stmk-a', 'landantrag-stmk-b', 'landantrag-stmk-f'])
     expect(landKeysOf({ ...ALL_ARTS, begutachtung: 'ohne' }, 'all')).toEqual(['law-stmk-2026-1', 'law-stmk-2026-4'])
     expect(landKeysOf({ ...ALL_ARTS, begutachtung: 'ohne' }, 'open')).toEqual([])
-  })
-})
-
-describe('„Gesetzestext seit der Einbringung" leaves only the Initiativanträge whose fact answers it (18.12.2026)', () => {
-  it('keeps under „geändert" only the Anträge whose text changed, with new units or without: no draft, Vorlage, law or treaty', () => {
-    expect(keysOf(ALL_ARTS, 'all', '', true, '', 'known', 'geaendert')).toEqual(['antrag-XXVIII-10', 'antrag-XXVIII-11'])
-    expect(keysOf(ALL_ARTS, 'all', '', true, '', 'known', 'unveraendert')).toEqual(['antrag-XXVIII-14'])
-    // Without the Anträge no row can answer: the laws that came as one stand under no value.
-    expect(keysOf(ALL_ARTS, 'all', '', false, '', 'known', 'geaendert')).toEqual([])
-    // Under „Ohne Entwurf" too, where the Antrag rows stand; under „Mit Entwurf" it drops, and nothing is narrowed.
-    expect(keysOf({ ...ALL_ARTS, begutachtung: 'ohne' }, 'all', '', true, '', 'known', 'geaendert')).toEqual(['antrag-XXVIII-10', 'antrag-XXVIII-11'])
-    const mit: ArtView = { ...ALL_ARTS, begutachtung: 'mit' }
-    expect(keysOf(mit, 'all', '', true, '', 'known', 'geaendert')).toEqual(keysOf(mit, 'all', ''))
-  })
-
-  it('tells each row by its own fact (`afterMovingAdmitsRow`)', () => {
-    const withNew = antrag(40, 'promulgated', undefined, compared({ inserted: 2 }))
-    const enacted = law('antrag', 'none', 40)
-    expect(afterMovingAdmitsRow('geaendert', antragRow(withNew))).toBe(true)
-    // An Antrag that became a law is the Antrag's row, carrying the law.
-    expect(afterMovingAdmitsRow('geaendert', antragRow(withNew, enacted))).toBe(true)
-    expect(afterMovingAdmitsRow('unveraendert', antragRow(withNew))).toBe(false)
-    // A law without its Antrag's row and a Ministerialentwurf lack the property.
-    expect(afterMovingAdmitsRow('geaendert', lawRow(enacted))).toBe(false)
-    expect(afterMovingAdmitsRow('geaendert', meRow({ gp: 'XXVIII', inr: 1 } as DraftSummary))).toBe(false)
-    // No later text, and no comparison in the file: under no value.
-    for (const value of ['geaendert', 'unveraendert'] as const) {
-      expect(afterMovingAdmitsRow(value, antragRow(antrag(41, 'open', undefined, { kind: 'noLaterText' }))), value).toBe(false)
-      expect(afterMovingAdmitsRow(value, antragRow(antrag(42, 'decided', undefined, null))), value).toBe(false)
-      expect(afterMovingAdmitsRow(value, antragRow(antrag(43, 'decided', undefined, { kind: 'gap', reason: 'Nicht lesbar: x' }))), value).toBe(false)
-    }
-    // Under „alle" every row stands, byte for byte.
-    expect(afterMovingAdmitsRow('', lawRow(enacted))).toBe(true)
-    expect(afterMovingAdmitsRow('', meRow({ gp: 'XXVIII', inr: 1 } as DraftSummary))).toBe(true)
   })
 })

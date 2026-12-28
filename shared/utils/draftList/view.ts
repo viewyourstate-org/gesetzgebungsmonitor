@@ -9,7 +9,6 @@
  * it and none of them imports another in a circle.
  */
 import type { AntragKind, LandLaw, LawWithoutBegutachtung, OpenVorlage } from '../../types'
-import type { AfterMovingFilter } from '../antragAfterMoving'
 import { moverAdmitsAntrag, type MoverFilter } from './movers'
 
 /**
@@ -215,24 +214,6 @@ export function antragOhneRowsOf(v: ArtView, kind: AntragKind): boolean {
  */
 export function moversApplyTo(v: ArtView): boolean {
   return isLawNorm(v.norm) && v.begutachtung !== 'unzugeordnet' && v.weg.includes('klubs')
-}
-
-/**
- * Whether „Gesetzestext seit der Einbringung" can narrow the view (18.12.2026,
- * maintainer's decision): only a motion's row carries the fact, an
- * Initiativantrag's or a committee's, so the select stands where such rows can — every Antrag where
- * `antragRowsOf` holds, and under „Ohne Entwurf" those no draft's row names
- * (`antragStandsIn`). Not under „Mit Entwurf": an Antrag that carries a
- * draft's text is that draft's row there, and a draft's row has no such
- * fact. Unlike the Klub set it ticks no kind: it is no value of one.
- */
-export function afterMovingApplyTo(v: ArtView): boolean {
-  return ANTRAG_KINDS.some((kind) => antragRowsOf(v, kind) || antragOhneRowsOf(v, kind))
-}
-
-/** The value where it can narrow the view (`afterMovingApplyTo`); else it drops. */
-export function coherentAfterMoving(value: AfterMovingFilter, v: ArtView): AfterMovingFilter {
-  return afterMovingApplyTo(v) ? value : ''
 }
 
 /**

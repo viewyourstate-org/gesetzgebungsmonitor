@@ -30,7 +30,8 @@
  * Antrag decided or promulgated after the file's day has no entry; since
  * 22.12.2026 `/api/antraege` counts it live with the script's own code
  * (`server/utils/parliament/antragAfterMovingLive.ts`), and where that
- * count did not come in time the list says so (`afterMovingGapNotes`).
+ * count did not come in time `/bund` says so under its decided motions
+ * (`afterMovingGapNotes`).
  *
  * WHAT IT CANNOT TELL. A count of new units says nothing about whether an
  * insertion is a new rule or a technical one
@@ -202,22 +203,12 @@ export function afterMovingOf(
   }
 }
 
-/** The values of the list's select „Gesetzestext seit der Einbringung" (`?nachher=`). */
-export type AfterMovingFilter = '' | 'geaendert' | 'unveraendert'
-
 /**
- * Which value an Antrag's fact answers, or null where it answers none:
- * no later text yet, a gap, no entry. „geaendert" where the later text
- * differs in anything (a unit inserted, changed, editorially changed or
- * dropped, a law dropped or added); „unveraendert" where the later text
- * carries every unit as moved, word for word, and nothing more.
- *
- * Every change is one class (maintainer, 27.12.2026): the count cannot
- * tell an inserted rule from an inserted technicality, and a class of its
- * own for inserted units read as if it could. The fact keeps `inserted`
- * apart, as the comparison's pills do.
+ * Whether the later text carries every unit as moved, word for word, and
+ * nothing more: no unit inserted, changed, editorially changed or dropped,
+ * no law dropped or added. Asked of a comparison alone, since a gap or a
+ * missing later text proves nothing about the text.
  */
-export function afterMovingClassOf(f: AfterMoving | null | undefined): Exclude<AfterMovingFilter, ''> | null {
-  if (!f || f.kind !== 'compared') return null
-  return f.inserted + f.changed + f.editorial + f.removed + f.lawsDropped + f.lawsAdded > 0 ? 'geaendert' : 'unveraendert'
+export function unchangedSinceMoved(f: Extract<AfterMoving, { kind: 'compared' }>): boolean {
+  return f.inserted + f.changed + f.editorial + f.removed + f.lawsDropped + f.lawsAdded === 0
 }

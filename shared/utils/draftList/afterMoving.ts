@@ -5,41 +5,35 @@
  * `shared/utils/antragAfterMoving.ts`; the rule: `docs/decisions/lists.md`,
  * „Gesetzestext seit der Einbringung".
  *
- * In the select's „geändert" and „unverändert" and the comparison's noun
- * for a unit (`unitNoun` in `LawDiffSection`: a Novelle's
- * „Änderungsanweisungen", else „Paragraphen"). A fact of the procedure,
- * never a verdict: the pills' colours are the diff's direction, and no word
- * says whether a change is a new rule or a technical one, which the count
- * cannot tell (memo, 5.8). The row has two lines (27.12.2026,
- * `afterMovingRowDe`), the links of the page's chain: law in force → motion
- * as moved, then motion → latest text; which units they are, and at which
- * step they changed, the comparisons show on the page. Who moved the units is never said (the
+ * In the comparison's own words: its pills and its noun for a unit
+ * (`unitNoun` in `LawDiffSection`: a Novelle's „Änderungsanweisungen",
+ * else „Paragraphen"). A fact of the procedure, never a verdict: the
+ * pills' colours are the diff's direction, and no word says whether a
+ * change is a new rule or a technical one, which the count cannot tell
+ * (memo, 5.8). The row has two lines (27.12.2026, `afterMovingRowDe`), the
+ * links of the page's chain: law in force → motion as moved, then motion →
+ * latest text; which units they are, and at which step they changed, the
+ * comparisons show on the page. Every counted row carries them, so no list
+ * is filtered by them (28.12.2026). Who moved the units is never said (the
  * committee's report names persons, not Klubs; `framing.md`, „A Klub is
  * named where the source names it").
  */
 import type { AntraegeResponse, AntragRow } from '../../types'
-import type { AfterMoving, AfterMovingFilter } from '../antragAfterMoving'
-import { AFTER_MOVING_PERIODS, afterMovingClassOf } from '../antragAfterMoving'
+import type { AfterMoving } from '../antragAfterMoving'
+import { AFTER_MOVING_PERIODS, unchangedSinceMoved } from '../antragAfterMoving'
 import { countLabelDe } from '../format'
 import { gapDe, splitGap, type GapKind } from '../gaps'
 import { parliamentDocumentSource, risSource, type SourceEntry } from '../provenance'
 import { periodsSpanDe } from './periodSpan'
 
-const LABEL = 'Gesetzestext seit der Einbringung'
-/** The select's own texts, each saying its question (`FACETS_DE.begutachtung.select`'s grammar). */
-const SELECT = {
-  '': `${LABEL}: alle`,
-  geaendert: `${LABEL}: geändert`,
-  unveraendert: `${LABEL}: unverändert`,
-} as const satisfies Record<AfterMovingFilter, string>
-const { '': _all, ...CHIP } = SELECT
-
-export const AFTER_MOVING_DE = {
-  /** The select's question. */
-  label: LABEL,
-  select: SELECT,
-  /** A chosen value named as a chip or in running text: the select's text. */
-  chip: CHIP satisfies Record<Exclude<AfterMovingFilter, ''>, string>,
+/**
+ * The list's former filter by its address values (`?nachher=`), which went
+ * on 28.12.2026 when every counted row had come to say the fact itself:
+ * the names of the rows `/zugriffe` still shows from the days it stood.
+ */
+export const AFTER_MOVING_FORMER_FILTER_DE = {
+  geaendert: 'Gesetzestext seit der Einbringung: geändert (früherer Filter)',
+  unveraendert: 'Gesetzestext seit der Einbringung: unverändert (früherer Filter)',
 } as const
 
 /** The row's two lines as data: the words here, the pills' look in the app (`asMovedPills`, `afterMovingPills`). */
@@ -52,7 +46,7 @@ export interface AfterMovingRow {
   since: string
   /** Line 2's counts, the comparison's kinds; all zero where nothing changed. */
   counts: { inserted: number; removed: number; changed: number; editorial: number }
-  /** Nothing changed at all (the select's „unverändert"): the row draws the one pill „unverändert". */
+  /** Nothing changed at all (`unchangedSinceMoved`): the row draws the one pill „unverändert". */
   unchanged: boolean
   /** Whole laws, in words after the pills: „1 Gesetz entfallen, 1 Gesetz hinzugekommen"; null where none. */
   laws: string | null
@@ -78,8 +72,7 @@ export interface AfterMovingRow {
  *
  * Where nothing changed the one pill „unverändert" stands alone, without a
  * number: „4, unverändert" read as four changes. No count of the later text
- * either: an arrow „6 → 6" hid units in and out that cancel. `unchanged`
- * follows `afterMovingClassOf`, so row and select never disagree.
+ * either: an arrow „6 → 6" hid units in and out that cancel.
  *
  * A whole law dropped or added is said in words, because its units are in
  * no pill of line 2: a dropped law's units are among the units as moved, an
@@ -91,7 +84,8 @@ export interface AfterMovingRow {
  *
  * Null where the fact is no comparison: with no later text the row says
  * nothing about the text (`framing.md`, „Text unverändert beschlossen"
- * needs a text list), and a gap is counted once for the list
+ * needs a text list), and a gap is no line of the row: the motion's page
+ * names its reason, and `/bund` counts the gaps of its block
  * (`afterMovingGapNotes`).
  */
 export function afterMovingRowDe(f: AfterMoving | null | undefined): AfterMovingRow | null {
@@ -115,29 +109,28 @@ export function afterMovingRowDe(f: AfterMoving | null | undefined): AfterMoving
     moved: `${f.unit === 'anweisung' ? 'Änderungsanweisungen' : 'Paragraphen'} bei der Einbringung:\u00A0${f.unitsMoved}`,
     since: 'Seit der Einbringung',
     counts: { inserted: f.inserted, removed: f.removed, changed: f.changed, editorial: f.editorial },
-    unchanged: afterMovingClassOf(f) === 'unveraendert',
+    unchanged: unchangedSinceMoved(f),
     laws: laws.length ? laws.join(', ') : null,
   }
 }
 
-/** Whether an Antrag's row stands under the chosen value; every row under „alle". */
-export function antragAfterMovingAdmits(value: AfterMovingFilter, a: Pick<AntragRow, 'afterMoving'>): boolean {
-  return !value || afterMovingClassOf(a.afterMoving) === value
-}
-
 /**
- * What the select cannot place, once for the list, where a value is chosen
- * (under „alle" nothing is narrowed by it): the decided or promulgated
- * Anträge without a comparison. Each in the words of whose gap it is —
- * the period not counted; decided after the file's day and its live count
- * not in this answer (not in time, or a source failed: „Gerade nicht
- * abrufbar", since 22.12.2026, when such an Antrag began to be counted
- * live); or the comparison itself refused (by the lead word of the
- * service's own reason). An Antrag decided without a changed text
- * published and not yet promulgated is no gap: there is no later text
- * yet. It stands under no value without a note (maintainer, 19.12.2026:
- * the notes above the rows stay few); the Methode says so
- * (`MethodAfterMoving`). „Antrag" since 22.12.2026: the committee's
+ * Why decided or promulgated Anträge stand without the two lines, once for
+ * the rows given: the notes under `/bund`'s block „Im Nationalrat
+ * beschlossen, noch nicht kundgemacht" (`bundDecidedRows`), over the rows it
+ * shows. The list carries no such note: it showed them only under a chosen
+ * value of the filter that went on 28.12.2026, never over all its rows. The
+ * Methode names two of the cases (`MethodAfterMoving`), the motion's page
+ * its own reason.
+ *
+ * Each in the words of whose gap it is — the period not counted; decided
+ * after the file's day and its live count not in this answer (not in time,
+ * or a source failed: „Gerade nicht abrufbar", since 22.12.2026, when such
+ * an Antrag began to be counted live); or the comparison itself refused (by
+ * the lead word of the service's own reason). An Antrag decided without a
+ * changed text published and not yet promulgated is no gap: there is no
+ * later text yet, and it gets no note (maintainer, 19.12.2026: the notes
+ * above the rows stay few). „Antrag" since 22.12.2026: the committee's
  * motions carry the lines too.
  */
 export function afterMovingGapNotes(

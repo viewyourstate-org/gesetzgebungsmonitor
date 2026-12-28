@@ -17,11 +17,10 @@ import type { LandCode, LandSourceState } from '../../types'
 import { meRow } from '../draftOrder'
 import { antragRouteCitation } from '../motionPath'
 import { TOPIC_NONE } from '../topics'
-import { afterMovingGapNotes } from './afterMoving'
 import { listCoverageParts, oneLandGapsDe } from './coverage'
-import { antraegeAtStations, draftRowsOf, type ListRowKind, treatyRowsOf, viewAdmitsMinisterialentwurf, withoutDraftRowsOf } from './facets'
+import { antraegeAtStations, draftRowsOf, treatyRowsOf, viewAdmitsMinisterialentwurf, withoutDraftRowsOf } from './facets'
 import { landAntragOhneGapDe, landLawFacetsOf } from './landAntraege'
-import { antragMoversGapDe, moverAdmitsAntrag } from './movers'
+import { antragMoversGapDe } from './movers'
 import {
   antragGapNotes,
   antragOhneGapDe,
@@ -77,7 +76,6 @@ export function listNotesOf(list: ListRows, filters: ListRowsFilters, sources: L
   const { bund, laender: chosenLaender } = sources
   const { status: statusFilter, stations, ministry, thema, eu } = filters
   const { landsApply, applyingLaender, halfStates, appliedView, chosenView, ohneApplied, selectedGp } = list
-  const kindStands = (kind: ListRowKind) => list.kinds.has(kind)
 
   /* The answers as the notes read them: each only where it was asked for. */
   const meData = list.requests.drafts.wanted ? valueOf(data.drafts) : null
@@ -187,7 +185,7 @@ export function listNotesOf(list: ListRows, filters: ListRowsFilters, sources: L
   const stationsMissing = meData?.stationsAvailable === false && !chainUnlinkedPeriod
   /* „Nicht möglich" excludes a draft whose Vorlage still takes
    * Stellungnahmen, known from the map alone (24.09.2026). */
-  const stationsUnavailable = !ohneApplied && kindStands('me') && stationsMissing && (stations.length > 0 || statusFilter === 'closed')
+  const stationsUnavailable = !ohneApplied && stationsMissing && (stations.length > 0 || statusFilter === 'closed')
   /* „Verordnungen" with a station a record without a Gegenstand cannot reach. */
   const stationConflict = list.laterStationsOnly && appliedView.norm === 'verordnung'
 
@@ -195,7 +193,7 @@ export function listNotesOf(list: ListRows, filters: ListRowsFilters, sources: L
    * route only the rows they left stand: said only where one survived. */
   const carriedOverFrom = ohneApplied
     ? null
-    : list.topicChosen || appliedView.weg.length || !kindStands('me')
+    : list.topicChosen || appliedView.weg.length
       ? list.meOfView.find((d) => d.gp !== meData?.gp)?.gp ?? null
       : list.searched.carriedOverFrom
 
@@ -263,13 +261,11 @@ export function listNotesOf(list: ListRows, filters: ListRowsFilters, sources: L
   /* The Anträge: where they did not come whole (`antragGapNotes`); under
    * „Ohne Entwurf" why those that are no law may be missing; where the Klub
    * select stands, the Anträge whose Klubs were not read — the drafts whose
-   * text came as one counting with them; under a value of „Gesetzestext
-   * seit der Einbringung", the decided Anträge the file holds no comparison
-   * for. Each counted among the rows the view holds under every other
-   * control. */
+   * text came as one counting with them. Each counted among the rows the
+   * view holds under every other control. */
   const antragNotes = (() => {
     const anträge = list.antraegeInView ? list.underThema(list.antragItemsUnmoved) : []
-    const meMoversUnread = list.underTopic((kindStands('me') ? list.searched.me ?? [] : [])
+    const meMoversUnread = list.underTopic((list.searched.me ?? [])
       .filter((d) => antragRouteCitation(d) !== null && !d.chain?.motionClubs?.length)
       .filter((d) => viewAdmitsMinisterialentwurf(appliedView, d) && list.inSpan(meRow(d))), !list.topicsMissing)
       .map(() => ({ kind: 'initiativantrag' as const, moverClubs: null }))
@@ -277,15 +273,11 @@ export function listNotesOf(list: ListRows, filters: ListRowsFilters, sources: L
     const ohne = list.antraegeInView && ANTRAG_KINDS.some((kind) => list.antragRowsKind[kind] === 'ohne')
       ? antragOhneGapDe(list.antragDraftsKnown, { gp: list.facetAnswers.gp ?? '', draftsFailed: halfStates.me === 'failed' || !!list.facetAnswers.chainsMissing, routesUnfinished: !!list.facetAnswers.routesUnfinished })
       : null
-    const period = list.antraegeOfPeriod
-    const afterMoving = list.antraegeInView && list.appliedAfterMoving && period
-      ? afterMovingGapNotes({ gp: period.gp, afterMovingMeasured: period.afterMovingMeasured, items: anträge.filter((a) => moverAdmitsAntrag(list.appliedMovers, a)) })
-      : []
     /* Of the kinds the view holds, over the rows it can hold (`antragGapNotes`, 22.12.2026). */
     const gaps = list.antraegeInView && antraegeData
       ? antragGapNotes({ ...antraegeData, items: antraegeAtStations(antraegeData.items, [], 'all', list.meNamingAntraege, list.secondRoundOfPeriod(antraegeData.gp)) }, list.antraegeKinds)
       : []
-    return [...gaps, ...(ohne ? [ohne] : []), ...(unread ? [unread] : []), ...afterMoving]
+    return [...gaps, ...(ohne ? [ohne] : []), ...(unread ? [unread] : [])]
   })()
 
   /* The Landtag motions: each chosen Land whose motions are not read, not
@@ -306,11 +298,8 @@ export function listNotesOf(list: ListRows, filters: ListRowsFilters, sources: L
   })()
 
   const treatyNotes = list.treatiesInView ? treatyGapNotes(treatiesData) : []
-  /* The Bund's items without a draft between their open window and their
-   * law: only where a Vorlage's or a law's row can stand. */
-  const withoutDraftGap = !kindStands('vorlage') && !kindStands('law')
-    ? null
-    : withoutDraftGapDe({ bund, status: statusFilter, stations, view: appliedView, ministry, eu: Boolean(eu) })
+  /* The Bund's items without a draft between their open window and their law. */
+  const withoutDraftGap = withoutDraftGapDe({ bund, status: statusFilter, stations, view: appliedView, ministry, eu: Boolean(eu) })
 
   /* What a topic cannot hold (03.12.2026): the untagged rows in view with the way to them (not where „ohne" is
    * chosen), the rows whose topics could not be read, the map not at hand,

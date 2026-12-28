@@ -93,7 +93,10 @@ export interface ZugriffeNachQuelle {
 export interface ZugriffeFilter {
   /** `bund`, or `laender` for every list of the Länder. */
   liste: 'bund' | 'laender'
-  /** The address's parameter: `status`, `station`, `norm`, `begutachtung`, `wer`, `nachher`, `eu`, `thema`, `ministry`, `eingebracht`, `gp`, `landtag`, `zeitraum`, `q`. */
+  /**
+   * The address's parameter: `status`, `station`, `norm`, `begutachtung`, `wer`, `eu`, `thema`, `ministry`, `eingebracht`, `gp`, `landtag`, `zeitraum`, `q`;
+   * and `nachher`, a filter until 28.12.2026, on the rows counted while it stood.
+   */
   param: string
   /**
    * The value: the parser's, a topic label, a ministry's code, a period;

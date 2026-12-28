@@ -1,6 +1,7 @@
 import type { H3Event } from 'h3'
 import { describe, expect, it } from 'vitest'
 import { draftFiltersFromQuery } from '../shared/utils/draftList/filters'
+import { AFTER_MOVING_FORMER_FILTER_DE } from '../shared/utils/draftList/afterMoving'
 import { listFiltersOfQuery } from '../shared/utils/draftList/pageFilters'
 import type { ListRowsData } from '../shared/utils/draftList/rows'
 import { filterSchluesselTeile, filterVokabularOf, filterZaehlSchluessel, type FilterVokabular, gemerkteFilter, merkeFilter } from '../server/utils/zaehlung/filter'
@@ -22,17 +23,16 @@ const VOCAB: FilterVokabular = {
 describe('filterZaehlSchluessel', () => {
   it('names each set value once, under the list, the Länder folded', () => {
     // As the route reads an address: `listFiltersOfQuery`, which also names the kinds only a value ticked.
+    // `nachher`, a filter until 28.12.2026, makes no key.
     const f = listFiltersOfQuery({
       status: 'open', station: 'rv', norm: 'gesetz', wer: ['klubs', 'ausschuesse'], thema: ['Bildung', 'ohne'], ministry: 'bmj',
-      eingebracht: 'ÖVP,GRÜNE', nachher: 'neu', eu: 'umsetzung', gp: 'XXVII', q: 'Klimaschutz Mustermann',
+      eingebracht: 'ÖVP,GRÜNE', nachher: 'geaendert', eu: 'umsetzung', gp: 'XXVII', q: 'Klimaschutz Mustermann',
     }, { bund: true, laender: [] })
     expect(filterZaehlSchluessel('bund', f, VOCAB)).toEqual([
       'bund|eingebracht=GRÜNE,ÖVP',
       'bund|eu=umsetzung',
       'bund|gp=XXVII',
       'bund|ministry=BMJ',
-      // The address's old value `neu` is read as `geaendert` (`parseAfterMoving`).
-      'bund|nachher=geaendert',
       'bund|norm=gesetz',
       'bund|q=gesetzt',
       'bund|station=rv',
@@ -88,7 +88,7 @@ describe('filterZaehlSchluessel', () => {
       const thema = [word(), pick([...VOCAB.themen, 'ohne', word()])]
       const ministry = pick([word(), 'bmj', 'BMF', word().toUpperCase()])
       const eingebracht = pick([word(), 'SPÖ', 'GRÜNE,ÖVP', 'ohne'])
-      const raw = { ...draftFiltersFromQuery({}), q, thema, ministry, eingebracht, gp: word(), landtag: word(), status: word(), norm: word(), weg: [word()], stations: [word()], nachher: word(), eu: word(), begutachtung: word(), von: '' }
+      const raw = { ...draftFiltersFromQuery({}), q, thema, ministry, eingebracht, gp: word(), landtag: word(), status: word(), norm: word(), weg: [word()], stations: [word()], eu: word(), begutachtung: word(), von: '' }
       const keys = filterZaehlSchluessel(pick(['bund', 'laender', 't'] as const), raw as never, VOCAB)
       for (const key of keys) {
         const teile = filterSchluesselTeile(key)
@@ -199,16 +199,18 @@ describe('fasseZusammen by filter value', () => {
     expect(JSON.stringify(s.nachFilter)).not.toMatch(/ÖVP|SPÖ|GRÜNE/)
   })
 
-  it('sums the old value `nachher=neu` into `geaendert`, the class it belongs to since 27.12.2026', () => {
+  it('keeps the rows of the former filter `nachher`, its old value `neu` summed into `geaendert`, each with a name', () => {
     const days = [
       day('2026-12-21', {}),
       day('2026-12-22', { 'bund|nachher=neu': { aufrufe: 3, bots: 1 }, 'bund|nachher=geaendert': { aufrufe: 2, bots: 0 }, 'bund|nachher=unveraendert': { aufrufe: 1, bots: 0 } }),
       day('2026-12-23', { 'bund|nachher=geaendert': { aufrufe: 4, bots: 2 } }),
     ]
-    expect(fasseZusammen(days, new Date('2026-12-23T15:00:00Z'), null).nachFilter.zeilen).toEqual([
+    const { zeilen } = fasseZusammen(days, new Date('2026-12-23T15:00:00Z'), null).nachFilter
+    expect(zeilen).toEqual([
       { liste: 'bund', param: 'nachher', wert: 'geaendert', ministerium: null, aufrufe: 9, bots: 3 },
       { liste: 'bund', param: 'nachher', wert: 'unveraendert', ministerium: null, aufrufe: 1, bots: 0 },
     ])
+    for (const z of zeilen) expect(AFTER_MOVING_FORMER_FILTER_DE).toHaveProperty(z.wert)
   })
 
   it('says nothing was split before a day held the map', () => {

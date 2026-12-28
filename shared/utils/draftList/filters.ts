@@ -15,14 +15,13 @@
  * arrive without this page.
  */
 import type { DraftStation, DraftStatus } from '../../types'
-import type { AfterMovingFilter } from '../antragAfterMoving'
 import { DRAFT_STATION_ORDER } from '../draftStations'
 import { GP_STARTS, intToRoman, isPlausibleGp, romanToInt } from '../gp'
 import { BIS_PARAM, LAND_PERIODS, type LandPeriodCalendars, orderedRange, parseLandtag, VON_PARAM } from '../periodCalendar'
 import { firstQueryValue } from '../queryParams'
 import { type MoverFilter, MOVERS_PARAM, parseMoverFilter } from './movers'
 import { topicsFromQuery } from './topics'
-import { ALL_ARTS, type ArtView, type BegutachtungFilter, coherentAfterMoving, coherentMovers, coherentView, isLawNorm, moversApplyTo, type NormFilter, type RouteFilter, ROUTES, UNZUGEORDNET_VIEW } from './view'
+import { ALL_ARTS, type ArtView, type BegutachtungFilter, coherentMovers, coherentView, isLawNorm, moversApplyTo, type NormFilter, type RouteFilter, ROUTES, UNZUGEORDNET_VIEW } from './view'
 
 /**
  * The address's parameter for the kinds, repeated (`?wer=klubs&wer=ausschuesse`).
@@ -181,21 +180,6 @@ export function viewOfOldAddress(artParam: unknown, begutachtungParam: unknown):
   return OLD_VIEW[option]
 }
 
-/** The address's parameter of „Gesetzestext seit der Einbringung": `?nachher=geaendert`. */
-export const AFTER_MOVING_PARAM = 'nachher'
-
-/**
- * `?nachher=`: one of the two values, anything else none. `neu`, the value
- * of the texts with inserted units until 27.12.2026, is read as
- * `geaendert`, so an address or a feed written then keeps leading to those
- * motions, among the changed ones.
- */
-export function parseAfterMoving(v: unknown): AfterMovingFilter {
-  const s = firstQueryValue(v)
-  if (s === 'neu') return 'geaendert'
-  return s === 'geaendert' || s === 'unveraendert' ? s : ''
-}
-
 /**
  * Two orders since 02.10.2026, each a column of the list. „Zuletzt
  * dazugekommen" (`neu`) and the title order that replaced it for a day
@@ -274,14 +258,6 @@ export interface DraftFilterValues extends DraftQueryFilters {
    * is ticked (`coherentMovers`). Filtered on the page, never sent.
    */
   eingebracht: MoverFilter
-  /**
-   * „Gesetzestext seit der Einbringung" (18.12.2026, `app/utils/afterMoving.ts`):
-   * '' for every row, or what became of an Initiativantrag's text after it
-   * was moved (`?nachher=`). Only an Antrag's row carries it, so a value
-   * leaves no other row (`afterMovingAdmitsRow`); it stands only where
-   * Antrag rows can (`coherentAfterMoving`). Filtered on the page, never sent.
-   */
-  nachher: AfterMovingFilter
   sort: SortKey
   /** The order turned round (`SortHeader`, 06.11.2026): `?reverse=1`. */
   reversed: boolean
@@ -402,7 +378,6 @@ export function draftFiltersFromQuery(
     eu: parseEu(query.eu),
     thema: topicsFromQuery(query.thema),
     eingebracht: coherentMovers(parseMoverFilter(query[MOVERS_PARAM]), view),
-    nachher: coherentAfterMoving(parseAfterMoving(query[AFTER_MOVING_PARAM]), view),
   })
 }
 
@@ -459,8 +434,6 @@ export function draftUrlQuery(f: DraftFilterValues): Record<string, string | str
   if (f.thema.length) query.thema = f.thema.length === 1 ? f.thema[0]! : [...f.thema]
   const movers = coherentMovers(f.eingebracht, view)
   if (movers) query[MOVERS_PARAM] = movers
-  const nachher = coherentAfterMoving(f.nachher, view)
-  if (nachher) query[AFTER_MOVING_PARAM] = nachher
   if (f.q) query.q = f.q
   if (f.sort !== 'frist') query.sort = f.sort
   if (f.reversed) query.reverse = '1'

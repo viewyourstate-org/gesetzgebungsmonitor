@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { AFTER_MOVING_PERIODS, afterMovingClassOf, afterMovingOf, type AfterMoving, type AfterMovingOutcome } from '../shared/utils/antragAfterMoving'
+import { AFTER_MOVING_PERIODS, afterMovingOf, type AfterMoving, type AfterMovingOutcome, unchangedSinceMoved } from '../shared/utils/antragAfterMoving'
 import { ANTRAG_AFTER_MOVING, afterMovingEntryFor } from '../server/utils/parliament/antragAfterMovingFile'
 import { AFTER_MOVING_PERIODS_DE, afterMovingAsOfDay, afterMovingGapNotes, afterMovingPills, afterMovingRowDe, asMovedPills } from '../app/utils/afterMoving'
 import { BADGE_CLASS, PILL_CLASS, UNCHECKED_PILL, WITHHELD_PILL, type DiffBadge } from '../app/utils/diffBadges'
@@ -63,19 +63,14 @@ describe('afterMovingOf', () => {
   })
 })
 
-describe('afterMovingClassOf', () => {
+describe('unchangedSinceMoved', () => {
   const base = { kind: 'compared' as const, to: 'bgbl' as const, unitsMoved: 3, unitsNow: 3, inserted: 0, changed: 0, editorial: 0, removed: 0, lawsDropped: 0, lawsAdded: 0, insertedBy: { ausschuss: 0, plenum: 0 }, unit: 'anweisung' as const }
-  it('knows one class for every change', () => {
-    expect(afterMovingClassOf({ ...base, inserted: 1, changed: 4 })).toBe('geaendert')
-    expect(afterMovingClassOf({ ...base, inserted: 1 })).toBe('geaendert')
-    expect(afterMovingClassOf({ ...base, editorial: 1 })).toBe('geaendert')
-    expect(afterMovingClassOf({ ...base, lawsDropped: 1 })).toBe('geaendert')
-    expect(afterMovingClassOf(base)).toBe('unveraendert')
-  })
-  it('answers no value without a comparison', () => {
-    expect(afterMovingClassOf({ kind: 'noLaterText' })).toBeNull()
-    expect(afterMovingClassOf({ kind: 'gap', reason: 'Nicht lesbar: x' })).toBeNull()
-    expect(afterMovingClassOf(null)).toBeNull()
+  it('holds only where nothing at all was changed', () => {
+    expect(unchangedSinceMoved(base)).toBe(true)
+    expect(unchangedSinceMoved({ ...base, inserted: 1, changed: 4 })).toBe(false)
+    for (const kind of ['inserted', 'changed', 'editorial', 'removed', 'lawsDropped', 'lawsAdded'] as const) {
+      expect(unchangedSinceMoved({ ...base, [kind]: 1 }), kind).toBe(false)
+    }
   })
 })
 
@@ -127,9 +122,9 @@ describe('the row\'s two lines', () => {
     expect(added.laws).toBe('2 Gesetze hinzugekommen')
     expect(rowOf({ ...unchanged, lawsDropped: 1, lawsAdded: 1 }).laws).toBe('1 Gesetz entfallen, 1 Gesetz hinzugekommen')
   })
-  it('never disagrees with the select', () => {
+  it('draws „unverändert" only where nothing at all was changed', () => {
     const facts = [base, unchanged, { ...unchanged, inserted: 1 }, { ...unchanged, changed: 1 }, { ...unchanged, editorial: 1 }, { ...unchanged, removed: 1 }, { ...unchanged, lawsDropped: 1 }, { ...unchanged, lawsAdded: 1 }]
-    for (const f of facts) expect(rowOf(f).unchanged, JSON.stringify(f)).toBe(afterMovingClassOf(f) === 'unveraendert')
+    for (const f of facts) expect(rowOf(f).unchanged, JSON.stringify(f)).toBe(f === unchanged)
   })
   describe('line 1 with the motion\'s Textgegenüberstellung', () => {
     // 1203/A XXVIII, 28.12.2026.
@@ -155,13 +150,12 @@ describe('the row\'s two lines', () => {
         { key: 'unconfirmed', text: '7\u00A0nicht bestätigt', class: UNCHECKED_PILL },
       ])
     })
-    it('leaves line 2 and the select as they are', () => {
+    it('leaves line 2 as it is', () => {
       const { asMoved: _with, ...withCounts } = rowOf({ ...base, asMoved })
       const { asMoved: without, ...plain } = rowOf(base)
       expect(withCounts).toEqual(plain)
       expect(without).toBeNull()
       expect(rowOf({ ...unchanged, asMoved }).pills).toEqual([pill('unchanged', 'unverändert')])
-      expect(afterMovingClassOf({ ...unchanged, asMoved })).toBe('unveraendert')
     })
     it('keeps the units as moved where none was counted', () => {
       const row = rowOf(base)

@@ -3,16 +3,14 @@
  * `app/utils/draftFilters.ts`, 22.12.2026), so the filtered feed names a
  * list's filters in the page's words (`listFeedFilterLabelsDe`).
  */
-import type { AfterMovingFilter } from '../antragAfterMoving'
 import type { StationLevel } from '../draftStations'
 import { gpSpanDatesDe, LAND_PERIODS, type LandPeriodCalendars, landPeriodChipDe, landtagParts, type PeriodView, windowDatesDe } from '../periodCalendar'
-import { AFTER_MOVING_DE } from './afterMoving'
 import { type DraftFilterValues, FACETS_DE } from './filters'
 import { moverChipDe, type MoverFilter } from './movers'
 import { routeButtonLabelDe } from './notes'
 import type { BegutachtungFilter, NormFilter, RouteFilter } from './view'
 
-export type FilterChipKey = 'status' | 'norm' | 'begutachtung' | 'weg' | 'eu' | 'gp' | 'landtag' | 'zeitraum' | 'ministry' | 'eingebracht' | 'nachher'
+export type FilterChipKey = 'status' | 'norm' | 'begutachtung' | 'weg' | 'eu' | 'gp' | 'landtag' | 'zeitraum' | 'ministry' | 'eingebracht'
 
 /**
  * The closed panel's values, each as a chip that removes it. Data, not
@@ -36,7 +34,7 @@ export type FilterChipKey = 'status' | 'norm' | 'begutachtung' | 'weg' | 'eu' | 
  * compact form („seit 24.10.2024", „23.10.2019–23.10.2024").
  */
 export function activeFilterChips(
-  f: Pick<DraftFilterValues, 'status' | 'gp' | 'ministry'> & { norm?: NormFilter; begutachtung?: BegutachtungFilter; weg?: readonly RouteFilter[]; landtag?: string; von?: string; bis?: string; eu?: string; eingebracht?: MoverFilter; nachher?: AfterMovingFilter; level?: StationLevel },
+  f: Pick<DraftFilterValues, 'status' | 'gp' | 'ministry'> & { norm?: NormFilter; begutachtung?: BegutachtungFilter; weg?: readonly RouteFilter[]; landtag?: string; von?: string; bis?: string; eu?: string; eingebracht?: MoverFilter; level?: StationLevel },
   view: PeriodView = { mode: 'bund' },
   calendars: LandPeriodCalendars = LAND_PERIODS,
 ): { key: FilterChipKey; label: string }[] {
@@ -68,7 +66,5 @@ export function activeFilterChips(
   if (bare.length) out.push({ key: 'weg', label: routeButtonLabelDe(bare, f.level) })
   if (f.ministry) out.push({ key: 'ministry', label: f.ministry })
   if (f.eingebracht) out.push({ key: 'eingebracht', label: moverChipDe(f.eingebracht) })
-  // After „Eingebracht von", as its select stands in the panel (18.12.2026).
-  if (f.nachher) out.push({ key: 'nachher', label: AFTER_MOVING_DE.chip[f.nachher] })
   return out
 }

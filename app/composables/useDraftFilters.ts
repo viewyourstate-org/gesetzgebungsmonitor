@@ -10,7 +10,6 @@
 import type { ComputedRef, Ref } from 'vue'
 import type { LocationQueryRaw } from 'vue-router'
 import type { DraftStation, DraftStatus, LandCode } from '#shared/types'
-import type { AfterMovingFilter } from '#shared/utils/antragAfterMoving'
 import {
   type BegutachtungFilter,
   type DraftFilterValues,
@@ -18,8 +17,6 @@ import {
   type NormFilter,
   type RouteFilter,
   type SortKey,
-  AFTER_MOVING_PARAM,
-  coherentAfterMoving,
   coherentMovers,
   draftApiQuery,
   kindsOnlyImplied,
@@ -88,8 +85,6 @@ export interface DraftFilters {
   thema: Ref<string[]>
   /** The Klub set (`?eingebracht=`, 17.12.2026), the value of the kind „Klubs": filtered on the page, never sent (`coherentMovers`). */
   eingebracht: Ref<string>
-  /** „Gesetzestext seit der Einbringung" (`?nachher=`, 18.12.2026): filtered on the page, never sent (`coherentAfterMoving`). */
-  nachher: Ref<AfterMovingFilter>
   query: ComputedRef<ReturnType<typeof draftApiQuery>>
   /** The filters as the address carries them, the settled search term among them: what the list's feed takes (`listFeedOfferOf`). */
   values: ComputedRef<DraftFilterValues>
@@ -161,7 +156,6 @@ export function useDraftFilters(sources: {
   })
   const thema = ref<string[]>(initial.thema)
   const eingebracht = ref<string>(initial.eingebracht)
-  const nachher = ref<AfterMovingFilter>(initial.nachher)
 
   let qTimer: ReturnType<typeof setTimeout> | undefined
   watch(q, (value) => {
@@ -207,7 +201,6 @@ export function useDraftFilters(sources: {
     begutachtung: begutachtung.value,
     thema: thema.value,
     eingebracht: eingebracht.value,
-    nachher: nachher.value,
   })
 
   /* A control that does not stand drops its value (18.12.2026,
@@ -222,9 +215,6 @@ export function useDraftFilters(sources: {
   watch([norm, begutachtung, weg], ([n, b, w]) => {
     const kept = coherentMovers(eingebracht.value, { norm: n, begutachtung: b, weg: w })
     if (kept !== eingebracht.value) eingebracht.value = kept
-    // „Gesetzestext seit der Einbringung" where no Antrag row can stand any more (`coherentAfterMoving`).
-    const keptAfter = coherentAfterMoving(nachher.value, { norm: n, begutachtung: b, weg: w })
-    if (keptAfter !== nachher.value) nachher.value = keptAfter
   })
 
   // Keep the URL in sync with the filters (defaults stay out of the URL).
@@ -245,18 +235,18 @@ export function useDraftFilters(sources: {
    * (`current`), and `query` only those the endpoints are asked with. */
   const rawQuery = computed(() =>
     JSON.stringify([statusFilter.value, stations.value, gp.value, landtag.value, von.value, bis.value, ministry.value, eu.value]))
-  watch([rawQuery, qDebounced, norm, sort, reversed, begutachtung, weg, thema, eingebracht, nachher], writeUrl)
+  watch([rawQuery, qDebounced, norm, sort, reversed, begutachtung, weg, thema, eingebracht], writeUrl)
 
   /* An old address (`art`, 18.12.2026) is read as the view it meant
    * (`viewOfOldAddress`) and rewritten into the new parameters, so the
    * address says what the list shows — as a value the state does not hold
    * leaves it (10.11.2026): `begutachtung` and `weg` under a norm that is
-   * no law, `eingebracht` without „Initiativantrag", `nachher` where no
-   * Antrag row can stand (`coherentView`, `coherentMovers`,
-   * `coherentAfterMoving`). Since 14.11.2026 the span too: a `gp` or `landtag`
-   * the sources do not offer (`coherentSpan`) — after a source toggle as
-   * well, which is a navigation. Nothing else is rewritten. */
-  const STRAY_KEYS = ['art', 'norm', 'begutachtung', 'weg', VON_KIND_PARAM, 'eingebracht', AFTER_MOVING_PARAM, 'gp', 'landtag', 'von', 'bis'] as const
+   * no law, `eingebracht` without „Initiativantrag" (`coherentView`,
+   * `coherentMovers`), and `nachher`, the filter „Gesetzestext seit der
+   * Einbringung" until 28.12.2026, always. Since 14.11.2026 the span too: a
+   * `gp` or `landtag` the sources do not offer (`coherentSpan`) — after a
+   * source toggle as well, which is a navigation. Nothing else is rewritten. */
+  const STRAY_KEYS = ['art', 'norm', 'begutachtung', 'weg', VON_KIND_PARAM, 'eingebracht', 'nachher', 'gp', 'landtag', 'von', 'bis'] as const
   const strayParam = (routeQuery: Record<string, unknown>): boolean => {
     const url = draftUrlQuery(fromQuery(routeQuery))
     if (STRAY_KEYS.some((key) => routeQuery[key] !== undefined && url[key] === undefined)) return true
@@ -318,7 +308,6 @@ export function useDraftFilters(sources: {
     begutachtung.value = next.begutachtung
     thema.value = next.thema
     eingebracht.value = next.eingebracht
-    nachher.value = next.nachher
     for (const handler of navigateHandlers) handler()
   })
 
@@ -345,7 +334,6 @@ export function useDraftFilters(sources: {
     begutachtung,
     thema,
     eingebracht,
-    nachher,
     query,
     values,
     urlQueryWith,

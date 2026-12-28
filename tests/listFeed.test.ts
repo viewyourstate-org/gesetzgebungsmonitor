@@ -213,6 +213,19 @@ describe('the channel', () => {
     expect(body).toContain(`<atom:link href="${SITE}/feed.xml?liste=bund&amp;status=open&amp;norm=gesetz" rel="self"`)
   })
 
+  it('answers an old address with the former filter `nachher` with the feed of the list without it (28.12.2026)', async () => {
+    const list = { liste: 'bund', wer: ['klubs', 'ausschuesse'], q: 'gesetz' }
+    const plain = await feed(list)
+    expect(items(plain.body).length).toBeGreaterThan(0)
+    expect(plain.body).toContain(`<atom:link href="${SITE}/feed.xml?liste=bund&amp;wer=klubs&amp;wer=ausschuesse&amp;q=gesetz" rel="self"`)
+    for (const nachher of ['geaendert', 'unveraendert', 'neu']) {
+      const old = await feed({ ...list, nachher })
+      // The items, the title, the list's link and the feed's own address, byte for byte.
+      expect(old.body, nachher).toBe(plain.body)
+      expect(old.event.context?.zaehlFilter, nachher).toEqual(plain.event.context?.zaehlFilter)
+    }
+  })
+
   it('says what the list cannot show in its description: the count line\'s failures and the gap sentences', async () => {
     const ris = channelOf((await feed({ liste: 'bund' }, oracleAnswers('risFailed'))).body, 'description')
     expect(ris).toContain('Gerade nicht abrufbar: die Verordnungs- und einzelne Gesetzesentwürfe des Bundes.')

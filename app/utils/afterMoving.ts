@@ -3,7 +3,7 @@ import { BADGE_CLASS, CHECK_PILL_DE, PILL_CLASS, UNCHECKED_PILL, WITHHELD_PILL, 
 
 // Moved to `shared/utils/draftList/afterMoving.ts` so the server reads a list as the page does;
 // re-exported here so the importers stay as they are.
-export { AFTER_MOVING_DE, afterMovingRowDe, antragAfterMovingAdmits, afterMovingGapNotes, afterMovingAsOfDay, TRAEGERRAKETEN_SOURCE, afterMovingSources, AFTER_MOVING_PERIODS_DE } from '#shared/utils/draftList/afterMoving'
+export { afterMovingRowDe, afterMovingGapNotes, afterMovingAsOfDay, TRAEGERRAKETEN_SOURCE, afterMovingSources, AFTER_MOVING_PERIODS_DE } from '#shared/utils/draftList/afterMoving'
 export type { AfterMovingRow } from '#shared/utils/draftList/afterMoving'
 
 /**

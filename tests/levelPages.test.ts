@@ -35,7 +35,7 @@ import {
   SITE_LEVELS,
 } from '../shared/utils/levelPaths'
 import { anliegenOpenCount } from '../app/utils/anliegenView'
-import { draftFiltersFromQuery, openVorlagenAtStations, viewAdmitsMinisterialentwurf } from '../app/utils/draftFilters'
+import { openVorlagenAtStations, viewAdmitsMinisterialentwurf } from '../app/utils/draftFilters'
 import { landChoiceAnswerOf } from '../app/utils/landChoice'
 import { euFensterView } from '../app/utils/euFenster'
 import { euUmsetzungRunningCount, euUmsetzungView } from '../app/utils/euUmsetzung'
@@ -581,17 +581,6 @@ describe('„Zuletzt Gesetz geworden": every new law of the Bund (19.12.2026)', 
     expect(bundDecidedRows(ready(a(counted))).notes).toEqual([])
     expect(bundDecidedRows(ready(a(null))).notes).toEqual(['Gerade nicht abrufbar: bei 1 beschlossenen Antrag, was seit der Einbringung am Gesetzestext geändert wurde. Die Seite jedes Antrags vergleicht die Texte.'])
     expect(bundDecidedRows(loading).notes).toEqual([])
-  })
-
-  it('links the Anträge whose text changed to a view the list keeps as written', () => {
-    const { to } = BUND_BLOCKS_DE.enacted.decided.changedText
-    const params = new URL(to, 'http://x').searchParams
-    const query = Object.fromEntries([...params.keys()].map((k) => [k, params.getAll(k).length > 1 ? params.getAll(k) : params.get(k)]))
-    const filters = draftFiltersFromQuery(query)
-    expect(filters.nachher).toBe('geaendert')
-    // Both kinds of motion carry the line since 22.12.2026.
-    expect(filters.weg).toEqual(['klubs', 'ausschuesse'])
-    expect(filters.status).toBe('all')
   })
 })
 

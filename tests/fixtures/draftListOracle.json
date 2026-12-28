@@ -88,8 +88,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -160,8 +159,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -232,8 +230,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -304,8 +301,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -368,8 +364,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    },
    "sourceUnavailable": {
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
@@ -445,8 +440,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    },
    "sourceUnavailable": {
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
@@ -513,8 +507,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    },
    "sourceUnavailable": {
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet"
@@ -602,8 +595,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -644,8 +636,7 @@
     "level": "bund",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    }
   },
   "writeBack": {}
@@ -702,8 +693,7 @@
     "level": "bund",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    }
   },
   "writeBack": {}
@@ -743,8 +733,7 @@
     "level": "bund",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    }
   },
   "writeBack": {}
@@ -816,8 +805,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": false
+    "movers": true
    }
   },
   "writeBack": {}
@@ -877,8 +865,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -982,8 +969,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    }
   },
   "writeBack": {}
@@ -1079,8 +1065,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": false
+    "movers": true
    }
   },
   "writeBack": {}
@@ -1153,8 +1138,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -1209,8 +1193,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -1327,8 +1310,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -1407,8 +1389,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -1529,8 +1510,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -1596,8 +1576,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": false
+    "movers": true
    },
    "sourceUnavailable": {
     "bgld": "Länder-Entwürfe haben kein Ministerium",
@@ -1667,8 +1646,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": false
+    "movers": true
    },
    "sourceUnavailable": {
     "bgld": "Länder-Entwürfe haben kein Ministerium",
@@ -1745,8 +1723,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": false
+    "movers": true
    }
   },
   "writeBack": {}
@@ -1838,8 +1815,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    },
    "sourceUnavailable": {
     "bgld": "Länder-Entwürfe haben kein Thema des Parlaments",
@@ -1944,8 +1920,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    },
    "sourceUnavailable": {
     "bgld": "Länder-Entwürfe haben kein Thema des Parlaments",
@@ -2030,8 +2005,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    },
    "sourceUnavailable": {
     "bgld": "Länder-Entwürfe haben kein Thema des Parlaments",
@@ -2110,8 +2084,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {
@@ -2182,8 +2155,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {
@@ -2252,8 +2224,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {
@@ -2273,19 +2244,61 @@
    "/api/staatsvertraege {}"
   ],
   "rows": [
+   "ris:ris-BEGUT_V1",
+   "ris:ris-BEGUT_G1",
+   "me:me-XXVIII-170",
+   "me:me-XXVII-355",
+   "me:me-XXVIII-169",
+   "vorlage:rv-850 d.B.",
+   "law:law-BGBl. I Nr. 104/2026",
+   "antrag:antrag-XXVIII-1301",
+   "vorlage:rv-830 d.B.",
+   "law:law-BGBl. I Nr. 103/2026",
+   "antrag:antrag-XXVIII-1300",
    "antrag:ausschussantrag-XXVIII-750 +law",
+   "vorlage:rv-31/BR",
+   "treaty:staatsvertrag-XXVIII-810",
+   "antrag:antrag-XXVIII-1305",
    "antrag:antrag-XXVIII-1200 +law",
-   "antrag:antrag-XXVIII-1210 +law"
+   "law:law-BGBl. I Nr. 100/2026",
+   "vorlage:rv-815 d.B.",
+   "ris:ris-BEGUT_V2",
+   "antrag:antrag-XXVIII-1303",
+   "antrag:antrag-XXVIII-1210 +law",
+   "me:me-XXVIII-150",
+   "ris:ris-BEGUT_U1",
+   "treaty:staatsvertrag-XXVIII-550",
+   "me:me-XXVIII-123",
+   "treaty:staatsvertrag-XXVIII-620",
+   "antrag:antrag-XXVIII-1302",
+   "me:me-XXVIII-91",
+   "antrag:antrag-XXVIII-1304",
+   "me:me-XXVIII-60",
+   "me:me-XXVIII-42",
+   "ris:ris-BEGUT_V3",
+   "me:me-XXVIII-2"
   ],
   "said": {
-   "countLabel": "1 Gesetz ohne Begutachtung · 1 Gesetz mit Ausschussbegutachtung · 1 Gesetz, Begutachtung nicht feststellbar",
-   "countSummary": "3 Anträge",
+   "gaps": [
+    {
+     "id": "carriedOver",
+     "kind": null,
+     "text": "Darunter Entwürfe der XXVII. Gesetzgebungsperiode, deren Begutachtungsfrist noch läuft.",
+     "parts": [
+      {
+       "text": "Darunter Entwürfe der XXVII. Gesetzgebungsperiode, deren Begutachtungsfrist noch läuft."
+      }
+     ]
+    }
+   ],
+   "carriedOverFrom": "XXVII",
+   "countLabel": "10 Gesetzesentwürfe · 3 Verordnungsentwürfe · 1 anderer Entwurf · 2 Regierungsvorlagen · 1 Ausschussantrag mit Ausschussbegutachtung · 3 Gesetze ohne Begutachtung · 1 Gesetz mit Ausschussbegutachtung · 1 Gesetz im Budgetverfahren · 1 Gesetz, Begutachtung nicht feststellbar · 6 Initiativanträge · 3 Staatsverträge",
    "visibleKinds": {
-    "drafts": 0,
-    "motions": 3,
-    "vorlagen": 0,
-    "treaties": 0,
-    "laws": 0
+    "drafts": 14,
+    "motions": 11,
+    "vorlagen": 2,
+    "treaties": 3,
+    "laws": 3
    },
    "gateStatus": "success",
    "afterMovingAsOf": "2026-12-18",
@@ -2302,7 +2315,6 @@
     "begutachtung": "",
     "weg": []
    },
-   "appliedAfterMoving": "geaendert",
    "standing": {
     "level": "bund",
     "begutachtung": true,
@@ -2311,11 +2323,12 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
-  "writeBack": {}
+  "writeBack": {
+   "address": {}
+  }
  },
  "bund ok nachher=geaendert": {
   "requests": [
@@ -2327,19 +2340,61 @@
    "/api/staatsvertraege {}"
   ],
   "rows": [
+   "ris:ris-BEGUT_V1",
+   "ris:ris-BEGUT_G1",
+   "me:me-XXVIII-170",
+   "me:me-XXVII-355",
+   "me:me-XXVIII-169",
+   "vorlage:rv-850 d.B.",
+   "law:law-BGBl. I Nr. 104/2026",
+   "antrag:antrag-XXVIII-1301",
+   "vorlage:rv-830 d.B.",
+   "law:law-BGBl. I Nr. 103/2026",
+   "antrag:antrag-XXVIII-1300",
    "antrag:ausschussantrag-XXVIII-750 +law",
+   "vorlage:rv-31/BR",
+   "treaty:staatsvertrag-XXVIII-810",
+   "antrag:antrag-XXVIII-1305",
    "antrag:antrag-XXVIII-1200 +law",
-   "antrag:antrag-XXVIII-1210 +law"
+   "law:law-BGBl. I Nr. 100/2026",
+   "vorlage:rv-815 d.B.",
+   "ris:ris-BEGUT_V2",
+   "antrag:antrag-XXVIII-1303",
+   "antrag:antrag-XXVIII-1210 +law",
+   "me:me-XXVIII-150",
+   "ris:ris-BEGUT_U1",
+   "treaty:staatsvertrag-XXVIII-550",
+   "me:me-XXVIII-123",
+   "treaty:staatsvertrag-XXVIII-620",
+   "antrag:antrag-XXVIII-1302",
+   "me:me-XXVIII-91",
+   "antrag:antrag-XXVIII-1304",
+   "me:me-XXVIII-60",
+   "me:me-XXVIII-42",
+   "ris:ris-BEGUT_V3",
+   "me:me-XXVIII-2"
   ],
   "said": {
-   "countLabel": "1 Gesetz ohne Begutachtung · 1 Gesetz mit Ausschussbegutachtung · 1 Gesetz, Begutachtung nicht feststellbar",
-   "countSummary": "3 Anträge",
+   "gaps": [
+    {
+     "id": "carriedOver",
+     "kind": null,
+     "text": "Darunter Entwürfe der XXVII. Gesetzgebungsperiode, deren Begutachtungsfrist noch läuft.",
+     "parts": [
+      {
+       "text": "Darunter Entwürfe der XXVII. Gesetzgebungsperiode, deren Begutachtungsfrist noch läuft."
+      }
+     ]
+    }
+   ],
+   "carriedOverFrom": "XXVII",
+   "countLabel": "10 Gesetzesentwürfe · 3 Verordnungsentwürfe · 1 anderer Entwurf · 2 Regierungsvorlagen · 1 Ausschussantrag mit Ausschussbegutachtung · 3 Gesetze ohne Begutachtung · 1 Gesetz mit Ausschussbegutachtung · 1 Gesetz im Budgetverfahren · 1 Gesetz, Begutachtung nicht feststellbar · 6 Initiativanträge · 3 Staatsverträge",
    "visibleKinds": {
-    "drafts": 0,
-    "motions": 3,
-    "vorlagen": 0,
-    "treaties": 0,
-    "laws": 0
+    "drafts": 14,
+    "motions": 11,
+    "vorlagen": 2,
+    "treaties": 3,
+    "laws": 3
    },
    "gateStatus": "success",
    "afterMovingAsOf": "2026-12-18",
@@ -2356,7 +2411,6 @@
     "begutachtung": "",
     "weg": []
    },
-   "appliedAfterMoving": "geaendert",
    "standing": {
     "level": "bund",
     "begutachtung": true,
@@ -2365,11 +2419,12 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
-  "writeBack": {}
+  "writeBack": {
+   "address": {}
+  }
  },
  "bund ok nachher=unveraendert": {
   "requests": [
@@ -2381,16 +2436,61 @@
    "/api/staatsvertraege {}"
   ],
   "rows": [
-   "antrag:antrag-XXVIII-1303"
+   "ris:ris-BEGUT_V1",
+   "ris:ris-BEGUT_G1",
+   "me:me-XXVIII-170",
+   "me:me-XXVII-355",
+   "me:me-XXVIII-169",
+   "vorlage:rv-850 d.B.",
+   "law:law-BGBl. I Nr. 104/2026",
+   "antrag:antrag-XXVIII-1301",
+   "vorlage:rv-830 d.B.",
+   "law:law-BGBl. I Nr. 103/2026",
+   "antrag:antrag-XXVIII-1300",
+   "antrag:ausschussantrag-XXVIII-750 +law",
+   "vorlage:rv-31/BR",
+   "treaty:staatsvertrag-XXVIII-810",
+   "antrag:antrag-XXVIII-1305",
+   "antrag:antrag-XXVIII-1200 +law",
+   "law:law-BGBl. I Nr. 100/2026",
+   "vorlage:rv-815 d.B.",
+   "ris:ris-BEGUT_V2",
+   "antrag:antrag-XXVIII-1303",
+   "antrag:antrag-XXVIII-1210 +law",
+   "me:me-XXVIII-150",
+   "ris:ris-BEGUT_U1",
+   "treaty:staatsvertrag-XXVIII-550",
+   "me:me-XXVIII-123",
+   "treaty:staatsvertrag-XXVIII-620",
+   "antrag:antrag-XXVIII-1302",
+   "me:me-XXVIII-91",
+   "antrag:antrag-XXVIII-1304",
+   "me:me-XXVIII-60",
+   "me:me-XXVIII-42",
+   "ris:ris-BEGUT_V3",
+   "me:me-XXVIII-2"
   ],
   "said": {
-   "countLabel": "1 Initiativantrag",
+   "gaps": [
+    {
+     "id": "carriedOver",
+     "kind": null,
+     "text": "Darunter Entwürfe der XXVII. Gesetzgebungsperiode, deren Begutachtungsfrist noch läuft.",
+     "parts": [
+      {
+       "text": "Darunter Entwürfe der XXVII. Gesetzgebungsperiode, deren Begutachtungsfrist noch läuft."
+      }
+     ]
+    }
+   ],
+   "carriedOverFrom": "XXVII",
+   "countLabel": "10 Gesetzesentwürfe · 3 Verordnungsentwürfe · 1 anderer Entwurf · 2 Regierungsvorlagen · 1 Ausschussantrag mit Ausschussbegutachtung · 3 Gesetze ohne Begutachtung · 1 Gesetz mit Ausschussbegutachtung · 1 Gesetz im Budgetverfahren · 1 Gesetz, Begutachtung nicht feststellbar · 6 Initiativanträge · 3 Staatsverträge",
    "visibleKinds": {
-    "drafts": 0,
-    "motions": 1,
-    "vorlagen": 0,
-    "treaties": 0,
-    "laws": 0
+    "drafts": 14,
+    "motions": 11,
+    "vorlagen": 2,
+    "treaties": 3,
+    "laws": 3
    },
    "gateStatus": "success",
    "afterMovingAsOf": "2026-12-18",
@@ -2407,7 +2507,6 @@
     "begutachtung": "",
     "weg": []
    },
-   "appliedAfterMoving": "unveraendert",
    "standing": {
     "level": "bund",
     "begutachtung": true,
@@ -2416,11 +2515,12 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
-  "writeBack": {}
+  "writeBack": {
+   "address": {}
+  }
  },
  "bund ok q=gesetz": {
   "requests": [
@@ -2503,8 +2603,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -2550,8 +2649,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -2599,8 +2697,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -2683,8 +2780,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -2752,8 +2848,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -2816,8 +2911,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -2911,8 +3005,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {
@@ -3008,8 +3101,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -3103,8 +3195,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -3154,8 +3245,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -3199,8 +3289,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -3252,8 +3341,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -3310,8 +3398,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -3351,8 +3438,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "sourceUnavailable": {
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
@@ -3397,8 +3483,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "sourceUnavailable": {
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
@@ -3465,8 +3550,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -3521,8 +3605,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -3562,8 +3645,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -3625,8 +3707,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -3688,8 +3769,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -3735,8 +3815,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -3804,8 +3883,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -3866,8 +3944,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -3931,8 +4008,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -3994,8 +4070,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -4048,8 +4123,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -4123,8 +4197,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -4186,8 +4259,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -4265,8 +4337,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -4332,8 +4403,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -4392,8 +4462,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -4443,8 +4512,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -4497,8 +4565,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -4556,8 +4623,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -4615,8 +4681,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -4674,8 +4739,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -4734,8 +4798,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -4794,8 +4857,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -4854,17 +4916,13 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
    ]
   },
   "writeBack": {
-   "filters": {
-    "nachher": ""
-   },
    "address": {}
   }
  },
@@ -4913,17 +4971,13 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
    ]
   },
   "writeBack": {
-   "filters": {
-    "nachher": ""
-   },
    "address": {}
   }
  },
@@ -4972,17 +5026,13 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
    ]
   },
   "writeBack": {
-   "filters": {
-    "nachher": ""
-   },
    "address": {}
   }
  },
@@ -5028,8 +5078,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -5081,8 +5130,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -5124,8 +5172,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -5178,8 +5225,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -5231,8 +5277,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -5280,8 +5325,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -5326,8 +5370,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -5380,8 +5423,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -5439,8 +5481,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -5596,8 +5637,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -5734,8 +5774,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -5896,8 +5935,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -6046,8 +6084,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -6152,8 +6189,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -6263,8 +6299,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -6419,8 +6454,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -6584,8 +6618,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -6717,8 +6750,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -6889,8 +6921,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -7061,8 +7092,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -7204,8 +7234,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -7381,8 +7410,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -7546,8 +7574,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -7706,8 +7733,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -7862,8 +7888,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -8027,8 +8052,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -8201,8 +8225,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -8357,8 +8380,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -8535,8 +8557,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -8713,8 +8734,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -8884,8 +8904,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -9027,8 +9046,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -9192,8 +9210,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -9362,8 +9379,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -9532,8 +9548,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -9702,8 +9717,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -9873,8 +9887,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -10044,8 +10057,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -10215,8 +10227,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -10231,9 +10242,6 @@
    ]
   },
   "writeBack": {
-   "filters": {
-    "nachher": ""
-   },
    "address": {}
   }
  },
@@ -10385,8 +10393,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -10401,9 +10408,6 @@
    ]
   },
   "writeBack": {
-   "filters": {
-    "nachher": ""
-   },
    "address": {}
   }
  },
@@ -10555,8 +10559,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -10571,9 +10574,6 @@
    ]
   },
   "writeBack": {
-   "filters": {
-    "nachher": ""
-   },
    "address": {}
   }
  },
@@ -10721,8 +10721,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -10874,8 +10873,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -11018,8 +11016,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -11167,8 +11164,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -11321,8 +11317,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -11471,8 +11466,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -11636,8 +11630,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -11803,8 +11796,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -11973,8 +11965,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -12045,8 +12036,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    },
    "sourceUnavailable": {
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet"
@@ -12121,8 +12111,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -12210,8 +12199,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -12270,8 +12258,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -12329,8 +12316,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    },
    "sourceUnavailable": {
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet"
@@ -12402,8 +12388,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -12475,8 +12460,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -12589,8 +12573,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -12709,8 +12692,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -12791,8 +12773,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    },
    "sourceUnavailable": {
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet"
@@ -12866,8 +12847,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -12961,8 +12941,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -13056,8 +13035,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -13117,8 +13095,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -13178,8 +13155,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    },
    "sourceUnavailable": {
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet"
@@ -13253,8 +13229,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -13326,8 +13301,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -13421,8 +13395,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -13482,8 +13455,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -13543,8 +13515,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    },
    "sourceUnavailable": {
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet"
@@ -13618,8 +13589,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -13691,8 +13661,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -13769,8 +13738,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -13821,8 +13789,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -13880,8 +13847,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    },
    "sourceUnavailable": {
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet"
@@ -13954,8 +13920,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -14011,8 +13976,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -14127,8 +14091,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -14249,8 +14212,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -14343,8 +14305,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    },
    "sourceUnavailable": {
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet"
@@ -14428,8 +14389,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -14522,8 +14482,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -14583,8 +14542,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -14649,8 +14607,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -14703,8 +14660,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -14772,8 +14728,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -14836,8 +14791,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -14884,8 +14838,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -14947,8 +14900,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -14997,8 +14949,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -15059,8 +15010,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -15119,8 +15069,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -15167,8 +15116,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -15217,8 +15165,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -15276,8 +15223,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -15353,8 +15299,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -15411,8 +15356,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -15464,8 +15408,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -15535,8 +15478,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -15629,8 +15571,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -15733,8 +15674,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -15827,8 +15767,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -15924,8 +15863,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -16022,8 +15960,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -16075,8 +16012,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -16122,8 +16058,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -16186,8 +16121,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -16234,8 +16168,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -16286,8 +16219,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -16340,8 +16272,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -16406,8 +16337,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -16470,8 +16400,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -16518,8 +16447,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -16581,8 +16509,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -16727,8 +16654,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -16885,8 +16811,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -17050,8 +16975,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -17227,8 +17151,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -17381,8 +17304,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -17521,8 +17443,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -17677,8 +17598,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -17836,8 +17756,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -18005,8 +17924,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -18154,8 +18072,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -18294,8 +18211,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -18448,8 +18364,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -18652,8 +18567,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -18876,8 +18790,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -19065,8 +18978,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -19247,8 +19159,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -19450,8 +19361,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -19695,8 +19605,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -19950,8 +19859,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -20180,8 +20088,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -20412,8 +20319,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -20656,8 +20562,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -20805,8 +20710,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -20963,8 +20867,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -21106,8 +21009,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -21246,8 +21148,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -21389,8 +21290,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -21564,8 +21464,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -21749,8 +21648,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -21903,8 +21801,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -22043,8 +21940,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -22209,8 +22105,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -22281,8 +22176,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    },
    "sourceUnavailable": {
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet"
@@ -22354,8 +22248,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {
@@ -22453,8 +22346,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    },
    "sourceUnavailable": {
     "bgld": "Länder-Entwürfe haben kein Thema des Parlaments",
@@ -22530,8 +22422,7 @@
     "level": "bund",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "sourceUnavailable": {
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
@@ -22579,8 +22470,7 @@
     "level": "bund",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    }
   },
   "writeBack": {
@@ -22597,7 +22487,10 @@
    "/api/ris-drafts {\"status\":\"all\"}"
   ],
   "rows": [
-   "antrag:antrag-XXVIII-1200 +law"
+   "antrag:antrag-XXVIII-1200 +law",
+   "antrag:antrag-XXVIII-1303",
+   "me:me-XXVIII-123",
+   "me:me-XXVIII-2"
   ],
   "said": {
    "gaps": [
@@ -22612,10 +22505,11 @@
      ]
     }
    ],
-   "countLabel": "1 Gesetz ohne Begutachtung",
+   "countLabel": "2 Gesetzesentwürfe · 1 Gesetz ohne Begutachtung · 1 Initiativantrag",
+   "countSummary": "4 Einträge",
    "visibleKinds": {
-    "drafts": 0,
-    "motions": 1,
+    "drafts": 2,
+    "motions": 2,
     "vorlagen": 0,
     "treaties": 0,
     "laws": 0
@@ -22640,7 +22534,6 @@
     ]
    },
    "appliedMovers": "NEOS,ÖVP,SPÖ",
-   "appliedAfterMoving": "geaendert",
    "standing": {
     "level": "bund",
     "begutachtung": true,
@@ -22649,11 +22542,15 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
-  "writeBack": {}
+  "writeBack": {
+   "address": {
+    "wer": "klubs",
+    "eingebracht": "NEOS,ÖVP,SPÖ"
+   }
+  }
  },
  "bund ok wer=ministerien&wer=klubs&ministry=BMF&eingebracht=FP%C3%96": {
   "requests": [
@@ -22733,8 +22630,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    },
    "sourceUnavailable": {
     "bgld": "Länder-Entwürfe haben kein Ministerium",
@@ -22806,14 +22702,10 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": false
+    "movers": true
    }
   },
   "writeBack": {
-   "filters": {
-    "nachher": ""
-   },
    "address": {
     "eu": "umsetzung"
    }
@@ -22873,8 +22765,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": false
+    "movers": true
    },
    "sourceUnavailable": {
     "bgld": "Länder-Entwürfe haben kein Thema des Parlaments",
@@ -22958,8 +22849,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    },
    "sourceUnavailable": {
     "bgld": "Länder-Entwürfe haben kein Thema des Parlaments",
@@ -23016,8 +22906,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -23067,8 +22956,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -23138,8 +23026,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -23196,8 +23083,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {
@@ -23274,8 +23160,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -23335,8 +23220,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -23414,8 +23298,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -23491,8 +23374,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -23563,8 +23445,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "sourceUnavailable": {
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
@@ -23608,8 +23489,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -23675,8 +23555,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -23684,8 +23563,7 @@
   },
   "writeBack": {
    "filters": {
-    "eingebracht": "",
-    "nachher": ""
+    "eingebracht": ""
    },
    "address": {
     "wer": "klubs"
@@ -23753,8 +23631,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -23809,17 +23686,13 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
    ]
   },
   "writeBack": {
-   "filters": {
-    "nachher": ""
-   },
    "address": {
     "eu": "umsetzung"
    }
@@ -23861,8 +23734,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -23919,8 +23791,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -23969,8 +23840,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -24012,8 +23882,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -24081,8 +23950,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -24132,8 +24000,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -24205,8 +24072,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -24351,8 +24217,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -24537,8 +24402,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -24722,8 +24586,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -24845,8 +24708,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -24980,8 +24842,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -25140,8 +25001,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -25157,8 +25017,7 @@
   },
   "writeBack": {
    "filters": {
-    "eingebracht": "",
-    "nachher": ""
+    "eingebracht": ""
    },
    "address": {
     "wer": "klubs"
@@ -25317,8 +25176,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -25465,8 +25323,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -25481,9 +25338,6 @@
    ]
   },
   "writeBack": {
-   "filters": {
-    "nachher": ""
-   },
    "address": {
     "eu": "umsetzung"
    }
@@ -25609,8 +25463,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -25777,8 +25630,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -25928,8 +25780,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -26072,8 +25923,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -26239,8 +26089,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -26386,8 +26235,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -26546,8 +26394,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -26576,6 +26423,16 @@
   "said": {
    "gaps": [
     {
+     "id": "lawsReach",
+     "kind": null,
+     "text": "Gesetze, die vor dem 01.01.2020 kundgemacht wurden, fehlen in dieser Liste: Das Bundesgesetzblatt steht im RIS erst ab 2020.",
+     "parts": [
+      {
+       "text": "Gesetze, die vor dem 01.01.2020 kundgemacht wurden, fehlen in dieser Liste: Das Bundesgesetzblatt steht im RIS erst ab 2020."
+      }
+     ]
+    },
+    {
      "id": "antrag-0",
      "kind": "notPublished",
      "text": "Nicht veröffentlicht: Das Bundesgesetzblatt dieser Gesetzgebungsperiode steht nicht im RIS; ob der Antrag kundgemacht wurde, lässt sich deshalb nicht prüfen.",
@@ -26586,7 +26443,7 @@
      ]
     }
    ],
-   "countLabel": "0 Entwürfe",
+   "countLabel": "Die Verordnungs- und einzelne Gesetzesentwürfe des Bundes sind gerade nicht abrufbar",
    "visibleKinds": {
     "drafts": 0,
     "motions": 0,
@@ -26616,7 +26473,6 @@
     ]
    },
    "appliedMovers": "ohne",
-   "appliedAfterMoving": "unveraendert",
    "standing": {
     "level": "bund",
     "begutachtung": true,
@@ -26625,8 +26481,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    },
    "sourceUnavailable": {
     "bgld": "Länder-Entwürfe haben kein Ministerium",
@@ -26650,7 +26505,6 @@
     "gp": "XXVII",
     "ministry": "BMJ",
     "eingebracht": "ohne",
-    "nachher": "unveraendert",
     "sort": "stellungnahmen"
    }
   }
@@ -26720,8 +26574,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -26866,8 +26719,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -26889,8 +26741,7 @@
      "klubs"
     ],
     "thema": [],
-    "eingebracht": "",
-    "nachher": ""
+    "eingebracht": ""
    },
    "address": {
     "wer": "klubs",
@@ -26941,7 +26792,6 @@
     ]
    },
    "appliedMovers": "NEOS,ÖVP,SPÖ",
-   "appliedAfterMoving": "unveraendert",
    "standing": {
     "level": "bund",
     "begutachtung": true,
@@ -26950,8 +26800,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {
@@ -26962,7 +26811,6 @@
      "ausschuesse"
     ],
     "eingebracht": "NEOS,ÖVP,SPÖ",
-    "nachher": "unveraendert",
     "q": "Salzburger",
     "sort": "stellungnahmen"
    }
@@ -27012,8 +26860,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -27022,8 +26869,7 @@
   "writeBack": {
    "filters": {
     "ministry": "",
-    "thema": [],
-    "nachher": ""
+    "thema": []
    },
    "address": {
     "wer": [
@@ -27115,8 +26961,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -27158,11 +27003,15 @@
    "/api/ris-drafts {\"station\":\"begutachtung\",\"status\":\"closed\"}",
    "/api/staatsvertraege {}"
   ],
-  "rows": [],
+  "rows": [
+   "me:me-XXVIII-91",
+   "ris:ris-BEGUT_V3"
+  ],
   "said": {
-   "countLabel": "0 Entwürfe",
+   "countLabel": "1 Gesetzesentwurf · 1 Verordnungsentwurf",
+   "countSummary": "2 Entwürfe",
    "visibleKinds": {
-    "drafts": 0,
+    "drafts": 2,
     "motions": 0,
     "vorlagen": 0,
     "treaties": 0,
@@ -27191,7 +27040,6 @@
     ]
    },
    "appliedMovers": "NEOS,ÖVP,SPÖ",
-   "appliedAfterMoving": "geaendert",
    "standing": {
     "level": "bund",
     "begutachtung": true,
@@ -27200,11 +27048,23 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
-  "writeBack": {}
+  "writeBack": {
+   "address": {
+    "status": "closed",
+    "station": "begutachtung",
+    "wer": [
+     "ministerien",
+     "klubs",
+     "ausschuesse"
+    ],
+    "eingebracht": "NEOS,ÖVP,SPÖ",
+    "q": "gesetz",
+    "sort": "stellungnahmen"
+   }
+  }
  },
  "sbg degraded begutachtung=mit&status=closed&nachher=unveraendert&q=1200%2FA&von=2026-09-01&bis=2026-12-15": {
   "requests": [
@@ -27241,8 +27101,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -27347,8 +27206,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -27432,8 +27290,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": false
+    "movers": true
    }
   },
   "writeBack": {
@@ -27479,8 +27336,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -27641,8 +27497,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -27727,8 +27582,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": false
+    "movers": true
    },
    "sourceUnavailable": {
     "bgld": "Länder-Entwürfe haben kein Ministerium",
@@ -27814,8 +27668,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -27989,8 +27842,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -28066,14 +27918,12 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": false
+    "movers": true
    }
   },
   "writeBack": {
    "filters": {
-    "ministry": "",
-    "nachher": ""
+    "ministry": ""
    },
    "address": {
     "status": "open",
@@ -28149,8 +27999,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -28246,8 +28095,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -28267,8 +28115,7 @@
    "filters": {
     "ministry": "",
     "weg": [],
-    "thema": [],
-    "nachher": ""
+    "thema": []
    },
    "address": {
     "station": "parlament",
@@ -28340,8 +28187,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": false
+    "movers": true
    },
    "sourceUnavailable": {
     "bgld": "Länder-Entwürfe haben kein Thema des Parlaments",
@@ -28356,9 +28202,6 @@
    }
   },
   "writeBack": {
-   "filters": {
-    "nachher": ""
-   },
    "address": {
     "status": "open",
     "begutachtung": "ohne",
@@ -28424,8 +28267,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -28436,8 +28278,7 @@
     "ministry": "",
     "weg": [
      "klubs"
-    ],
-    "nachher": ""
+    ]
    },
    "address": {
     "status": "open",
@@ -28645,8 +28486,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -28736,8 +28576,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    }
   },
   "writeBack": {
@@ -28812,8 +28651,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -28913,8 +28751,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -29024,8 +28861,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "sourceUnavailable": {
     "bgld": "Länder-Entwürfe haben kein Thema des Parlaments",
@@ -29104,8 +28940,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -29229,8 +29064,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -29330,8 +29164,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "sourceUnavailable": {
     "bgld": "Länder-Entwürfe haben kein Thema des Parlaments",
@@ -29399,8 +29232,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "sourceUnavailable": {
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
@@ -29503,8 +29335,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -29613,8 +29444,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    },
    "sourceUnavailable": {
     "bgld": "Länder-Entwürfe haben kein Ministerium",
@@ -29678,8 +29508,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -29793,8 +29622,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -29836,7 +29664,11 @@
   ],
   "rows": [
    "antrag:ausschussantrag-XXVIII-750 +law",
-   "antrag:antrag-XXVIII-1200 +law"
+   "antrag:antrag-XXVIII-1200 +law",
+   "antrag:antrag-XXVIII-1303",
+   "me:me-XXVIII-123",
+   "me:me-XXVIII-42",
+   "me:me-XXVIII-2"
   ],
   "said": {
    "gaps": [
@@ -29851,11 +29683,11 @@
      ]
     }
    ],
-   "countLabel": "1 Gesetz ohne Begutachtung · 1 Gesetz mit Ausschussbegutachtung",
-   "countSummary": "2 Anträge",
+   "countLabel": "3 Gesetzesentwürfe · 1 Gesetz ohne Begutachtung · 1 Gesetz mit Ausschussbegutachtung · 1 Initiativantrag",
+   "countSummary": "6 Einträge",
    "visibleKinds": {
-    "drafts": 0,
-    "motions": 2,
+    "drafts": 3,
+    "motions": 3,
     "vorlagen": 0,
     "treaties": 0,
     "laws": 0
@@ -29881,7 +29713,6 @@
     ]
    },
    "appliedMovers": "NEOS,ÖVP,SPÖ",
-   "appliedAfterMoving": "geaendert",
    "standing": {
     "level": "bund",
     "begutachtung": true,
@@ -29890,11 +29721,20 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
-  "writeBack": {}
+  "writeBack": {
+   "address": {
+    "status": "closed",
+    "norm": "gesetz",
+    "wer": [
+     "klubs",
+     "ausschuesse"
+    ],
+    "eingebracht": "NEOS,ÖVP,SPÖ"
+   }
+  }
  },
  "sbg ok norm=gesetz&wer=ministerien&wer=klubs&wer=ausschuesse&station=bgbl&eingebracht=FP%C3%96&von=2026-11-01&sort=stellungnahmen": {
   "requests": [
@@ -29953,8 +29793,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -30068,8 +29907,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -30128,8 +29966,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": false
+    "movers": true
    }
   },
   "writeBack": {}
@@ -30183,8 +30020,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -30328,8 +30164,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -30410,8 +30245,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": false
+    "movers": true
    },
    "sourceUnavailable": {
     "bgld": "Länder-Entwürfe haben kein Ministerium",
@@ -30476,8 +30310,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -30635,8 +30468,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -30681,7 +30513,8 @@
    "/api/ris-drafts {\"art\":\"gesetz\",\"status\":\"closed\"}"
   ],
   "rows": [
-   "antrag:antrag-XXVIII-1200 +law"
+   "antrag:antrag-XXVIII-1200 +law",
+   "antrag:antrag-XXVIII-1303"
   ],
   "said": {
    "gaps": [
@@ -30696,10 +30529,11 @@
      ]
     }
    ],
-   "countLabel": "1 Gesetz ohne Begutachtung",
+   "countLabel": "1 Gesetz ohne Begutachtung · 1 Initiativantrag",
+   "countSummary": "2 Anträge",
    "visibleKinds": {
     "drafts": 0,
-    "motions": 1,
+    "motions": 2,
     "vorlagen": 0,
     "treaties": 0,
     "laws": 0
@@ -30723,7 +30557,6 @@
     ]
    },
    "appliedMovers": "NEOS,ÖVP,SPÖ",
-   "appliedAfterMoving": "geaendert",
    "standing": {
     "level": "bund",
     "begutachtung": true,
@@ -30732,8 +30565,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {
@@ -30743,7 +30575,6 @@
     "begutachtung": "ohne",
     "wer": "klubs",
     "eingebracht": "NEOS,ÖVP,SPÖ",
-    "nachher": "geaendert",
     "q": "gesetz"
    }
   }
@@ -30785,8 +30616,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -30798,8 +30628,7 @@
     "weg": [
      "ministerien"
     ],
-    "eingebracht": "",
-    "nachher": ""
+    "eingebracht": ""
    },
    "address": {
     "status": "open",
@@ -30909,8 +30738,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -30985,8 +30813,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": true
+    "movers": true
    }
   },
   "writeBack": {}
@@ -31093,8 +30920,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -31103,8 +30929,7 @@
   "writeBack": {
    "filters": {
     "ministry": "",
-    "thema": [],
-    "nachher": ""
+    "thema": []
    },
    "address": {
     "status": "open",
@@ -31280,8 +31105,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -31300,8 +31124,7 @@
     "weg": [
      "klubs"
     ],
-    "eingebracht": "",
-    "nachher": ""
+    "eingebracht": ""
    },
    "address": {
     "station": "begutachtung",
@@ -31372,8 +31195,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": true,
-    "afterMoving": false
+    "movers": true
    },
    "sourceUnavailable": {
     "bgld": "Länder-Entwürfe haben kein Thema des Parlaments",
@@ -31389,8 +31211,7 @@
   },
   "writeBack": {
    "filters": {
-    "ministry": "",
-    "nachher": ""
+    "ministry": ""
    },
    "address": {
     "status": "closed",
@@ -31455,8 +31276,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -31597,8 +31417,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -31692,8 +31511,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "sourceUnavailable": {
     "bgld": "Länder-Entwürfe haben kein Ministerium",
@@ -31768,8 +31586,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -31890,8 +31707,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -31996,8 +31812,7 @@
      "klubs",
      "ausschuesse"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "sourceUnavailable": {
     "bgld": "Länder-Entwürfe haben kein Ministerium",
@@ -32083,8 +31898,7 @@
      "ministerien",
      "klubs"
     ],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "sourceUnavailable": {
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
@@ -32316,8 +32130,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -32373,8 +32186,7 @@
     "level": "bund",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "sourceUnavailable": {
     "bgld": "Länder-Entwürfe haben kein Ministerium",
@@ -32430,8 +32242,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -32546,8 +32357,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -32606,8 +32416,7 @@
     "level": "bund",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "sourceUnavailable": {
     "bgld": "Länder-Entwürfe haben kein Ministerium",
@@ -32688,8 +32497,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "sourceUnavailable": {
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
@@ -32910,8 +32718,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -32984,8 +32791,7 @@
     "level": "bund",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "sourceUnavailable": {
     "bgld": "Länder-Entwürfe haben kein Thema des Parlaments",
@@ -33040,8 +32846,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -33171,8 +32976,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -33232,8 +33036,7 @@
     "level": "bund",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    }
   },
   "writeBack": {
@@ -33276,8 +33079,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -33453,8 +33255,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -33535,8 +33336,7 @@
     "level": "bund",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "sourceUnavailable": {
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
@@ -33611,8 +33411,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "sourceUnavailable": {
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
@@ -33768,8 +33567,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -33866,8 +33664,7 @@
     "level": "bund",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "sourceUnavailable": {
     "bgld": "Länder-Entwürfe haben kein Thema des Parlaments",
@@ -33937,8 +33734,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -34069,8 +33865,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -34129,8 +33924,7 @@
     "level": "bund",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    }
   },
   "writeBack": {
@@ -34187,8 +33981,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -34304,8 +34097,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -34377,8 +34169,7 @@
     "level": "bund",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "sourceUnavailable": {
     "bgld": "Länder-Entwürfe haben kein Ministerium",
@@ -34434,8 +34225,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -34567,8 +34357,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -34657,8 +34446,7 @@
     "level": "bund",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "sourceUnavailable": {
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
@@ -34707,8 +34495,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -34836,8 +34623,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -34894,8 +34680,7 @@
     "level": "bund",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "sourceUnavailable": {
     "bgld": "Länder-Entwürfe haben kein Ministerium",
@@ -34974,8 +34759,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -35133,8 +34917,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -35189,8 +34972,7 @@
     "level": "bund",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    }
   },
   "writeBack": {
@@ -35245,8 +35027,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "sourceUnavailable": {
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
@@ -35404,8 +35185,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -35479,8 +35259,7 @@
     "level": "bund",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "sourceUnavailable": {
     "bgld": "Länder-Entwürfe haben kein Thema des Parlaments",
@@ -35558,8 +35337,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -35699,8 +35477,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -35756,8 +35533,7 @@
     "level": "bund",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "sourceUnavailable": {
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
@@ -35818,8 +35594,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -36008,8 +35783,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -36067,8 +35841,7 @@
     "level": "bund",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    }
   },
   "writeBack": {
@@ -36132,8 +35905,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -36245,8 +36017,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -36305,8 +36076,7 @@
     "level": "bund",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "sourceUnavailable": {
     "bgld": "Länder-Entwürfe haben kein Ministerium",
@@ -36382,8 +36152,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -36551,8 +36320,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -36621,8 +36389,7 @@
     "level": "bund",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "sourceUnavailable": {
     "bgld": "Länder-Entwürfe haben kein Thema des Parlaments",
@@ -36691,8 +36458,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "sourceUnavailable": {
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
@@ -36855,8 +36621,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -36922,8 +36687,7 @@
     "level": "bund",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "sourceUnavailable": {
     "bgld": "Länder-Entwürfe haben kein Thema des Parlaments",
@@ -37003,8 +36767,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -37150,8 +36913,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -37214,8 +36976,7 @@
     "level": "bund",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    }
   },
   "writeBack": {
@@ -37281,8 +37042,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -37424,8 +37184,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -37483,8 +37242,7 @@
     "level": "bund",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "sourceUnavailable": {
     "bgld": "Länder-Entwürfe haben kein Ministerium",
@@ -37598,8 +37356,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -37745,8 +37502,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -37814,8 +37570,7 @@
     "level": "bund",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "sourceUnavailable": {
     "bgld": "Länder-Entwürfe haben kein Thema des Parlaments",
@@ -37883,8 +37638,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -37985,8 +37739,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -38045,8 +37798,7 @@
     "level": "bund",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "sourceUnavailable": {
     "noe": "Nicht im Monitor: diese Länder-Entwürfe, sobald ihre Begutachtung endet",
@@ -38111,8 +37863,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -38349,8 +38100,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -38409,8 +38159,7 @@
     "level": "bund",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    }
   },
   "writeBack": {
@@ -38467,8 +38216,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -38616,8 +38364,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -38684,8 +38431,7 @@
     "level": "bund",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "sourceUnavailable": {
     "bgld": "Länder-Entwürfe haben kein Ministerium",
@@ -38762,8 +38508,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -38906,8 +38651,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -38963,8 +38707,7 @@
     "level": "bund",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "sourceUnavailable": {
     "bgld": "Länder-Entwürfe haben kein Ministerium",
@@ -39045,8 +38788,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -39187,8 +38929,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -39271,8 +39012,7 @@
     "level": "bund",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "sourceUnavailable": {
     "bgld": "Länder-Entwürfe haben kein Ministerium",
@@ -39356,8 +39096,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -39471,8 +39210,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -39529,8 +39267,7 @@
     "level": "bund",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    }
   },
   "writeBack": {
@@ -39586,8 +39323,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -39758,8 +39494,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -39837,8 +39572,7 @@
     "level": "bund",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "sourceUnavailable": {
     "bgld": "Länder-Entwürfe haben kein Ministerium",
@@ -39910,8 +39644,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"
@@ -40055,8 +39788,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "bgld",
@@ -40123,8 +39855,7 @@
     "level": "bund",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "sourceUnavailable": {
     "bgld": "Länder-Entwürfe haben kein Thema des Parlaments",
@@ -40208,8 +39939,7 @@
     "level": "land",
     "begutachtung": false,
     "weg": [],
-    "movers": false,
-    "afterMoving": false
+    "movers": false
    },
    "applyingLaender": [
     "sbg"

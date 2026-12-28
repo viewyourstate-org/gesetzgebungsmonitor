@@ -127,9 +127,9 @@ const registersRead = listDe(LAND_ANTRAEGE_READ.map((land) => LAND_NAME[land]))
         gegeneinander gereiht.
       </dd>
     </div>
-    <!-- „Gesetzestext seit der Einbringung" (`MethodAfterMoving`, also
-         under the decided Anträge on `/bund`). -->
-    <MethodAfterMoving v-if="bund" list />
+    <!-- The row's lines „Bei der Einbringung" and „Seit der Einbringung"
+         (`MethodAfterMoving`, also under the decided Anträge on `/bund`). -->
+    <MethodAfterMoving v-if="bund" />
     <!-- „Eingebracht von" on a list of the Länder (18.12.2026,
          `facetsStanding`, `LAND_ROUTE_IN_RIS`): what each kind holds, where
          the route comes from and whose laws stand under neither. -->

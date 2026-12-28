@@ -21,13 +21,11 @@ import {
   listCountsStatements,
   listLevelOf,
   listSortKeys,
-  parseAfterMoving,
   SPAN_CLEARED,
   stationTabsFor,
 } from '~/utils/draftFilters'
 import { applyWish as wishedStatus, listFiltersOfQuery, openUnavailableAt, type OpenUnavailableStation } from '#shared/utils/draftList/pageFilters'
 import { MOVER_FILTER_DE } from '~/utils/movers'
-import { AFTER_MOVING_DE } from '~/utils/afterMoving'
 import { cutKeeping } from '~/utils/pagedList'
 import { fullTextComplete } from '~/utils/fullTextHits'
 import { MAX_LIST_QUERY_CHARS } from '#shared/utils/queryParams'
@@ -195,7 +193,7 @@ const countsStatements = computed(() => listCountsStatements(level.value))
  * `useDraftFilters`, with the pure half in `shared/utils/draftList/filters.ts`. */
 const pageRoute = useRoute()
 const filters = useDraftFilters({ bund, laender: chosenLaender })
-const { statusFilter, norm, gp, landtag, von, bis, customSpan, periodView, span, laenderSpan, ministry, thema, eingebracht, nachher, q, qDebounced, sort, reversed, stations, eu, begutachtung, weg, urlQueryWith, onNavigate } = filters
+const { statusFilter, norm, gp, landtag, von, bis, customSpan, periodView, span, laenderSpan, ministry, thema, eingebracht, q, qDebounced, sort, reversed, stations, eu, begutachtung, weg, urlQueryWith, onNavigate } = filters
 /* What a link to this list over other sources keeps (10.12.2026): every
  * filter but the span, which belongs to this list's calendar. */
 const carried = computed(() => urlQueryWith(SPAN_CLEARED))
@@ -270,8 +268,6 @@ function showEveryHit(): void {
   begutachtung.value = ''
   weg.value = []
   ministry.value = ''
-  // A full-text hit is a draft's, which „Gesetzestext seit der Einbringung" leaves out.
-  nachher.value = ''
 }
 
 /* The route's tick boxes (18.12.2026): several ticked mean OR, none
@@ -289,11 +285,6 @@ function toggleRoute(route: RouteFilter): void {
 function chooseMovers(value: string): void {
   if (value && !weg.value.includes('klubs')) toggleRoute('klubs')
   eingebracht.value = value
-}
-
-/* „Gesetzestext seit der Einbringung" (18.12.2026): the select hands back a string. */
-function chooseAfterMoving(value: string): void {
-  nachher.value = parseAfterMoving(value)
 }
 
 /* A navigation to another list sets the filters from its URL
@@ -343,7 +334,7 @@ settleArrival()
  * anyway — every control writes the URL through Vue.
  */
 const moreFilters = computed(
-  () => Number(norm.value !== '') + Number(begutachtung.value !== '') + Number(weg.value.length > 0 || ministry.value !== '' || eingebracht.value !== '') + Number(nachher.value !== '') + Number(eu.value !== '') + Number(span.value.gp !== '' || span.value.landtag !== ''),
+  () => Number(norm.value !== '') + Number(begutachtung.value !== '') + Number(weg.value.length > 0 || ministry.value !== '' || eingebracht.value !== '') + Number(eu.value !== '') + Number(span.value.gp !== '' || span.value.landtag !== ''),
 )
 const filtersOpen = ref(false)
 
@@ -360,7 +351,6 @@ const activeFilters = computed(() =>
     ministry: ministry.value,
     eu: eu.value,
     eingebracht: eingebracht.value,
-    nachher: nachher.value,
     level: level.value,
   }, periodView.value),
 )
@@ -377,7 +367,6 @@ const clearChip: Record<FilterChipKey, () => void> = {
   // A value's chip clears the value and its kind (18.12.2026).
   ministry: () => { ministry.value = ''; weg.value = weg.value.filter((k) => k !== 'ministerien') },
   eingebracht: () => { eingebracht.value = ''; weg.value = weg.value.filter((k) => k !== 'klubs') },
-  nachher: () => { nachher.value = '' },
 }
 
 /* With the panel open its selects state their own values; the status chip
@@ -554,11 +543,6 @@ const kindsButton = computed(() => facetControls.value.weg.length > 1)
 const ministrySelectStands = computed(() => bund.value && !ohneApplied.value && norm.value !== 'staatsvertrag' &&
   (kindsButton.value ? weg.value.includes('ministerien') : true))
 const klubSelectStands = computed(() => standing.value.movers && weg.value.includes('klubs'))
-/* „Gesetzestext seit der Einbringung" (18.12.2026, maintainer's decision): a fact of
- * a motion's row alone (an Initiativantrag's, a committee's), so drawn only
- * where such rows can stand (`facetsStanding`); its options each say the question
- * (`AFTER_MOVING_DE.select`), „alle" first, which narrows nothing. */
-const afterMovingOptions = Object.entries(AFTER_MOVING_DE.select).map(([value, label]) => ({ value, label }))
 /* The tick boxes „Themen" (03.12.2026, `TopicChips`): the period's topics
  * from the Ministerialentwürfe and, since 15.12.2026, those the open
  * Vorlagen and the Initiativanträge add (`topicMenu`), „Noch ohne Thema" last while one is
@@ -1041,21 +1025,6 @@ const leadColumn = computed(() =>
               </div>
               <div v-if="!(ministrySelectStands && klubSelectStands)" class="hidden md:block md:min-w-44 md:flex-1" aria-hidden="true" />
               <div class="hidden md:block md:min-w-44 md:flex-1" aria-hidden="true" />
-            </div>
-            <!-- „Gesetzestext seit der Einbringung" (18.12.2026, maintainer's
-                 decision): after „Eingebracht von", whose Initiativanträge
-                 it asks; flush with „Zeitraum", as wide as its longest
-                 option says itself („Gesetzestext seit der Einbringung: unverändert"), never cut:
-                 the fixed column of „Zeitraum" cut the value off. Only
-                 where Antrag rows can stand (`standing.afterMoving`); a
-                 value leaves every other row out. -->
-            <div v-if="standing.afterMoving" class="min-w-0 md:w-auto md:max-w-full md:shrink-0">
-              <label for="filter-nachher" class="sr-only">{{ AFTER_MOVING_DE.label }}</label>
-              <TokenSelect id="filter-nachher" :model-value="nachher" block @update:model-value="chooseAfterMoving">
-                <TokenOption v-for="opt in afterMovingOptions" :key="opt.value" :value="opt.value">
-                  {{ opt.label }}
-                </TokenOption>
-              </TokenSelect>
             </div>
           </div>
         </div>

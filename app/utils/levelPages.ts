@@ -100,7 +100,6 @@ import {
 } from './anliegenView'
 import { anliegenDoorAnswer, doorFailedDe, eciDoorAnswer, fensterDoorAnswer, type DoorAnswer } from './doors'
 import {
-  AFTER_MOVING_PARAM,
   ALL_ARTS,
   VON_KIND_PARAM,
   antraegeAtStations,
@@ -532,19 +531,6 @@ export const BUND_BLOCKS_DE = {
       heading: 'Im Nationalrat beschlossen, noch nicht kundgemacht',
       to: `${BUND_DRAFTS_PATH}?station=parlament&${VON_KIND_PARAM}=klubs&${VON_KIND_PARAM}=ausschuesse`,
       noun: `Anträge unter „${draftStationLabel('parlament', 'bund')}“`,
-      /**
-       * A second way out under the rows (maintainer, 20.12.2026): the list
-       * under „Gesetzestext seit der Einbringung: geändert", every Antrag
-       * of the period whose law text changed after it was moved, decided or
-       * promulgated. A set of its own, wider than the block's, so a link
-       * under the rows and not the heading's (`ListHeader`: one link, the
-       * block's own list), and no number. The select's words, never
-       * „Trägerrakete" (`lists.md`).
-       */
-      changedText: {
-        to: `${BUND_DRAFTS_PATH}?${VON_KIND_PARAM}=klubs&${VON_KIND_PARAM}=ausschuesse&${AFTER_MOVING_PARAM}=geaendert`,
-        label: 'Anträge, deren Gesetzestext seit der Einbringung geändert wurde',
-      },
     },
   },
   /**
@@ -1325,8 +1311,7 @@ export function bundEnactedPreview(s: {
  * decided: a heading over nothing is noise. Where the period's item list
  * was not read, the committee's motions are missing, and the block says so
  * (`notes`), with or without rows (code review, 22.12.2026). The notes
- * also say why a shown row has no line, in the list's words
- * (`afterMovingGapNotes`; maintainer, 22.12.2026: the newest rows are the
+ * also say why a shown row has no line (`afterMovingGapNotes`; maintainer, 22.12.2026: the newest rows are the
  * ones counted live, and a count that did not come is never silent).
  */
 export function bundDecidedRows(antraege: PageSource<OpenAntraege>, named: readonly string[] = []): { rows: EntryView[]; total: number; asOf: string | null; sources: SourceEntry[]; notes: string[] } {

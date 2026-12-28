@@ -8,16 +8,14 @@
  * (`app/composables/useDraftList.ts`).
  */
 import type { AntragRow, AntragState, BegutSearchEntry, DraftChain, DraftsResponse, DraftStation, DraftStatus, DraftSummary, FederalLaw, FederalLawsGap, FederalLawsOfPeriod, LandLawSource, OpenVorlage, RisConsultation, RisConsultationKind, RisConsultationsResponse, TreatyState } from '../../types'
-import type { AfterMovingFilter } from '../antragAfterMoving'
-import { antragKindOfLaw, antragRowKey, type DraftListRow } from '../draftOrder'
+import { antragKindOfLaw, antragRowKey } from '../draftOrder'
 import { draftMinistryCodes, type StationLevel } from '../draftStations'
 import { antragPathsCover, antragRouteCitation, committeeRouteCitation, motionRouteCitation } from '../motionPath'
 import { searchDrafts, searchRis } from '../searchHaystack'
-import { antragAfterMovingAdmits } from './afterMoving'
 import { FACETS_DE, type SortKey } from './filters'
 import type { MoverFilter } from './movers'
 import { ANTRAG_ROUTE_UNAVAILABLE, type AntragDraftsKnown, begutachtungGapReason, begutachtungGapShort, COMMITTEE_ROUTE_UNAVAILABLE, routeOptionsDe, type RowKinds } from './notes'
-import { afterMovingApplyTo, ALL_ARTS, antragOhneRowsOf, antragRowsOf, type ArtView, type BegutachtungFilter, coherentAfterMoving, coherentMovers, coherentView, draftsStand, isLawNorm, kindsAdmit, type NormFilter, type RouteFilter, ROUTES, sameView, viewAdmitsBundLaw, viewAdmitsOpenVorlage } from './view'
+import { ALL_ARTS, antragOhneRowsOf, antragRowsOf, type ArtView, type BegutachtungFilter, coherentMovers, coherentView, draftsStand, isLawNorm, kindsAdmit, type NormFilter, type RouteFilter, ROUTES, sameView, viewAdmitsBundLaw, viewAdmitsOpenVorlage } from './view'
 
 export function rowTotal(k: RowKinds): number {
   return k.drafts + k.motions + k.vorlagen + k.treaties + k.laws
@@ -103,41 +101,6 @@ export function viewAdmitsMinisterialentwurf(v: ArtView, d: MeRoutes, movers = '
   if (!isLawNorm(v.norm) || !draftsStand(v)) return false
   const ministries = d.ministryCode !== undefined ? draftMinistryCodes({ ministryCode: d.ministryCode, coMinistries: d.coMinistries ?? [] }) : []
   return kindsAdmit(v, routesOfMinisterialentwurf(d), { ministries, clubs: d.chain?.motionClubs ?? null }, { ministry, movers })
-}
-
-/**
- * Whether a row stands under the chosen value: under „alle" every row, under
- * a value only an Initiativantrag's row whose fact answers it — one that
- * became a law included, being the Antrag's row. Every other row kind lacks
- * the property, and a row that lacks a property matches no chosen value of
- * it (`docs/decisions/lists.md`), so it goes; so does an Antrag the file
- * holds no comparison for, which `afterMovingGapNotes` counts instead.
- */
-export function afterMovingAdmitsRow(value: AfterMovingFilter, row: DraftListRow): boolean {
-  if (!rowKindsStanding(value).has(row.kind)) return false
-  return !value || (row.kind === 'antrag' && antragAfterMovingAdmits(value, row.antrag))
-}
-
-/** A kind of the list's rows (`DraftListRow`). */
-export type ListRowKind = DraftListRow['kind']
-/* Every kind, as a record so that a kind added to `DraftListRow` must be named here. */
-const ROW_KIND: Record<ListRowKind, true> = { me: true, ris: true, vorlage: true, land: true, law: true, antrag: true, treaty: true, landAntrag: true }
-const EVERY_ROW_KIND: ReadonlySet<ListRowKind> = new Set(Object.keys(ROW_KIND) as ListRowKind[])
-const ANTRAG_ROWS: ReadonlySet<ListRowKind> = new Set<ListRowKind>(['antrag'])
-
-/**
- * The kinds of row the chosen values leave standing at all: under a value
- * of „Gesetzestext seit der Einbringung" the Initiativanträge alone,
- * otherwise every kind, each source's own view rules deciding the rest.
- * The one place the kind is decided: the row rule reads it
- * (`afterMovingAdmitsRow`), and so does every source of rows in
- * `useDraftList` before its own view rules, so a kind outside the set
- * brings no row, count or note. Its data may still be asked for where
- * another kind needs it: the drafts name the Anträge their rows stand for
- * (`meNamingAntraege`).
- */
-export function rowKindsStanding(afterMoving: AfterMovingFilter): ReadonlySet<ListRowKind> {
-  return afterMoving ? ANTRAG_ROWS : EVERY_ROW_KIND
 }
 
 /**
@@ -600,15 +563,9 @@ export interface FacetsStanding {
   /** The route chips that stand, in their order; none: the group is not drawn. */
   weg: readonly RouteFilter[]
   movers: boolean
-  /** „Gesetzestext seit der Einbringung": the Bund's list, where Antrag rows can stand (`afterMovingApplyTo`). */
-  afterMoving: boolean
 }
 
-/**
- * `eu`: „Setzt EU-Recht um" is pressed. An Antrag's row carries no EU fact
- * and steps back under it, so „Text nach der Einbringung" could only empty the list there and is not drawn.
- */
-export function facetsStanding(o: { bund: boolean; chosen: ArtView; eu?: boolean }): FacetsStanding {
+export function facetsStanding(o: { bund: boolean; chosen: ArtView }): FacetsStanding {
   const law = isLawNorm(o.chosen.norm)
   /* On a list of the Länder wherever a law norm is chosen (18.12.2026): a
    * Land's draft is the Landesregierung's, and its law carries the route
@@ -620,18 +577,13 @@ export function facetsStanding(o: { bund: boolean; chosen: ArtView; eu?: boolean
     begutachtung: law,
     weg,
     movers: o.bund && law && o.chosen.begutachtung !== 'unzugeordnet',
-    afterMoving: o.bund && !o.eu && afterMovingApplyTo(o.chosen),
   }
 }
 
 /** The state without the values of controls that do not stand (`facetsStanding`). */
-export function coherentStanding(v: ArtView, movers: MoverFilter, standing: FacetsStanding, afterMoving: AfterMovingFilter = ''): { view: ArtView; movers: MoverFilter; afterMoving: AfterMovingFilter } {
+export function coherentStanding(v: ArtView, movers: MoverFilter, standing: FacetsStanding): { view: ArtView; movers: MoverFilter } {
   const view = coherentView({ ...v, begutachtung: standing.begutachtung ? v.begutachtung : '', weg: v.weg.filter((r) => standing.weg.includes(r)) })
-  return {
-    view,
-    movers: standing.movers ? coherentMovers(movers, view) : '',
-    afterMoving: standing.afterMoving ? coherentAfterMoving(afterMoving, view) : '',
-  }
+  return { view, movers: standing.movers ? coherentMovers(movers, view) : '' }
 }
 
 /**

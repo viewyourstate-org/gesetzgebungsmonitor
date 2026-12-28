@@ -203,7 +203,7 @@ export async function getAntraege(gp: string): Promise<AntraegeResponse> {
       afterMovingOf: (inr, promulgatedOn) => afterMovingEntryFor(gp, 'ausschussantrag', inr, promulgatedOn),
     }))
     // A decided row the file holds nothing for: the live count where it
-    // came within its budget, dated by its day. Null otherwise: the list
+    // came within its budget, dated by its day. Null otherwise: `/bund`
     // says it was not counted this time (`afterMovingGapNotes`).
     .map((row) => {
       if (row.afterMoving !== null) return row

@@ -27,7 +27,7 @@ import { gapDe } from '#shared/utils/gaps'
 import { LAND_NAME } from '#shared/utils/laender'
 import { listFeedListeOf, listFeedNameDe } from '#shared/utils/draftList/listFeed'
 import { DATEN_BACK_DE, DATEN_TITLE_DE } from '#shared/utils/daten'
-import { AFTER_MOVING_DE } from '#shared/utils/draftList/afterMoving'
+import { AFTER_MOVING_FORMER_FILTER_DE } from '#shared/utils/draftList/afterMoving'
 import { FACETS_DE } from '#shared/utils/draftList/filters'
 import { TOPIC_DE } from '#shared/utils/draftList/topics'
 import { DRAFT_STATION_LABEL, draftStationLabel } from '#shared/utils/draftStations'
@@ -119,7 +119,8 @@ function filterName(row: ZugriffeFilter): string {
       case 'norm': return of(FACETS_DE.norm.options, wert) && `${FACETS_DE.norm.label}: ${of(FACETS_DE.norm.options, wert)}`
       case 'begutachtung': return wert ? of(FACETS_DE.begutachtung.options, wert) : undefined
       case 'wer': return of(FACETS_DE.weg.options[art], wert) && `${FACETS_DE.weg.label}: ${of(FACETS_DE.weg.options[art], wert)}`
-      case 'nachher': return of(AFTER_MOVING_DE.chip, wert)
+      // Counted until 28.12.2026, when the filter went.
+      case 'nachher': return of(AFTER_MOVING_FORMER_FILTER_DE, wert)
       case 'eu': return wert === 'umsetzung' ? 'Setzt EU-Recht um' : undefined
       case 'thema': return wert === 'ohne' ? TOPIC_DE.none : wert === 'andere' ? 'unbekanntes Thema' : `Thema: ${wert}`
       case 'ministry': return wert === 'andere' ? 'unbekanntes Ministerium' : `Ministerium: ${row.ministerium ?? wert}`
