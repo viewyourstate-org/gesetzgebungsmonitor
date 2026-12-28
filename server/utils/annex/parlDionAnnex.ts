@@ -51,8 +51,19 @@ const plainOf = (cell: string) => cell.replace(/<[^>]+>/g, ' ').replace(/\s+/g, 
  */
 const textOf = (cell: string) => decodeEntities(plainOf(cell)).replace(/\s+/g, ' ').trim()
 
-/* Parliament's notes in the column in force, which are no law text. */
+/**
+ * A note of the Parlamentsdirektion in the column in force: a comment on the
+ * line beside it („Hinweis der ParlDion: Richtig sollte die
+ * Novellierungsanordnung lauten: …") or the link to RIS. It fills its cell,
+ * so the cell holds no law text; the row's other two cells are read as they
+ * are. Dropping the row for it (until 28.12.2026) left the instruction
+ * beside it unread (107 rows in 58 of 103 documents of GP XXVIII) and took
+ * the text beside it along (18 rows).
+ */
 const NOTE_RE = /^(?:Hinweis der ParlDion|Link zur tagesaktuellen RIS-Fassung)/
+
+/** The cell without what it holds: its place and its width stay, which the table reader reads the columns from. */
+const emptied = (cell: string) => cell.replace(/^(<td\b[^>]*>)[\s\S]*(<\/td>)$/i, '$1<p class=51Abs>&nbsp;</p>$2')
 
 /**
  * The § an instruction („1. In § 34 Abs. 2 wird …", „2. Dem § 56a wird
@@ -97,8 +108,9 @@ export function parlDionTwoColumns(html: string): string | null {
       headerDone = true
       return '<tr><td><p>Geltende Fassung</p></td><td><p>Vorgeschlagene Fassung</p></td></tr>'
     }
-    const [left, middle, right] = [textOf(cells[0]!), textOf(cells[1]!), textOf(proposedOf(cells[2]!))]
-    if (NOTE_RE.test(left)) return ''
+    const note = NOTE_RE.test(textOf(cells[0]!))
+    const leftCell = note ? emptied(cells[0]!) : cells[0]!
+    const [left, middle, right] = [note ? '' : textOf(cells[0]!), textOf(cells[1]!), textOf(proposedOf(cells[2]!))]
     if (!left && !right) {
       // An Artikel line of a package: a heading across both columns.
       if (/^Artikel\s+[\dIVX]+\b/.test(middle) || /^Änderung de[rs]\s/.test(middle)) return `<tr><td colspan=2><p>${plainOf(cells[1]!)}</p></td></tr>`
@@ -110,7 +122,7 @@ export function parlDionTwoColumns(html: string): string | null {
     const gld = pending ? `<span class=991GldSymbol>§ ${pending}.</span> ` : ''
     pending = null
     const lead = (cell: string) => (gld ? cell.replace(/(<p\b[^>]*>)/i, `$1${gld}`) : cell)
-    return `<tr>${left ? lead(cells[0]!) : cells[0]}${right ? lead(proposedOf(cells[2]!)) : proposedOf(cells[2]!)}</tr>`
+    return `<tr>${left ? lead(leftCell) : leftCell}${right ? lead(proposedOf(cells[2]!)) : proposedOf(cells[2]!)}</tr>`
   })
   return bad || !headerDone ? null : out
 }

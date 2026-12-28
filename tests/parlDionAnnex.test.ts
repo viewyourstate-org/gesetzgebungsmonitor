@@ -51,3 +51,30 @@ describe('parlDionTwoColumns — the document writes its characters as entities'
     expect(out).toContain('<tr><td colspan=2><p>&Auml;nderung des Waffengesetzes 1996</p></td></tr>')
   })
 })
+
+// The Parlamentsdirektion comments on an Antrag in the column in force, in a
+// cell of its own beside the line it comments on. A row was dropped whole
+// for such a cell (until 28.12.2026): the instruction beside it went unread
+// and the text under it stood under no § or under the § before it, and a new
+// § beside a note was gone.
+describe('parlDionTwoColumns — a note of the Parlamentsdirektion in the column in force', () => {
+  const NOTE = cell('83ErlText', 'Hinweis der ParlDion: Richtig sollte die Novellierungsanordnung lauten: 2. Dem &sect;&nbsp;5 wird folgender Abs.&nbsp;3 angef&uuml;gt:')
+  it('reads the instruction beside it', () => {
+    const out = parlDionTwoColumns(doc([
+      instruction('2. Am Ende von &sect;&nbsp;5 wird folgender Abs.&nbsp;3 angef&uuml;gt:', NOTE),
+      `<tr>${EMPTY}${cell('51Abs', '&#8222;(3) Neuer Absatz.&#8220;')}${cell('51Abs', '<span class=msoIns><ins>(3) Neuer Absatz.</ins></span>')}</tr>`,
+    ]))!
+    expect(out).toContain('<span class=991GldSymbol>§ 5.</span> <span class=msoIns>(3) Neuer Absatz.')
+    expect(out).not.toContain('Hinweis der ParlDion')
+  })
+  it('keeps the text beside it and empties only the note’s cell', () => {
+    const out = parlDionTwoColumns(doc([
+      instruction('1. In &sect;&nbsp;4 wird folgender Abs.&nbsp;2 angef&uuml;gt:'),
+      `<tr>${NOTE}${cell('51Abs', '&#8222;(2) Neuer Absatz.&#8220;')}${cell('51Abs', '<span class=msoIns><ins>(2) Neuer Absatz.</ins></span>')}</tr>`,
+    ]))!
+    expect(out).toContain('(2) Neuer Absatz.')
+    expect(out).not.toContain('Hinweis der ParlDion')
+    // The cell keeps its place and its width, which the table reader reads the columns from.
+    expect(out).toContain('<td width="33%" valign=top><p class=51Abs>&nbsp;</p></td>')
+  })
+})
