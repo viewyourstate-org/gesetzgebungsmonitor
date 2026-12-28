@@ -6,8 +6,8 @@ export const RAIL_LINE_HANGING = 'pl-3 -indent-3 *:indent-0'
  * the target (stretched-link pattern), the name underlines on hover, and at
  * rest it carries no link styling — a rail is a table of contents, not a
  * column of blue lines. The reasoning in full stands at its first user,
- * `SpineRail`; `AnliegenRail` uses the same class so the two rails answer the
- * pointer alike. The row must be `relative group`, and must not be a
+ * `SpineRail`; `AnliegenRail` and `EuRail` use the same class so the rails
+ * answer the pointer alike. The row must be `relative group`, and must not be a
  * stacking context, for the overlay to size to it.
  */
 export const RAIL_STATION_LINK = [

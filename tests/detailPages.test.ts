@@ -9,7 +9,7 @@ import { chapterInView, chapterNavRows, chapterNavShown, inPageOrder } from '../
 import { landAntragStations } from '../app/utils/landAntraege'
 import { compactHeadingOf, doorActionsIn, doorGroupActions, doorSections, doorStationsShown, doorsIn } from '../app/utils/pageDoors'
 import { RAIL_DOT, RAIL_SEGMENT, type RailMark, anliegenMarks, euMarks, spineMarks } from '../app/utils/railMarks'
-import { landStations, stations } from '../app/utils/spine'
+import { landStations, risLawStations, stations } from '../app/utils/spine'
 
 /**
  * Every detail page stands on one skeleton (05.12.2026,
@@ -156,7 +156,7 @@ const LAW = {
   bgblNumber: 'Bundesgesetzblatt I Nr. 69/2026', bgblRisUrl: null, amendedIn: [], committeeReport: null, plenaryAmendments: null,
   houseStatus: '5', houseStatusText: 'Beschlossen', vote: null, filingOpen: false, rvGpEnded: false, notPromulgated: null, successor: null,
 }
-/** Kärnten's join found the Vorlage and no Beschluss: the rail says nothing past the Landtag (`joinEnd`). */
+/** Kärnten's join found the Vorlage and no Beschluss: past the Landtag the rail draws the way as unknown (`joinEnd`). */
 const JOIN_ENDS = landStations({
   land: 'ktn', active: false, startedAt: '2026-01-10', deadline: '2026-02-20',
   stage: { station: 'rv', label: 'Regierungsvorlage', detail: null, date: '2026-04-22', url: null, joined: true },
@@ -164,11 +164,18 @@ const JOIN_ENDS = landStations({
 /** The Begutachtung cannot be told, the Regierungsvorlage was not on its way. */
 const MOTION = landAntragStations({ state: 'committee', date: '2026-10-01', number: '547' } as unknown as LandAntrag, null)
 
+/** Once its Frist is over, the monitor follows a law that only RIS lists no further: unknown from the Begutachtung on, as its row's strip draws it. */
+const RIS_LAW_LINE = 'X-*?o?o?o'
+/** While the Frist runs the three lie ahead, as on a Ministerialentwurf's bar. */
+const RIS_LAW_RUNNING_LINE = 'X-* o o o'
+
 const RAILS = [
   { name: 'a law made', list: draft({ enactment: LAW }), line: 'X-X-X-X-*' },
   { name: 'a running Frist', list: draft({ active: true }), line: 'X-* o o o' },
   { name: 'a motion with an unknown Begutachtung', list: MOTION, line: 'o?o * o' },
-  { name: 'a Land\'s join that ends', list: JOIN_ENDS, line: 'X-X-X-* o' },
+  { name: 'a Land\'s join that ends', list: JOIN_ENDS, line: 'X-X-X-*?o' },
+  { name: 'a closed law only RIS lists', list: risLawStations({ startedAt: '2026-01-10', deadline: '2026-02-20', active: false }), line: RIS_LAW_LINE },
+  { name: 'the same law while its Frist runs', list: risLawStations({ startedAt: '2026-01-10', deadline: '2099-02-20', active: true }), line: RIS_LAW_RUNNING_LINE },
 ]
 
 describe('the marks of a rail (`railMarks.ts`)', () => {

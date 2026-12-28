@@ -35,6 +35,9 @@
  * WHERE. From `xl` (1280 px) up, `display: none` below. The margin there is
  * 256 px, 247 beside a 17 px scrollbar; the box takes 224 of them, 32 of
  * which are the gap to the column, so 23 px stay free at the window's edge.
+ * Below `xl` it does nothing either (`WIDE`, 28.12.2026): no list, no
+ * observer, no listener. Until then a phone kept all of them for a box it
+ * never shows.
  * It sticks 24 px under the window's top, a chapter's scroll margin: after
  * a jump the label and the chapter's heading start at one height.
  */
@@ -52,17 +55,30 @@ const props = defineProps<{
 
 const LABEL_DE = 'Auf dieser Seite'
 
-const ordered = computed(() => inPageOrder(props.chapters))
+/** Tailwind's `xl`, by which the box below is shown. In `rem` as there: a media query measures it by the browser's font size, not always 16 px. */
+const WIDE = '(min-width: 80rem)'
+/* Asked in the browser only, and before the two composables below start: their hooks run after this one. */
+const wide = ref(false)
+let query: MediaQueryList | null = null
+const onWidth = () => { wide.value = query!.matches }
+onMounted(() => {
+  query = matchMedia(WIDE)
+  onWidth()
+  query.addEventListener('change', onWidth)
+})
+onBeforeUnmount(() => query?.removeEventListener('change', onWidth))
+
+const ordered = computed(() => (wide.value ? inPageOrder(props.chapters) : null))
 const current = useChapterInView(ordered)
-const headPassed = useScrolledPast(() => props.headEnd)
-const shown = computed(() => chapterNavShown(ordered.value.length, headPassed.value))
+const headPassed = useScrolledPast(() => (wide.value ? props.headEnd : null))
+const shown = computed(() => chapterNavShown(ordered.value?.length ?? 0, headPassed.value))
 
 /* Read once the page is drawn, not while it is: which chapter a station
    leads into is asked of the page, and the sub-section the rail links to can
    come with the very change that names it. */
 const rows = shallowRef<NavRow<Chapter>[]>([])
 watch([ordered, () => props.marks, shown, current], () => {
-  rows.value = chapterNavRows(props.marks, ordered.value, (chapter, id) => chapter.el.contains(document.getElementById(id)))
+  rows.value = ordered.value ? chapterNavRows(props.marks, ordered.value, (chapter, id) => chapter.el.contains(document.getElementById(id))) : []
 }, { flush: 'post' })
 
 const plain = computed(() => props.marks.length === 0)

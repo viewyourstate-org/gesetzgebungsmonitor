@@ -29,6 +29,7 @@ import { todayIso } from '../shared/utils/format'
 import { LAND_CODES } from '../shared/utils/laender'
 import { type NewMark, standLineOf } from '../app/utils/entryNew'
 import type { EntryPath } from '../app/utils/entryPath'
+import { RAIL_DOT_SMALL } from '../app/utils/railMarks'
 import {
   type EntryView,
   viewOfAntrag,
@@ -199,16 +200,22 @@ describe('„Neu" beside the name of the marked station', () => {
     for (const v of drawn) {
       const pair = pairOf(v)
       const name = v.path!.find((d) => d.marked)!.name
-      expect(standLineOf(v.path, v.newMark), pair).toEqual({ chip: pair in TRUE_PAIRS ? 'Neu' : `Neu: ${v.newMark!.word}`, name })
+      expect(standLineOf(v.path, v.newMark), pair).toEqual({ chip: pair in TRUE_PAIRS ? 'Neu' : `Neu: ${v.newMark!.word}`, name, isNameNew: pair in TRUE_PAIRS })
     }
   })
 
   it('stands beside its own word on a row without a strip', () => {
     const bare = rows.flatMap((a) => a.rows).filter((v) => !v.path)
     expect(bare.length).toBeGreaterThan(0)
-    for (const v of bare) expect(standLineOf(v.path, v.newMark)).toEqual({ chip: 'Neu', name: v.newMark!.word })
-    // A „Gesetzesentwurf" of RIS has no rail on its page.
-    expect(standLineOf(null, viewOfRis(risConsultation({ kind: 'gesetz', active: true, startedAt: TODAY, deadline: '2099-01-01' })).newMark)).toEqual({ chip: 'Neu', name: 'Begutachtung' })
+    for (const v of bare) expect(standLineOf(v.path, v.newMark)).toEqual({ chip: 'Neu', name: v.newMark!.word, isNameNew: true })
+    // A „Gesetzesentwurf" of RIS has a rail on its page (`risLawStations`) and so a strip; without it here, by hand.
+    expect(standLineOf(null, viewOfRis(risConsultation({ kind: 'gesetz', active: true, startedAt: TODAY, deadline: '2099-01-01' })).newMark)).toEqual({ chip: 'Neu', name: 'Begutachtung', isNameNew: true })
+  })
+
+  it('is heard as one sentence with the name it speaks of, and as its own where it does not, by the line and not by its wording', () => {
+    const way = readFileSync(new URL('../app/components/entry/EntryWay.vue', import.meta.url), 'utf8').split('<template>')[1]!
+    expect(way).toContain(`{{ line.isNameNew ? ': ' : '. ' }}`)
+    expect(way).not.toMatch(/line\.chip ===/)
   })
 })
 
@@ -216,7 +223,7 @@ describe('the line on a row that is not new', () => {
   it('names the marked station, and is absent without a strip', () => {
     const v = viewOfLaw({ ...law('rv'), bgblDate: '2026-01-05' })
     expect(v.newMark).toBeNull()
-    expect(standLineOf(v.path, v.newMark)).toEqual({ chip: null, name: 'Bundesgesetzblatt' })
+    expect(standLineOf(v.path, v.newMark)).toEqual({ chip: null, name: 'Bundesgesetzblatt', isNameNew: false })
     expect(standLineOf(null, null)).toBeNull()
     expect(standLineOf(undefined, undefined)).toBeNull()
   })
@@ -224,8 +231,8 @@ describe('the line on a row that is not new', () => {
   it('never says „Neu" of a dot that marks nothing', () => {
     const nowhere: EntryPath = [{ id: 'parlament', name: 'Parlament', state: 'never', marked: false }]
     const mark: NewMark = { station: 'bgbl', word: 'Bundesgesetzblatt' }
-    expect(standLineOf(nowhere, null)).toEqual({ chip: null, name: null })
-    expect(standLineOf(nowhere, mark)).toEqual({ chip: 'Neu', name: 'Bundesgesetzblatt' })
+    expect(standLineOf(nowhere, null)).toEqual({ chip: null, name: null, isNameNew: false })
+    expect(standLineOf(nowhere, mark)).toEqual({ chip: 'Neu', name: 'Bundesgesetzblatt', isNameNew: true })
   })
 })
 
@@ -291,8 +298,7 @@ describe('contrast of the chip and the name, computed from the tokens', () => {
   })
 
   it('is a highlight in the marked dot\'s own yellow, without an edge', () => {
-    const dot = /marked: '([^']+)'/.exec(read('app/components/entry/EntryPathStrip.vue'))![1]!.split(' ')
-    expect(colour('bg', chip)).toEqual(colour('bg', dot))
+    expect(colour('bg', chip)).toEqual(colour('bg', RAIL_DOT_SMALL.marked.split(' ')))
     expect(chip.filter((c) => c.startsWith('border'))).toEqual([])
   })
 })

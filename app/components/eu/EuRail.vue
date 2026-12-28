@@ -27,7 +27,7 @@
  * linked in the section.
  */
 import type { EuRailStation } from '~/utils/euRail'
-import { RAIL_LINE_HANGING } from '~/utils/railLink'
+import { RAIL_LINE_HANGING, RAIL_STATION_LINK } from '~/utils/railLink'
 import { RAIL_DOT, RAIL_SEGMENT, euMarks } from '~/utils/railMarks'
 import { stationLines } from '~/utils/spine'
 
@@ -36,13 +36,6 @@ const props = defineProps<{
   /** The list's accessible name. */
   label: string
 }>()
-
-const STATION = [
-  'station rounded underline-offset-4 group-hover:underline group-hover:decoration-2',
-  'after:absolute after:inset-0 after:rounded-md',
-  'focus-ring-off focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-accent',
-  '[@media(hover:none)]:underline [@media(hover:none)]:decoration-baseline',
-].join(' ')
 
 /* The dots and segments, which the page's margin repeats once the card has scrolled away (`ChapterNav`). */
 const marks = computed(() => euMarks(props.stations))
@@ -93,7 +86,7 @@ const rows = computed(() => props.stations.map((s, i) => {
       <!-- `flex-1`: a hanging line measured to its content breaks too early (`SpineRail`). -->
       <div class="min-w-0 flex-1 text-sm">
         <p :class="s.ahead ? 'text-ink-secondary' : 'font-medium text-ink'">
-          <a :href="s.anchor" :class="STATION">{{ s.name }}</a>
+          <a :href="s.anchor" :class="RAIL_STATION_LINK">{{ s.name }}</a>
         </p>
         <div v-if="s.lines.length" class="mt-0.5 leading-snug text-ink">
           <p v-for="(line, l) in s.lines" :key="l" :class="s.lines.length > 1 ? RAIL_LINE_HANGING : undefined">

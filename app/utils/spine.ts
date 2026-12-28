@@ -171,8 +171,9 @@ export interface Station extends RailFacts {
    * (`LandStage.joined`, Kärnten and Steiermark), and since 27.12.2026 the
    * Regierungsvorlage of a closed law that only RIS lists
    * (`risLawStations`). What lies past it was not found or not looked for,
-   * not pending, so the rows behind it say nothing — not even „ausstehend"
-   * to a screen reader (`railSpeech`).
+   * not pending, so the rows behind it show nothing and are unknown: the
+   * line into them is drawn so (`beyondJoinEnd`, `railMarks.ts`), as on the
+   * row of a list, and a screen reader hears „unbekannt" (`railSpeech`).
    */
   joinEnd?: true
 }
@@ -2246,9 +2247,21 @@ export interface RailSpeech {
   /** The visible lines, each its day and its facts (`RailLine`); empty
    *  where the row shows none. */
   lines: RailLine[]
-  /** „ausstehend" or „nicht erreicht" where the row shows no fact — the
-   *  state in words, never the hollow dot alone. */
+  /** „ausstehend", „nicht erreicht" or „unbekannt" where the row shows no
+   *  fact — the state in words, never the hollow dot alone. */
   announce: string | null
+}
+
+/**
+ * Whether station `i` lies where the monitor follows the text no further:
+ * not reached, and at or behind the row its join stopped at (`joinEnd`).
+ * The way into it is unknown, to the eye (`spineMarks`) and to the ear
+ * (`railSpeech`), as the row of a list draws it (`unknownAfter`,
+ * `entryPath.ts`).
+ */
+export function beyondJoinEnd(list: readonly Pick<Station, 'state' | 'joinEnd'>[], i: number): boolean {
+  const s = list[i]!
+  return s.state !== 'done' && s.state !== 'current' && list.slice(0, i + 1).some((to) => to.joinEnd)
 }
 
 /**
@@ -2267,9 +2280,11 @@ export interface RailSpeech {
  * reader heard a promise the page had withdrawn.
  *
  * Past the row where the monitor's own join stopped (`joinEnd`, a Land's
- * „kein Beschluss gefunden"), a row says nothing, to the eye and to the ear:
+ * „kein Beschluss gefunden"), a row shows nothing and announces „unbekannt":
  * what did not come is not found, never pending. Until 17.12.2026 the
- * Landesgesetzblatt row there announced „ausstehend".
+ * Landesgesetzblatt row there announced „ausstehend", and until 28.12.2026
+ * nothing, while the same station on a list's row was „Unbekannt"
+ * (maintainer's decision: one word for it on both).
  */
 export function railSpeech(list: readonly Station[]): RailSpeech[] {
   const reached = (s: Station) => s.state === 'done' || s.state === 'current'
@@ -2281,7 +2296,7 @@ export function railSpeech(list: readonly Station[]): RailSpeech[] {
     return {
       silent,
       lines,
-      announce: lines.length || pastJoin ? null : s.state === 'open' ? 'ausstehend' : s.state === 'never' ? 'nicht erreicht' : null,
+      announce: lines.length ? null : pastJoin ? 'unbekannt' : s.state === 'open' ? 'ausstehend' : s.state === 'never' ? 'nicht erreicht' : null,
     }
   })
 }

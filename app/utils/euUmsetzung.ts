@@ -49,7 +49,7 @@ export interface EuUmsetzungRowView {
   measures: EuUmsetzungCell
   /** The deadline in the lists' state box: grey on every row, a date and nothing else. */
   state: EntryState
-  /** The stations of the directive's page (`entryPath.ts`), over the state in its box. */
+  /** The stations of the directive's page (`entryPath.ts`), at the row's top left, above its title (`EntryWay`). */
   way: EntryPath
   /** For the sort: the ISO deadline. */
   deadline: string

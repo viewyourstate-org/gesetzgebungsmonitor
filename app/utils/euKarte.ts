@@ -91,7 +91,7 @@ export interface EuActsRowView {
    * transposed in time is nothing the monitor can see.
    */
   state: EntryState
-  /** The stations of the act's page (`entryPath.ts`), over the state in its box. */
+  /** The stations of the act's page (`entryPath.ts`), at the row's top left, above its title (`EntryWay`). */
   way: EntryPath
   /** „1 Entwurf des Bundes · 3 Entwürfe der Länder" (`countsDe`); under the acts drafts only restate „wiederholt in …" (`restatingCountsDe`). */
   counts: string

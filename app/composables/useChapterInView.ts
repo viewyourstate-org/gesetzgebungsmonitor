@@ -3,6 +3,10 @@
  * the rule is `chapterInView`. Null on the server, above the first chapter
  * and in a browser without IntersectionObserver.
  *
+ * `chapters` is null while nobody looks (`ChapterNav` on a narrow window):
+ * then nothing is observed and nothing listened for. An empty list is a page
+ * whose chapters are still to come.
+ *
  * An observer reports each chapter that crosses the reading line, by
  * scrolling or because the page grew or a fold closed. The page's very end
  * is no crossing, so a scroll listener watches for that alone.
@@ -16,7 +20,7 @@ import { USER_INPUT } from '~/utils/anchorHold'
 import { READING_LINE, chapterInView } from '~/utils/chapterNav'
 import type { Chapter } from '~/utils/detailChapters'
 
-export function useChapterInView(chapters: Readonly<Ref<readonly Chapter[]>>): Readonly<Ref<Chapter | null>> {
+export function useChapterInView(chapters: Readonly<Ref<readonly Chapter[] | null>>): Readonly<Ref<Chapter | null>> {
   const current = shallowRef<Chapter | null>(null)
   let observer: IntersectionObserver | null = null
   let followed = ''
@@ -29,6 +33,7 @@ export function useChapterInView(chapters: Readonly<Ref<readonly Chapter[]>>): R
   }
   const mark = () => {
     const list = chapters.value
+    if (!list) return
     const target = document.getElementById(followed)
     atEnd = pageEnds()
     const index = chapterInView(list.map((c) => c.el.getBoundingClientRect().top), {
@@ -50,25 +55,33 @@ export function useChapterInView(chapters: Readonly<Ref<readonly Chapter[]>>): R
     // Once the browser has jumped: a jump within the last screen crosses no line.
     requestAnimationFrame(mark)
   }
-  const observe = () => {
+  const listen = () => {
+    addEventListener('scroll', onScroll, { passive: true })
+    addEventListener('click', onClick)
+    for (const type of USER_INPUT) addEventListener(type, onInput, { capture: true, passive: true })
+  }
+  const stop = () => {
     observer?.disconnect()
-    observer = new IntersectionObserver(mark, { rootMargin: `0px 0px -${(1 - READING_LINE) * 100}% 0px` })
-    for (const { el } of chapters.value) observer.observe(el)
+    observer = null
+    removeEventListener('scroll', onScroll)
+    removeEventListener('click', onClick)
+    for (const type of USER_INPUT) removeEventListener(type, onInput, true)
+    // What was followed before is not where the reader is when it starts again.
+    followed = ''
+    current.value = null
   }
 
   onMounted(() => {
     if (typeof IntersectionObserver === 'undefined') return
     followed = location.hash.slice(1)
-    watch(chapters, observe, { immediate: true, flush: 'post' })
-    addEventListener('scroll', onScroll, { passive: true })
-    addEventListener('click', onClick)
-    for (const type of USER_INPUT) addEventListener(type, onInput, { capture: true, passive: true })
+    watch(chapters, (list) => {
+      if (!list) return stop()
+      if (observer) observer.disconnect()
+      else listen()
+      observer = new IntersectionObserver(mark, { rootMargin: `0px 0px -${(1 - READING_LINE) * 100}% 0px` })
+      for (const { el } of list) observer.observe(el)
+    }, { immediate: true, flush: 'post' })
   })
-  onBeforeUnmount(() => {
-    observer?.disconnect()
-    removeEventListener('scroll', onScroll)
-    removeEventListener('click', onClick)
-    for (const type of USER_INPUT) removeEventListener(type, onInput, true)
-  })
+  onBeforeUnmount(stop)
   return current
 }

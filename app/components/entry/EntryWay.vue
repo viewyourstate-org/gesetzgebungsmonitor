@@ -54,7 +54,7 @@ const line = computed(() => standLineOf(props.path, props.newMark))
        screen reader hears „Neu: Begutachtung." before the way's description.
        A name too long for the line wraps; the dots never shrink. -->
   <div v-if="line" class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs leading-tight text-ink">
-    <span v-if="line.chip" class="order-last rounded-sm bg-mark px-1 py-px text-[11px] font-medium">{{ line.chip }}<span class="sr-only">{{ line.chip === 'Neu' ? ': ' : '. ' }}</span></span>
+    <span v-if="line.chip" class="order-last rounded-sm bg-mark px-1 py-px text-[11px] font-medium">{{ line.chip }}<span class="sr-only">{{ line.isNameNew ? ': ' : '. ' }}</span></span>
     <span v-if="line.name">{{ line.name }}<span class="sr-only">. </span></span>
     <EntryPathStrip v-if="path" :path="path" class="order-first" />
   </div>

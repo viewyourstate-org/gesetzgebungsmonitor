@@ -39,7 +39,7 @@ const json = (path: string): unknown => JSON.parse(readFileSync(new URL(`./fixtu
 /** The strip as one line: `X` reached, `*` marked, `o` hollow; `-` ink, ` ` pale, `?` unknown between them. */
 const drawn = (path: EntryPath) => path.map((d, i) => {
   const next = path[i + 1]
-  return { marked: '*', reached: 'X', hollow: 'o' }[dotShapeOf(d)] + (next ? { reached: '-', pale: ' ', unknown: '?' }[lineShapeOf(d, next)] : '')
+  return { marked: '*', reached: 'X', hollow: 'o' }[dotShapeOf(d)] + (next ? { walked: '-', pale: ' ', unknown: '?' }[lineShapeOf(d, next)] : '')
 }).join('')
 
 /** What a page's rail says of a station, as the strip would. */
@@ -107,9 +107,9 @@ describe('an Anliegen', () => {
     expect(page.map((s) => s.id).filter((id) => !unread.some((d) => d.id === id))).toEqual([])
   })
 
-  // The row prints the marked station's name over the state. A state that
-  // names a place has to name that station, or the two lines contradict
-  // each other („Nationalrat" over „Im Ausschuss zur Kenntnis genommen").
+  // The row prints the marked station's name beside its strip. A state that
+  // names a place has to name that station, or the row contradicts
+  // itself („Nationalrat" over „Im Ausschuss zur Kenntnis genommen").
   it('marks the station its state names, where the state names one', () => {
     const PLACE: Partial<Record<AnliegenState['kind'], string>> = {
       'kenntnisnahme-ausschuss': 'ausschuss',

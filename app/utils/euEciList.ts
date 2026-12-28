@@ -115,7 +115,7 @@ export interface EuEciRowView {
   supporters: EuCountCell
   /** The last day in the lists' state box, as a draft's open Frist; a plain box where it could not be read. */
   state: EntryState
-  /** The stations of the initiative's page (`entryPath.ts`), over the state in its box. */
+  /** The stations of the initiative's page (`entryPath.ts`), at the row's top left, above its title (`EntryWay`). */
   way: EntryPath | null
   /** The gap sentence where the day could not be read; null otherwise. */
   gap: string | null

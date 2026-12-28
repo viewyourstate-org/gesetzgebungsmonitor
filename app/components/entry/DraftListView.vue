@@ -396,10 +396,6 @@ function chooseSort(key: string) {
 /* The rows for the filters as they stand, and what the list says about
  * them (`useDraftList`, 17.11.2026): shared with the site search, so its
  * counts are this list's. */
-/* The two sides the count „Gesetzestext seit der Einbringung" reads: each with its own
- * licence (`docs/decisions/comparison.md`, „Each side of a comparison
- * carries its own licence credit"). */
-
 const list = useDraftList(filters, { bund, laender: chosenLaender })
 const {
   afterMovingAsOf,

@@ -9,10 +9,10 @@
  *
  * Where the row cannot settle a station, it is held against every page that
  * can stand behind it. And the few rows that get no strip; the sentence a
- * screen reader hears; the contrast of every mark on every ground, read from
- * the component and the stylesheet.
+ * screen reader hears; the contrast of every mark on every ground, computed
+ * from the marks' table and the stylesheet, and the marks in forced colours.
  */
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type {
   AntragRow,
@@ -49,10 +49,12 @@ import {
   unknownAfter,
 } from '../app/utils/entryPath'
 import { landAntragStations } from '../app/utils/landAntraege'
+import { RAIL_DOT, RAIL_DOT_SMALL, RAIL_SEGMENT, RAIL_SEGMENT_SMALL } from '../app/utils/railMarks'
 import { landLawStations, landStations, markedStation, risStations, type Station, stations, vorlageStations } from '../app/utils/spine'
 import { viewOfDraft, viewOfLaw, viewOfRow } from '../app/utils/entryView'
 import { hitOfEntry } from '../app/utils/siteSearch'
 import { viewAdmitsOpenVorlage } from '../shared/utils/draftList/view'
+import { LAND_CODES, PAGE_READS_LANDTAG } from '../shared/utils/laender'
 import { joinLandAntraege } from '../shared/utils/landAntraege'
 import { draftSummary, risConsultation } from './helpers/builders'
 
@@ -97,7 +99,7 @@ function expectWhole(path: EntryPath | null, rail: Station[]) {
 /** The strip as one line: `X` reached, `*` marked, `o` hollow; `-` ink, ` ` pale, `?` unknown between them. */
 const drawn = (path: EntryPath | null) => path && path.map((d, i) => {
   const next = path[i + 1]
-  return { marked: '*', reached: 'X', hollow: 'o' }[dotShapeOf(d)] + (next ? { reached: '-', pale: ' ', unknown: '?' }[lineShapeOf(d, next)] : '')
+  return { marked: '*', reached: 'X', hollow: 'o' }[dotShapeOf(d)] + (next ? { walked: '-', pale: ' ', unknown: '?' }[lineShapeOf(d, next)] : '')
 }).join('')
 
 const PARLIAMENT = 'https://www.parlament.gv.at/gegenstand'
@@ -780,10 +782,41 @@ describe('what a row cannot prove', () => {
   })
 })
 
+const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
+
+describe('the Länder whose page reads the Landtag itself (`PAGE_READS_LANDTAG`)', () => {
+  it('are those whose reader has a `chain`', () => {
+    // Off the source: the readers are the module's own, and running one asks the Land.
+    const sources = read('server/utils/laender/sources.ts')
+    const readers = [...sources.matchAll(/^const (\w+): LandReader = \{\n([\s\S]*?)^\}$/gm)].map(([, name, body]) => ({ name, hasChain: /^ {2}chain: /m.test(body!) }))
+    const landOf = new Map([...(/^const READERS: [^\n]*\{\n([\s\S]*?)^\}$/m.exec(sources)?.[1] ?? '').matchAll(/^ {2}(\w+): (\w+),$/gm)].map(([, land, name]) => [name, land]))
+    expect(readers.map((r) => landOf.get(r.name)).sort()).toEqual([...LAND_CODES].sort())
+    expect(readers.filter((r) => r.hasChain).map((r) => landOf.get(r.name)).sort()).toEqual([...PAGE_READS_LANDTAG].sort())
+  })
+})
+
+describe('the strip\'s marks', () => {
+  it('are the rail\'s small ones, and the component has none of its own', () => {
+    const strip = read('app/components/entry/EntryPathStrip.vue')
+    expect(strip).toContain('RAIL_DOT_SMALL[dotShapeOf(dot)]')
+    expect(strip).toContain('RAIL_SEGMENT_SMALL[lineShapeOf(dot, next)]')
+    expect(strip).not.toMatch(/\b(?:bg|border)-(?:ink|mark|fill|baseline|hairline)/)
+  })
+
+  it('stand in forced colours in the system colours the rail\'s stand in', () => {
+    /** The colour a mark's ground keeps; null for a mark that is a border, which the window draws in its own. */
+    const systemOf = (marks: Record<string, string>) =>
+      Object.fromEntries(Object.entries(marks).map(([shape, classes]) => [shape, /(?:^| )forced-colors:bg-\[(\w+)\]/.exec(classes)?.[1] ?? null]))
+    expect(systemOf(RAIL_DOT_SMALL)).toEqual({ marked: 'Highlight', reached: 'CanvasText', hollow: null })
+    expect(systemOf(RAIL_SEGMENT_SMALL)).toEqual({ walked: 'CanvasText', pale: 'GrayText', unknown: null })
+    expect(systemOf(RAIL_DOT_SMALL)).toEqual(systemOf(RAIL_DOT))
+    expect(systemOf(RAIL_SEGMENT_SMALL)).toEqual(systemOf(RAIL_SEGMENT))
+    for (const bordered of [RAIL_DOT_SMALL.hollow, RAIL_SEGMENT_SMALL.unknown]) expect(bordered).toMatch(/^border/)
+  })
+})
+
 describe('contrast of the marks (WCAG 1.4.11: 3:1)', () => {
-  const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
   const theme = read('app/assets/css/theme.css')
-  const strip = read('app/components/entry/EntryPathStrip.vue')
 
   type Rgb = readonly [number, number, number]
   const token = (name: string): Rgb => {
@@ -804,21 +837,30 @@ describe('contrast of the marks (WCAG 1.4.11: 3:1)', () => {
   /** Every ground the strip can lie on (`EntryWay`): a white row or the page, at rest and hovered. */
   const hover = Number(/--color-hover: color-mix\(in srgb, var\(--color-ink\) (\d+)%/.exec(theme)![1]) / 100
   const grounds = [token('surface'), token('page')].flatMap((g) => [g, over(token('ink'), hover, g)])
-  /** The classes of one mark, as the component has them. */
-  const classesOf = (map: 'DOT' | 'LINE', key: string) =>
-    new RegExp(`const ${map} = \\{[^}]*?${key}: '([^']+)'`).exec(strip)![1]!.split(' ')
   /** The colour that sets a mark off its ground: its border, else its filling. */
-  const edgeOf = (classes: string[]): Rgb => {
-    const colours = classes.filter((c) => /^(border|bg)-(ink|ink-muted|baseline|hairline|mark|surface)$/.test(c))
+  const edgeOf = (classes: string): Rgb => {
+    const colours = classes.split(' ').filter((c) => /^(border|bg)-(ink|ink-muted|fill-mid|baseline|hairline|mark|surface)$/.test(c))
     return token((colours.find((c) => c.startsWith('border-')) ?? colours[0]!).replace(/^(border|bg)-/, ''))
   }
   const worst = (c: Rgb) => Math.min(...grounds.map((g) => contrast(c, g)))
 
-  it('holds for every dot, the reached line and the unknown line on every ground of the row', () => {
+  it('holds for every dot, the walked line and the unknown line on every ground of the row', () => {
     expect(grounds).toHaveLength(4)
-    for (const [map, key] of [['DOT', 'marked'], ['DOT', 'reached'], ['DOT', 'hollow'], ['LINE', 'reached'], ['LINE', 'unknown']] as const) {
-      expect(worst(edgeOf(classesOf(map, key))), `${map}.${key}`).toBeGreaterThanOrEqual(3)
+    const { pale: _pale, ...lines } = RAIL_SEGMENT_SMALL
+    for (const [shape, classes] of Object.entries({ ...RAIL_DOT_SMALL, ...lines })) {
+      expect(worst(edgeOf(classes)), shape).toBeGreaterThanOrEqual(3)
     }
+  })
+
+  it('holds for the pale line but under the pointer on the page\'s ground, 2.96:1', () => {
+    const [white, whiteHovered, page, pageHovered] = grounds.map((g) => contrast(edgeOf(RAIL_SEGMENT_SMALL.pale), g)) as [number, number, number, number]
+    for (const ratio of [white, whiteHovered, page]) expect(ratio).toBeGreaterThanOrEqual(3)
+    // Exempt (1.4.11 asks it of what a reader needs to understand the content): the box at the row's right says in words how far the text got, so the line never says it alone.
+    expect(pageHovered).toBeCloseTo(2.96, 2)
+    const drawing = readdirSync(new URL('../app/components', import.meta.url), { encoding: 'utf8', recursive: true })
+      .filter((f) => f.endsWith('.vue') && read(`app/components/${f}`).includes('<EntryWay '))
+    expect(drawing.length).toBeGreaterThan(0)
+    for (const f of drawing) expect(read(`app/components/${f}`), f).toContain('<EntryState ')
   })
 
   it('would fail with the rail\'s own ring, which is why the hollow dot has an ink one', () => {
@@ -830,7 +872,7 @@ describe('contrast of the marks (WCAG 1.4.11: 3:1)', () => {
     expect(contrast(token('surface'), token('ink'))).toBeGreaterThanOrEqual(3)
     // Yellow and white are not told apart by colour alone: the marked ring is twice as thick.
     expect(contrast(token('mark'), token('surface'))).toBeLessThan(3)
-    expect(classesOf('DOT', 'marked')).toContain('border-2')
-    expect(classesOf('DOT', 'hollow')).toContain('border')
+    expect(RAIL_DOT_SMALL.marked.split(' ')).toContain('border-2')
+    expect(RAIL_DOT_SMALL.hollow.split(' ')).toContain('border')
   })
 })

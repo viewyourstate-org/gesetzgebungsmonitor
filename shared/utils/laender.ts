@@ -607,6 +607,21 @@ export function landVoteGapDe(land: LandCode, landtag: Pick<LandLandtag, 'report
  */
 export const LAND_NAMES_LGBL: readonly LandCode[] = ['bgld', 'ooe']
 
+/* What the strip on a Land's row can prove against its page (`pathOfLand` in `app/utils/entryPath.ts`): the three lists below. */
+
+/** Whose own record follows a Gesetz through the Landtag: a row of theirs without a stage was read without that record. */
+export const RECORDS_LANDTAG: readonly LandCode[] = ['ooe', 'vbg']
+
+/** Whose page of a Gesetz looks up the Landtag itself (`LandReader.chain`); a row of the list has it only once the Landtag's register was read (`listStages`). */
+export const PAGE_READS_LANDTAG: readonly LandCode[] = ['bgld', 'stmk']
+
+/**
+ * Whose page of a Gesetz may draw more of the way to the Landesgesetzblatt
+ * than the row has: Burgenland's from RIS (`LandEnacted`), Steiermark's from
+ * the Landtag's documents, Salzburg's once the texts decided the find.
+ */
+export const PAGE_ADDS_WAY: readonly LandCode[] = [...PAGE_READS_LANDTAG, 'sbg']
+
 /** The Länder whose register gives some Beschlüsse without the text the Landtag passed: Burgenland, 13 of 141 since 2022 (27.12.2026). */
 const LAND_PASSED_TEXT_PARTIAL: readonly LandCode[] = ['bgld']
 

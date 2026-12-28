@@ -737,7 +737,7 @@ describe('risStations — a Gesetzesentwurf that only RIS lists (27.12.2026)', (
     expect(list.map((s) => s.state)).toEqual(['done', 'done', 'open', 'open', 'open'])
     const speech = railSpeech(list)
     expect(speech[2]).toMatchObject({ silent: false, lines: [{ day: null, facts: ['Nicht im Monitor'] }], announce: null })
-    expect(speech.slice(3)).toEqual([{ silent: true, lines: [], announce: null }, { silent: true, lines: [], announce: null }])
+    expect(speech.slice(3)).toEqual([{ silent: true, lines: [], announce: 'unbekannt' }, { silent: true, lines: [], announce: 'unbekannt' }])
   })
 
   it('has the Verordnung\'s three for a Verordnung, and none for an untyped record', () => {
@@ -885,7 +885,7 @@ describe('landStations — a Land\'s draft', () => {
     // Past the row that says it, nothing is „ausstehend".
     const vorlageAlone = landStations(land({ land: 'vbg', stage: 'unknown', stageGap: 'unreadable' }), null, [rv])
     expect(vorlageAlone[3]).toMatchObject({ state: 'current', facts: ['Stand: nicht lesbar'] })
-    expect(railSpeech(vorlageAlone)[4]).toEqual({ silent: true, lines: [], announce: null })
+    expect(railSpeech(vorlageAlone)[4]).toEqual({ silent: true, lines: [], announce: 'unbekannt' })
     expect(landStatusDe(land({ stage: 'unknown', stageGap: 'noLaw' }))).toBe('Begutachtung beendet')
   })
 
@@ -911,11 +911,12 @@ describe('landStations — a Land\'s draft', () => {
     expect(row).toMatchObject({ state: 'current', facts: ['Stand: gerade nicht abrufbar'], source: { lead: null, label: 'im RIS nachsehen' } })
   })
 
-  it('announces nothing past the row where its own join stopped: not found is not „ausstehend"', () => {
+  it('announces „unbekannt" past the row where its own join stopped: not found is not „ausstehend"', () => {
     const tabled = stage({ station: 'rv', detail: 'beschlossen am 17.06.2024', date: '2024-06-17', joined: true })
     const speech = railSpeech(landStations(land({ land: 'ktn', stage: tabled })))
-    // Until 17.12.2026 the Landesgesetzblatt row, empty on the screen, announced „ausstehend".
-    expect(speech[4]).toEqual({ silent: true, lines: [], announce: null })
+    // Until 17.12.2026 the Landesgesetzblatt row, empty on the screen, announced
+    // „ausstehend"; until 28.12.2026 nothing, while the list's row said „Unbekannt".
+    expect(speech[4]).toEqual({ silent: true, lines: [], announce: 'unbekannt' })
     expect(speech[3]!.lines).toEqual([{ day: null, facts: ['kein Beschluss gefunden'] }])
     // A procedure the Land records itself still says what is ahead.
     const ooe = railSpeech(landStations(land({ land: 'ooe', stage: stage({ station: 'rv', date: '2026-09-28' }) })))
@@ -937,7 +938,7 @@ describe('landStations — a Land\'s draft', () => {
     const list = landStations(refused, null, steps)
     expect(list[2]!.day).toBe('20.05.2026')
     expect(list[3]).toMatchObject({ state: 'current', day: '03.07.2026', facts: ['abgelehnt'] })
-    expect(railSpeech(list)[4]).toEqual({ silent: true, lines: [], announce: null })
+    expect(railSpeech(list)[4]).toEqual({ silent: true, lines: [], announce: 'unbekannt' })
     expect(landStatusDe(refused)).toBe('Im Landtag abgelehnt')
     // Without the record's steps the Vorlage's day is not known; the Beschluss's is not it.
     expect(landStations(refused)[2]!.facts).toEqual([])

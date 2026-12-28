@@ -50,13 +50,16 @@ export interface StandLine {
   chip: string | null
   /** The station the yellow dot marks; without a strip the word of what is new. */
   name: string | null
+  /** The chip speaks of `name`, which is heard as one with it („Neu: Begutachtung"); false where it says its own word, and without a chip. */
+  isNameNew: boolean
 }
 
 /** The words beside a row's strip, null where the row has neither a way nor news. */
 export function standLineOf(path: EntryPath | null | undefined, mark: NewMark | null | undefined): StandLine | null {
   if (!path && !mark) return null
   const dot = path?.find((d) => d.marked) ?? null
-  if (!mark) return { chip: null, name: dot?.name ?? null }
-  if (!dot) return { chip: 'Neu', name: mark.word }
-  return { chip: NEW_AT[mark.station].includes(dot.id) ? 'Neu' : `Neu: ${mark.word}`, name: dot.name }
+  if (!mark) return { chip: null, name: dot?.name ?? null, isNameNew: false }
+  if (!dot) return { chip: 'Neu', name: mark.word, isNameNew: true }
+  const isNameNew = NEW_AT[mark.station].includes(dot.id)
+  return { chip: isNameNew ? 'Neu' : `Neu: ${mark.word}`, name: dot.name, isNameNew }
 }

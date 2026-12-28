@@ -121,7 +121,7 @@ export interface EuFensterRowView {
   act: string | null
   /** The closing day in the lists' state box: the days left, the day, and the tone of a Frist that is close — as a draft's row. */
   state: EntryState
-  /** The stations of the initiative's page (`entryPath.ts`), over the state in its box: the same on both rows of an initiative with two windows. */
+  /** The stations of the initiative's page (`entryPath.ts`), at the row's top left, above its title (`EntryWay`): the same on both rows of an initiative with two windows. */
   way: EntryPath
   tab: Exclude<EuFensterTab, 'alle'> | null
   /** For the sort: the ISO closing day; null where none. */

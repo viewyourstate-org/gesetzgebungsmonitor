@@ -44,7 +44,6 @@ import type {
   FederalLaw,
   LandAntrag,
   LandAntragJoin,
-  LandCode,
   LandConsultation,
   LandLaw,
   OpenVorlage,
@@ -56,11 +55,13 @@ import { budgetExemptReason } from '#shared/utils/budgetExempt'
 import { draftStationLabel } from '#shared/utils/draftStations'
 import { euActAdopter } from '#shared/utils/eu'
 import { gpHasEnded } from '#shared/utils/gp'
+import { PAGE_ADDS_WAY, PAGE_READS_LANDTAG, RECORDS_LANDTAG } from '#shared/utils/laender'
 import { vorlageOfParliamentUrl } from '#shared/utils/secondRound'
 import type { EuInitiativeTrack } from './euInitiative'
 import type { EuRailStationId } from './euRail'
 import { itemCopyDe } from './itemKind'
 import { landAntragStations } from './landAntraege'
+import type { RailDot, RailSegment } from './railMarks'
 import { landLawStations, landStations, markedStation, risStations, type Station, type StationId } from './spine'
 
 /** One station of the way: what the rail of the row's page knows of it, without its facts. */
@@ -289,19 +290,6 @@ export function pathOfTreaty(t: TreatyRow): EntryPath {
  * The Länder
  * ------------------------------------------------------------------ */
 
-/** Whose own record follows a Gesetz through the Landtag: a row of theirs without a stage was read without that record. */
-const RECORDS_LANDTAG: readonly LandCode[] = ['ooe', 'vbg']
-
-/** Whose page of a Gesetz looks up the Landtag itself, which the list does not (`LandReader.chain`). */
-const PAGE_READS_LANDTAG: readonly LandCode[] = ['bgld', 'stmk']
-
-/**
- * Whose page of a Gesetz may draw more of the way to the Landesgesetzblatt
- * than the row has: Burgenland's from RIS (`LandEnacted`), Steiermark's from
- * the Landtag's documents, Salzburg's once the texts decided the find.
- */
-const PAGE_ADDS_WAY: readonly LandCode[] = [...PAGE_READS_LANDTAG, 'sbg']
-
 /**
  * A Land's draft. Unknown are: everything after the Begutachtung where the
  * row has no stage, or one the reader did not know (a record that was not
@@ -390,13 +378,13 @@ export function pathOfLandAntrag(a: LandAntrag, join?: LandAntragJoin | null): E
 const isUnderWay = (d: EntryPathDot): boolean => d.state === 'current' && d.id !== 'rv' && d.id !== 'bgbl'
 const isReached = (d: EntryPathDot): boolean => d.state === 'done' || isUnderWay(d)
 
-/** How a dot is drawn: the rail's three (`SpineRail`). */
-export const dotShapeOf = (d: EntryPathDot): 'marked' | 'reached' | 'hollow' =>
+/** How a dot is drawn: the rail's three (`railMarks.ts`). */
+export const dotShapeOf = (d: EntryPathDot): RailDot =>
   d.marked ? 'marked' : d.state === 'done' ? 'reached' : 'hollow'
 
-/** The line from one dot to the next, as the rail's `railOf`: unknown from and to a station nobody can vouch for. */
-export const lineShapeOf = (d: EntryPathDot, next: EntryPathDot): 'reached' | 'pale' | 'unknown' =>
-  d.trail === 'unknown' || d.state === 'unknown' || next.state === 'unknown' ? 'unknown' : d.trail !== 'not-walked' && isReached(next) ? 'reached' : 'pale'
+/** The line from one dot to the next, as the rail's `segmentInto` (`railMarks.ts`), and unknown from and to a station nobody can vouch for. */
+export const lineShapeOf = (d: EntryPathDot, next: EntryPathDot): RailSegment =>
+  d.trail === 'unknown' || d.state === 'unknown' || next.state === 'unknown' ? 'unknown' : d.trail !== 'not-walked' && isReached(next) ? 'walked' : 'pale'
 
 /** The strip in one sentence per state, for everyone who does not see it: the rail's words, the stations' names. */
 export function entryPathDe(path: EntryPath): string {
