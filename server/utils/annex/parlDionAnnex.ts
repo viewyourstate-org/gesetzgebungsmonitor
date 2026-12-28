@@ -65,6 +65,18 @@ const textOf = (cell: string) => decodeEntities(plainOf(cell)).replace(/\s+/g, '
  */
 const NOTE_RE = /^(?:Hinweis der ParlDion|Link zur tagesaktuellen RIS-Fassung|Diese Textgegenüberstellung wird ohne juristische Kontrolle)/
 
+/**
+ * A line of a table of contents, by its class in the legistic Word template
+ * (`30InhaltUeberschrift`, `32InhaltEintragEinzug`). Alone in its row it is
+ * the package's own table of contents: „Artikel 1 Änderung des …" there
+ * announces the heading below and is none. Taken for one, the entries stood
+ * as the laws' boundaries before the first row, and every row went to the
+ * last law of the package (22/A XXVIII; 19 such lines in 5 of 103
+ * documents). Beside text it is a law's table of contents the Antrag
+ * changes, and stays.
+ */
+const CONTENTS_LINE_RE = /<p\s+class=["']?3\dInhalt/i
+
 /** The cell without what it holds: its place and its width stay, which the table reader reads the columns from. */
 const emptied = (cell: string) => cell.replace(/^(<td\b[^>]*>)[\s\S]*(<\/td>)$/i, '$1<p class=51Abs>&nbsp;</p>$2')
 
@@ -142,6 +154,7 @@ export function parlDionTwoColumns(html: string): string | null {
     const leftCell = note ? emptied(cells[0]!) : cells[0]!
     const [left, middle, right] = [note ? '' : textOf(cells[0]!), textOf(cells[1]!), textOf(proposedOf(cells[2]!))]
     if (!left && !right) {
+      if (CONTENTS_LINE_RE.test(cells[1]!)) return ''
       // An Artikel line of a package: a heading across both columns.
       if (/^Artikel\s+[\dIVX]+\b/.test(middle) || /^Änderung de[rs]\s/.test(middle)) return `<tr><td colspan=2><p>${plainOf(cells[1]!)}</p></td></tr>`
       const about = instructionDesignation(middle)

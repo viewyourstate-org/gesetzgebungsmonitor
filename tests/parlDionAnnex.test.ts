@@ -171,3 +171,37 @@ describe('instructionDesignation — the number of a § whole', () => {
     expect(instructionDesignation('5. In § 42wird nach Abs. 1 folgender Abs. 1a eingefügt:')).toBe('§ 42')
   })
 })
+
+// A package opens with a table of contents of its own: „Artikel 1 Änderung
+// des Apothekengesetzes", „Artikel 2 …". Taken for the headings they
+// announce, its entries stood as the laws' boundaries at the top of the
+// table, and every row went to the last law of the package (22/A XXVIII on
+// main; 3/A and 101/A once they were read, 28.12.2026).
+describe('parlDionTwoColumns — the table of contents of a package', () => {
+  const line = (cls: string, s: string) => `<tr>${EMPTY}${cell(cls, s)}${EMPTY}</tr>`
+  it('is no heading: the Artikel lines of the body are', () => {
+    const out = parlDionTwoColumns(doc([
+      line('30InhaltUeberschrift', 'Inhaltsverzeichnis'),
+      line('32InhaltEintragEinzug', 'Artikel 1 &Auml;nderung des Apothekengesetzes'),
+      line('32InhaltEintragEinzug', 'Artikel 2 &Auml;nderung des Gesundheitstelematikgesetzes 2012'),
+      line('41UeberschrG1', 'Artikel 1'),
+      line('43UeberschrG2', '&Auml;nderung des Apothekengesetzes'),
+      instruction('1. Dem &sect;&nbsp;68a wird folgender Abs.&nbsp;24 angef&uuml;gt:'),
+      `<tr>${EMPTY}${cell('51Abs', '&#8222;(24) Neuer Absatz.&#8220;')}${cell('51Abs', '<span class=msoIns><ins>(24) Neuer Absatz.</ins></span>')}</tr>`,
+      line('41UeberschrG1', 'Artikel 2'),
+      line('43UeberschrG2', '&Auml;nderung des Gesundheitstelematikgesetzes 2012'),
+    ]))!
+    expect(out.match(/<td colspan=2>/g)).toHaveLength(4)
+    expect(out).not.toContain('Artikel 1 &Auml;nderung')
+    expect(out).not.toContain('Inhaltsverzeichnis')
+    expect(out.indexOf('<td colspan=2><p>Artikel 1</p>')).toBeLessThan(out.indexOf('§ 68a.'))
+    expect(out.indexOf('§ 68a.')).toBeLessThan(out.indexOf('<td colspan=2><p>Artikel 2</p>'))
+  })
+  it('stays law text where the Antrag changes a law’s own table of contents', () => {
+    const out = parlDionTwoColumns(doc([
+      instruction('1. Im Inhaltsverzeichnis wird nach dem Eintrag zu &sect;&nbsp;36 folgender Eintrag eingef&uuml;gt:'),
+      `<tr>${EMPTY}${cell('32InhaltEintragEinzug', '&#8222;&sect;&nbsp;36a. Stellung von Antr&auml;gen&#8220;')}${cell('32InhaltEintragEinzug', '<span class=msoIns><ins>&sect;&nbsp;36a. Stellung von Antr&auml;gen</ins></span>')}</tr>`,
+    ]))!
+    expect(out).toContain('Stellung von Antr&auml;gen')
+  })
+})
