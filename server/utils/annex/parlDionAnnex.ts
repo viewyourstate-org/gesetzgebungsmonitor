@@ -66,16 +66,27 @@ const NOTE_RE = /^(?:Hinweis der ParlDion|Link zur tagesaktuellen RIS-Fassung)/
 const emptied = (cell: string) => cell.replace(/^(<td\b[^>]*>)[\s\S]*(<\/td>)$/i, '$1<p class=51Abs>&nbsp;</p>$2')
 
 /**
+ * The insertion of one whole § („3. Nach § 67i wird folgender § 67j
+ * eingefügt:", „… § 7a samt Überschrift eingefügt:", „… ein neuer § 23a …").
+ * It names two §§ and is about one: the new §, whose text stands under it.
+ * The § it stands after only says where.
+ */
+const INSERTS_PARAGRAPH_RE = /^\d+[a-z]?\.\s+Nach (?:dem )?§\s*\d+[a-z]*\s+wird (?:folgender|ein neuer) §\s*(\d+[a-z]*)(?:\s+samt (?:Abschnitts)?[üÜ]berschrift)?\s+(?:eingefügt|angefügt)\s*:?$/
+
+/**
  * The § an instruction („1. In § 34 Abs. 2 wird …", „2. Dem § 56a wird
  * folgender Abs. 5 angefügt:") is about: the §§ it names before the quoted
- * text, if they are exactly one. `undefined` for a line that is no
- * instruction, `null` for one that names none or several — a row under it
- * cannot be placed.
+ * text, if they are exactly one, or the new § of an insertion
+ * (`INSERTS_PARAGRAPH_RE`). `undefined` for a line that is no instruction,
+ * `null` for one that names none or several — a row under it cannot be
+ * placed.
  */
 export function instructionParagraph(text: string): string | null | undefined {
   const t = text.replace(/\s+/g, ' ').trim()
   if (!/^\d+[a-z]?\.\s/.test(t)) return undefined
-  const head = t.split('„')[0]!
+  const head = t.split('„')[0]!.trim()
+  const inserted = INSERTS_PARAGRAPH_RE.exec(head)
+  if (inserted) return inserted[1]!
   const paras = new Set([...head.matchAll(/§\s*(\d+[a-z]*)/g)].map((m) => m[1]!))
   return paras.size === 1 ? [...paras][0]! : null
 }

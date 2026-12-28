@@ -78,3 +78,30 @@ describe('parlDionTwoColumns — a note of the Parlamentsdirektion in the column
     expect(out).toContain('<td width="33%" valign=top><p class=51Abs>&nbsp;</p></td>')
   })
 })
+
+describe('instructionParagraph — the insertion of a whole §', () => {
+  it('is about the new §, not about the § it stands after', () => {
+    expect(instructionParagraph('3. Nach § 67i wird folgender § 67j eingefügt:')).toBe('67j')
+    expect(instructionParagraph('2. Nach § 7 wird folgender § 7a samt Überschrift eingefügt:')).toBe('7a')
+    expect(instructionParagraph('1. Nach dem § 1 wird folgender § 1a eingefügt:')).toBe('1a')
+    expect(instructionParagraph('2. Nach § 63 wird folgender § 64 samt Abschnittsüberschrift angefügt:')).toBe('64')
+    expect(instructionParagraph('2. Nach § 23 wird ein neuer § 23a eingefügt:')).toBe('23a')
+  })
+  it('stays unplaced where the instruction is about more than one §', () => {
+    expect(instructionParagraph('6. Nach § 3 werden folgende § 4 und § 5 samt Überschrift eingefügt:')).toBeNull()
+    expect(instructionParagraph('1. In § 9 Abs. 3 und § 24 Abs. 1 Z 3 wird jeweils die Zahl „8 100“ durch die Zahl „8 600“ ersetzt.')).toBeNull()
+    expect(instructionParagraph('5. Die bisherigen § 4 und § 5 erhalten die Paragraphenbezeichnungen „§ 6“ und „§ 7“.')).toBeNull()
+  })
+  it('reads a document with one, the new § under its own number', () => {
+    const out = parlDionTwoColumns(doc([
+      instruction('1. In &sect;&nbsp;7 Abs.&nbsp;2 wird das Wort &#8222;drei&#8220; durch das Wort &#8222;vier&#8220; ersetzt.'),
+      `<tr>${cell('51Abs', '(2) … drei …')}${EMPTY}${cell('51Abs', '(2) … vier …')}</tr>`,
+      instruction('2. Nach &sect;&nbsp;7 wird folgender &sect;&nbsp;7a eingef&uuml;gt:'),
+      `<tr>${EMPTY}${cell('51Abs', '&#8222;<span class=991GldSymbol>&sect;&nbsp;7a.</span> Neuer Text.&#8220;')}${cell('51Abs', '<span class=991GldSymbol><span class=msoIns><ins>&sect;&nbsp;7a.</ins></span></span><span class=msoIns><ins> Neuer Text.</ins></span>')}</tr>`,
+    ]))
+    expect(out).not.toBeNull()
+    expect(out!).toContain('<p class=51Abs><span class=991GldSymbol>§ 7.</span> (2) … vier …</p>')
+    // The § carried into the row is the new one, as the row itself prints it — never the § it stands after.
+    expect(out!).toContain('<p class=51Abs><span class=991GldSymbol>§ 7a.</span> <span class=991GldSymbol><span class=msoIns>&sect;&nbsp;7a.</span></span>')
+  })
+})
