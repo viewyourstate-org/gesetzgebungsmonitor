@@ -54,47 +54,58 @@ const textOf = (cell: string) => decodeEntities(plainOf(cell)).replace(/\s+/g, '
 /**
  * A note of the Parlamentsdirektion in the column in force: a comment on the
  * line beside it („Hinweis der ParlDion: Richtig sollte die
- * Novellierungsanordnung lauten: …") or the link to RIS. It fills its cell,
+ * Novellierungsanordnung lauten: …"), the link to RIS, or the sentence that
+ * the document comes without a legal check, which stood in the table as law
+ * text the Antrag removes (135, 698, 1020/A XXVIII). It fills its cell,
  * so the cell holds no law text; the row's other two cells are read as they
  * are. Dropping the row for it (until 28.12.2026) left the instruction
  * beside it unread (107 rows in 58 of 103 documents of GP XXVIII) and took
  * the text beside it along (18 rows).
  */
-const NOTE_RE = /^(?:Hinweis der ParlDion|Link zur tagesaktuellen RIS-Fassung)/
+const NOTE_RE = /^(?:Hinweis der ParlDion|Link zur tagesaktuellen RIS-Fassung|Diese Textgegenüberstellung wird ohne juristische Kontrolle)/
 
 /** The cell without what it holds: its place and its width stay, which the table reader reads the columns from. */
 const emptied = (cell: string) => cell.replace(/^(<td\b[^>]*>)[\s\S]*(<\/td>)$/i, '$1<p class=51Abs>&nbsp;</p>$2')
 
 /**
  * The insertion of one whole § („3. Nach § 67i wird folgender § 67j
- * eingefügt:", „… § 7a samt Überschrift eingefügt:", „… ein neuer § 23a …").
- * It names two §§ and is about one: the new §, whose text stands under it.
- * The § it stands after only says where.
+ * eingefügt:", „… § 7a samt Überschrift eingefügt:", „… ein neuer § 23a …",
+ * also behind „(Grundsatzbestimmung)"). It names two §§ and is about one:
+ * the new §, whose text stands under it. The § it stands after only says
+ * where.
  */
-const INSERTS_PARAGRAPH_RE = /^\d+[a-z]?\.\s+Nach (?:dem )?§\s*\d+[a-z]*\s+wird (?:folgender|ein neuer) §\s*(\d+[a-z]*)(?:\s+samt (?:Abschnitts)?[üÜ]berschrift)?\s+(?:eingefügt|angefügt)\s*:?$/
+const INSERTS_PARAGRAPH_RE =
+  /^\d+[a-z]?\.\s+(?:\(\s*(?:Verfassungs|Grundsatz)bestimmung\s*\)\s*)?Nach (?:dem )?§\s*\d+[a-z]*\s+wird (?:folgender(?: neuer)?|ein neuer) §\s*(\d+[a-z]*)(?:\s+samt (?:Abschnitts)?[üÜ]berschrift)?\s+(?:eingefügt|angefügt)\s*:?$/
 
 /**
- * The § an instruction („1. In § 34 Abs. 2 wird …", „2. Dem § 56a wird
- * folgender Abs. 5 angefügt:") is about: the §§ it names before the quoted
- * text, if they are exactly one, or the new § of an insertion
- * (`INSERTS_PARAGRAPH_RE`). `undefined` for a line that is no instruction,
- * `null` for one that names none or several — a row under it cannot be
- * placed.
+ * What an instruction („1. In § 34 Abs. 2 wird …", „2. Dem § 56a wird
+ * folgender Abs. 5 angefügt:") is about, spelt as the text columns print a
+ * Gliederungssymbol, without its full stop: „§ 34". It is the § the
+ * instruction names before its quoted text, if it names exactly one, or the
+ * new § of an insertion (`INSERTS_PARAGRAPH_RE`). Where it names no § and
+ * exactly one Artikel („1. Artikel 148g Abs. 2 lautet:", „… des Art. 2 …",
+ * „Art 49b …" without its full stop), the law counts in Artikeln, as the
+ * B-VG does, and it is that Artikel. `undefined` for a line that is no
+ * instruction, `null` for one that names none or several — a row under it
+ * cannot be placed.
  */
-export function instructionParagraph(text: string): string | null | undefined {
+export function instructionDesignation(text: string): string | null | undefined {
   const t = text.replace(/\s+/g, ' ').trim()
   if (!/^\d+[a-z]?\.\s/.test(t)) return undefined
   const head = t.split('„')[0]!.trim()
   const inserted = INSERTS_PARAGRAPH_RE.exec(head)
-  if (inserted) return inserted[1]!
+  if (inserted) return `§ ${inserted[1]!}`
   const paras = new Set([...head.matchAll(/§\s*(\d+[a-z]*)/g)].map((m) => m[1]!))
-  return paras.size === 1 ? [...paras][0]! : null
+  if (paras.size > 0) return paras.size === 1 ? `§ ${[...paras][0]!}` : null
+  const articles = new Set([...head.matchAll(/\bArt(?:ikel|\.)?\s*(\d+[a-z]*|[IVXLC]+)\b/g)].map((m) => m[1]!))
+  return articles.size === 1 ? `Artikel ${[...articles][0]!}` : null
 }
 
 /**
  * The working annex as a two-column table — `null` where a row does not have
- * the template's three cells, or an instruction cannot be placed on one §,
- * so a document in another shape is refused rather than misread.
+ * the template's three cells, or an instruction cannot be placed on one §
+ * (or one Artikel, `instructionDesignation`), so a document in another shape
+ * is refused rather than misread.
  *
  * The template prints the § only in the instructions column; the two text
  * columns carry the Absätze bare. So each instruction's § is carried into
@@ -125,12 +136,12 @@ export function parlDionTwoColumns(html: string): string | null {
     if (!left && !right) {
       // An Artikel line of a package: a heading across both columns.
       if (/^Artikel\s+[\dIVX]+\b/.test(middle) || /^Änderung de[rs]\s/.test(middle)) return `<tr><td colspan=2><p>${plainOf(cells[1]!)}</p></td></tr>`
-      const para = instructionParagraph(middle)
-      if (para === null) bad = true
-      if (para) pending = para
+      const about = instructionDesignation(middle)
+      if (about === null) bad = true
+      if (about) pending = about
       return ''
     }
-    const gld = pending ? `<span class=991GldSymbol>§ ${pending}.</span> ` : ''
+    const gld = pending ? `<span class=991GldSymbol>${pending}.</span> ` : ''
     pending = null
     const lead = (cell: string) => (gld ? cell.replace(/(<p\b[^>]*>)/i, `$1${gld}`) : cell)
     return `<tr>${left ? lead(leftCell) : leftCell}${right ? lead(proposedOf(cells[2]!)) : proposedOf(cells[2]!)}</tr>`

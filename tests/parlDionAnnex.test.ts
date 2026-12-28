@@ -1,6 +1,6 @@
 /** Parliament's three-column working annex of an Antrag, read as two columns (`parlDionAnnex.ts`). */
 import { describe, expect, it } from 'vitest'
-import { instructionParagraph, parlDionTwoColumns } from '../server/utils/annex/parlDionAnnex'
+import { instructionDesignation, parlDionTwoColumns } from '../server/utils/annex/parlDionAnnex'
 
 const td = (s: string) => `<td valign=top><p class=51Abs>${s}</p></td>`
 const doc = (rows: string[]) => `<html><body><table class=MsoTableGrid><thead><tr>${td('Geltende Fassung lt. BKA/RIS<br> (Bundesrecht konsolidiert)')}${td('Änderungen laut Antrag vom 09.07.2025')}${td('Eingearbeiteter Antrag<br> (konsolidierte Fassung)')}</tr></thead>${rows.join('')}</table></body></html>`
@@ -39,7 +39,7 @@ describe('parlDionTwoColumns — the document writes its characters as entities'
       instruction('15. In &sect;&nbsp;6 Abs.&nbsp;9 wird das Zitat &#8222;&sect;&nbsp;5 Abs&nbsp;1&#8220; durch das Zitat &#8222;&sect;&nbsp;5 Abs.&nbsp;1&#8220; ersetzt.'),
       `<tr>${cell('51Abs', '(9) Im Fall des &sect;&nbsp;5 Abs&nbsp;1 gilt …')}${EMPTY}${cell('51Abs', '(9) Im Fall des &sect;&nbsp;5 <span class=msoDel><del>Abs&nbsp;1</del></span><span class=msoIns><ins>Abs.&nbsp;1</ins></span> gilt …')}</tr>`,
     ])
-    expect(instructionParagraph('15. In § 6 Abs. 9 wird das Zitat „§ 5 Abs 1“ durch das Zitat „§ 5 Abs. 1“ ersetzt.')).toBe('6')
+    expect(instructionDesignation('15. In § 6 Abs. 9 wird das Zitat „§ 5 Abs 1“ durch das Zitat „§ 5 Abs. 1“ ersetzt.')).toBe('§ 6')
     const out = parlDionTwoColumns(html)
     expect(out).not.toBeNull()
     expect(out!.match(/<span class=991GldSymbol>§ 6\.<\/span>/g)).toHaveLength(2) // carried into both columns of the row under it
@@ -77,20 +77,31 @@ describe('parlDionTwoColumns — a note of the Parlamentsdirektion in the column
     // The cell keeps its place and its width, which the table reader reads the columns from.
     expect(out).toContain('<td width="33%" valign=top><p class=51Abs>&nbsp;</p></td>')
   })
+  it('does not take the sentence that the document comes without a legal check for law text the Antrag removes', () => {
+    const out = parlDionTwoColumns(doc([
+      `<tr>${cell('83ErlText', 'Diese Textgegen&uuml;berstellung wird ohne juristische Kontrolle als Arbeitsdokument zur Verf&uuml;gung gestellt.')}${cell('11Titel', 'Bundesgesetz, mit dem das Waffengesetz 1996 ge&auml;ndert wird')}${EMPTY}</tr>`,
+      instruction('1. In &sect;&nbsp;4 wird folgender Abs.&nbsp;2 angef&uuml;gt:'),
+      `<tr>${EMPTY}${cell('51Abs', '&#8222;(2) Neuer Absatz.&#8220;')}${cell('51Abs', '<span class=msoIns><ins>(2) Neuer Absatz.</ins></span>')}</tr>`,
+    ]))!
+    expect(out).not.toContain('ohne juristische Kontrolle')
+    expect(out.match(/<tr\b/g)).toHaveLength(2) // the header and the one row of law text
+  })
 })
 
-describe('instructionParagraph — the insertion of a whole §', () => {
+describe('instructionDesignation — the insertion of a whole §', () => {
   it('is about the new §, not about the § it stands after', () => {
-    expect(instructionParagraph('3. Nach § 67i wird folgender § 67j eingefügt:')).toBe('67j')
-    expect(instructionParagraph('2. Nach § 7 wird folgender § 7a samt Überschrift eingefügt:')).toBe('7a')
-    expect(instructionParagraph('1. Nach dem § 1 wird folgender § 1a eingefügt:')).toBe('1a')
-    expect(instructionParagraph('2. Nach § 63 wird folgender § 64 samt Abschnittsüberschrift angefügt:')).toBe('64')
-    expect(instructionParagraph('2. Nach § 23 wird ein neuer § 23a eingefügt:')).toBe('23a')
+    expect(instructionDesignation('3. Nach § 67i wird folgender § 67j eingefügt:')).toBe('§ 67j')
+    expect(instructionDesignation('2. Nach § 7 wird folgender § 7a samt Überschrift eingefügt:')).toBe('§ 7a')
+    expect(instructionDesignation('1. Nach dem § 1 wird folgender § 1a eingefügt:')).toBe('§ 1a')
+    expect(instructionDesignation('2. Nach § 63 wird folgender § 64 samt Abschnittsüberschrift angefügt:')).toBe('§ 64')
+    expect(instructionDesignation('2. Nach § 23 wird ein neuer § 23a eingefügt:')).toBe('§ 23a')
+    expect(instructionDesignation('1. Nach dem § 160 wird folgender neuer § 160a samt Überschrift eingefügt:')).toBe('§ 160a')
+    expect(instructionDesignation('1. ( Grundsatzbestimmung ) Nach § 6 wird folgender § 6a eingefügt:')).toBe('§ 6a')
   })
   it('stays unplaced where the instruction is about more than one §', () => {
-    expect(instructionParagraph('6. Nach § 3 werden folgende § 4 und § 5 samt Überschrift eingefügt:')).toBeNull()
-    expect(instructionParagraph('1. In § 9 Abs. 3 und § 24 Abs. 1 Z 3 wird jeweils die Zahl „8 100“ durch die Zahl „8 600“ ersetzt.')).toBeNull()
-    expect(instructionParagraph('5. Die bisherigen § 4 und § 5 erhalten die Paragraphenbezeichnungen „§ 6“ und „§ 7“.')).toBeNull()
+    expect(instructionDesignation('6. Nach § 3 werden folgende § 4 und § 5 samt Überschrift eingefügt:')).toBeNull()
+    expect(instructionDesignation('1. In § 9 Abs. 3 und § 24 Abs. 1 Z 3 wird jeweils die Zahl „8 100“ durch die Zahl „8 600“ ersetzt.')).toBeNull()
+    expect(instructionDesignation('5. Die bisherigen § 4 und § 5 erhalten die Paragraphenbezeichnungen „§ 6“ und „§ 7“.')).toBeNull()
   })
   it('reads a document with one, the new § under its own number', () => {
     const out = parlDionTwoColumns(doc([
@@ -103,5 +114,30 @@ describe('instructionParagraph — the insertion of a whole §', () => {
     expect(out!).toContain('<p class=51Abs><span class=991GldSymbol>§ 7.</span> (2) … vier …</p>')
     // The § carried into the row is the new one, as the row itself prints it — never the § it stands after.
     expect(out!).toContain('<p class=51Abs><span class=991GldSymbol>§ 7a.</span> <span class=991GldSymbol><span class=msoIns>&sect;&nbsp;7a.</span></span>')
+  })
+})
+
+// The B-VG and the Staatsgrundgesetz count in Artikeln. An instruction about
+// one names no § at all, and the reader could not place it (28.12.2026).
+describe('instructionDesignation — a law that counts in Artikeln', () => {
+  it('is about the Artikel it names, spelt as the columns print it', () => {
+    expect(instructionDesignation('1. Artikel 148g Abs. 2 lautet:')).toBe('Artikel 148g')
+    expect(instructionDesignation('1. Der bisherige Text des Art. 2 erhält die Absatzbezeichnung (1) und folgender Abs. 2 wird angefügt:')).toBe('Artikel 2')
+    expect(instructionDesignation('2. In Artikel 49b B‑VG wird nach Absatz 1 ein neuer Absatz 1a eingefügt:')).toBe('Artikel 49b')
+    expect(instructionDesignation('1. Art. III samt Überschrift lautet:')).toBe('Artikel III')
+    expect(instructionDesignation('1. Art 49b Abs. 1 Satz 1 B‑VG lautet wie folgt:')).toBe('Artikel 49b')
+  })
+  it('gives way to a §, and stays unplaced for two Artikel or none', () => {
+    expect(instructionDesignation('3. In Art. II § 4 Abs. 1 wird das Wort „drei“ durch das Wort „vier“ ersetzt.')).toBe('§ 4')
+    expect(instructionDesignation('4. In Art. 10 Abs. 1 Z 3 und Art. 11 Abs. 1 Z 7 entfällt jeweils das Wort „und“.')).toBeNull()
+    expect(instructionDesignation('1. Im Titel entfällt das Wort „finanzielle“.')).toBeNull()
+    expect(instructionDesignation('2. Die Überschrift des 6. Abschnitts lautet:')).toBeNull() // no „Art“ in „Abschnitts“, no number behind a word that only ends in it
+  })
+  it('carries the Artikel into an Absatz printed bare', () => {
+    const out = parlDionTwoColumns(doc([
+      instruction('1. Artikel 148g Abs.&nbsp;2 lautet:'),
+      `<tr>${cell('51Abs', '(2) Alter Text.')}${cell('51Abs', '&#8222;(2) Neuer Text.&#8220;')}${cell('51Abs', '(2) <span class=msoIns><ins>Neuer</ins></span> Text.')}</tr>`,
+    ]))!
+    expect(out.match(/<span class=991GldSymbol>Artikel 148g\.<\/span>/g)).toHaveLength(2)
   })
 })
