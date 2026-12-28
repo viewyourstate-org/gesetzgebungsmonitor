@@ -22,9 +22,13 @@ if (!url || !outdir) {
   console.error('usage: node shot.mjs <url> <outdir> [--widths=1280,390] [--selector=<css>] [--full]')
   process.exit(2)
 }
+// Cut at the first `=` only: a selector such as `section[aria-labelledby="x"]`
+// carries one of its own, and cut there it still parses and matches the
+// first section of the page, which is then photographed in the wrong place.
 const opt = Object.fromEntries(rest.map((a) => {
-  const [k, v] = a.replace(/^--/, '').split('=')
-  return [k, v ?? true]
+  const arg = a.replace(/^--/, '')
+  const at = arg.indexOf('=')
+  return at < 0 ? [arg, true] : [arg.slice(0, at), arg.slice(at + 1)]
 }))
 const widths = String(opt.widths ?? '1280,390').split(',').map(Number)
 const port = 9400 + Math.floor(Math.random() * 500)
