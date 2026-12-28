@@ -10,7 +10,7 @@ import type { DashboardPayload } from '#shared/types'
 import { rankByStatements } from '#shared/utils/draftOrder'
 import { gpHasEnded } from '#shared/utils/gp'
 import { getCarryOverDrafts } from '../utils/parliament/carryOver'
-import { readChains, speakableChains, STATION_MAP_BUDGET_MS, withChains } from '../utils/parliament/draftChains'
+import { readChainsOf, STATION_MAP_BUDGET_MS, withChains } from '../utils/parliament/draftChains'
 import { dedupeDraftList } from '../utils/parliament/draftList'
 import { getRankedPeriod } from '../utils/parliament/rankedPeriod'
 import { readFristStartMap, withFristStart } from '../utils/ris/fristStartService'
@@ -35,11 +35,6 @@ export default defineEventHandler(async (): Promise<DashboardPayload> => {
    * without it the rows carry none, the answer says so (`topicsAvailable`)
    * and a topic chosen there leaves the rows unfiltered. */
   const topicsMap = readTopicsMap(gp, STATION_MAP_BUDGET_MS)
-  /* The open rows' chains (27.12.2026), for the stations each row draws: the
-   * same build as the topics, under the same brake and beside them, so the
-   * two waits are one. Without the map the rows carry none, and their strips
-   * end in „Unbekannt" after the Begutachtung (`pathOfDraft`). */
-  const chainsRead = readChains(gp)
   const [{ items: rawItems }, carried, ranked] = await Promise.all([
     getDraftsForGp(gp),
     getCarryOverDrafts(gp),
@@ -69,15 +64,23 @@ export default defineEventHandler(async (): Promise<DashboardPayload> => {
   /* The ranking's rows carry their topics too: they are Ministerialentwürfe,
    * and every row of one prints them. From the same map, or the ranked
    * period's own around a Periodenwechsel. */
+  /* The open rows' chains (27.12.2026), for the stations each row draws: of
+   * the station map, whose build the topics above have started, the chains
+   * of these rows alone, asked for now that the rows are known
+   * (`readChainsOf`). Without the map the rows carry none, and their strips
+   * end in „Unbekannt" after the Begutachtung (`pathOfDraft`). Whether the
+   * running period has ended is asked of the table of periods alone: its
+   * name is all this answer knows of „now". */
+  const ownInrs = open.filter((row) => row.gp === gp).map((row) => row.inr)
   const [openWithStart, rankedItems, chains] = await Promise.all([
     withFristStart(open, [fristStarts]).then((rows) => withTopics(rows, [topicsMap], STATION_MAP_BUDGET_MS)),
     withTopics(ranked.items, [topicsMap], STATION_MAP_BUDGET_MS),
-    chainsRead,
+    readChainsOf(gp, ownInrs, gpHasEnded(gp, gp)),
   ])
   /* As the map has them. The list adds the Vorlage that names a draft and the
    * Klubs and the committee of a motion its text came as; a row says none of
    * these while its Frist runs (`namedChain`, `motionRouteCitation`). */
-  const openRows = withChains(openWithStart, gp, speakableChains(chains, gpHasEnded(gp, gp)).speakable)
+  const openRows = withChains(openWithStart, gp, chains)
 
   return {
     gp,

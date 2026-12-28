@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import type { H3Event } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { DashboardPayload, DraftChain, DraftsResponse } from '../shared/types'
+import type { DashboardPayload, DraftChain, DraftSummary, DraftsResponse } from '../shared/types'
 import { entryPathDe, pathOfDraft } from '../app/utils/entryPath'
 import { getCarryOverDrafts } from '../server/utils/parliament/carryOver'
 import { draftSummary } from './helpers/builders'
@@ -101,6 +101,27 @@ describe('the open drafts of /api/dashboard', () => {
     for (const d of open) {
       expect(entryPathDe(pathOfDraft(d))).toBe('Erreicht: Entwurf. Derzeit: Begutachtung. Unbekannt: Regierungsvorlage, Parlament, Bundesgesetzblatt.')
     }
+  })
+
+  // docs/decisions/foundations.md, „What fills the heap is copies of an entry":
+  // an answer that waits for a slow read holds of the map only what it needs.
+  // Read beside list 81, the whole period's chains stood in every waiting
+  // answer while list 81 was slow (branch review, 28.12.2026).
+  it('ask for the map once their rows are known, and keep of it the open rows\' chains alone', async () => {
+    let listed!: (value: { items: DraftSummary[] }) => void
+    vi.stubGlobal('getDraftsForGp', () => new Promise((resolve) => { listed = resolve }))
+    stationMap.mockClear()
+    const pending = dashboard()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(stationMap).not.toHaveBeenCalled()
+    listed({ items: [OPEN, TABLED, CLOSED] })
+    const { open } = await pending
+    expect(open.map((d) => [d.inr, d.chain?.station])).toEqual([[180, 'begutachtung'], [181, 'rv']])
+    // What the budgeted read hands on: no chain of a draft that was not asked for.
+    // By a computed path, as the handlers: the module names an auto-import.
+    const path: string = join(import.meta.dirname, '..', 'server', 'utils', 'parliament', 'draftChains.ts')
+    const { readChainsOf } = (await import(/* @vite-ignore */ path)) as { readChainsOf: (gp: string, inrs: readonly number[], gpEnded: boolean) => Promise<Record<number, DraftChain> | null> }
+    expect(await readChainsOf('XXVIII', [180, 181, 999], false)).toEqual({ 180: CHAINS[180], 181: CHAINS[181] })
   })
 
   it('come without one where the map failed', async () => {

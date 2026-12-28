@@ -50,6 +50,27 @@ export function speakableChains(chains: ChainMap | null, gpEnded: boolean): { co
 }
 
 /**
+ * Of `gp`'s chains those of `inrs` alone, for an answer with a few of the
+ * period's rows (`/api/dashboard`, the open drafts): null where the map did
+ * not come within the budget or the period's rows may carry no chain
+ * (`speakableChains`, which is asked of the whole map).
+ *
+ * TAKEN OUT AS THE MAP ARRIVES, and asked for once the rows are known: an
+ * answer that waits holds of a period's map only what it needs
+ * (docs/decisions/foundations.md, „What fills the heap is copies of an
+ * entry"). Read beside list 81 and picked from afterwards, the whole map
+ * stood in every answer that waited for a slow list 81 (branch review,
+ * 28.12.2026). Never throws.
+ */
+export function readChainsOf(gp: string, inrs: readonly number[], gpEnded: boolean): Promise<ChainMap | null> {
+  const picked = Promise.resolve(gp).then((g) => getStationMapForGp(g)).then((chains): ChainMap | null => {
+    const { speakable } = speakableChains(chains, gpEnded)
+    return speakable && Object.fromEntries(inrs.flatMap((inr) => (speakable[inr] ? [[inr, speakable[inr]]] : [])))
+  })
+  return withinBudget(picked, STATION_MAP_BUDGET_MS)
+}
+
+/**
  * `rows` with the chains of `gp`, each through `enrich` where the caller adds
  * to it.
  *
