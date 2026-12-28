@@ -158,6 +158,27 @@ describe('parlDionTwoColumns — two instructions over the same text', () => {
   })
 })
 
+// A package's Artikel line starts another law. An instruction that stands
+// last in its Artikel without text under it („§ 12 entfällt" of a § the
+// columns do not print) is over no row of the next law: held across the
+// line, it refused the package for the next law's first instruction, or
+// lent its § to that law's first row.
+describe('parlDionTwoColumns — an instruction without text at the end of an Artikel', () => {
+  const last = instruction('7. &sect;&nbsp;12 entf&auml;llt.')
+  const row = `<tr>${cell('51Abs', '(1) Alter Absatz.')}${EMPTY}${cell('51Abs', '(1) <span class=msoIns><ins>Neuer</ins></span> Absatz.')}</tr>`
+  it('reads the next law under its own instruction', () => {
+    const out = parlDionTwoColumns(doc([last, instruction('Artikel 2'), instruction('1. &sect;&nbsp;3 Abs.&nbsp;1 lautet:'), row]))
+    expect(out).not.toBeNull()
+    expect(out!.match(/<span class=991GldSymbol>§ 3\.<\/span>/g)).toHaveLength(2)
+    expect(out).not.toContain('§ 12.')
+  })
+  it('does not lend its § to a row of the next law', () => {
+    const out = parlDionTwoColumns(doc([last, instruction('&Auml;nderung des Waffengesetzes 1996'), row]))
+    expect(out).not.toBeNull()
+    expect(out).not.toContain('991GldSymbol')
+  })
+})
+
 // The Gewerbeordnung has § 365m1 beside § 365m. Read with a pattern of the
 // reader's own, „§ 365m1" was § 365m, and its rows stood under the other §
 // (3/A XXVIII, 28.12.2026).

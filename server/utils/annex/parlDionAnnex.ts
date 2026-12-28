@@ -155,8 +155,12 @@ export function parlDionTwoColumns(html: string): string | null {
     const [left, middle, right] = [note ? '' : textOf(cells[0]!), textOf(cells[1]!), textOf(proposedOf(cells[2]!))]
     if (!left && !right) {
       if (CONTENTS_LINE_RE.test(cells[1]!)) return ''
-      // An Artikel line of a package: a heading across both columns.
-      if (/^Artikel\s+[\dIVX]+\b/.test(middle) || /^Änderung de[rs]\s/.test(middle)) return `<tr><td colspan=2><p>${plainOf(cells[1]!)}</p></td></tr>`
+      // An Artikel line of a package: a heading across both columns. Another
+      // law starts, so an instruction still without text is over none of its rows.
+      if (/^Artikel\s+[\dIVX]+\b/.test(middle) || /^Änderung de[rs]\s/.test(middle)) {
+        pending = null
+        return `<tr><td colspan=2><p>${plainOf(cells[1]!)}</p></td></tr>`
+      }
       const about = instructionDesignation(middle)
       // Two instructions about different §§ with no text between them: whose the text under them is, the table does not say.
       if (about === null || (about && pending && about !== pending)) bad = true
