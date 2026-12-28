@@ -85,8 +85,8 @@ export interface AfterMovingRow {
  * Null where the fact is no comparison: with no later text the row says
  * nothing about the text (`framing.md`, „Text unverändert beschlossen"
  * needs a text list), and a gap is no line of the row: the motion's page
- * names its reason, and `/bund` counts the gaps of its block
- * (`afterMovingGapNotes`).
+ * names its reason, and the list and `/bund` count the gaps once over
+ * their rows (`afterMovingGapNotes`).
  */
 export function afterMovingRowDe(f: AfterMoving | null | undefined): AfterMovingRow | null {
   if (!f || f.kind !== 'compared') return null
@@ -116,12 +116,11 @@ export function afterMovingRowDe(f: AfterMoving | null | undefined): AfterMoving
 
 /**
  * Why decided or promulgated Anträge stand without the two lines, once for
- * the rows given: the notes under `/bund`'s block „Im Nationalrat
- * beschlossen, noch nicht kundgemacht" (`bundDecidedRows`), over the rows it
- * shows. The list carries no such note: it showed them only under a chosen
- * value of the filter that went on 28.12.2026, never over all its rows. The
- * Methode names two of the cases (`MethodAfterMoving`), the motion's page
- * its own reason.
+ * the rows given: in the list over the Antrag rows it shows (`listNotesOf`;
+ * maintainer, 28.12.2026, when the filter went under whose values alone the
+ * list had said it), and under `/bund`'s block „Im Nationalrat beschlossen,
+ * noch nicht kundgemacht" over its rows (`bundDecidedRows`). The motion's
+ * page names its own reason.
  *
  * Each in the words of whose gap it is — the period not counted; decided
  * after the file's day and its live count not in this answer (not in time,

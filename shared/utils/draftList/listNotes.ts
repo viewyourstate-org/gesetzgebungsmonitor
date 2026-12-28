@@ -17,6 +17,7 @@ import type { LandCode, LandSourceState } from '../../types'
 import { meRow } from '../draftOrder'
 import { antragRouteCitation } from '../motionPath'
 import { TOPIC_NONE } from '../topics'
+import { afterMovingGapNotes } from './afterMoving'
 import { listCoverageParts, oneLandGapsDe } from './coverage'
 import { antraegeAtStations, draftRowsOf, treatyRowsOf, viewAdmitsMinisterialentwurf, withoutDraftRowsOf } from './facets'
 import { landAntragOhneGapDe, landLawFacetsOf } from './landAntraege'
@@ -262,7 +263,12 @@ export function listNotesOf(list: ListRows, filters: ListRowsFilters, sources: L
    * „Ohne Entwurf" why those that are no law may be missing; where the Klub
    * select stands, the Anträge whose Klubs were not read — the drafts whose
    * text came as one counting with them. Each counted among the rows the
-   * view holds under every other control. */
+   * view holds under every other control. And the decided Anträge among the
+   * rows that stand without their two lines, with whose gap it is
+   * (`afterMovingGapNotes`; maintainer, 28.12.2026): every counted row
+   * carries the lines, so a row whose count did not come must not look like
+   * one with nothing to compare. Over the rows shown, as `/bund` over its
+   * block's. */
   const antragNotes = (() => {
     const anträge = list.antraegeInView ? list.underThema(list.antragItemsUnmoved) : []
     const meMoversUnread = list.underTopic((list.searched.me ?? [])
@@ -277,7 +283,11 @@ export function listNotesOf(list: ListRows, filters: ListRowsFilters, sources: L
     const gaps = list.antraegeInView && antraegeData
       ? antragGapNotes({ ...antraegeData, items: antraegeAtStations(antraegeData.items, [], 'all', list.meNamingAntraege, list.secondRoundOfPeriod(antraegeData.gp)) }, list.antraegeKinds)
       : []
-    return [...gaps, ...(ohne ? [ohne] : []), ...(unread ? [unread] : [])]
+    const period = list.antraegeOfPeriod
+    const afterMoving = list.antraegeInView && period
+      ? afterMovingGapNotes({ gp: period.gp, afterMovingMeasured: period.afterMovingMeasured, items: list.antragItems })
+      : []
+    return [...gaps, ...(ohne ? [ohne] : []), ...(unread ? [unread] : []), ...afterMoving]
   })()
 
   /* The Landtag motions: each chosen Land whose motions are not read, not

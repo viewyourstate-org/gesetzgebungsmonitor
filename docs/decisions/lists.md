@@ -191,8 +191,9 @@ and the search answer. How a list loads and words its notes:
   and the link to it from `/bund` went when the rows began to carry both
   lines. No official body set a yardstick for how much change fills a motion
   (`antragAfterMoving.ts`), so nothing marks, sorts or narrows by the counts.
-  Why a decided motion's row stands without the lines its page says, and
-  `/bund` counts the cases over its rows (`afterMovingGapNotes`). An address
+  A decided motion's row without the lines is never silent: the list and
+  `/bund` count such rows once, each with whose gap it is
+  (`afterMovingGapNotes`), and the motion's page names its reason. An address
   that still carries `?nachher=` is the list without it.
 - **The past stands in a committed file, what was decided since is counted
   live** (maintainer; `pnpm corpus:antrag-fuellung -- --gp <GP> --write`,

@@ -18,9 +18,9 @@
  */
 import { readFileSync } from 'node:fs'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import type { LandAntraegeListResponse, LandCode, LandEntryWithoutNumber, LandSourceState } from '../shared/types'
+import type { AntraegeResponse, AntragRow, LandAntraegeListResponse, LandCode, LandEntryWithoutNumber, LandSourceState } from '../shared/types'
 import type * as ClosedSources from '../shared/utils/closedSources'
-import { splitGap } from '../shared/utils/gaps'
+import { gapDe, splitGap } from '../shared/utils/gaps'
 import { LAND_CODES } from '../shared/utils/laender'
 import type { DraftFilterValues } from '../shared/utils/draftList/filters'
 import type { RouteFilter } from '../shared/utils/draftList/view'
@@ -425,6 +425,69 @@ describe('listNotesOf — „Setzt EU-Recht um" says of how many drafts it is no
     const degraded = feedRows('bund', 'degraded', { eu: 'umsetzung' })
     expect(saidOf(degraded)).toBeNull()
     expect(degraded.notes.gaps.map((g) => g.id)).toContain('euUnavailable')
+  })
+})
+
+/* 28.12.2026: the filter „Gesetzestext seit der Einbringung" went, under
+ * whose values alone the list had said which decided Anträge have no
+ * comparison. Every counted row carries its two lines, so the list says it
+ * over the rows it shows, as `/bund` does (`afterMovingGapNotes`). */
+describe('listNotesOf — a decided Antrag without its two lines is said once', () => {
+  beforeAll(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(NOW)
+  })
+  afterAll(() => vi.useRealTimers())
+
+  /** The period's Anträge as the endpoint sent them, changed before the list reads them. */
+  function withAntraege(change: (answer: AntraegeResponse) => void) {
+    return (answers: ListRowsData) => {
+      if (answers.antraege.state === 'ok') change(answers.antraege.value as AntraegeResponse)
+    }
+  }
+  /** 1303/A, decided and compared in the fixture, with another fact. */
+  const fact1303 = (afterMoving: AntragRow['afterMoving']) =>
+    withAntraege((a) => { a.items.find((r) => r.inr === 1303)!.afterMoving = afterMoving })
+  const saidOf = (r: ReturnType<typeof feedRows>) => r.notes.gaps.map((g) => g.text).filter((t) => t.includes('seit der Einbringung'))
+
+  it('says nothing where every decided Antrag in view is compared or has no later text yet', () => {
+    const r = feedRows('bund', 'ok', {})
+    expect(JSON.stringify(r.result.rows)).toContain('Gebührengesetz')
+    expect(saidOf(r)).toEqual([])
+  })
+
+  it('counts one whose count did not come, as a source that did not answer', () => {
+    const said = saidOf(feedRows('bund', 'ok', {}, fact1303(null)))
+    expect(said).toHaveLength(1)
+    expect(said[0]).toMatch(/^Gerade nicht abrufbar: .*bei 1 beschlossenen Antrag, was seit der Einbringung am Gesetzestext geändert wurde\./)
+  })
+
+  it('counts one whose comparison was refused, by the lead word of the reason', () => {
+    const refused = fact1303({ kind: 'gap', reason: gapDe('unreadable', 'der Gesetzestext des Antrags.') })
+    const said = saidOf(feedRows('bund', 'ok', {}, refused))
+    expect(said).toHaveLength(1)
+    expect(said[0]).toMatch(/^Nicht lesbar: .*bei 1 beschlossenen Antrag der Vergleich des Gesetzestexts seit der Einbringung\./)
+  })
+
+  it('says of a period that is not counted that it is not', () => {
+    const said = saidOf(feedRows('bund', 'ok', {}, withAntraege((a) => { a.afterMovingMeasured = null })))
+    expect(said).toHaveLength(1)
+    expect(said[0]).toMatch(/^Nicht im Monitor: .*was seit der Einbringung am Gesetzestext der Anträge der XXVIII\. GP geändert wurde\./)
+  })
+
+  it('counts only the rows the view holds', () => {
+    // 1303/A is no row under the Klub FPÖ, under a search for another law, or at another station.
+    const views: Record<string, string>[] = [{ wer: 'klubs', eingebracht: 'FPÖ' }, { q: 'Tierschutzgesetz' }, { station: 'bgbl' }]
+    for (const query of views) {
+      const r = feedRows('bund', 'ok', query, fact1303(null))
+      expect(JSON.stringify(r.result.rows), JSON.stringify(query)).not.toContain('Gebührengesetz')
+      expect(saidOf(r), JSON.stringify(query)).toEqual([])
+    }
+  })
+
+  it('says nothing where no Antrag row can stand', () => {
+    expect(saidOf(feedRows('bund', 'ok', { eu: 'umsetzung' }, fact1303(null)))).toEqual([])
+    expect(saidOf(feedRows('bund', 'ok', { wer: 'ministerien' }, fact1303(null)))).toEqual([])
   })
 })
 

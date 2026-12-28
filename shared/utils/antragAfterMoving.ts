@@ -30,7 +30,7 @@
  * Antrag decided or promulgated after the file's day has no entry; since
  * 22.12.2026 `/api/antraege` counts it live with the script's own code
  * (`server/utils/parliament/antragAfterMovingLive.ts`), and where that
- * count did not come in time `/bund` says so under its decided motions
+ * count did not come in time the list and `/bund` say so
  * (`afterMovingGapNotes`).
  *
  * WHAT IT CANNOT TELL. A count of new units says nothing about whether an
