@@ -6,6 +6,7 @@
 -->
 <template>
   <dl>
+    <MethodEntryPath item="richtlinie" />
     <div>
       <dt>Die Liste geht von den Richtlinien aus, nicht von den Entwürfen</dt>
       <dd>

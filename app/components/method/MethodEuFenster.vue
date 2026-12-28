@@ -7,6 +7,7 @@
 -->
 <template>
   <dl>
+    <MethodEntryPath item="vorhaben" />
     <div>
       <dt>Die Liste kommt aus dem Portal „Ihre Meinung zählt“</dt>
       <dd>

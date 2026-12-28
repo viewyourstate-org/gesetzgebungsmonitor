@@ -8,9 +8,13 @@
   (docs/decisions/ui.md, „A method text is the credit line in full sentences").
   The measured shares (04.11.2026) and what each Land's documents allow are
   coverage facts, not method (`shared/utils/datenlage.ts`).
+
+  The slot takes the entries only a list has, before the others: the legend
+  of its rows' dots (`MethodEntryPath`, on /eu-recht).
 -->
 <template>
   <dl>
+    <slot />
     <div>
       <dt>Ob ein Entwurf EU-Recht umsetzt, sagt sein Vorblatt</dt>
       <dd>

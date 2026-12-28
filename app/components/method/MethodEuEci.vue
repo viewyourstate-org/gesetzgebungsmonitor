@@ -11,6 +11,7 @@ import { EU_MEMBER_STATE_NAME_DE } from '#shared/utils/eu'
 
 <template>
   <dl>
+    <MethodEntryPath item="initiative" />
     <div>
       <dt>Die Liste kommt aus dem Register der Kommission</dt>
       <dd>

@@ -361,7 +361,9 @@ const [bundItem, eurLexItem] = sourceItemsDe([risSource('Vorblatt'), risSource('
         <span>Dokumente der Länder</span>
         <span>{{ eurLexItem }}</span>
         <template #method>
-          <MethodEuRecht />
+          <MethodEuRecht>
+            <MethodEntryPath item="rechtsakt" />
+          </MethodEuRecht>
         </template>
       </SectionCredits>
     </section>

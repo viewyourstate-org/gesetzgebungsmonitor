@@ -39,6 +39,8 @@ const registersRead = listDe(LAND_ANTRAEGE_READ.map((land) => LAND_NAME[land]))
 
 <template>
   <dl>
+    <!-- The dots over each row's title, first: the first thing a row shows. -->
+    <MethodEntryPath item="entwurf" />
     <!-- The Bund's laws no draft's row holds (10.12.2026, `others`): rows
          wherever „Entwurf" holds all (18.12.2026; under „Alle Arten" until
          then), so that every law with a page is found in the list; the one
