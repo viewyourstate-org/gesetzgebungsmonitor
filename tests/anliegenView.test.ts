@@ -273,6 +273,35 @@ describe('anliegenStepsOf — which steps, their order and which are reached: on
     }
   })
 
+  // The decision's ids are typed for all kinds together, a kind's words for its own (`PetitionSteps` …): that each
+  // step finds its words holds only here, over whatever a course can have or lack.
+  it('finds the page’s words for every step, whatever the course of any kind has or lacks', () => {
+    const { course } = detail('XXVIII-BI-1')
+    const sc = course.subjectCommittee!
+    const report = { citation: '7765/BR d.B.', url: null }
+    const shapes = [{ ...course }]
+    const vary = <K extends keyof AnliegenDetail['course']>(key: K, values: AnliegenDetail['course'][K][]) => {
+      shapes.push(...shapes.splice(0).flatMap((c) => values.map((v) => ({ ...c, [key]: v }))))
+    }
+    vary('committee', [null, course.committee])
+    vary('disposal', [null, course.disposal])
+    vary('subjectCommittee', [null, sc, { ...sc, assignedAt: null, noEntry: true }])
+    vary('plenary', [null, course.plenary])
+    vary('firstReading', [null, '2025-05-02'])
+    vary('committeeReport', [null, report])
+    vary('transmission', [null, { to: null, date: '2024-05-02' }])
+    vary('withdrawnAt', [null, '2024-05-02'])
+    for (const kind of ['petition', 'buergerinitiative', 'volksbegehren', 'petition-bundesrat'] as const) {
+      const d = detail('XXVIII-BI-1')
+      for (const c of shapes) {
+        const steps = anliegenStepsOf(kind, c).map((s) => s.id)
+        const rail = anliegenRail({ ...d, root: { ...d.root, kind }, course: c })
+        expect(rail.map((r) => r.id)).toEqual(steps)
+        expect(rail.every((r) => r.name !== '')).toBe(true)
+      }
+    }
+  })
+
   it('has the committee reached with its Zuweisung or with its Erledigung alone', () => {
     const { course } = detail('XXVIII-BI-5')
     const open = { ...course, committee: null, disposal: null, plenary: null }

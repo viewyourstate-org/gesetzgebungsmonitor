@@ -44,19 +44,21 @@ import { EU_INITIATIVE_DE, euDoor, feedbackQuoteOf, isOpen } from './euInitiativ
 import type { PageDoor } from './pageDoors'
 import {
   EU_RAIL_DE,
-  anchorOf,
   consultationFacts,
   consultationGapTitle,
   consultationStation,
   decisionLines,
   elementIdOf,
+  euStation,
   eventLine,
   eventLines,
   fact,
   feedbackRefOf,
   framed,
   gapFact,
+  isDecided,
   lastOf,
+  markCurrentStation,
   periodParts,
   procedureFacts,
   procedureRowsOf,
@@ -68,10 +70,8 @@ import {
   type EuFactLink,
   type EuRailSection,
   type EuRailStation,
-  type EuRailStationId,
   type EuSectionFact,
 } from './euRail'
-import { stationLines, type RailFacts } from './spine'
 
 /** Who decides on the proposal, by its procedure type. */
 export type EuDecisionBody = 'parlament-rat' | 'rat' | 'andere'
@@ -211,9 +211,6 @@ function procedureOfAll(r: EuVorschlagResponse): EuProcedure | null {
 /** An act as a link: to the monitor's page where it has one, otherwise to EUR-Lex. */
 const actLink = (a: EuProposalAct): EuFactLink => (a.path ? { href: a.path, label: a.label, internal: true } : { href: a.eurLexUrl, label: a.label })
 
-const station = (id: EuRailStationId, name: string, told: RailFacts, gap: string | null, ahead = false): EuRailStation =>
-  ({ id, name, current: false, ...told, gap, anchor: anchorOf(id), ...(ahead ? { ahead: true } : {}) })
-
 const CELLAR_CREDITS = [...EU_RAIL_DE.credits]
 
 const section = (st: EuRailStation, parts: Pick<EuRailSection, 'facts'>, credits: string[] = CELLAR_CREDITS, record: EuRailSection['record'] = null): EuRailSection =>
@@ -269,7 +266,7 @@ export function euVorschlagView(r: EuVorschlagResponse, today: string): EuVorsch
   const date = dateIso ? formatDateDe(dateIso) : null
   // Only the period on THIS proposal: the consultation must have been asked by its number.
   const feedback = c.state === 'gefunden' && c.reference === r.reference.replace(/\s+/g, '') ? proposalFeedbackOf(c) : null
-  const vorschlag = station('vorschlag', EU_RAIL_DE.name.vorschlag, eventLines(
+  const vorschlag = euStation('vorschlag', EU_RAIL_DE.name.vorschlag, eventLines(
     [eventLine(dateIso, r.reference)],
     feedback ? [EU_RAIL_DE.portal.until(EU_RAIL_DE.portal.proposalFeedback, formatDateDe(feedback.feedbackEnd!))] : [],
   ), null)
@@ -287,13 +284,13 @@ export function euVorschlagView(r: EuVorschlagResponse, today: string): EuVorsch
 
   // The deciding station, named by the procedure type.
   const withParliament = body === 'parlament-rat'
-  const decided = !!p && !!((withParliament && lastOf(p.events, 'parliament')) || lastOf(p.events, 'council'))
+  const decided = !!p && isDecided(p, withParliament)
   const decisionGapTitle = !record || !p ? EU_RAIL_DE.fact.procedure : stand?.kind === 'unklar' ? DE.stand : EU_RAIL_DE.fact.decision
   const decisionGap = !record ? DE.unreadProcedure : !p ? DE.status.noProcedure : stand?.kind === 'unklar' ? DE.status.unclear : decided ? null : ended ? DE.noDecision : DE.noDecisionYet
   // The day of the last step the Cellar records, of whatever type: what „Anhängig" rests on.
   const lastStep = (stand?.kind === 'anhaengig' || stand?.kind === 'unklar') && stand.lastStep ? DE.status.lastStep(formatDateDe(stand.lastStep)) : null
   const rest = lastStep ? [lastStep] : []
-  const beschluss = station('beschluss', BODY_NAME[body], p ? decisionLines(p, withParliament, rest) : { facts: rest }, decisionGap, !p)
+  const beschluss = euStation('beschluss', BODY_NAME[body], p ? decisionLines(p, withParliament, rest) : { facts: rest }, decisionGap, !p)
   stations.push(beschluss)
   const typeFact = body === 'andere' && p?.type && !EU_PROCEDURE_TYPES[p.type] ? [fact('verfahrensart', DE.procedureType, [p.type])] : []
   const rows = p ? procedureRowsOf(p, false) : null
@@ -326,9 +323,9 @@ export function euVorschlagView(r: EuVorschlagResponse, today: string): EuVorsch
 
   if (withActs) {
     const links = fact('rechtsakte', DE.acts(acts.length), acts.map(actLink))
-    const amtsblatt = station('amtsblatt', EU_RAIL_DE.name.amtsblatt, { facts: acts.map((a) => a.label) }, null)
+    const amtsblatt = euStation('amtsblatt', EU_RAIL_DE.name.amtsblatt, { facts: acts.map((a) => a.label) }, null)
     // The proposal's rail ends where its acts begin: the last station is reached, and says where it is told.
-    const wirkung = station('wirkung', effectName, { facts: [DE.onActPages(acts.length)] }, null)
+    const wirkung = euStation('wirkung', effectName, { facts: [DE.onActPages(acts.length)] }, null)
     stations.push(amtsblatt, wirkung)
     sections.push(section(amtsblatt, framed([links], null)))
     sections.push(section(wirkung, framed([withNotes(links, [DE.actsOnTheirPages])], null)))
@@ -336,7 +333,7 @@ export function euVorschlagView(r: EuVorschlagResponse, today: string): EuVorsch
     // The procedure's end, in the rail's order of time: after whatever Parliament and Council still decided.
     const label = withdrawalEvent ? EU_EVENTS[withdrawalEvent.code]!.label : EU_EVENTS.WDW_byCOM!.label
     const iso = stand?.kind === 'zurueckgezogen' ? stand.date : null
-    const ende = station('ruecknahme', DE.withdrawn.name, eventLines([iso ? eventLine(iso, label) : eventLine(null, DE.withdrawn.undated)]), null)
+    const ende = euStation('ruecknahme', DE.withdrawn.name, eventLines([iso ? eventLine(iso, label) : eventLine(null, DE.withdrawn.undated)]), null)
     stations.push(ende)
     // That no act came of it is EUR-Lex's record, a row of its own (12.12.2026: a note under the frame).
     sections.push(section(ende, framed([
@@ -348,8 +345,8 @@ export function euVorschlagView(r: EuVorschlagResponse, today: string): EuVorsch
     // is for a station that is reached. The first one says, once, what the
     // record holds. The exception is an answer that did not come: then
     // nobody knows whether the stations are reached, and each section says so.
-    const amtsblatt = station('amtsblatt', EU_RAIL_DE.name.amtsblatt, { facts: [] }, record ? noActSentence : null, true)
-    const wirkung = station('wirkung', effectName, { facts: [] }, null, true)
+    const amtsblatt = euStation('amtsblatt', EU_RAIL_DE.name.amtsblatt, { facts: [] }, record ? noActSentence : null, true)
+    const wirkung = euStation('wirkung', effectName, { facts: [] }, null, true)
     stations.push(amtsblatt, wirkung)
     if (!record) {
       sections.push(section(amtsblatt, framed([gapFact(EU_RAIL_DE.fact.reference, noActSentence)], null)))
@@ -357,10 +354,7 @@ export function euVorschlagView(r: EuVorschlagResponse, today: string): EuVorsch
     }
   }
 
-  // The station the proposal is on: the last one reached that shows something.
-  const reached = stations.filter((s) => !s.ahead)
-  const current = [...reached].reverse().find((s) => stationLines(s).length > 0) ?? reached[reached.length - 1] ?? stations[0]!
-  current.current = true
+  markCurrentStation(stations)
 
   // A withdrawn proposal takes no feedback, whatever the portal's status still says.
   const open = feedback && isOpen(feedback, today) && c.state === 'gefunden' && !withdrawn

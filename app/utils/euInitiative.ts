@@ -46,8 +46,7 @@ import { gapDe } from '#shared/utils/gaps'
 import { actTypeDe } from '#shared/utils/euPortal'
 import { EU_FEEDBACK_QUOTE_SOURCE, euFeedbackQuoteFor } from './euFeedbackQuote'
 import type { PageDoor } from './pageDoors'
-import { EU_RAIL_DE, anchorOf, elementIdOf, eventLine, eventLines, fact, feedbackRefOf, framed, initiativeFact, stationGap, periodFacts, periodParts, stageDe, withFeedback, type EuRailSection, type EuRailStation, type EuRailStationId, type EuSectionFact, type EuSectionGroup } from './euRail'
-import { stationLines, type RailFacts } from './spine'
+import { EU_RAIL_DE, elementIdOf, euStation, eventLine, eventLines, fact, feedbackRefOf, framed, initiativeFact, markCurrentStation, stationGap, periodFacts, periodParts, stageDe, withFeedback, type EuRailSection, type EuRailStation, type EuRailStationId, type EuSectionFact, type EuSectionGroup } from './euRail'
 
 /** What kind of act the Commission foresees decides the stations after it. */
 export type EuInitiativeTrack = 'gesetz' | 'kommission' | 'sonstiges'
@@ -294,9 +293,6 @@ function statusOf(i: EuInitiative, today: string): string {
   return stageDe(last)
 }
 
-const station = (id: EuRailStationId, name: string, told: RailFacts, gap: string | null, ahead = false): EuRailStation =>
-  ({ id, name, current: false, ...told, gap, anchor: anchorOf(id), ...(ahead ? { ahead: true } : {}) })
-
 /* The station's gap is a row of its frame, under the title of what is missing (12.12.2026). */
 const section = (st: EuRailStation, facts: EuSectionFact[], gapTitle: string, gapFirst = false): EuRailSection =>
   ({ id: st.id, elementId: elementIdOf(st.id), heading: st.name, record: null, credits: [...DE.credits], ...framed(facts, stationGap(st, gapTitle), { gapFirst }) })
@@ -435,7 +431,7 @@ export function euInitiativeView(i: EuInitiative, today: string): EuInitiativeVi
   const showConsultation = track === 'gesetz' || consulted.length > 0
   if (showConsultation) {
     const gap = consulted.length ? null : track === 'gesetz' ? EU_RAIL_DE.portal.noPeriod : DE.noConsultation
-    const st = station('konsultation', EU_RAIL_DE.name.konsultation, { facts: consulted.map((p) => EU_RAIL_DE.portal.until(stageDe(p), formatDateDe(p.feedbackEnd!))) }, gap)
+    const st = euStation('konsultation', EU_RAIL_DE.name.konsultation, { facts: consulted.map((p) => EU_RAIL_DE.portal.until(stageDe(p), formatDateDe(p.feedbackEnd!))) }, gap)
     stations.push(st)
     // The missing period stands where the periods would, before the initiative.
     sections.push(section(st, [...periodFacts(i.id, consulted), initiativeFact(i)], EU_RAIL_DE.fact.consultationPeriod, true))
@@ -449,7 +445,7 @@ export function euInitiativeView(i: EuInitiative, today: string): EuInitiativeVi
   const ownTold = ownPubs.map((p) => (p.feedbackEnd
     ? eventLine(null, EU_RAIL_DE.portal.until(isProposalFeedback(p) ? EU_RAIL_DE.portal.proposalFeedback : stageDe(p), formatDateDe(p.feedbackEnd)))
     : eventLine(p.published, stageDe(p))))
-  const ownStation = station('vorschlag', name, ownTold.some((l) => l.day)
+  const ownStation = euStation('vorschlag', name, ownTold.some((l) => l.day)
     ? eventLines(ownTold)
     : { facts: ownTold.flatMap((l) => l.facts) }, ownGap, showConsultation && ownPubs.length === 0)
   stations.push(ownStation)
@@ -480,14 +476,11 @@ export function euInitiativeView(i: EuInitiative, today: string): EuInitiativeVi
       // As on a draft's rail, only the first station not reached says anything, and none of them has a section.
       // Where the monitor follows a proposal of the initiative, the line points to its page; the link stands in the Commission's section.
       const railLine = proposals.length ? DE.pointer.rail(proposals.length) : DE.notFollowedRail
-      stations.push(station(a.id, a.name, { facts: [] }, n === 0 && !ownStation.ahead ? railLine : null, true))
+      stations.push(euStation(a.id, a.name, { facts: [] }, n === 0 && !ownStation.ahead ? railLine : null, true))
     })
   }
 
-  // The station the initiative is on: the last one the portal shows something at.
-  const reached = stations.filter((s) => !s.ahead)
-  const current = [...reached].reverse().find((s) => stationLines(s).length > 0) ?? reached[reached.length - 1] ?? stations[0]!
-  current.current = true
+  markCurrentStation(stations)
 
   const open = i.publications.filter((p) => isOpen(p, today))
   // One door per closing day (`DoorCard`, „ONE CARD PER WINDOW", 20.11.2026): windows that close on the

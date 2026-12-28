@@ -440,6 +440,26 @@ export function eventLines(events: readonly RailLine[], rest: readonly string[] 
 export const eventLine = (iso: string | null, ...facts: string[]): RailLine => ({ day: iso ? formatDateDe(iso) : null, facts })
 
 /**
+ * A station of a proposal's, an initiative's or a Citizens' Initiative's
+ * rail: what it tells, why something is missing (`gap`), and whether it is
+ * not reached yet (`ahead`). None is current until `markCurrentStation`.
+ */
+export const euStation = (id: EuRailStationId, name: string, told: RailFacts, gap: string | null = null, ahead = false): EuRailStation =>
+  ({ id, name, current: false, ...told, gap, anchor: anchorOf(id), ...(ahead ? { ahead: true } : {}) })
+
+/**
+ * Marks the station those rails are on: the last one reached that shows
+ * something, else the last one reached. An adopted act's rail does not ask:
+ * every station of it was reached, and its last one is marked
+ * (`euRailView`).
+ */
+export function markCurrentStation(stations: readonly EuRailStation[]): void {
+  const reached = stations.filter((s) => !s.ahead)
+  const current = [...reached].reverse().find((s) => stationLines(s).length > 0) ?? reached[reached.length - 1] ?? stations[0]!
+  current.current = true
+}
+
+/**
  * „Vorschlag": each proposal as „27.04.2022 · COM(2022) 177", one line per
  * proposal so two proposals cannot be misread as one number and another's
  * date. A proposal without its own date takes the day of the first adoption
@@ -553,15 +573,32 @@ export function consultationFacts(c: EuConsultation): EuSectionFact[] {
 }
 
 /**
+ * The steps the deciding station stands on: the last decision of Parliament
+ * and of the Council, and the signature. `withParliament`: whether
+ * Parliament and Council decide together; in every other procedure
+ * Parliament's step stands in the record only.
+ */
+function decidingSteps(p: EuProcedure, withParliament: boolean) {
+  return {
+    parliament: withParliament ? lastOf(p.events, 'parliament') : null,
+    council: lastOf(p.events, 'council'),
+    signed: lastOf(p.events, 'signature'),
+  }
+}
+
+/** Whether the Cellar records a decision the station stands on (`decidingSteps`); a signature alone is none. */
+export function isDecided(p: EuProcedure, withParliament: boolean): boolean {
+  const { parliament, council } = decidingSteps(p, withParliament)
+  return parliament !== null || council !== null
+}
+
+/**
  * What the deciding station tells, on an act's rail and on a pending
- * proposal's: the last decision of Parliament (`withParliament`, as in
- * `procedureFacts`) and of the Council, then the signature, each on its day;
- * then the procedure's number and `rest`.
+ * proposal's: its steps (`decidingSteps`), each on its day; then the
+ * procedure's number and `rest`.
  */
 export function decisionLines(p: EuProcedure, withParliament: boolean, rest: readonly string[] = []): RailFacts {
-  const parliament = withParliament ? lastOf(p.events, 'parliament') : null
-  const council = lastOf(p.events, 'council')
-  const signed = lastOf(p.events, 'signature')
+  const { parliament, council, signed } = decidingSteps(p, withParliament)
   return eventLines([
     ...(parliament ? [eventLine(parliament.date, DE.step.parliament)] : []),
     ...(council ? [eventLine(council.date, DE.step.council)] : []),
@@ -579,8 +616,7 @@ function decisionStation(r: EuActResponse): EuRailStation {
   const p = rail.procedure
   if (!p) return { ...base, facts: [], gap: DE.gap.unlinkedSteps }
   const withParliament = adoptedBy === 'parlament-rat'
-  const decided = (withParliament && lastOf(p.events, 'parliament')) || lastOf(p.events, 'council')
-  return { ...base, ...decisionLines(p, withParliament), gap: decided ? null : DE.gap.noDecision }
+  return { ...base, ...decisionLines(p, withParliament), gap: isDecided(p, withParliament) ? null : DE.gap.noDecision }
 }
 
 function journalStation(r: EuActResponse): EuRailStation {
@@ -716,9 +752,8 @@ function decisionFacts(r: EuActResponse, p: EuProcedure | null): EuSectionFact[]
 
 /**
  * The deciding station's facts from a procedure alone — for an act and for
- * a proposal still pending. `withParliament`: whether Parliament's last
- * decision is a fact of the frame (where Parliament and Council decide
- * together); in every other procedure it stands in the record only.
+ * a proposal still pending: the procedure itself, then its steps
+ * (`decidingSteps`).
  */
 export function procedureFacts(p: EuProcedure | null, withParliament: boolean): EuSectionFact[] {
   if (!p) return []
@@ -726,9 +761,7 @@ export function procedureFacts(p: EuProcedure | null, withParliament: boolean): 
   const observatory: EuFactLink | null = p.observatoryUrl ? { href: p.observatoryUrl, label: DE.source.observatory } : null
   const candidates: (string | EuFactLink | null)[] = [p.reference, typeLabel, observatory]
   const procedure = candidates.filter((x): x is string | EuFactLink => !!x)
-  const parliament = withParliament ? lastOf(p.events, 'parliament') : null
-  const council = lastOf(p.events, 'council')
-  const signed = lastOf(p.events, 'signature')
+  const { parliament, council, signed } = decidingSteps(p, withParliament)
   return [
     ...(procedure.length ? [fact('verfahren', DE.fact.procedure, procedure)] : []),
     ...(parliament ? [fact('parlament', DE.fact.parliament, [EU_EVENTS[parliament.code]!.label, formatDateDe(parliament.date)])] : []),

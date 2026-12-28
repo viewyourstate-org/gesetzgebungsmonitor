@@ -8,7 +8,7 @@
 import type { LandAntrag, LandAntragJoin } from '#shared/types'
 import { draftStationLabel } from '#shared/utils/draftStations'
 import { formatDateDe } from '#shared/utils/format'
-import { LAND_ANTRAG_DE, landAntragStateDe } from '#shared/utils/landAntraege'
+import { LAND_ANTRAG_DE, landAntragStateDay, landAntragStateDe } from '#shared/utils/landAntraege'
 import { begutachtungStation, lined, type RailLine, type Station } from './spine'
 
 // Moved to `shared/utils/draftList/` so the server reads a list as the page
@@ -43,7 +43,8 @@ export function landAntragStations(a: LandAntrag, join: LandAntragJoin | null): 
   const promulgated = a.state === 'promulgated'
   const { label, detail } = landAntragStateDe(a, join)
   /** The state's own day, where line 2 of the row says it („vom 12.11.2026"), never the motion's („eingebracht am …"). */
-  const stateDay = a.stateDate && detail && /^(?:am|vom) /.test(detail) ? formatDateDe(a.stateDate) : null
+  const ownDay = landAntragStateDay(a, join)
+  const stateDay = ownDay ? formatDateDe(ownDay) : null
   /* The state with its day; the register's word where the state is unknown,
      and nothing where the register gives none (line 1 already dates the
      motion). */

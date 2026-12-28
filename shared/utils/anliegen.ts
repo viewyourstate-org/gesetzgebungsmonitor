@@ -382,7 +382,7 @@ export function anliegenStepsOf(
  *
  * A STATE THAT NAMES A PLACE NAMES THE LAST STATION REACHED (27.12.2026).
  * The page marks that station under the headline, and the list's row prints
- * its name over the state (`pathOfAnliegen`). A Kenntnisnahme im Ausschuss
+ * its name beside its strip, over the title (`pathOfAnliegen`). A Kenntnisnahme im Ausschuss
  * whose Sammelbericht the plenary had taken note of stayed „Im Ausschuss
  * zur Kenntnis genommen", under a mark on the Nationalrat: 125 of 383
  * records read. Now the plenary's step decides there as after an

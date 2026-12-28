@@ -27,6 +27,7 @@ import {
 import { landAntragRow, lawRow, rowDay } from '../shared/utils/draftOrder'
 import { ALL_ARTS, type ArtView, draftCountLineDe, viewAdmitsLandLaw } from '../app/utils/draftFilters'
 import { landAntraegeShownIn, landAntraegeWanted, landAntragOhneGapDe, landAntragStandsIn, landAntragStations, landLawFacetsOf } from '../app/utils/landAntraege'
+import { stationLines } from '../app/utils/spine'
 import { viewOfLandAntrag, viewOfLandLaw } from '../app/utils/entryView'
 import { joinMotionsToLaws, type JoinLaw } from '../server/utils/laender/antraege/join'
 import { ALL_LAND_ANTRAG_READERS, LAND_ANTRAG_READERS } from '../server/utils/laender/antraege/index'
@@ -298,6 +299,37 @@ describe('the page\'s rail', () => {
   it('names the Landesgesetzblatt of a promulgated motion, or its day where no number is known', () => {
     expect(rail({ state: 'promulgated' }, { law: { year: 2026, number: 57 }, draftId: null, by: 'route' }).at(-1)).toEqual({ id: 'bgbl', state: 'done', lines: [['LGBl. Nr. 57/2026']] })
     expect(rail({ state: 'promulgated', stateDate: '2026-05-02' }).at(-1)).toEqual({ id: 'bgbl', state: 'done', lines: [['02.05.2026']] })
+  })
+
+  /* Which states carry a day of their own, with the sentence the row says for each: every case `landAntragStateDe` tells apart. */
+  const FILED = 'eingebracht am 10.03.2026'
+  const LAW: LandAntragJoin = { law: { year: 2026, number: 57 }, draftId: null, by: 'route' }
+  const DAY = { stateDate: '2026-03-20' }
+  const NO_DAY = { stateDate: '' }
+  const CASES: [what: string, over: Partial<LandAntragRead>, join: LandAntragJoin | null, detail: string | null, day: string | null][] = [
+    ['open: the motion\'s day only', { state: 'open', ...DAY }, null, FILED, null],
+    ['open, the motion undated', { state: 'open', ...DAY, date: '' }, null, null, null],
+    ['committee', { state: 'committee', ...DAY }, null, 'vom 20.03.2026', '20.03.2026'],
+    ['committee, undated', { state: 'committee', ...NO_DAY }, null, FILED, null],
+    ['committee, nothing dated', { state: 'committee', ...NO_DAY, date: '' }, null, null, null],
+    ...(['decided', 'rejected', 'withdrawn', 'ended'] as const).flatMap((state): typeof CASES => [
+      [state, { state, ...DAY }, null, 'am 20.03.2026', '20.03.2026'],
+      [`${state}, undated`, { state, ...NO_DAY }, null, FILED, null],
+      [`${state}, nothing dated`, { state, ...NO_DAY, date: '' }, null, null, null],
+    ]),
+    ['promulgated, its law tied', { state: 'promulgated', ...DAY }, LAW, 'LGBl. Nr. 57/2026', null],
+    ['promulgated, the register\'s number', { state: 'promulgated', ...DAY, lgbl: { number: 58, year: 2026 } }, null, 'LGBl. Nr. 58/2026', null],
+    ['promulgated without a number', { state: 'promulgated', ...DAY }, null, 'am 20.03.2026', '20.03.2026'],
+    ['promulgated without number and day', { state: 'promulgated', ...NO_DAY }, null, FILED, null],
+    ['unknown: the register\'s word', { state: 'unknown', stateLabel: 'ruhend', ...DAY }, null, 'Stand laut Landtag: „ruhend“', null],
+    ['unknown without a word', { state: 'unknown', stateLabel: '', ...DAY }, null, FILED, null],
+  ]
+  it.each(CASES)('dates the state by its own day where the row says it, never by the motion\'s — %s', (_, over, join, detail, day) => {
+    const a = motion('1', over)
+    expect(landAntragStateDe(a, join).detail).toBe(detail)
+    const at = landAntragStations(a, join).find((s) => s.id === (a.state === 'promulgated' ? 'bgbl' : 'parlament'))!
+    // The Landtag's first line is the motion's own, with the motion's day.
+    expect(stationLines(at)[a.state === 'promulgated' ? 0 : 1]?.day ?? null).toBe(day)
   })
 })
 

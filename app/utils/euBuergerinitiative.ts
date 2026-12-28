@@ -74,9 +74,9 @@ import { gapDe } from '#shared/utils/gaps'
 import { EU_ECI_QUOTE, EU_FEEDBACK_QUOTE_SOURCE } from './euFeedbackQuote'
 import { euDoor } from './euInitiative'
 import type { PageDoor } from './pageDoors'
-import { anchorOf, elementIdOf, eventLine, eventLines, fact, framed, gapFact, type EuRailSection, type EuRailStation, type EuRailStationId, type EuSectionFact } from './euRail'
+import { elementIdOf, euStation, eventLine, eventLines, fact, framed, gapFact, markCurrentStation, type EuRailSection, type EuRailStation, type EuRailStationId, type EuSectionFact } from './euRail'
 import { fristRangeDe } from './deadlines'
-import { stationLines, type RailFacts } from './spine'
+import type { RailFacts } from './spine'
 
 /** The ten step names measured on 15.11.2026 (see the head). Any other is shown nowhere as a station. */
 export const ECI_KNOWN_STEPS: ReadonlySet<string> = new Set([
@@ -239,9 +239,6 @@ function collectionLine(start: string | null, end: string | null, running: boole
   return eventLines([eventLine(iso, start ? DE.rail.begun : DE.rail.ended)], rest)
 }
 
-const station = (id: EuRailStationId, name: string, told: RailFacts, gap: string | null = null, ahead = false): EuRailStation =>
-  ({ id, name, current: false, ...told, gap, anchor: anchorOf(id), ...(ahead ? { ahead: true } : {}) })
-
 /* Notes stand under the frame's last row, the one they qualify (`framed`, 12.12.2026). */
 const section = (st: EuRailStation, facts: EuSectionFact[], notes: string[] = []): EuRailSection =>
   ({ id: st.id, elementId: elementIdOf(st.id), heading: st.name, record: null, credits: [...DE.credits], ...framed(facts, null, { notes }) })
@@ -321,7 +318,7 @@ export function euBuergerinitiativeView(i: EciInitiative, today: string, memberS
 
   // „Registrierung": always reached.
   const registered = i.registered ?? step('REGISTERED')?.date ?? null
-  const reg = station('registrierung', DE.name.registrierung, dayLine(registered))
+  const reg = euStation('registrierung', DE.name.registrierung, dayLine(registered))
   stations.push(reg)
   sections.push(section(reg, [
     fact('registriert', DE.fact.registered, [day(registered)]),
@@ -331,7 +328,7 @@ export function euBuergerinitiativeView(i: EciInitiative, today: string, memberS
 
   // „Sammlung".
   if (collected) {
-    const st = station('sammlung', DE.name.sammlung, collectionLine(start, running ? i.deadline : endDay, running, early))
+    const st = euStation('sammlung', DE.name.sammlung, collectionLine(start, running ? i.deadline : endDay, running, early))
     stations.push(st)
     const endParts = running
       ? (i.deadline ? [DE.until(formatDateDe(i.deadline))] : [])
@@ -349,32 +346,32 @@ export function euBuergerinitiativeView(i: EciInitiative, today: string, memberS
   if (withdrawn) {
     // Ends here: the later stations are never reached and are not drawn.
     const d = withdrawnOn ? DE.byRegister(formatDateDe(withdrawnOn)) : DE.byRegisterUndated
-    const st = station('ruecknahme', DE.name.ruecknahme, registerLine(withdrawnOn))
+    const st = euStation('ruecknahme', DE.name.ruecknahme, registerLine(withdrawnOn))
     stations.push(st)
     sections.push(section(st, [fact('zurueckgezogen', DE.fact.withdrawn, [d])]))
   } else if (insufficient) {
     if (has('VERIFICATION')) {
       const v = step('VERIFICATION')!
-      const st = station('pruefung', DE.name.pruefung, dayLine(v.date))
+      const st = euStation('pruefung', DE.name.pruefung, dayLine(v.date))
       stations.push(st)
       sections.push(section(st, [fact('pruefung', DE.fact.verification, [v.date ? DE.begun(formatDateDe(v.date)) : DE.byRegisterUndated])]))
     }
     const d = insufficientStep?.date ? DE.byRegister(formatDateDe(insufficientStep.date)) : DE.byRegisterUndated
-    const st = station('unterstuetzung', DE.name.unterstuetzung, registerLine(insufficientStep?.date ?? null))
+    const st = euStation('unterstuetzung', DE.name.unterstuetzung, registerLine(insufficientStep?.date ?? null))
     stations.push(st)
     sections.push(section(st, [fact('zu-wenig', DE.fact.insufficient, [d])]))
   } else {
     // The ordinary track: what is not reached stands ahead, hollow, without a section; the first one ahead may say one thing.
     let firstAhead = true
     const ahead = (id: EuRailStationId, name: string, line: string | null) => {
-      stations.push(station(id, name, { facts: [] }, firstAhead ? line : null, true))
+      stations.push(euStation(id, name, { facts: [] }, firstAhead ? line : null, true))
       firstAhead = false
     }
     if (!collected) ahead('sammlung', DE.name.sammlung, start ? DE.ahead.startsOn(formatDateDe(start)) : DE.ahead.noStart)
 
     if (verified) {
       const v = step('VERIFICATION')
-      const st = station('pruefung', DE.name.pruefung, dayLine(v?.date ?? null))
+      const st = euStation('pruefung', DE.name.pruefung, dayLine(v?.date ?? null))
       stations.push(st)
       sections.push(section(st, [fact('pruefung', DE.fact.verification, [v?.date ? DE.begun(formatDateDe(v.date)) : DE.byRegisterUndated])]))
     } else {
@@ -383,7 +380,7 @@ export function euBuergerinitiativeView(i: EciInitiative, today: string, memberS
 
     if (submitted) {
       const s = step('SUBMITTED')
-      const st = station('einreichung', DE.name.einreichung, dayLine(s?.date ?? null))
+      const st = euStation('einreichung', DE.name.einreichung, dayLine(s?.date ?? null))
       stations.push(st)
       const counts = i.submitted ? countFacts('eingereicht-zahl', DE.fact.submittedCount, i.submitted, null, memberState) : []
       sections.push(section(st, [
@@ -397,7 +394,7 @@ export function euBuergerinitiativeView(i: EciInitiative, today: string, memberS
     if (answered) {
       const a = step('ANSWERED')
       const date = i.answer?.date ?? a?.date ?? null
-      const st = station('antwort', DE.name.antwort, dayLine(date))
+      const st = euStation('antwort', DE.name.antwort, dayLine(date))
       stations.push(st)
       const links = i.answer?.links ?? []
       sections.push(section(st, [
@@ -411,10 +408,7 @@ export function euBuergerinitiativeView(i: EciInitiative, today: string, memberS
     }
   }
 
-  // The highlight: the last station reached that shows something.
-  const reached = stations.filter((s) => !s.ahead)
-  const current = [...reached].reverse().find((s) => stationLines(s).length > 0) ?? reached[reached.length - 1] ?? stations[0]!
-  current.current = true
+  markCurrentStation(stations)
 
   const unknown = i.progress.filter((p) => !ECI_KNOWN_STEPS.has(p.name)).map((p) => (p.date ? `„${p.name}“ (${formatDateDe(p.date)})` : `„${p.name}“`))
 

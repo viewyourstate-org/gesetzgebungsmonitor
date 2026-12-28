@@ -167,16 +167,31 @@ const LAND_ANTRAG_STATE_DE: Record<LandAntragState, string> = {
   unknown: 'Im Landtag eingebracht',
 }
 
+/**
+ * The state's own day (ISO), where the state is said with one: the one
+ * decision for line 2 (`landAntragStateDe`) and for the day in front of
+ * the rail's line (`landAntragStations`). Null for a motion that is open
+ * or whose state the register does not name, for a promulgated one that is
+ * named by its number, and where the register gives no day; never the day
+ * the motion was brought in.
+ */
+export function landAntragStateDay(a: Pick<LandAntrag, 'state' | 'stateDate' | 'lgbl'>, join?: LandAntragJoin | null): string | null {
+  if (a.state === 'open' || a.state === 'unknown') return null
+  if (a.state === 'promulgated' && (join?.law ?? a.lgbl)) return null
+  return a.stateDate || null
+}
+
 /** Line 1 and line 2 of a motion's state, for its row and its page. */
 export function landAntragStateDe(a: Pick<LandAntrag, 'state' | 'stateLabel' | 'stateDate' | 'date' | 'lgbl'>, join?: LandAntragJoin | null): { label: string; detail: string | null } {
   const filed = a.date ? `eingebracht am ${formatDateDe(a.date)}` : null
-  const on = a.stateDate ? `am ${formatDateDe(a.stateDate)}` : filed
+  const day = landAntragStateDay(a, join)
+  const on = day ? `am ${formatDateDe(day)}` : filed
   const label = LAND_ANTRAG_STATE_DE[a.state]
   switch (a.state) {
     case 'open':
       return { label, detail: filed }
     case 'committee':
-      return { label, detail: a.stateDate ? `vom ${formatDateDe(a.stateDate)}` : filed }
+      return { label, detail: day ? `vom ${formatDateDe(day)}` : filed }
     case 'promulgated': {
       const law = join?.law ?? a.lgbl
       return { label, detail: law ? lgblCitationDe(law) : on }

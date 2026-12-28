@@ -367,7 +367,7 @@ export type AnliegenState =
   | { kind: 'uebernommen'; successor: AnliegenRoot }
   | { kind: 'weitergeleitet'; committee: string; date: string | null }
   | { kind: 'weitergeleitet-bericht'; committee: string; report: string }
-  /** The committee took note; the plenary has not yet taken note of the Sammelbericht that reports it (then `bericht-zur-kenntnis`). */
+  /** The committee took note; the plenary has not yet taken note of the Sammelbericht that reports it (then `sammelbericht-zur-kenntnis`, or `bericht-zur-kenntnis` where the record does not name it). */
   | { kind: 'kenntnisnahme-ausschuss'; date: string }
   /**
    * The committee asked for an Übermittlung an die Volksanwaltschaft.

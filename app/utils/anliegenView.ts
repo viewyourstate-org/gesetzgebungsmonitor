@@ -495,8 +495,15 @@ interface Step {
  */
 type StepWords = Omit<Step, 'id' | 'reached'>
 
-/** A kind's steps in words, by their id: every step `anliegenStepsOf` can name for the kind. */
-type KindSteps = Partial<Record<AnliegenStepId, StepWords>>
+/**
+ * A kind's steps in words: every step `anliegenStepsOf` can name for the
+ * kind and no other, so a builder that leaves one out fails the typecheck.
+ * The Fachausschuss is a step only of an item forwarded to one: its builder
+ * says so with null, never by leaving it out.
+ */
+type PetitionSteps = Record<'eingebracht' | 'ausschuss' | 'nationalrat', StepWords> & { fachausschuss: StepWords | null }
+type VolksbegehrenSteps = Record<'eintragung' | 'eingebracht' | 'erste-lesung' | 'ausschuss' | 'nationalrat', StepWords>
+type BundesratSteps = Record<'eingebracht' | 'ausschuss' | 'bundesrat', StepWords>
 
 /** A step without a word of its own on the rail. */
 const SILENT: RailLine = { day: null, facts: [] }
@@ -709,7 +716,7 @@ function petitionPlenary(pl: NonNullable<AnliegenDetail['course']['plenary']>): 
 }
 
 /** Petition, Bürgerinitiative: Eingebracht · Ausschuss (with its Erledigung) · Nationalrat, and the Fachausschuss after a Zuweisung. */
-function petitionSteps(d: AnliegenDetail): KindSteps {
+function petitionSteps(d: AnliegenDetail): PetitionSteps {
   const { course } = d
   const c = course.committee
   const disp = course.disposal
@@ -748,8 +755,8 @@ function petitionSteps(d: AnliegenDetail): KindSteps {
     section: true,
   }
 
-  const steps: KindSteps = { eingebracht: arrivalStep(d), ausschuss: committee, nationalrat: plenary }
-  if (!sc) return steps
+  const steps = { eingebracht: arrivalStep(d), ausschuss: committee, nationalrat: plenary }
+  if (!sc) return { ...steps, fachausschuss: null }
 
   const assignedThere = assigned(sc.assignedAt)
   const lastSitting = !sc.noEntry && !sc.report && sc.lastSitting ? dated(sc.lastSitting, (on) => ({ text: `zuletzt${on} behandelt` })) : null
@@ -779,7 +786,7 @@ function petitionSteps(d: AnliegenDetail): KindSteps {
 }
 
 /** Volksbegehren: Eingelangt · Erste Lesung (where held) · the committee by its name · Nationalrat. */
-function volksbegehrenSteps(d: AnliegenDetail): KindSteps {
+function volksbegehrenSteps(d: AnliegenDetail): VolksbegehrenSteps {
   const { course } = d
   const c = course.committee
   const duties: AnliegenFact[] = []
@@ -839,7 +846,7 @@ export function transmissionToDe(to: readonly string[] | null): string {
  * zurückgezogen" (1). Whether the Bundesrat's row stands at all:
  * `anliegenStepsOf`.
  */
-function bundesratSteps(d: AnliegenDetail): KindSteps {
+function bundesratSteps(d: AnliegenDetail): BundesratSteps {
   const { course } = d
   const c = course.committee
   const deliberation: AnliegenFact[] = []
@@ -885,7 +892,7 @@ function stillRunning(d: AnliegenDetail, headline: AnliegenHeadline): boolean {
   return headline.kind === 'in-behandlung' || headline.kind === 'weitergeleitet' || headline.kind === 'weitergeleitet-bericht'
 }
 
-function kindStepsOf(d: AnliegenDetail): KindSteps {
+function kindStepsOf(d: AnliegenDetail): Partial<Record<AnliegenStepId, StepWords | null>> {
   switch (d.root.kind) {
     case 'petition':
     case 'buergerinitiative':
@@ -901,15 +908,17 @@ function kindStepsOf(d: AnliegenDetail): KindSteps {
  * The item's steps. Which they are, their order and which of them the item
  * reached come from `anliegenStepsOf`, the one decision the list's rows draw
  * their strip from too, so a row and this rail cannot part; what each step
- * says comes from the kind's builder above. A builder has the words of
- * every step the decision can name for its kind (`tests/entryPathOther.test.ts`
- * fails where a row's strip has a station that this rail lacks).
+ * says comes from the kind's builder above, whose type names every step of
+ * its kind. That the decision names no step outside that type is held by a
+ * test alone (`tests/anliegenView.test.ts`, over every shape of a course):
+ * a step without words is an error, never a station left out in silence.
  */
 function courseStepsOf(d: AnliegenDetail): Step[] {
   const words = kindStepsOf(d)
-  return anliegenStepsOf(d.root.kind, d.course).flatMap(({ id, reached }) => {
+  return anliegenStepsOf(d.root.kind, d.course).map(({ id, reached }) => {
     const said = words[id]
-    return said ? [{ id, reached, ...said }] : []
+    if (!said) throw new Error(`The step „${id}" of a ${d.root.kind} has no words`)
+    return { id, reached, ...said }
   })
 }
 
