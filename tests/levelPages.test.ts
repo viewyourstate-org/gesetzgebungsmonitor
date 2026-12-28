@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { afterMovingSources } from '../app/utils/afterMoving'
 import { describe, expect, it } from 'vitest'
 import { LAENDER_COUNT_GAP_DE } from '../app/utils/draftListCopy'
 import type {
@@ -83,6 +84,7 @@ import {
   rankedLineDe,
   bgblDraftsOf,
   bgblLawsOf,
+  bundAfterMovingCredit,
   bundDecidedRows,
   bundEnactedPreview,
   openAntraegeOf,
@@ -581,6 +583,28 @@ describe('„Zuletzt Gesetz geworden": every new law of the Bund (19.12.2026)', 
     expect(bundDecidedRows(ready(a(counted))).notes).toEqual([])
     expect(bundDecidedRows(ready(a(null))).notes).toEqual(['Gerade nicht abrufbar: bei 1 beschlossenen Antrag, was seit der Einbringung am Gesetzestext geändert wurde. Die Seite jedes Antrags vergleicht die Texte.'])
     expect(bundDecidedRows(loading).notes).toEqual([])
+  })
+
+  // CLAUDE.md, „credit lines at the content": the two lines stand in both
+  // blocks of the section, and the credit with its Methode was computed over
+  // the decided Anträge alone (branch review, 28.12.2026).
+  it('credits the two lines where a row of either block carries them', () => {
+    const counted = { kind: 'compared', to: 'bgbl', unitsMoved: 2, unitsNow: 5, inserted: 3, changed: 0, editorial: 0, removed: 0, lawsDropped: 0, lawsAdded: 0, insertedBy: { ausschuss: 3, plenum: 0 }, unit: 'anweisung' } as const
+    const enactedWith = (afterMoving: AntragRow['afterMoving'], over: Partial<AntragRow> = {}) => bundEnactedPreview({
+      drafts: ready(drafts([])),
+      laws: ready(laws([law(104, { kind: 'antrag', inr: 1163, citation: '1163/A' })])),
+      antraege: ready(anträge([antrag(1163, { bgbl: { number: gazette(104), date: '2026-12-02' }, afterMoving, ...over })], { afterMovingMeasured: '2026-12-18' })),
+    })
+    const noDecided = bundDecidedRows(ready(anträge([])))
+    // A promulgated Antrag alone, no decided one beneath it.
+    expect(bundAfterMovingCredit([enactedWith(counted).counted, noDecided.counted])).toEqual({ asOf: '2026-12-18', sources: afterMovingSources([{ afterMoving: counted }]) })
+    // A live count's own day, where it is the newer one.
+    expect(bundAfterMovingCredit([enactedWith(counted, { afterMovingCountedOn: '2026-12-27' }).counted, noDecided.counted]).asOf).toBe('2026-12-27')
+    // No row with a comparison: no credit for a count.
+    expect(bundAfterMovingCredit([enactedWith(null).counted, noDecided.counted]).asOf).toBeNull()
+    // The decided block's day where it is the newer one.
+    const decided = bundDecidedRows(ready(anträge([antrag(1, { state: 'decided', afterMoving: counted })], { afterMovingMeasured: '2026-12-20' })))
+    expect(bundAfterMovingCredit([enactedWith(counted).counted, decided.counted]).asOf).toBe('2026-12-20')
   })
 })
 

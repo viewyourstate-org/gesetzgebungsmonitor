@@ -1220,6 +1220,30 @@ export interface BundEnactedPreview {
   notes: string[]
   empty: boolean
   gp: string | null
+  /** The Anträge among the shown rows, for the credit of their two lines (`bundAfterMovingCredit`). */
+  counted: CountedAntraege
+}
+
+/** The Anträge a block of „Zuletzt Gesetz geworden" shows, with the day their period's file was counted. */
+export interface CountedAntraege {
+  measured: string | null
+  rows: readonly AntragRow[]
+}
+
+const NONE_COUNTED: CountedAntraege = { measured: null, rows: [] }
+
+/**
+ * The credit under „Zuletzt Gesetz geworden" for the two lines its rows
+ * carry: the newest count's day among the Anträge of both blocks (the
+ * file's, or a live count's own, `afterMovingAsOfDay`) and the sources those
+ * rows were counted from. `asOf` null where no shown row carries a
+ * comparison: then no credit for a count. Until 28.12.2026 it was computed
+ * over the decided Anträge alone, and a promulgated Antrag's lines in the
+ * block above stood without it where none was decided (branch review).
+ */
+export function bundAfterMovingCredit(blocks: readonly CountedAntraege[]): { asOf: string | null; sources: SourceEntry[] } {
+  const days = blocks.map((b) => afterMovingAsOfDay(b.measured, b.rows)).filter((day): day is string => day !== null).sort()
+  return { asOf: days.at(-1) ?? null, sources: afterMovingSources(blocks.flatMap((b) => b.rows)) }
 }
 
 /**
@@ -1254,7 +1278,7 @@ export function bundEnactedPreview(s: {
 }): BundEnactedPreview {
   const DE = BUND_BLOCKS_DE.enacted
   const waiting = [s.drafts.state, s.laws.state].some((st) => st === 'loading' || st === 'off')
-  if (waiting) return { box: { loading: DE.loading }, rows: [], notes: [], empty: false, gp: null }
+  if (waiting) return { box: { loading: DE.loading }, rows: [], notes: [], empty: false, gp: null, counted: NONE_COUNTED }
   const drafts = s.drafts.state === 'ready' && s.drafts.data?.placed ? s.drafts.data : null
   const laws = s.laws.state === 'ready' ? s.laws.data : null
   const gp = laws?.gp ?? (s.drafts.state === 'ready' ? s.drafts.data?.gp : null) ?? null
@@ -1281,19 +1305,22 @@ export function bundEnactedPreview(s: {
     ...(s.antraege.state === 'failed' ? [DE.failedSource.antraege] : []),
   ]
   if (!rows.length && s.drafts.state === 'failed' && s.laws.state === 'failed') {
-    return { box: { failed: { text: gapDe('unavailable', DE.failedObject) } }, rows: [], notes: [], empty: false, gp }
+    return { box: { failed: { text: gapDe('unavailable', DE.failedObject) } }, rows: [], notes: [], empty: false, gp, counted: NONE_COUNTED }
   }
   const notes = [
     ...failed.map((object) => gapDe('unavailable', object)),
     ...(laws?.notes ?? []),
     ...(antraege?.bgblUnread ? [gapDe('unavailable', 'ob ein Antrag kundgemacht ist.')] : []),
   ]
+  const shown = rows.slice(0, LEVEL_PREVIEW_ROWS)
+  const shownKeys = new Set(shown.map((row) => row.key))
   return {
     box: null,
-    rows: rows.slice(0, LEVEL_PREVIEW_ROWS).map(viewOfRow),
+    rows: shown.map(viewOfRow),
     notes,
     empty: !rows.length && !notes.length,
     gp,
+    counted: { measured: antraege?.afterMovingMeasured ?? null, rows: (promulgated ?? []).filter((a) => shownKeys.has(antragRowKey(a))) },
   }
 }
 
@@ -1314,8 +1341,8 @@ export function bundEnactedPreview(s: {
  * also say why a shown row has no line (`afterMovingGapNotes`; maintainer, 22.12.2026: the newest rows are the
  * ones counted live, and a count that did not come is never silent).
  */
-export function bundDecidedRows(antraege: PageSource<OpenAntraege>, named: readonly string[] = []): { rows: EntryView[]; total: number; asOf: string | null; sources: SourceEntry[]; notes: string[] } {
-  if (antraege.state !== 'ready' || !antraege.data) return { rows: [], total: 0, asOf: null, sources: [], notes: [] }
+export function bundDecidedRows(antraege: PageSource<OpenAntraege>, named: readonly string[] = []): { rows: EntryView[]; total: number; counted: CountedAntraege; notes: string[] } {
+  if (antraege.state !== 'ready' || !antraege.data) return { rows: [], total: 0, counted: NONE_COUNTED, notes: [] }
   const skip = new Set(named)
   const all = antraege.data.decided
     .filter((a) => !skip.has(a.citation))
@@ -1323,15 +1350,12 @@ export function bundDecidedRows(antraege: PageSource<OpenAntraege>, named: reado
   // The block's three, as every preview on the page (maintainer,
   // 19.12.2026); the heading's link leads to the tab where all stand.
   const shown = all.slice(0, LEVEL_PREVIEW_ROWS)
-  // The count's day for the credit, where a shown row carries the line:
-  // the file's, or a live count's own (`afterMovingAsOfDay`).
   const { gp, afterMovingMeasured } = antraege.data
   return {
     rows: shown.map((a) => viewOfRow(antragRow(a))),
     total: all.length,
-    asOf: afterMovingAsOfDay(afterMovingMeasured, shown),
-    // The credit's sources over the same shown rows (`afterMovingSources`).
-    sources: afterMovingSources(shown),
+    // For the credit, where a shown row carries the lines (`bundAfterMovingCredit`).
+    counted: { measured: afterMovingMeasured ?? null, rows: shown },
     notes: [
       ...(antraege.data.committeeMotionsUnread ? [COMMITTEE_MOTIONS_UNREAD] : []),
       ...afterMovingGapNotes({ gp, afterMovingMeasured, items: shown }),

@@ -50,6 +50,7 @@ import {
   bgblDraftsOf,
   bgblLawsOf,
   bundDashboardPreviewOf,
+  bundAfterMovingCredit,
   bundDecidedRows,
   bundEnactedEmptyDe,
   bundEnactedHref,
@@ -270,9 +271,8 @@ const enactedGp = computed(() => enacted.value.gp ?? currentGp.value)
 /* The decided Anträge of the running period, whatever the block falls back to. */
 const decided = computed(() => bundDecidedRows(source(antraege), [...(meRv.data.value?.topics.named ?? []), ...(namedAtParlament.data.value ?? [])]))
 const decidedShown = computed(() => decided.value.rows)
-/* The count's day, where a shown row carries the two lines (`afterMovingRowDe`): the file's, or a live count's (`bundDecidedRows`). */
-const decidedAsOf = computed(() => decided.value.asOf)
-const decidedSources = computed(() => decided.value.sources)
+/* The credit of the two lines (`afterMovingRowDe`), where a shown row of either block carries them: a promulgated Antrag above, a decided one beneath. */
+const linesCredit = computed(() => bundAfterMovingCredit([enacted.value.counted, decided.value.counted]))
 function retryEnacted() {
   for (const f of fallbackWanted.value ? [fallbackDrafts, fallbackLaws, fallbackAntraege] : [enactedDrafts, enactedLaws, antraege]) {
     if (f.error.value) f.refresh()
@@ -501,24 +501,26 @@ const rankedStands = computed(() => meState.value !== 'ready' || rankedShown.val
         <!-- The committee's motions missing where the item list was not read
              (22.12.2026), and why a shown row has no line (22.12.2026). -->
         <GapNotes :notes="decided.notes" class="mt-3 text-sm text-ink-muted" />
-        <!-- The line's credit and Methode, as under the list (branch
-             review, 19.12.2026: CLAUDE.md, credit at the content), where a
-             shown row carries a count. -->
-        <SectionCredits
-          v-if="decidedAsOf"
-          :sources="decidedSources"
-          :marked="false"
-          own="Zählung"
-          :as-of="formatDateDe(decidedAsOf)"
-        >
-          <SourceItems :sources="decidedSources" />
-          <template #method>
-            <dl>
-              <MethodAfterMoving />
-            </dl>
-          </template>
-        </SectionCredits>
       </div>
+      <!-- The lines' credit and Methode, as under the list (branch review,
+           19.12.2026: CLAUDE.md, credit at the content), where a shown row
+           carries a count: at the section's end, since a promulgated
+           Antrag's row above carries the lines as a decided one's does
+           (branch review, 28.12.2026). -->
+      <SectionCredits
+        v-if="linesCredit.asOf"
+        :sources="linesCredit.sources"
+        :marked="false"
+        own="Zählung"
+        :as-of="formatDateDe(linesCredit.asOf)"
+      >
+        <SourceItems :sources="linesCredit.sources" />
+        <template #method>
+          <dl>
+            <MethodAfterMoving />
+          </dl>
+        </template>
+      </SectionCredits>
     </section>
 
     <!-- „Wo am meisten mitgeredet wurde": ordered by participation, never by
