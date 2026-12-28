@@ -154,7 +154,7 @@ const LAND_STAGES: (LandStage | 'unknown' | null | undefined)[] = [
   stage('bgbl', { label: 'Kundgemacht', detail: 'LGBl. Nr. 44/2026', date: '2026-05-22' }),
 ]
 const LAND_STEPS: LandProcedureStep[] = [
-  { date: '2026-04-22', label: 'Regierungsvorlage', url: null, station: 'rv' },
+  { date: '2026-04-22', label: 'Regierungsvorlage', documentName: { label: 'Regierungsvorlage' }, url: null, station: 'rv' },
   { date: '2026-05-07', label: 'Beschluss des Landtages', url: null, station: 'parlament' },
   { date: '2026-05-22', label: 'Kundmachung, LGBl. Nr. 44/2026', url: null, station: 'bgbl' },
 ]

@@ -98,7 +98,7 @@ export function listFeedRunsToday(
  * alone: no other draft carries one (`halvesShown`, `rows.ts`).
  */
 export function listHoldsFristen(f: DraftFilterValues, sources: ListSources): boolean {
-  if (f.status === 'closed' || f.nachher) return false
+  if (f.status === 'closed') return false
   if (f.stations.length && !f.stations.includes('begutachtung')) return false
   const rows = draftRowsOf(listRequestsOf(f, sources).basis.viewBySources)
   return sources.bund ? rows.ris && (!f.thema.length || rows.me) : rows.laender

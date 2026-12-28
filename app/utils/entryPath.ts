@@ -329,7 +329,7 @@ export function pathOfLand(c: LandConsultation): EntryPath {
   }
   // The Vorlage it came as is evidenced: the text decided by it, or the Landtag's Beschluss on it.
   if (s.certainBy === 'vorlage' || s.certainBy === 'beschluss') {
-    return dotsOf(landStations(c, null, [{ date: null, label: '', url: null, station: 'rv' }]))
+    return dotsOf(landStations(c, null, [{ date: null, label: '', documentName: { label: '' }, url: null, station: 'rv' }]))
   }
   if (gesetz && PAGE_ADDS_WAY.includes(c.land)) {
     return dotsOf(withState(landStations({ ...c, stage: { ...s, via: undefined } }), 'unknown', ['rv', 'parlament']))

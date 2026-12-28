@@ -526,7 +526,7 @@ describe('a Land\'s draft', () => {
   } as LandConsultation)
   const stage = (over: Partial<LandStage> = {}): LandStage => ({ station: 'rv', label: '', detail: null, date: '2026-03-01', ...over })
   const STEPS = [
-    { date: '2026-03-01', label: 'Regierungsvorlage', url: null, station: 'rv' as const },
+    { date: '2026-03-01', label: 'Regierungsvorlage', documentName: { label: 'Regierungsvorlage' }, url: null, station: 'rv' as const },
     { date: '2026-04-09', label: 'Beschluss', url: null, station: 'parlament' as const },
   ]
 
