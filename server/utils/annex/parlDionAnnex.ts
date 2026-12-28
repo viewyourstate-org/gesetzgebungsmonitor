@@ -87,7 +87,9 @@ const INSERTS_PARAGRAPH_RE =
  * „Art 49b …" without its full stop), the law counts in Artikeln, as the
  * B-VG does, and it is that Artikel. `undefined` for a line that is no
  * instruction, `null` for one that names none or several — a row under it
- * cannot be placed.
+ * cannot be placed. „In den §§ 11 Abs. 5 und 180 Abs. 5 …" names several
+ * with one sign: read as § 11 alone, it put § 180's rows under § 11
+ * (408/A XXVIII).
  */
 export function instructionDesignation(text: string): string | null | undefined {
   const t = text.replace(/\s+/g, ' ').trim()
@@ -95,6 +97,7 @@ export function instructionDesignation(text: string): string | null | undefined 
   const head = t.split('„')[0]!.trim()
   const inserted = INSERTS_PARAGRAPH_RE.exec(head)
   if (inserted) return `§ ${inserted[1]!}`
+  if (head.includes('§§')) return null
   const paras = new Set([...head.matchAll(/§\s*(\d+[a-z]*)/g)].map((m) => m[1]!))
   if (paras.size > 0) return paras.size === 1 ? `§ ${[...paras][0]!}` : null
   const articles = new Set([...head.matchAll(/\bArt(?:ikel|\.)?\s*(\d+[a-z]*|[IVXLC]+)\b/g)].map((m) => m[1]!))
@@ -103,9 +106,10 @@ export function instructionDesignation(text: string): string | null | undefined 
 
 /**
  * The working annex as a two-column table — `null` where a row does not have
- * the template's three cells, or an instruction cannot be placed on one §
- * (or one Artikel, `instructionDesignation`), so a document in another shape
- * is refused rather than misread.
+ * the template's three cells, an instruction cannot be placed on one §
+ * (or one Artikel, `instructionDesignation`), or two instructions about
+ * different §§ stand over the same text, so a document in another shape is
+ * refused rather than misread.
  *
  * The template prints the § only in the instructions column; the two text
  * columns carry the Absätze bare. So each instruction's § is carried into
@@ -137,7 +141,8 @@ export function parlDionTwoColumns(html: string): string | null {
       // An Artikel line of a package: a heading across both columns.
       if (/^Artikel\s+[\dIVX]+\b/.test(middle) || /^Änderung de[rs]\s/.test(middle)) return `<tr><td colspan=2><p>${plainOf(cells[1]!)}</p></td></tr>`
       const about = instructionDesignation(middle)
-      if (about === null) bad = true
+      // Two instructions about different §§ with no text between them: whose the text under them is, the table does not say.
+      if (about === null || (about && pending && about !== pending)) bad = true
       if (about) pending = about
       return ''
     }

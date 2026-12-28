@@ -102,6 +102,8 @@ describe('instructionDesignation — the insertion of a whole §', () => {
     expect(instructionDesignation('6. Nach § 3 werden folgende § 4 und § 5 samt Überschrift eingefügt:')).toBeNull()
     expect(instructionDesignation('1. In § 9 Abs. 3 und § 24 Abs. 1 Z 3 wird jeweils die Zahl „8 100“ durch die Zahl „8 600“ ersetzt.')).toBeNull()
     expect(instructionDesignation('5. Die bisherigen § 4 und § 5 erhalten die Paragraphenbezeichnungen „§ 6“ und „§ 7“.')).toBeNull()
+    expect(instructionDesignation('3. In den §§ 11 Abs. 5 und 180 Abs. 5 wird die Wortfolge „Eine Vereinbarung“ durch die Wortfolge „Vereinbarungen“ ersetzt.')).toBeNull()
+    expect(instructionDesignation('72. Die §§ 367 bis 369 lauten:')).toBeNull()
   })
   it('reads a document with one, the new § under its own number', () => {
     const out = parlDionTwoColumns(doc([
@@ -139,5 +141,19 @@ describe('instructionDesignation — a law that counts in Artikeln', () => {
       `<tr>${cell('51Abs', '(2) Alter Text.')}${cell('51Abs', '&#8222;(2) Neuer Text.&#8220;')}${cell('51Abs', '(2) <span class=msoIns><ins>Neuer</ins></span> Text.')}</tr>`,
     ]))!
     expect(out.match(/<span class=991GldSymbol>Artikel 148g\.<\/span>/g)).toHaveLength(2)
+  })
+})
+
+// 408/A XXVIII: the instruction about § 180 is followed at once by one about
+// another §, and the text of § 180 stands under both. Read by position, the
+// rows of § 180 went to the second instruction's § (28.12.2026).
+describe('parlDionTwoColumns — two instructions over the same text', () => {
+  const text = `<tr>${EMPTY}${cell('51Abs', '&#8222;(4) Neuer Absatz.&#8220;')}${cell('51Abs', '<span class=msoIns><ins>(4) Neuer Absatz.</ins></span>')}</tr>`
+  it('refuses the document where they are about different §§', () => {
+    expect(parlDionTwoColumns(doc([instruction('2. In &sect;&nbsp;180 wird nach Abs.&nbsp;3 folgender Abs.&nbsp;4 eingef&uuml;gt:'), instruction('3. In &sect;&nbsp;11 Abs.&nbsp;5 entf&auml;llt das Wort &#8222;nicht&#8220;.'), text]))).toBeNull()
+  })
+  it('reads it where they are about the same §', () => {
+    const out = parlDionTwoColumns(doc([instruction('2. In &sect;&nbsp;180 wird nach Abs.&nbsp;3 folgender Abs.&nbsp;4 eingef&uuml;gt:'), instruction('3. In &sect;&nbsp;180 Abs.&nbsp;5 entf&auml;llt das Wort &#8222;nicht&#8220;.'), text]))
+    expect(out).toContain('<span class=991GldSymbol>§ 180.</span> <span class=msoIns>(4) Neuer Absatz.')
   })
 })
