@@ -237,8 +237,9 @@ const contact = useContact()
         <NuxtLink to="/zahlen" class="link-inline">Begutachtung im Bund in Zahlen</NuxtLink>
         und, in der Liste
         <NuxtLink :to="BUND_DRAFTS_PATH" class="link-inline">{{ LEVEL_PAGE_NAME_DE[BUND_DRAFTS_PATH] }}</NuxtLink>,
-        was ein Antrag bei seiner Einbringung am geltenden Recht ändert und
-        wie sich sein Gesetzestext seither geändert hat.
+        die Zählung dessen, was ein Antrag bei seiner Einbringung am
+        geltenden Recht ändert und was sich seither an seinem Gesetzestext
+        geändert hat.
         Unter jedem
         solchen Abschnitt steht, was vom Monitor stammt, und „Methode“ öffnet
         dort, wie es entsteht. Eine fehlende
