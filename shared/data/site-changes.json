@@ -4,14 +4,14 @@
       "id": "stationen-in-den-listen",
       "day": "2026-12-28",
       "title": "Listen: der Weg eines Entwurfs als Reihe von Punkten",
-      "text": "In den Listen bekam jede Zeile über ihrem Titel die Stationen als Reihe von Punkten, mit dem Namen der Station, an der der Entwurf steht; was sich nicht belegen lässt, ist als unbekannt gezeichnet. Auf den Seiten der Entwürfe stehen auf einem breiten Bildschirm die Stationen und Abschnitte der Seite am linken Rand.",
+      "text": "In den Listen bekamen die Zeilen über dem Titel ihre Stationen als Reihe von Punkten, mit dem Namen der Station, an der der Entwurf steht; Stationen, die sich nicht belegen lassen, wurden als unbekannt gezeichnet. Auf breiten Bildschirmen bekamen die Seiten der Entwürfe am linken Rand ihre Stationen und Abschnitte, sobald die Karte mit dem Stand aus dem Bild ist.",
       "where": "/bund/entwuerfe"
     },
     {
       "id": "antraege-bei-und-seit-der-einbringung",
       "day": "2026-12-28",
       "title": "Anträge: Änderungen bei und seit der Einbringung",
-      "text": "Beschlossene Anträge bekamen in der Liste zwei Zeilen mit den Vermerken der Vergleiche: „Bei der Einbringung“, was der Antrag am geltenden Recht ändert (bisher für die XXVIII. Gesetzgebungsperiode gezählt), und „Seit der Einbringung“, was seither an seinem Gesetzestext geändert wurde. Der Filter „Gesetzestext seit der Einbringung“ entfiel. Die Textgegenüberstellung der Parlamentsdirektion ließ sich bei weiteren Initiativanträgen auslesen, in der XXVIII. Gesetzgebungsperiode bei 92 statt 76.",
+      "text": "Beschlossene Anträge bekamen in der Liste zwei Zeilen mit den Vermerken der Vergleiche: „Bei der Einbringung“, was der Antrag am geltenden Recht ändert (mit Vermerken bisher für die XXVIII. Gesetzgebungsperiode), und „Seit der Einbringung“, was seither an seinem Gesetzestext geändert wurde; der Filter „Gesetzestext seit der Einbringung“ entfiel. Die Textgegenüberstellung der Parlamentsdirektion ließ sich bei weiteren Initiativanträgen auslesen.",
       "where": "/bund/entwuerfe"
     },
     {
