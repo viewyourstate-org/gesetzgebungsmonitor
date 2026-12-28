@@ -16,6 +16,7 @@
  *
  * PURE.
  */
+import { decodeEntities } from '../parliament/htmlText'
 
 const HEADER_RE = /Geltende Fassung lt\. BKA\/RIS/i
 
@@ -36,7 +37,19 @@ function proposedOf(cell: string): string {
     .replace(/<\/?ins\b[^>]*>/gi, '')
 }
 
-const textOf = (cell: string) => cell.replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/&sect;/g, '§').replace(/\s+/g, ' ').trim()
+/** A cell without its tags, its characters as the document writes them: what goes back into the table. */
+const plainOf = (cell: string) => cell.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+
+/**
+ * A cell's text as a reader sees it, which every test here asks about. The
+ * working copies are Word's HTML and write „§", an umlaut and a quotation
+ * mark as entities (`&sect;`, `&Auml;`, `&#8222;`). Decoding only the first
+ * (until 28.12.2026) left an instruction uncut at its quoted text, so a §
+ * cited inside the quotation counted as one it is about and the document was
+ * refused (1201/A XXVIII), and dropped every „Änderung des …" line of a
+ * package (81 lines in 24 of 103 documents).
+ */
+const textOf = (cell: string) => decodeEntities(plainOf(cell)).replace(/\s+/g, ' ').trim()
 
 /* Parliament's notes in the column in force, which are no law text. */
 const NOTE_RE = /^(?:Hinweis der ParlDion|Link zur tagesaktuellen RIS-Fassung)/
@@ -88,7 +101,7 @@ export function parlDionTwoColumns(html: string): string | null {
     if (NOTE_RE.test(left)) return ''
     if (!left && !right) {
       // An Artikel line of a package: a heading across both columns.
-      if (/^Artikel\s+[\dIVX]+\b/.test(middle) || /^Änderung de[rs]\s/.test(middle)) return `<tr><td colspan=2><p>${middle}</p></td></tr>`
+      if (/^Artikel\s+[\dIVX]+\b/.test(middle) || /^Änderung de[rs]\s/.test(middle)) return `<tr><td colspan=2><p>${plainOf(cells[1]!)}</p></td></tr>`
       const para = instructionParagraph(middle)
       if (para === null) bad = true
       if (para) pending = para
