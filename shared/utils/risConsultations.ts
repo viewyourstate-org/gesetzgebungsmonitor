@@ -78,7 +78,7 @@ export const RIS_KIND_HINT: Record<RisConsultationKind, string | null> = {
  */
 export const RIS_LAW_GAP_DE = {
   title: 'Was wurde aus dem Entwurf?',
-  text: 'der Weg dieses Entwurfs nach der Begutachtung. Der Monitor folgt einem Gesetzesentwurf über den Ministerialentwurf, den das Parlament dazu führt, und zu diesem Entwurf führt das Parlament keinen.',
+  text: 'der Weg dieses Entwurfs nach der Begutachtung. Der Monitor folgt einem Gesetzesentwurf über den Ministerialentwurf, den das Parlament dazu führt, und zu diesem Entwurf hat er beim Parlament keinen gefunden.',
 } as const
 
 /**
