@@ -11116,7 +11116,7 @@
  },
  "XXVIII": {
   "initiativantrag": {
-   "measured": "2026-12-27",
+   "measured": "2026-12-28",
    "entries": {
     "1": {
      "kind": "compared",
@@ -11218,7 +11218,16 @@
       "ausschuss": 2,
       "plenum": 0
      },
-     "unit": "anweisung"
+     "unit": "anweisung",
+     "asMoved": {
+      "inserted": 0,
+      "removed": 0,
+      "changed": 2,
+      "editorial": 0,
+      "withheld": 0,
+      "unchecked": 2,
+      "unconfirmed": 0
+     }
     },
     "17": {
      "kind": "compared",
@@ -11320,7 +11329,16 @@
       "ausschuss": 8,
       "plenum": 0
      },
-     "unit": "anweisung"
+     "unit": "anweisung",
+     "asMoved": {
+      "inserted": 0,
+      "removed": 0,
+      "changed": 1,
+      "editorial": 0,
+      "withheld": 0,
+      "unchecked": 1,
+      "unconfirmed": 0
+     }
     },
     "75": {
      "kind": "compared",
@@ -11354,7 +11372,16 @@
       "ausschuss": 8,
       "plenum": 0
      },
-     "unit": "anweisung"
+     "unit": "anweisung",
+     "asMoved": {
+      "inserted": 0,
+      "removed": 0,
+      "changed": 5,
+      "editorial": 0,
+      "withheld": 0,
+      "unchecked": 3,
+      "unconfirmed": 2
+     }
     },
     "77": {
      "kind": "compared",
@@ -11371,7 +11398,16 @@
       "ausschuss": 3,
       "plenum": 0
      },
-     "unit": "anweisung"
+     "unit": "anweisung",
+     "asMoved": {
+      "inserted": 0,
+      "removed": 0,
+      "changed": 1,
+      "editorial": 0,
+      "withheld": 0,
+      "unchecked": 1,
+      "unconfirmed": 0
+     }
     },
     "123": {
      "kind": "compared",
@@ -11405,7 +11441,16 @@
       "ausschuss": 7,
       "plenum": 0
      },
-     "unit": "anweisung"
+     "unit": "anweisung",
+     "asMoved": {
+      "inserted": 0,
+      "removed": 0,
+      "changed": 1,
+      "editorial": 0,
+      "withheld": 0,
+      "unchecked": 1,
+      "unconfirmed": 0
+     }
     },
     "194": {
      "kind": "compared",
@@ -11422,7 +11467,16 @@
       "ausschuss": 0,
       "plenum": 0
      },
-     "unit": "anweisung"
+     "unit": "anweisung",
+     "asMoved": {
+      "inserted": 1,
+      "removed": 0,
+      "changed": 1,
+      "editorial": 0,
+      "withheld": 0,
+      "unchecked": 0,
+      "unconfirmed": 0
+     }
     },
     "241": {
      "kind": "compared",
@@ -11439,7 +11493,16 @@
       "ausschuss": 0,
       "plenum": 0
      },
-     "unit": "anweisung"
+     "unit": "anweisung",
+     "asMoved": {
+      "inserted": 3,
+      "removed": 0,
+      "changed": 7,
+      "editorial": 0,
+      "withheld": 0,
+      "unchecked": 0,
+      "unconfirmed": 7
+     }
     },
     "321": {
      "kind": "compared",
@@ -11473,7 +11536,16 @@
       "ausschuss": 0,
       "plenum": 0
      },
-     "unit": "anweisung"
+     "unit": "anweisung",
+     "asMoved": {
+      "inserted": 2,
+      "removed": 0,
+      "changed": 1,
+      "editorial": 0,
+      "withheld": 0,
+      "unchecked": 0,
+      "unconfirmed": 0
+     }
     },
     "323": {
      "kind": "compared",
@@ -11490,7 +11562,16 @@
       "ausschuss": 0,
       "plenum": 0
      },
-     "unit": "anweisung"
+     "unit": "anweisung",
+     "asMoved": {
+      "inserted": 2,
+      "removed": 0,
+      "changed": 2,
+      "editorial": 0,
+      "withheld": 0,
+      "unchecked": 0,
+      "unconfirmed": 2
+     }
     },
     "348": {
      "kind": "compared",
@@ -11524,7 +11605,16 @@
       "ausschuss": 2,
       "plenum": 0
      },
-     "unit": "anweisung"
+     "unit": "anweisung",
+     "asMoved": {
+      "inserted": 1,
+      "removed": 0,
+      "changed": 1,
+      "editorial": 0,
+      "withheld": 0,
+      "unchecked": 0,
+      "unconfirmed": 1
+     }
     },
     "372": {
      "kind": "compared",
@@ -11541,7 +11631,16 @@
       "ausschuss": 120,
       "plenum": 1
      },
-     "unit": "anweisung"
+     "unit": "anweisung",
+     "asMoved": {
+      "inserted": 2,
+      "removed": 0,
+      "changed": 1,
+      "editorial": 0,
+      "withheld": 0,
+      "unchecked": 0,
+      "unconfirmed": 1
+     }
     },
     "379": {
      "kind": "compared",
@@ -11558,7 +11657,16 @@
       "ausschuss": 0,
       "plenum": 0
      },
-     "unit": "anweisung"
+     "unit": "anweisung",
+     "asMoved": {
+      "inserted": 0,
+      "removed": 0,
+      "changed": 2,
+      "editorial": 0,
+      "withheld": 0,
+      "unchecked": 2,
+      "unconfirmed": 0
+     }
     },
     "408": {
      "kind": "compared",
@@ -11575,7 +11683,16 @@
       "ausschuss": 0,
       "plenum": 0
      },
-     "unit": "anweisung"
+     "unit": "anweisung",
+     "asMoved": {
+      "inserted": 1,
+      "removed": 0,
+      "changed": 3,
+      "editorial": 0,
+      "withheld": 0,
+      "unchecked": 0,
+      "unconfirmed": 2
+     }
     },
     "409": {
      "kind": "compared",
@@ -11592,7 +11709,16 @@
       "ausschuss": 2,
       "plenum": 0
      },
-     "unit": "anweisung"
+     "unit": "anweisung",
+     "asMoved": {
+      "inserted": 0,
+      "removed": 0,
+      "changed": 1,
+      "editorial": 0,
+      "withheld": 0,
+      "unchecked": 1,
+      "unconfirmed": 0
+     }
     },
     "410": {
      "kind": "compared",
@@ -11609,7 +11735,16 @@
       "ausschuss": 13,
       "plenum": 0
      },
-     "unit": "anweisung"
+     "unit": "anweisung",
+     "asMoved": {
+      "inserted": 0,
+      "removed": 0,
+      "changed": 1,
+      "editorial": 0,
+      "withheld": 0,
+      "unchecked": 0,
+      "unconfirmed": 1
+     }
     },
     "412": {
      "kind": "compared",
@@ -11762,7 +11897,16 @@
       "ausschuss": 0,
       "plenum": 0
      },
-     "unit": "anweisung"
+     "unit": "anweisung",
+     "asMoved": {
+      "inserted": 0,
+      "removed": 0,
+      "changed": 1,
+      "editorial": 0,
+      "withheld": 0,
+      "unchecked": 1,
+      "unconfirmed": 0
+     }
     },
     "541": {
      "kind": "compared",
@@ -11813,7 +11957,16 @@
       "ausschuss": 0,
       "plenum": 0
      },
-     "unit": "anweisung"
+     "unit": "anweisung",
+     "asMoved": {
+      "inserted": 1,
+      "removed": 0,
+      "changed": 0,
+      "editorial": 0,
+      "withheld": 0,
+      "unchecked": 1,
+      "unconfirmed": 0
+     }
     },
     "587": {
      "kind": "compared",
@@ -11864,7 +12017,16 @@
       "ausschuss": 0,
       "plenum": 0
      },
-     "unit": "anweisung"
+     "unit": "anweisung",
+     "asMoved": {
+      "inserted": 1,
+      "removed": 1,
+      "changed": 1,
+      "editorial": 0,
+      "withheld": 0,
+      "unchecked": 2,
+      "unconfirmed": 0
+     }
     },
     "626": {
      "kind": "compared",
@@ -11915,7 +12077,16 @@
       "ausschuss": 0,
       "plenum": 0
      },
-     "unit": "anweisung"
+     "unit": "anweisung",
+     "asMoved": {
+      "inserted": 4,
+      "removed": 0,
+      "changed": 0,
+      "editorial": 0,
+      "withheld": 0,
+      "unchecked": 4,
+      "unconfirmed": 0
+     }
     },
     "666": {
      "kind": "compared",
@@ -11949,7 +12120,16 @@
       "ausschuss": 49,
       "plenum": 0
      },
-     "unit": "anweisung"
+     "unit": "anweisung",
+     "asMoved": {
+      "inserted": 0,
+      "removed": 0,
+      "changed": 3,
+      "editorial": 0,
+      "withheld": 0,
+      "unchecked": 1,
+      "unconfirmed": 1
+     }
     },
     "696": {
      "kind": "compared",
@@ -11966,7 +12146,16 @@
       "ausschuss": 0,
       "plenum": 0
      },
-     "unit": "anweisung"
+     "unit": "anweisung",
+     "asMoved": {
+      "inserted": 1,
+      "removed": 0,
+      "changed": 1,
+      "editorial": 0,
+      "withheld": 0,
+      "unchecked": 0,
+      "unconfirmed": 1
+     }
     },
     "763": {
      "kind": "compared",
@@ -12034,7 +12223,16 @@
       "ausschuss": 0,
       "plenum": 0
      },
-     "unit": "anweisung"
+     "unit": "anweisung",
+     "asMoved": {
+      "inserted": 0,
+      "removed": 0,
+      "changed": 1,
+      "editorial": 0,
+      "withheld": 0,
+      "unchecked": 0,
+      "unconfirmed": 1
+     }
     },
     "818": {
      "kind": "compared",
@@ -12051,7 +12249,16 @@
       "ausschuss": 0,
       "plenum": 0
      },
-     "unit": "anweisung"
+     "unit": "anweisung",
+     "asMoved": {
+      "inserted": 16,
+      "removed": 0,
+      "changed": 1,
+      "editorial": 0,
+      "withheld": 0,
+      "unchecked": 4,
+      "unconfirmed": 0
+     }
     },
     "865": {
      "kind": "compared",
@@ -12119,7 +12326,16 @@
       "ausschuss": 0,
       "plenum": 0
      },
-     "unit": "anweisung"
+     "unit": "anweisung",
+     "asMoved": {
+      "inserted": 1,
+      "removed": 0,
+      "changed": 0,
+      "editorial": 0,
+      "withheld": 0,
+      "unchecked": 1,
+      "unconfirmed": 0
+     }
     },
     "936": {
      "kind": "compared",
@@ -12136,7 +12352,16 @@
       "ausschuss": 10,
       "plenum": 6
      },
-     "unit": "anweisung"
+     "unit": "anweisung",
+     "asMoved": {
+      "inserted": 0,
+      "removed": 0,
+      "changed": 2,
+      "editorial": 0,
+      "withheld": 0,
+      "unchecked": 1,
+      "unconfirmed": 1
+     }
     },
     "937": {
      "kind": "compared",
@@ -12153,7 +12378,16 @@
       "ausschuss": 3,
       "plenum": 0
      },
-     "unit": "anweisung"
+     "unit": "anweisung",
+     "asMoved": {
+      "inserted": 1,
+      "removed": 0,
+      "changed": 0,
+      "editorial": 0,
+      "withheld": 0,
+      "unchecked": 0,
+      "unconfirmed": 0
+     }
     },
     "938": {
      "kind": "compared",
@@ -12170,7 +12404,16 @@
       "ausschuss": 0,
       "plenum": 0
      },
-     "unit": "anweisung"
+     "unit": "anweisung",
+     "asMoved": {
+      "inserted": 1,
+      "removed": 0,
+      "changed": 1,
+      "editorial": 0,
+      "withheld": 0,
+      "unchecked": 0,
+      "unconfirmed": 1
+     }
     },
     "950": {
      "kind": "compared",
@@ -12187,7 +12430,16 @@
       "ausschuss": 1,
       "plenum": 0
      },
-     "unit": "anweisung"
+     "unit": "anweisung",
+     "asMoved": {
+      "inserted": 0,
+      "removed": 0,
+      "changed": 2,
+      "editorial": 0,
+      "withheld": 0,
+      "unchecked": 0,
+      "unconfirmed": 1
+     }
     },
     "951": {
      "kind": "compared",
@@ -12255,7 +12507,16 @@
       "ausschuss": 0,
       "plenum": 0
      },
-     "unit": "anweisung"
+     "unit": "anweisung",
+     "asMoved": {
+      "inserted": 1,
+      "removed": 0,
+      "changed": 0,
+      "editorial": 0,
+      "withheld": 0,
+      "unchecked": 1,
+      "unconfirmed": 0
+     }
     },
     "1020": {
      "kind": "compared",
@@ -12272,7 +12533,16 @@
       "ausschuss": 0,
       "plenum": 0
      },
-     "unit": "anweisung"
+     "unit": "anweisung",
+     "asMoved": {
+      "inserted": 2,
+      "removed": 1,
+      "changed": 0,
+      "editorial": 0,
+      "withheld": 0,
+      "unchecked": 1,
+      "unconfirmed": 0
+     }
     },
     "1062": {
      "kind": "noLaterText"
@@ -12309,7 +12579,16 @@
       "ausschuss": 0,
       "plenum": 0
      },
-     "unit": "anweisung"
+     "unit": "anweisung",
+     "asMoved": {
+      "inserted": 11,
+      "removed": 4,
+      "changed": 2,
+      "editorial": 0,
+      "withheld": 0,
+      "unchecked": 17,
+      "unconfirmed": 0
+     }
     },
     "1164": {
      "kind": "compared",
@@ -12326,7 +12605,16 @@
       "ausschuss": 0,
       "plenum": 0
      },
-     "unit": "anweisung"
+     "unit": "anweisung",
+     "asMoved": {
+      "inserted": 1,
+      "removed": 0,
+      "changed": 0,
+      "editorial": 0,
+      "withheld": 0,
+      "unchecked": 0,
+      "unconfirmed": 0
+     }
     },
     "1166": {
      "kind": "compared",
@@ -12343,7 +12631,16 @@
       "ausschuss": 0,
       "plenum": 0
      },
-     "unit": "anweisung"
+     "unit": "anweisung",
+     "asMoved": {
+      "inserted": 0,
+      "removed": 0,
+      "changed": 2,
+      "editorial": 0,
+      "withheld": 0,
+      "unchecked": 2,
+      "unconfirmed": 0
+     }
     },
     "1167": {
      "kind": "noLaterText"
@@ -12420,7 +12717,16 @@
       "ausschuss": 53,
       "plenum": 3
      },
-     "unit": "anweisung"
+     "unit": "anweisung",
+     "asMoved": {
+      "inserted": 0,
+      "removed": 0,
+      "changed": 2,
+      "editorial": 0,
+      "withheld": 0,
+      "unchecked": 1,
+      "unconfirmed": 1
+     }
     }
    }
   },

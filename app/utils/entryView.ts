@@ -282,10 +282,11 @@ export interface EntryView {
   participation: Participation
   /**
    * Two lines under zone 2, on an Initiativantrag's or a committee's
-   * motion's row only: how many units its text had when it was moved
-   * („Änderungsanweisungen bei der Einbringung: 3") and, under it, what
-   * became of them since, as the comparison's pills (`afterMovingRowDe`,
-   * 18.12.2026, two lines since 27.12.2026). Absent or null on every other
+   * motion's row only: what it changed in the law in force when it was
+   * moved, as the pills of its Textgegenüberstellung, else how many units
+   * its text had then („Änderungsanweisungen bei der Einbringung: 3"), and,
+   * under it, what became of them since, as the comparison's pills
+   * (`afterMovingRowDe`, 18.12.2026, two lines since 27.12.2026). Absent or null on every other
    * row and where no comparison was counted.
    */
   afterMoving?: AfterMovingRow | null

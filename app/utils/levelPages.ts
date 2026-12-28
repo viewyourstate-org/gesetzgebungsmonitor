@@ -115,7 +115,8 @@ import {
   type HalfState,
 } from './draftFilters'
 import { viewOfDraft, viewOfRow, type EntryView } from './entryView'
-import { afterMovingAsOfDay, afterMovingGapNotes } from './afterMoving'
+import { afterMovingAsOfDay, afterMovingGapNotes, afterMovingSources } from './afterMoving'
+import type { SourceEntry } from '#shared/utils/provenance'
 import { EU_ECI_LIST_DE, euEciListView, sortEciRows, type EuEciRowView } from './euEciList'
 import { EU_FENSTER_DE, euFensterView, sortFensterRows, type EuFensterRowView } from './euFenster'
 import { EU_UMSETZUNG_DE, euUmsetzungRunningCount, euUmsetzungTabRows, euUmsetzungView, sortUmsetzungRows, type EuUmsetzungRowView } from './euUmsetzung'
@@ -1328,8 +1329,8 @@ export function bundEnactedPreview(s: {
  * (`afterMovingGapNotes`; maintainer, 22.12.2026: the newest rows are the
  * ones counted live, and a count that did not come is never silent).
  */
-export function bundDecidedRows(antraege: PageSource<OpenAntraege>, named: readonly string[] = []): { rows: EntryView[]; total: number; asOf: string | null; notes: string[] } {
-  if (antraege.state !== 'ready' || !antraege.data) return { rows: [], total: 0, asOf: null, notes: [] }
+export function bundDecidedRows(antraege: PageSource<OpenAntraege>, named: readonly string[] = []): { rows: EntryView[]; total: number; asOf: string | null; sources: SourceEntry[]; notes: string[] } {
+  if (antraege.state !== 'ready' || !antraege.data) return { rows: [], total: 0, asOf: null, sources: [], notes: [] }
   const skip = new Set(named)
   const all = antraege.data.decided
     .filter((a) => !skip.has(a.citation))
@@ -1344,6 +1345,8 @@ export function bundDecidedRows(antraege: PageSource<OpenAntraege>, named: reado
     rows: shown.map((a) => viewOfRow(antragRow(a))),
     total: all.length,
     asOf: afterMovingAsOfDay(afterMovingMeasured, shown),
+    // The credit's sources over the same shown rows (`afterMovingSources`).
+    sources: afterMovingSources(shown),
     notes: [
       ...(antraege.data.committeeMotionsUnread ? [COMMITTEE_MOTIONS_UNREAD] : []),
       ...afterMovingGapNotes({ gp, afterMovingMeasured, items: shown }),

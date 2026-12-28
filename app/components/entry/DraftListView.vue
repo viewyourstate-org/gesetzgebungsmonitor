@@ -27,7 +27,7 @@ import {
 } from '~/utils/draftFilters'
 import { applyWish as wishedStatus, listFiltersOfQuery, openUnavailableAt, type OpenUnavailableStation } from '#shared/utils/draftList/pageFilters'
 import { MOVER_FILTER_DE } from '~/utils/movers'
-import { AFTER_MOVING_DE, AFTER_MOVING_SOURCES } from '~/utils/afterMoving'
+import { AFTER_MOVING_DE } from '~/utils/afterMoving'
 import { cutKeeping } from '~/utils/pagedList'
 import { fullTextComplete } from '~/utils/fullTextHits'
 import { MAX_LIST_QUERY_CHARS } from '#shared/utils/queryParams'
@@ -414,6 +414,7 @@ function chooseSort(key: string) {
 const list = useDraftList(filters, { bund, laender: chosenLaender })
 const {
   afterMovingAsOf,
+  afterMovingSourceList,
   appliedMovers,
   moverOptions,
   appliedView,
@@ -1252,17 +1253,18 @@ const leadColumn = computed(() =>
          the list it belongs to, above the full-text block. -->
     <!-- Since 18.12.2026 a row of the Bund's Anträge may carry a count of
          ours (`afterMovingRowDe`): then the line
-         names its two sources — the texts at Parliament's stations, free
-         works, and the Kundmachung in RIS, CC BY 4.0 — and the count as the
+         names its sources — the Textgegenüberstellung and the texts at
+         Parliament's stations, free works, and the Kundmachung in RIS,
+         CC BY 4.0 — and the count as the
          monitor's, with the day it was counted, as `/zahlen` dates its
          counts. -->
     <SectionCredits
-      :sources="afterMovingAsOf ? AFTER_MOVING_SOURCES : []"
+      :sources="afterMovingAsOf ? afterMovingSourceList : []"
       :marked="false"
       :own="afterMovingAsOf ? 'Zählung' : undefined"
       :as-of="afterMovingAsOf ? formatDateDe(afterMovingAsOf) : undefined"
     >
-      <SourceItems v-if="afterMovingAsOf" :sources="AFTER_MOVING_SOURCES" />
+      <SourceItems v-if="afterMovingAsOf" :sources="afterMovingSourceList" />
       <template #method>
         <MethodEntwurfsliste :bund="bund" :laender="laender" />
       </template>

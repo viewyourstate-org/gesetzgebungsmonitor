@@ -38,7 +38,6 @@ import { previousGp } from '#shared/utils/gp'
 import { motionRouteCitation } from '#shared/utils/motionPath'
 import { SITE_LEVEL_LABEL_DE } from '#shared/utils/levelPaths'
 import { useLateFetch } from '~/composables/useLateFetch'
-import { AFTER_MOVING_SOURCES } from '~/utils/afterMoving'
 import { halfState } from '~/utils/draftFilters'
 import { viewOfRow, type EntryView } from '~/utils/entryView'
 import {
@@ -276,6 +275,7 @@ const decidedShown = computed(() => decided.value.rows)
 const changedTextCounted = computed(() => !!antraege.data.value?.afterMovingMeasured)
 /* The count's day, where a shown row carries the two lines (`afterMovingRowDe`): the file's, or a live count's (`bundDecidedRows`). */
 const decidedAsOf = computed(() => decided.value.asOf)
+const decidedSources = computed(() => decided.value.sources)
 function retryEnacted() {
   for (const f of fallbackWanted.value ? [fallbackDrafts, fallbackLaws, fallbackAntraege] : [enactedDrafts, enactedLaws, antraege]) {
     if (f.error.value) f.refresh()
@@ -516,12 +516,12 @@ const rankedStands = computed(() => meState.value !== 'ready' || rankedShown.val
              shown row carries a count. -->
         <SectionCredits
           v-if="decidedAsOf"
-          :sources="AFTER_MOVING_SOURCES"
+          :sources="decidedSources"
           :marked="false"
           own="Zählung"
           :as-of="formatDateDe(decidedAsOf)"
         >
-          <SourceItems :sources="AFTER_MOVING_SOURCES" />
+          <SourceItems :sources="decidedSources" />
           <template #method>
             <dl>
               <MethodAfterMoving />

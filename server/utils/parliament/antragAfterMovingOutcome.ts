@@ -48,6 +48,20 @@ export type StationOutcome =
   | { kind: 'error'; reason: string }
 
 /**
+ * What came of the motion's own Textgegenüberstellung (`asMoved` on the
+ * fact, `measureAfterMoving`), for the script's summary:
+ *  - `counted`: read and counted, the counts are on the fact;
+ *  - `none-published`: none among Parliament's documents of the motion;
+ *  - `unreadable`: there is one and the page shows a sentence in its place
+ *    (its rows could not be read, or it is held as a PDF only);
+ *  - `new-law`: the motion makes a law, and the page shows no such section;
+ *  - `no-change`: no § of it carries a kind of change;
+ *  - `error`: a source did not answer;
+ *  - `not-asked`: no comparison to stand beside, or a committee's motion.
+ */
+export type AsMovedNote = 'counted' | 'none-published' | 'unreadable' | 'new-law' | 'no-change' | 'error' | 'not-asked'
+
+/**
  * The answer of `getRootLawDiff` for `from` → `to`, as an outcome, counted as
  * the comparison names its units: a row and the page behind it say one word
  * for one place, so another text in a dropped one's place is „geändert" here

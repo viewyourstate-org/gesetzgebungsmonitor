@@ -7,10 +7,13 @@
  * tables are shared, the word is a parameter, and neither section has to give
  * up its own.
  */
-import type { LawDiffUnit, LawUnitChange } from '#shared/types'
+import type { LawDiffUnit } from '#shared/types'
+import type { DiffBadge } from '#shared/utils/annexRowGroups'
 
-/** What a pill can say: the four changes, plus the editorial class. */
-export type DiffBadge = LawUnitChange | 'editorial'
+// Moved to `shared/utils/annexRowGroups.ts`, so the server counts a Textgegenüberstellung as the page does;
+// re-exported here so the importers stay as they are.
+export { noBadgeCounts, paragraphBadge } from '#shared/utils/annexRowGroups'
+export type { DiffBadge } from '#shared/utils/annexRowGroups'
 
 /** The pill of one unit, as the server decided its kind. */
 export function lawUnitBadge(u: Pick<LawDiffUnit, 'change' | 'editorial'>): DiffBadge {
@@ -135,31 +138,6 @@ export const CHECK_PILL_DE = {
  * and its words say what it counts.
  */
 export const READ_PILL = 'inline-flex items-center rounded-full bg-surface px-2 py-0.5 text-xs font-medium tabular-nums text-ink-muted ring-1 ring-inset ring-hairline'
-
-/**
- * What one § is, from the pills of its rows — so a group header can count
- * §§ instead of rows (02.10.2026).
- *
- * The Textgegenüberstellung prints a § over as many rows as it has Absätze,
- * and its header counted rows: one new § with fourteen Absätze read „14 neu"
- * (§ 8a, 115/ME XXVIII), while the check beside it counts §§ — so the pills
- * did not add up to anything the line above them said.
- *
- * Not the strongest change: an existing § with one changed and four new
- * Absätze is a changed §, not a new one (§ 8 of the same draft). A § is new
- * only if all of it is new, gone only if all of it is gone; anything mixed
- * is „geändert".
- */
-export function paragraphBadge(rows: ReadonlySet<DiffBadge>): DiffBadge {
-  if (rows.size === 1) return [...rows][0]!
-  if ([...rows].every((b) => b === 'unchanged' || b === 'editorial')) return 'editorial'
-  return 'changed'
-}
-
-/** A count for every kind, at zero. */
-export function noBadgeCounts(): Record<DiffBadge, number> {
-  return { unchanged: 0, changed: 0, editorial: 0, inserted: 0, removed: 0 }
-}
 
 /** The summary pills of one group, in `BADGE_ORDER`; a zero gets no pill. */
 export function badgeCounts(

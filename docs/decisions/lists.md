@@ -177,12 +177,16 @@ and the search answer. How a list loads and words its notes:
   (`framing.md`, „Text unverändert beschlossen"). The select knows one class
   for every change, „geändert" (maintainer): the count cannot tell an inserted
   rule from an inserted technicality, and a class of its own for inserted
-  units read as if it could. The row has two lines (maintainer): the units as
-  moved, and under it what happened since as the comparison's own pills with
-  their counts, same words and colours as on the motion's page, none set
-  apart; one pill „unverändert" where nothing did. A figure beside
-  „unverändert" read as that many changes, and an arrow from count to count
-  hid units in and out that cancel. „Trägerrakete" is never our label: the
+  units read as if it could. The row has two lines, each the pills of its
+  comparison on the motion's page (maintainer): first what the motion as
+  moved changes in the law in force, counted as the legend of „Was ändert der
+  Entwurf?" counts its §§, the check's marks included; under it what
+  happened to the motion since, same words and colours as on the page, none
+  set apart; one pill „unverändert" where nothing did. Where the page shows
+  no Textgegenüberstellung the first line is the number of units as moved:
+  the row never says more than the page. A figure beside „unverändert" read
+  as that many changes, and an arrow from count to count hid units in and
+  out that cancel. „Trägerrakete" is never our label: the
   „Methode" quotes it as Parliament's word, with its source.
 - **The select sets no threshold, and nothing is ordered by these counts**
   (maintainer; `shared/utils/draftList/afterMoving.ts`). „Geändert" is any

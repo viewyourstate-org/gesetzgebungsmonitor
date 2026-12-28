@@ -1,7 +1,7 @@
 ---
 paths:
   - "server/utils/kons/**"
-  - "shared/utils/{explanationKey,unitWord,scheduleNumber,annexOutcomes}.ts"
+  - "shared/utils/{explanationKey,unitWord,scheduleNumber,annexOutcomes,annexRowGroups}.ts"
   - "app/components/compare/{LesefassungDisclosure,AnnexLawEnd}.vue"
   - "app/utils/{lesefassung,annexGroups}.ts"
   - "scripts/harness/{kons,konsJudge}.ts"

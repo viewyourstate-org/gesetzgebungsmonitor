@@ -235,9 +235,10 @@ const contact = useContact()
         wo die Quelle es nicht nennt oder ihre Angabe nicht zum Entwurf
         passt, die Textvergleiche, die Zählungen auf der Seite
         <NuxtLink to="/zahlen" class="link-inline">Begutachtung im Bund in Zahlen</NuxtLink>
-        und wie sich der Gesetzestext eines Antrags seit seiner
-        Einbringung geändert hat, in der Liste
-        <NuxtLink :to="BUND_DRAFTS_PATH" class="link-inline">{{ LEVEL_PAGE_NAME_DE[BUND_DRAFTS_PATH] }}</NuxtLink>.
+        und, in der Liste
+        <NuxtLink :to="BUND_DRAFTS_PATH" class="link-inline">{{ LEVEL_PAGE_NAME_DE[BUND_DRAFTS_PATH] }}</NuxtLink>,
+        was ein Antrag bei seiner Einbringung am geltenden Recht ändert und
+        wie sich sein Gesetzestext seither geändert hat.
         Unter jedem
         solchen Abschnitt steht, was vom Monitor stammt, und „Methode“ öffnet
         dort, wie es entsteht. Eine fehlende

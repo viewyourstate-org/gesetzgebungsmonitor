@@ -11,8 +11,9 @@
  * never a verdict: the pills' colours are the diff's direction, and no word
  * says whether a change is a new rule or a technical one, which the count
  * cannot tell (memo, 5.8). The row has two lines (27.12.2026,
- * `afterMovingRowDe`); which units they are, and at which step they changed,
- * the comparison shows on the page. Who moved the units is never said (the
+ * `afterMovingRowDe`), the links of the page's chain: law in force → motion
+ * as moved, then motion → latest text; which units they are, and at which
+ * step they changed, the comparisons show on the page. Who moved the units is never said (the
  * committee's report names persons, not Klubs; `framing.md`, „A Klub is
  * named where the source names it").
  */
@@ -21,7 +22,7 @@ import type { AfterMoving, AfterMovingFilter } from '../antragAfterMoving'
 import { AFTER_MOVING_PERIODS, afterMovingClassOf } from '../antragAfterMoving'
 import { countLabelDe } from '../format'
 import { gapDe, splitGap, type GapKind } from '../gaps'
-import { parliamentDocumentSource, risSource } from '../provenance'
+import { parliamentDocumentSource, risSource, type SourceEntry } from '../provenance'
 import { periodsSpanDe } from './periodSpan'
 
 const LABEL = 'Gesetzestext seit der Einbringung'
@@ -41,9 +42,11 @@ export const AFTER_MOVING_DE = {
   chip: CHIP satisfies Record<Exclude<AfterMovingFilter, ''>, string>,
 } as const
 
-/** The row's two lines as data: the words here, the pills' look in the app (`afterMovingPills`). */
+/** The row's two lines as data: the words here, the pills' look in the app (`asMovedPills`, `afterMovingPills`). */
 export interface AfterMovingRow {
-  /** Line 1: „Änderungsanweisungen bei der Einbringung: 3". */
+  /** Line 1 with pills, where the Textgegenüberstellung was counted: its lead and the §§ as the page counts them; null → line 1 is `moved`. */
+  asMoved: { lead: string; counts: { inserted: number; removed: number; changed: number; editorial: number }; withheld: number; unchecked: number; unconfirmed: number } | null
+  /** Line 1 without pills: „Änderungsanweisungen bei der Einbringung: 3". */
   moved: string
   /** Line 2's lead, „Seit der Einbringung"; the row sets the colon. */
   since: string
@@ -56,11 +59,22 @@ export interface AfterMovingRow {
 }
 
 /**
- * The row's two lines (maintainer, 27.12.2026): the units as moved, in the
- * comparison's own noun and whatever a unit does (amend, insert, drop), and
- * under it what happened since, as the comparison's own pills with their
- * counts. Same words and colours as on the motion's page, so list and page
+ * The row's two lines (maintainer, 27.12.2026), each the pills of its
+ * comparison on the motion's page, same words and colours, so list and page
  * say the same.
+ *
+ * LINE 1 is the first link of the page's chain, law in force → motion as
+ * moved (28.12.2026): the motion's own Textgegenüberstellung as the legend
+ * under „Was ändert der Entwurf?" counts it, in §§ of the law (`asMoved` on
+ * the fact). Its counts carry the check's three marks: a count that left
+ * them out would present §§ nobody verified as verified. Where no
+ * Textgegenüberstellung was counted, line 1 is the units as moved, in the
+ * comparison's own noun and whatever a unit does (amend, insert, drop).
+ *
+ * LINE 2 is the rest of the chain, motion as moved → latest text: what
+ * happened since, counted in the motion's own units (Änderungsanweisungen,
+ * else Paragraphen). The two lines count different things, so no figure of
+ * one is held against the other.
  *
  * Where nothing changed the one pill „unverändert" stands alone, without a
  * number: „4, unverändert" read as four changes. No count of the later text
@@ -68,8 +82,8 @@ export interface AfterMovingRow {
  * follows `afterMovingClassOf`, so row and select never disagree.
  *
  * A whole law dropped or added is said in words, because its units are in
- * no pill: a dropped law's units are in line 1's count, an added law's are
- * not compared (537/A XXVII).
+ * no pill of line 2: a dropped law's units are among the units as moved, an
+ * added law's are not compared (537/A XXVII).
  *
  * The colours are the diff's direction, never a verdict, and no word says
  * whether a change is a new rule or a technical one, which the count cannot
@@ -86,7 +100,17 @@ export function afterMovingRowDe(f: AfterMoving | null | undefined): AfterMoving
     f.lawsDropped ? `${countLabelDe(f.lawsDropped, 'Gesetz', 'Gesetze')} entfallen` : null,
     f.lawsAdded ? `${countLabelDe(f.lawsAdded, 'Gesetz', 'Gesetze')} hinzugekommen` : null,
   ].filter((s) => s !== null)
+  const m = f.asMoved
   return {
+    asMoved: m
+      ? {
+          lead: 'Bei der Einbringung',
+          counts: { inserted: m.inserted, removed: m.removed, changed: m.changed, editorial: m.editorial },
+          withheld: m.withheld,
+          unchecked: m.unchecked,
+          unconfirmed: m.unconfirmed,
+        }
+      : null,
     /* No break before the figure: on a phone a lone „3" would start a line. */
     moved: `${f.unit === 'anweisung' ? 'Änderungsanweisungen' : 'Paragraphen'} bei der Einbringung:\u00A0${f.unitsMoved}`,
     since: 'Seit der Einbringung',
@@ -167,11 +191,22 @@ export const TRAEGERRAKETEN_SOURCE = {
   href: 'https://www.parlament.gv.at/fachinfos/rlw/Wie-haben-sich-Gesetzesinitiativen-in-der-XXVII.-GP-veraendert/',
 } as const
 
+/** Line 2's sources: the texts the comparison since the Einbringung holds against each other. */
+const SINCE_SOURCES: readonly SourceEntry[] = [parliamentDocumentSource('Gesetzestexte des Antrags, des Ausschusses und des Nationalrates', 'antrag'), risSource('Bundesgesetzblatt')]
+/** Line 1's document, a source of its own: Parliament's working copy, not a Gesetzestext. */
+const AS_MOVED_SOURCE = parliamentDocumentSource('Textgegenüberstellung des Antrags', 'antrag')
+
 /**
  * The count's sources, for the credit line under every section that shows
- * the lines: the list and the decided Anträge on `/bund`.
+ * the lines: the list and the decided Anträge on `/bund`. The
+ * Textgegenüberstellung is named only where one of `rows` carries its
+ * counts: under a period it is not counted for, the credit would name a
+ * document nothing on screen was read from.
  */
-export const AFTER_MOVING_SOURCES = [parliamentDocumentSource('Gesetzestexte des Antrags, des Ausschusses und des Nationalrates', 'antrag'), risSource('Bundesgesetzblatt')]
+export function afterMovingSources(rows: readonly Pick<AntragRow, 'afterMoving'>[]): SourceEntry[] {
+  const asMoved = rows.some((r) => r.afterMoving?.kind === 'compared' && r.afterMoving.asMoved)
+  return asMoved ? [AS_MOVED_SOURCE, ...SINCE_SOURCES] : [...SINCE_SOURCES]
+}
 
 /** The periods the file holds, as running text („die XXVI. bis XXVIII. GP"). */
 export const AFTER_MOVING_PERIODS_DE = periodsSpanDe(AFTER_MOVING_PERIODS)

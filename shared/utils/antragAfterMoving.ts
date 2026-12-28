@@ -14,6 +14,14 @@
  * comparison returns; this module only decides, from its answers, what the
  * row may say.
  *
+ * A SECOND COMPARISON IN THE SAME FACT (28.12.2026): `asMoved`, what the
+ * motion changed in the law in force when it was moved, counted from its own
+ * Textgegenüberstellung in §§ as the motion's page counts them
+ * (`annexAsMovedCounts`). The page is a chain, law in force → motion →
+ * Ausschuss → Plenum → Bundesgesetzblatt: `asMoved` is its first link, the
+ * other counts the rest. The two count different units, §§ of the law there
+ * and units of the motion here, and are never summed.
+ *
  * WHERE IT LIVES. A file per period, read by the server alone, written by `pnpm
  * corpus:antrag-fuellung -- --gp <GP> --write` into
  * `shared/data/antrag-nach-einbringung.json` and committed (maintainer,
@@ -59,6 +67,23 @@ export type AfterMovingOutcome =
   /** The call threw: a source did not answer. Never written to the file. */
   | { kind: 'error'; reason: string }
 
+/**
+ * A motion's Textgegenüberstellung in §§ of the law, as the legend and the
+ * law headers of its page count it (`annexAsMovedCounts`): the four kinds of
+ * change, and the §§ under the check's three marks („nicht gezeigt", „nicht
+ * geprüft", „nicht bestätigt"). A § under one of the last two is counted
+ * under its kind as well; one not shown has none.
+ */
+export interface AsMovedCounts {
+  inserted: number
+  removed: number
+  changed: number
+  editorial: number
+  withheld: number
+  unchecked: number
+  unconfirmed: number
+}
+
 /** The fact for one Antrag, as the file keeps it. */
 export type AfterMoving =
   | {
@@ -82,6 +107,14 @@ export type AfterMoving =
     insertedBy: { ausschuss: number; plenum: number }
     /** What the comparison calls a unit: a Novelle's „Änderungsanweisungen", else „Paragraphen". */
     unit: 'anweisung' | 'paragraph'
+    /**
+     * Law in force → motion as moved. Absent where no Textgegenüberstellung
+     * was counted: none among Parliament's documents of the motion, it could not be read, the page
+     * shows none (a committee's motion, a new law, no § with a change), a
+     * source failed, or the run predates the count. Which of them it was is
+     * not kept: the row then says the units as moved instead.
+     */
+    asMoved?: AsMovedCounts
   }
   /** No later text exists yet: Parliament published no changed text and there is no Kundmachung. */
   | { kind: 'noLaterText' }

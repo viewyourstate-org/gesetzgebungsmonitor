@@ -25,13 +25,21 @@ defineProps<{
       Ausschussantrag vergleicht der Monitor den Gesetzestext, wie der
       Antrag eingebracht wurde, mit dem letzten Text, den es dazu gibt: dem Bundesgesetzblatt, sonst dem Text,
       den der Nationalrat beschlossen hat, sonst dem des Ausschusses. Gezählt
-      wird wie im Vergleich auf der Seite des Antrags. Die erste Zeile
-      nennt, wie viele Änderungsanweisungen oder Paragraphen der Antrag bei
-      der Einbringung hatte, eine Anweisung gleich, ob sie etwas ändert,
-      einfügt oder streicht. Die zweite Zeile sagt mit den Vermerken des
-      Vergleichs, was seither geschah: wie viele neu sind, also nicht im
-      Antrag standen, wie viele entfallen sind und wie viele geändert oder
-      nur redaktionell geändert wurden. Blieb der Text, wie er war, steht
+      wird wie im Vergleich auf der Seite des Antrags.
+      Die erste Zeile sagt, was der Antrag bei der Einbringung am geltenden
+      Recht ändert: Sie zählt die Paragraphen der Textgegenüberstellung, die
+      das Parlament zum Antrag veröffentlicht, mit denselben Vermerken wie
+      unter „Was ändert der Entwurf?“ auf der Seite des Antrags, auch „nicht
+      geprüft“, „nicht bestätigt“ und „nicht gezeigt“; was sie bedeuten,
+      steht dort. Hat der Monitor zu einem Antrag keine Textgegenüberstellung
+      gezählt, etwa weil er unter den Dokumenten des Parlaments keine fand
+      oder weil sie sich nicht auslesen ließ, nennt die erste Zeile stattdessen, wie viele
+      Änderungsanweisungen oder Paragraphen der Antrag bei der Einbringung
+      hatte. Die zweite Zeile sagt mit den Vermerken des Vergleichs, was
+      seither am Antrag geschah, gezählt in seinen Änderungsanweisungen oder
+      Paragraphen: wie viele neu sind, also nicht im Antrag standen, wie
+      viele entfallen sind und wie viele geändert oder nur redaktionell
+      geändert wurden. Blieb der Text, wie er war, steht
       dort „unverändert“. Fiel ein ganzes Gesetz weg oder kam eines dazu,
       nennt die Zeile es in Worten; seine Anweisungen zählen die Vermerke
       nicht mit. Welche Anweisungen es im Einzelnen sind, und ob im
@@ -47,7 +55,8 @@ defineProps<{
       Zeile. Der Rechts-, Legislativ- und Wissenschaftliche Dienst des
       Parlaments nennt kurze Anträge, die erst im Ausschuss ihren Inhalt
       bekommen, „Trägerraketen“ (<ExternalLink :href="TRAEGERRAKETEN_SOURCE.href" class="link-inline">{{ TRAEGERRAKETEN_SOURCE.label }}</ExternalLink>).
-      Gezählt ist für {{ AFTER_MOVING_PERIODS_DE }}. Wurde ein Antrag nach
+      Gezählt ist für {{ AFTER_MOVING_PERIODS_DE }}. Die
+      Textgegenüberstellungen sind bisher für die XXVIII. GP gezählt. Wurde ein Antrag nach
       der letzten gespeicherten Zählung beschlossen oder kundgemacht, zählt
       der Monitor ihn beim Aufruf. Die Seite jedes Antrags vergleicht die
       Texte jederzeit.

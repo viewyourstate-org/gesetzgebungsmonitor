@@ -40,17 +40,30 @@
  * imported. What makes that possible are two of Nitro's auto-imports, stood
  * in below before the import:
  *  - `defineCachedFunction`: the function itself, memoised for the run; the
- *    published documents (`law-html`, `bgbl-dokument`) kept on disk for good
- *    as the server keeps them for a month, an item's record (`gegenstand`)
- *    for the day — a running period's Anträge move. A document the dev
- *    server already holds (`--seed`, default `.data/documents`, Nitro's own
- *    file per key) is read from there and not asked again.
+ *    published documents (`law-html`, `bgbl-dokument`, a § of the law in
+ *    force as `kons-para-xml`) kept on disk for good as the server keeps them
+ *    for a month, an item's record (`gegenstand`) for the day — a running
+ *    period's Anträge move —, and for the day too which §§ of a law stood in
+ *    force (`kons-bgbl-fassung`, `kons-history`: RIS's records as
+ *    `ris/konsLaw.ts` read them, so delete the day's folder after a change
+ *    there). A document the dev server already holds (`--seed`, default
+ *    `.data/documents`, Nitro's own file per key) is read from there and not
+ *    asked again.
  *  - `createError`: an `Error` carrying the status, as h3's does.
  * The comparison's own cache (`law-diff`) is memoised for the run only, so
  * every run computes with the code as it stands. The steps per Antrag and
  * the fact are `measureAfterMoving`
  * (`server/utils/parliament/antragAfterMovingLive.ts`), which `/api/antraege`
  * runs live for an Antrag decided after the file's day: one code for both.
+ *
+ * WHAT THE MOTION CHANGED WHEN IT WAS MOVED (28.12.2026): with every
+ * comparison of an Initiativantrag, `measureAfterMoving` also counts its own
+ * Textgegenüberstellung (law in force → motion as moved), through the
+ * function its page reads and in §§ as the page counts them (`asMoved` on
+ * the fact, `annexAsMovedCounts`). Its check holds the document's left column
+ * against the law in force in RIS, so it costs some requests more per
+ * motion. Where there are no counts the row's `asMovedNote` says why, and the
+ * summary counts the notes; the fact stands either way.
  *
  * Units as moved: the Antrag's own text („Gesetzestext (Arbeitsdokument
  * ParlDion)", `findLawStations(…, 'A')`) through the service's reader
@@ -79,6 +92,8 @@
  *
  * Output under `.cache/antrag-fuellung/<GP>/` (not committed): `rows.json`,
  * `rows.tsv`, `summary.txt` (also on stdout) and `proben/<n>-A.txt`.
+ * What became of each Textgegenüberstellung stands in `rows.json` per motion
+ * (`asMovedNote`, `asMovedReason`) and in the summary as counts.
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -97,7 +112,7 @@ import { cachedJson } from '../lib/diskCache'
 import { fetchBgblRecords } from '../lib/corpus'
 import { argFlag, argPair } from '../lib/args'
 import { AFTER_MOVING_PERIODS, type AfterMoving, type AfterMovingPeriod } from '../../shared/utils/antragAfterMoving'
-import { AFTER_MOVING_LATER, type StationOutcome } from '../../server/utils/parliament/antragAfterMovingOutcome'
+import { AFTER_MOVING_LATER, type AsMovedNote, type StationOutcome } from '../../server/utils/parliament/antragAfterMovingOutcome'
 
 const SCRIPT = 'corpus/antragFuellung'
 const CACHE = join('.cache', 'antrag-fuellung')
@@ -143,7 +158,14 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
 // ---------------------------------------------------------------------------
 
 /** Which cached functions are kept on disk, and for how long. */
-const PERSIST: Readonly<Record<string, 'document' | 'day'>> = { 'law-html': 'document', 'bgbl-dokument': 'document', gegenstand: 'day' }
+const PERSIST: Readonly<Record<string, 'document' | 'day'>> = {
+  'law-html': 'document',
+  'bgbl-dokument': 'document',
+  'kons-para-xml': 'document',
+  gegenstand: 'day',
+  'kons-bgbl-fassung': 'day',
+  'kons-history': 'day',
+}
 const safeName = (key: string) => key.replace(/[/\\]/g, '_')
 async function readJson<T>(file: string): Promise<T | undefined> {
   try {
@@ -265,6 +287,9 @@ interface Row {
   plenaryInserted: number
   /** What the list's row says (`afterMovingOf`); null where a source failed. */
   fact: AfterMoving | null
+  /** The motion's own Textgegenüberstellung: counted (`fact.asMoved`), or why not, with the service's or the source's words. */
+  asMovedNote: AsMovedNote
+  asMovedReason: string | null
 }
 
 async function measure(list: AntragListRow): Promise<Row> {
@@ -287,6 +312,8 @@ async function measure(list: AntragListRow): Promise<Row> {
     committeeInserted: 0,
     plenaryInserted: 0,
     fact: null,
+    asMovedNote: 'not-asked',
+    asMovedReason: null,
   }
   let content: Parameters<typeof readAntragDetail>[0] & Parameters<typeof findLawStations>[0]
   try {
@@ -319,6 +346,8 @@ async function measure(list: AntragListRow): Promise<Row> {
   row.at = measured.at
   row.committeeToPlenary = measured.committeeToPlenary
   row.fact = measured.fact
+  row.asMovedNote = measured.asMovedNote
+  row.asMovedReason = measured.asMovedReason
   const f = row.fact
   if (f?.kind === 'compared') {
     row.committeeInserted = f.insertedBy.ausschuss
@@ -450,6 +479,29 @@ const origins = new Map<string, number>()
 for (const r of cmp.filter((x) => ins(x) > 0)) origins.set(r.origin!, (origins.get(r.origin!) ?? 0) + 1)
 say(`   woher (eingefügt ≥ 1): ${[...origins].map(([o, n]) => `${o} ${n}`).join(' · ')}`)
 
+// Every compared Antrag, the open ones with an Ausschussfassung included; the list's file holds the decided and promulgated.
+const AS_MOVED_DE: Readonly<Record<AsMovedNote, string>> = {
+  counted: 'gezählt',
+  'none-published': 'keine unter den Dokumenten des Parlaments',
+  unreadable: 'nicht ausgelesen',
+  'new-law': 'neues Gesetz, seine Seite zeigt keine',
+  'no-change': 'kein Paragraph mit einer Änderung',
+  error: 'Quelle nicht erreicht',
+  'not-asked': 'nicht gefragt',
+}
+if (!committee) {
+  const compared = rows.filter((r) => r.fact?.kind === 'compared')
+  const inFile = (set: Row[]) => set.filter((r) => r.state === 'decided' || r.state === 'promulgated').length
+  const counted = compared.filter((r) => r.asMovedNote === 'counted')
+  say(`\n── Textgegenüberstellung des Antrags (geltendes Recht → Antrag, gezählt wie auf seiner Seite)`)
+  say(`   verglichene Anträge: ${compared.length} (beschlossen oder kundgemacht ${inFile(compared)}) · mit Zählung ${counted.length} (${inFile(counted)}) · ohne ${compared.length - counted.length} (${inFile(compared) - inFile(counted)})`)
+  for (const note of Object.keys(AS_MOVED_DE) as AsMovedNote[]) {
+    const set = compared.filter((r) => r.asMovedNote === note)
+    if (!set.length) continue
+    say(`   ${pad(set.length, 3)}  ${AS_MOVED_DE[note]} (${note})${note === 'counted' ? '' : `: ${set.map((r) => (r.asMovedReason ? `${r.citation} (${r.asMovedReason})` : r.citation)).join(', ')}`}`)
+  }
+}
+
 say(`\n── Kreuztabelle (beschlossen/kundgemacht, verglichen): Einheiten wie eingebracht × eingefügt`)
 const short = cmp.filter((r) => (r.moved ?? 0) <= 3)
 const long = cmp.filter((r) => (r.moved ?? 0) > 3)
@@ -538,6 +590,8 @@ if (write) {
   // whether it was decided is not known, so it is named among the failed
   // rather than left out in silence.
   const failed = [...decided.filter((r) => r.fact === null), ...rows.filter((r) => r.state === 'unread')]
+  // Written with the units as moved and without the Textgegenüberstellung's counts, which a source did not give.
+  const withoutAnnex = decided.filter((r) => r.asMovedNote === 'error')
   const entries: Record<string, AfterMoving> = {}
   for (const r of decided) if (r.fact) entries[String(r.inr)] = r.fact
   // This kind's run of the period; the other kind keeps its entries and its day.
@@ -545,5 +599,5 @@ if (write) {
   const ordered = Object.fromEntries(Object.keys(all).sort((a, b) => a.localeCompare(b)).map((k) => [k, all[k]]))
   await writeFile(file, JSON.stringify(ordered, null, 1) + '\n')
   if (!AFTER_MOVING_PERIODS.includes(gp)) console.error(`GP ${gp} fehlt in AFTER_MOVING_PERIODS (shared/utils/antragAfterMoving.ts): dort eintragen, sonst nennt die Methode sie nicht.`)
-  console.error(`${file}: GP ${gp}, ${Object.keys(entries).length} ${committee ? 'Ausschussanträge' : 'Anträge'} geschrieben${failed.length ? `; nicht geschrieben, weil eine Quelle nicht antwortete: ${failed.map((r) => r.citation).join(', ')} — noch einmal laufen lassen` : ''}`)
+  console.error(`${file}: GP ${gp}, ${Object.keys(entries).length} ${committee ? 'Ausschussanträge' : 'Anträge'} geschrieben${failed.length ? `; nicht geschrieben, weil eine Quelle nicht antwortete: ${failed.map((r) => r.citation).join(', ')} — noch einmal laufen lassen` : ''}${withoutAnnex.length ? `; ohne die Zählung der Textgegenüberstellung geschrieben, weil eine Quelle nicht antwortete: ${withoutAnnex.map((r) => r.citation).join(', ')} — noch einmal laufen lassen` : ''}`)
 }

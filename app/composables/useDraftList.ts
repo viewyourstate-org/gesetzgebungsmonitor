@@ -34,7 +34,7 @@ import { viewOfRow, withStatementGroups } from '~/utils/entryView'
 import { type FacetSources, ALL_ARTS, countLineSummary, openVorlagenAtStations, draftCountLineDe } from '~/utils/draftFilters'
 import { antragRouteCitation } from '#shared/utils/motionPath'
 import { moverAdmitsAntrag, moverSelectFor, MOVERS_NONE } from '~/utils/movers'
-import { afterMovingAsOfDay } from '~/utils/afterMoving'
+import { afterMovingAsOfDay, afterMovingSources } from '~/utils/afterMoving'
 import { topicMenuOf } from '~/utils/topics'
 import type { DraftFilters } from '~/composables/useDraftFilters'
 import { useListRequests } from '~/composables/useListRequests'
@@ -481,6 +481,8 @@ export function useDraftList(filters: DraftFilters, sources: {
     const data = antraegeInView.value ? antraegeOfPeriod.value : null
     return data ? afterMovingAsOfDay(data.afterMovingMeasured, data.items) : null
   })
+  /* The count's sources under the list, over the same rows as its day (`afterMovingSources`). */
+  const afterMovingSourceList = computed(() => (antraegeInView.value && antraegeOfPeriod.value ? afterMovingSources(antraegeOfPeriod.value.items) : []))
   /**
    * The ordered rows, put through one anatomy.
    *
@@ -533,6 +535,7 @@ export function useDraftList(filters: DraftFilters, sources: {
   return {
     ready,
     afterMovingAsOf,
+    afterMovingSourceList,
     appliedMovers,
     appliedAfterMoving,
     moverOptions,

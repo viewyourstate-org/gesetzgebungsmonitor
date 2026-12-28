@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { LawDiffResponse, LawStationId, ProcedureRoot } from '../shared/types'
+import type { LawDiffResponse, LawStationId, ProcedureRoot, TextComparisonResponse, TextComparisonRow } from '../shared/types'
 import { afterMovingOf } from '../shared/utils/antragAfterMoving'
 import { afterMovingFromOutcomes, afterMovingLiveKey, outcomeOfDiff, toShared } from '../server/utils/parliament/antragAfterMovingOutcome'
 
@@ -7,13 +7,17 @@ import { afterMovingFromOutcomes, afterMovingLiveKey, outcomeOfDiff, toShared } 
  * „Gesetzestext seit der Einbringung" counted live (22.12.2026,
  * `server/utils/parliament/antragAfterMovingLive.ts`): the steps the script
  * and the list share, the cache's key and what it keeps. The comparison
- * (`getRootLawDiff`) is mocked; nothing here asks a source.
+ * (`getRootLawDiff`) and what the motion's Textgegenüberstellung is read
+ * through are mocked; nothing here asks a source.
  */
 
 /** The cached function's options, as the module declares them. */
 let cacheOptions: { getKey?: (...a: never[]) => string; validate?: (e: { value?: unknown; mtime?: number }) => boolean; name?: string } = {}
-vi.stubGlobal('defineCachedFunction', (fn: unknown, opts: typeof cacheOptions) => {
+/** The cached function itself: what it hands the cache, `complete` included. */
+let countedLive: (...a: unknown[]) => Promise<{ complete: boolean }> = async () => ({ complete: false })
+vi.stubGlobal('defineCachedFunction', (fn: typeof countedLive, opts: typeof cacheOptions) => {
   cacheOptions = opts
+  countedLive = fn
   return fn
 })
 
@@ -26,6 +30,28 @@ vi.mock('../server/utils/diff/lawDiffService', () => ({
     if (!d || d instanceof Error) throw d ?? new Error('not mocked')
     return d
   }),
+}))
+
+/** The motion's Textgegenüberstellung as its three sources answer it: listed by Parliament, the page's reading, the laws it amends. */
+const annex: { listed: 'html' | 'pdf' | null | Error; comparison: Partial<TextComparisonResponse> | Error; createsNewLaw: boolean | Error } = { listed: null, comparison: {}, createsNewLaw: false }
+const annexCalls: string[] = []
+function answer<T>(name: string, root: ProcedureRoot, value: T | Error): T {
+  annexCalls.push(`${name} ${root.ityp}/${root.inr}`)
+  if (value instanceof Error) throw value
+  return value
+}
+vi.mock('../server/utils/annex/annexSource', () => ({
+  parliamentAnnex: vi.fn(async (gp: string, inr: number, ityp: ProcedureRoot['ityp']) => {
+    const listed = answer('listed', { gp, inr, ityp }, annex.listed)
+    const link = { label: 'Textgegenüberstellung', url: 'https://www.parlament.gv.at/dokument/x' }
+    return { html: listed === 'html' ? link : null, pdf: listed ? link : null }
+  }),
+}))
+vi.mock('../server/utils/parliament/vorlageTexts', () => ({
+  getVorlageTextComparison: vi.fn(async (root: ProcedureRoot) => answer('comparison', root, annex.comparison)),
+}))
+vi.mock('../server/utils/lawtext/amendedLawsService', () => ({
+  getRootAmendedLaws: vi.fn(async (root: ProcedureRoot) => ({ createsNewLaw: answer('laws', root, annex.createsNewLaw) })),
 }))
 
 const { countAfterMovingLive, measureAfterMoving } = await import('../server/utils/parliament/antragAfterMovingLive')
@@ -68,6 +94,8 @@ const NO_BGBL = 'Noch nicht kundgemacht.'
 beforeEach(() => {
   diffs.clear()
   calls.length = 0
+  Object.assign(annex, { listed: null, comparison: {}, createsNewLaw: false })
+  annexCalls.length = 0
 })
 
 describe('measureAfterMoving: the steps the script and the list share', () => {
@@ -120,6 +148,92 @@ describe('measureAfterMoving: the steps the script and the list share', () => {
     const m = await measureAfterMoving({ gp: 'XXVIII', ityp: 'A', inr: 900 }, false)
     expect(m.at.plenum).toMatchObject({ kind: 'error' })
     expect(m.fact).toBeNull()
+  })
+})
+
+describe('measureAfterMoving: the motion\'s own Textgegenüberstellung', () => {
+  const root: ProcedureRoot = { gp: 'XXVIII', ityp: 'A', inr: 900 }
+  const annexRow = (para: string, over: Partial<TextComparisonRow> = {}) => ({
+    kind: 'pair', law: 'A', heading: null, gld: null, para, paraAfter: para, current: 'alt', proposed: 'neu', change: 'changed',
+    elided: false, segments: null, editorial: false, elisionRange: false, check: 'verified', owesCheck: true, ...over,
+  }) as TextComparisonRow
+  const readable = { available: true, unavailableReason: null, rows: [annexRow('§ 1'), annexRow('§ 1', { change: 'inserted' }), annexRow('§ 2', { change: 'inserted', check: 'unchecked' })] }
+  /** A decided motion with a comparison: the fact it has without a Textgegenüberstellung. */
+  const compared = async () => {
+    diffs.set('antrag>ausschuss', diff('antrag', 'ausschuss', { reason: 'Kein Ausschusstext.', stations: STATIONS.filter((s) => s.id !== 'ausschuss') }))
+    diffs.set('antrag>plenum', diff('antrag', 'plenum', { total: 4, inserted: 2 }))
+    diffs.set('antrag>bgbl', diff('antrag', 'bgbl', { reason: NO_BGBL }))
+    return (await measureAfterMoving(root, false)).fact
+  }
+
+  it('counts it beside the comparison, in §§ as the page does', async () => {
+    const plain = await compared()
+    Object.assign(annex, { listed: 'html', comparison: readable })
+    const m = await measureAfterMoving(root, false)
+    expect(m.asMovedNote).toBe('counted')
+    expect(m.fact).toEqual({ ...plain, asMoved: { inserted: 1, removed: 0, changed: 1, editorial: 0, withheld: 0, unchecked: 1, unconfirmed: 0 } })
+  })
+
+  it('says why there are no counts, and leaves the fact as it is', async () => {
+    const plain = await compared()
+    const UNREAD = 'Nicht lesbar: Die Textgegenüberstellung zu diesem Antrag ließ sich nicht auslesen.'
+    const cases: [Partial<typeof annex>, string, string | null][] = [
+      [{ listed: null }, 'none-published', null],
+      [{ listed: 'pdf', comparison: { available: false, unavailableReason: UNREAD, rows: [] } }, 'unreadable', UNREAD],
+      [{ listed: 'html', comparison: readable, createsNewLaw: true }, 'new-law', null],
+      [{ listed: 'html', comparison: { ...readable, rows: [annexRow('§ 1', { change: 'unchanged' })] } }, 'no-change', null],
+    ]
+    for (const [state, note, reason] of cases) {
+      Object.assign(annex, { listed: null, comparison: {}, createsNewLaw: false }, state)
+      expect(await measureAfterMoving(root, false), note).toMatchObject({ asMovedNote: note, asMovedReason: reason })
+      const { fact } = await measureAfterMoving(root, false)
+      expect(fact, note).toEqual(plain)
+      expect(fact, note).not.toHaveProperty('asMoved')
+    }
+  })
+
+  it('fetches nothing for a motion Parliament lists none for', async () => {
+    await compared()
+    expect(annexCalls).toEqual(['listed A/900'])
+  })
+
+  it('keeps the fact whole where a source fails', async () => {
+    const plain = await compared()
+    for (const failing of [{ listed: new Error('502') }, { listed: 'html', comparison: new Error('502') }, { listed: 'html', comparison: readable, createsNewLaw: new Error('502') }]) {
+      Object.assign(annex, { listed: null, comparison: {}, createsNewLaw: false }, failing)
+      expect(await measureAfterMoving(root, false)).toMatchObject({ fact: plain, asMovedNote: 'error', asMovedReason: '502' })
+    }
+  })
+
+  it('waits no longer than the live count\'s limit for it, and gives the fact without it', async () => {
+    const plain = await compared()
+    // A Textgegenüberstellung that never answers: the limit ends the wait, not the source.
+    Object.assign(annex, { listed: 'html', comparison: new Promise(() => {}) })
+    const m = await measureAfterMoving(root, false, 20)
+    expect(m).toMatchObject({ fact: plain, asMovedNote: 'error', asMovedReason: 'nicht innerhalb von 20 ms' })
+    expect(m.fact).not.toHaveProperty('asMoved')
+  })
+
+  it('asks for none beside a committee\'s motion, nor where there is no comparison', async () => {
+    annex.listed = 'html'
+    diffs.set('rv>plenum', diff('rv', 'plenum', { total: 6, inserted: 2 }))
+    diffs.set('rv>bgbl', diff('rv', 'bgbl', { reason: NO_BGBL }))
+    const motion = await measureAfterMoving({ gp: 'XXVIII', ityp: 'I', inr: 817 }, false)
+    expect(motion).toMatchObject({ fact: { kind: 'compared' }, asMovedNote: 'not-asked' })
+    expect(motion.fact).not.toHaveProperty('asMoved')
+    const absent = { reason: 'Kein späterer Text.', stations: STATIONS.filter((s) => s.id === 'antrag') }
+    for (const to of ['ausschuss', 'plenum', 'bgbl'] as const) diffs.set(`antrag>${to}`, diff('antrag', to, absent))
+    expect(await measureAfterMoving(root, false)).toMatchObject({ fact: { kind: 'noLaterText' }, asMovedNote: 'not-asked' })
+    expect(annexCalls).toEqual([])
+  })
+
+  it('shows a live count whose Textgegenüberstellung failed, and asks again soon', async () => {
+    const plain = await compared()
+    annex.listed = new Error('502')
+    expect(await countAfterMovingLive('XXVIII', 'initiativantrag', 900, null)).toMatchObject({ fact: plain })
+    expect((await countedLive('XXVIII', 'initiativantrag', 900, null)).complete).toBe(false)
+    annex.listed = null
+    expect((await countedLive('XXVIII', 'initiativantrag', 900, null)).complete).toBe(true)
   })
 })
 

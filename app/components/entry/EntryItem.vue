@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { NuxtLink } from '#components'
 import { isSafeLinkHref } from '#shared/utils/safeExternalUrl'
-import { afterMovingPills } from '~/utils/afterMoving'
-import { BADGE_CLASS, PILL_CLASS } from '~/utils/diffBadges'
+import { afterMovingPills, asMovedPills } from '~/utils/afterMoving'
 import type { EntryRow } from '~/utils/entryView'
 import { keepDashWithPrecedingWord } from '~/utils/typography'
 
@@ -83,6 +82,9 @@ const displayTitle = computed(() => keepDashWithPrecedingWord(props.entry.title)
  * token, it moves with it, and no line ends on a dot. The margin is the
  * line's own gap, so the spacing reads as before. */
 const SEP = 'me-1.5'
+
+/** The pills of „Bei der Einbringung"; none where no Textgegenüberstellung was counted, and line 1 is a sentence. */
+const asMovedPillList = computed(() => (props.entry.afterMoving?.asMoved ? asMovedPills(props.entry.afterMoving.asMoved) : []))
 
 /** The pills of „Seit der Einbringung"; none where the row carries no comparison. */
 const afterMovingPillList = computed(() => (props.entry.afterMoving ? afterMovingPills(props.entry.afterMoving) : []))
@@ -257,21 +259,33 @@ const externalHost = computed(() => {
            (18.12.2026, `afterMovingRowDe`): two lines under the Kennung
            since 27.12.2026 (maintainer), not tokens in it — they are no part
            of who and what the row is, and would push the topics apart. The
-           first says how many units the text had when it was moved, the
-           second what happened since, in the comparison's own pills
-           (`PILL_CLASS`, `BADGE_CLASS`): same word and colour as on the
-           motion's page. The colour is the diff's direction, never a
-           verdict. The hidden commas separate the pills for a screen reader
-           and for copied text. Contrast computed 27.12.2026: ink on the four
+           first says what the motion as moved changes in the law in force,
+           the second what happened to it since, each in the pills its
+           comparison has on the motion's page, same word and colour, the
+           check's marks („nicht geprüft") included (`asMovedPills`,
+           `afterMovingPills`). Where no Textgegenüberstellung was counted
+           the first is a sentence: how many units the text had when it was
+           moved. The colour is the diff's direction, never a verdict. The
+           hidden commas separate the pills for a screen reader and for
+           copied text. Contrast computed 27.12.2026: ink on the four
            washes is at least 12:1 on every ground a row has (surface, page,
-           each with the hover wash), „unverändert" 9.0:1. -->
+           each with the hover wash), „unverändert" 9.0:1; 28.12.2026: „nicht
+           geprüft" and „nicht bestätigt" 8.2:1 on their own ground, „nicht
+           gezeigt" at least 7.4:1 on the row's. -->
       <template v-if="entry.afterMoving">
-        <p class="text-sm text-ink-secondary">{{ entry.afterMoving.moved }}</p>
+        <p v-if="entry.afterMoving.asMoved" class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-ink-secondary">
+          <span>{{ entry.afterMoving.asMoved.lead }}:</span>
+          <template v-for="(pill, i) in asMovedPillList" :key="pill.key">
+            <span v-if="i" class="sr-only">, </span>
+            <span :class="pill.class">{{ pill.text }}</span>
+          </template>
+        </p>
+        <p v-else class="text-sm text-ink-secondary">{{ entry.afterMoving.moved }}</p>
         <p class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-ink-secondary">
           <span>{{ entry.afterMoving.since }}:</span>
-          <template v-for="(pill, i) in afterMovingPillList" :key="pill.badge">
+          <template v-for="(pill, i) in afterMovingPillList" :key="pill.key">
             <span v-if="i" class="sr-only">, </span>
-            <span class="tabular-nums" :class="[PILL_CLASS, BADGE_CLASS[pill.badge]]">{{ pill.text }}</span>
+            <span :class="pill.class">{{ pill.text }}</span>
           </template>
           <template v-if="entry.afterMoving.laws">
             <span v-if="afterMovingPillList.length" class="sr-only">, </span>
