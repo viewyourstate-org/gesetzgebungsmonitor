@@ -49,7 +49,8 @@ export type StationOutcome =
 
 /**
  * What came of the motion's own Textgegenüberstellung (`asMoved` on the
- * fact, `measureAfterMoving`), for the script's summary:
+ * fact, `measureAfterMoving`), for the script's summary and for how long the
+ * live count keeps it (`antragAfterMovingLive.ts`):
  *  - `counted`: read and counted, the counts are on the fact;
  *  - `none-published`: none among Parliament's documents of the motion;
  *  - `unreadable`: there is one and the page shows a sentence in its place
@@ -57,7 +58,8 @@ export type StationOutcome =
  *  - `new-law`: the motion makes a law, and the page shows no such section;
  *  - `no-change`: no § of it carries a kind of change;
  *  - `error`: a source did not answer;
- *  - `not-asked`: no comparison to stand beside, or a committee's motion.
+ *  - `not-asked`: no comparison to stand beside, a committee's motion, or
+ *    the comparison alone was asked for.
  */
 export type AsMovedNote = 'counted' | 'none-published' | 'unreadable' | 'new-law' | 'no-change' | 'error' | 'not-asked'
 

@@ -35,9 +35,10 @@ import { pickBgblIForItem } from '../ris/bgblVorlage'
 import { getBgblTeil1Year } from '../ris/bgblService'
 import type { BgblRecord } from '../ris/bgblJoin'
 import { BGBL_AUTH_FROM, yearsOfPeriod } from '../ris/skippedLaws'
+import { createSlots } from '../upstream/slots'
 import { ANTRAG_AFTER_MOVING, afterMovingEntryFor } from './antragAfterMovingFile'
 import { afterMovingMeasuredOf } from '#shared/utils/antragAfterMoving'
-import { countAfterMovingLive } from './antragAfterMovingLive'
+import { countAfterMovingLive, countAsMovedLive } from './antragAfterMovingLive'
 import type { LiveAfterMoving } from './antragAfterMovingOutcome'
 import { getAntragStatementCounts, type AntragStatementCounts } from './antragStatementCounts'
 import { antragRowOf, classifyAntrag, committeeMotionsOf, compareAntragRows, needsReading, readAntragDetail, type AntragReading } from './antraege'
@@ -56,13 +57,20 @@ const COUNTS_BUDGET_MS = 8_000
 /**
  * „Gesetzestext seit der Einbringung" counted live (22.12.2026,
  * `antragAfterMovingLive.ts`), for the decided Anträge the file holds
- * nothing for: two at a time, since each is three or four comparisons one
- * after the other, each several documents. The wait ends 6 s after the
- * records are in, and never later than 24 s after the request began, so
- * that the lists, the records and the count stay inside the page's 30 s
- * for `/api/antraege` (`LEVEL_BUDGET_MS`; branch review, 22.12.2026: a
- * second 6 s after the records' 20 s could pass it). What is not counted
- * in time goes on into the cache for the next request.
+ * nothing for, in two kinds of work, each in pools of its own of this size.
+ * The comparisons, three or four per Antrag one after the other and each
+ * several documents: one pool for the Anträge that need no record
+ * (`liveSoon`), one for the rest once the records are in (`liveLater`). And
+ * on top, for an Initiativantrag once it is compared, its
+ * Textgegenüberstellung, the Gesetzestext and the check of its §§ against
+ * RIS: one pool for all. Apart, so that a slow check keeps neither a finished
+ * comparison from its row nor the next one from its turn (branch review,
+ * 28.12.2026). One wait for both: it ends 6 s after the records are in, and
+ * never later than 24 s after the request began, so that the lists, the
+ * records and the count stay inside the page's 30 s for `/api/antraege`
+ * (`LEVEL_BUDGET_MS`; branch review, 22.12.2026: a second 6 s after the
+ * records' 20 s could pass it). What is not counted in time goes on into
+ * its cache for the next request, in the same pools.
  */
 const LIVE_CONCURRENCY = 2
 const LIVE_BUDGET_MS = 6_000
@@ -139,10 +147,31 @@ export async function getAntraege(gp: string): Promise<AntraegeResponse> {
   type Live = { kind: AntragKind; row: Pick<AntragListRow, 'inr' | 'status' | 'voteCarried'>; bgbl: { nummer: string; datum: string } | null }
   const liveKey = (kind: AntragKind, inr: number) => `${kind}-${inr}`
   const live = new Map<string, LiveAfterMoving>()
-  const countLive = (list: Live[]) => mapWithConcurrency(list, LIVE_CONCURRENCY, async ({ kind, row, bgbl }) => {
-    const found = await countAfterMovingLive(gp, kind, row.inr, bgbl?.nummer ?? null).catch(() => null)
-    if (found) live.set(liveKey(kind, row.inr), found)
-  })
+  // One pool for the Textgegenüberstellungen of both lists below. Slots, not
+  // `mapWithConcurrency`: they join as their comparisons come in.
+  const asMovedSlots = createSlots(LIVE_CONCURRENCY)
+  const addAsMoved = async (inr: number, { fact, on }: LiveAfterMoving): Promise<void> => {
+    if (fact.kind !== 'compared') return
+    const release = await asMovedSlots.acquire()
+    try {
+      const asMoved = await countAsMovedLive(gp, inr).catch(() => null)
+      // A fact of its own: the one found is the cache's.
+      if (asMoved) live.set(liveKey('initiativantrag', inr), { fact: { ...fact, asMoved }, on })
+    } finally {
+      release()
+    }
+  }
+  const countLive = async (list: Live[]): Promise<void> => {
+    const added: Promise<void>[] = []
+    await mapWithConcurrency(list, LIVE_CONCURRENCY, async ({ kind, row, bgbl }) => {
+      const found = await countAfterMovingLive(gp, kind, row.inr, bgbl?.nummer ?? null).catch(() => null)
+      if (!found) return
+      live.set(liveKey(kind, row.inr), found)
+      // Not awaited here: it must not hold the comparisons' place.
+      if (kind === 'initiativantrag') added.push(addAsMoved(row.inr, found))
+    })
+    await Promise.all(added)
+  }
   const wantsLive = ({ kind, row, bgbl }: Live, reading: AntragReading | undefined): boolean => {
     if (ANTRAG_AFTER_MOVING[gp]?.[kind] === undefined) return false
     const state = classifyAntrag(row, { running, promulgated: bgbl !== null, reading })

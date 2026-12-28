@@ -10,6 +10,15 @@
  * page; `/api/antraege` counts those here, within a budget of its own
  * (`antraegeService.ts`), through the same comparisons the script makes
  * (`measureAfterMoving`, also the script's).
+ *
+ * TWO COUNTS, EACH WITH A CACHE OF ITS OWN (28.12.2026): the comparisons
+ * (`countAfterMovingLive`, the row's second line) and what the motion
+ * changed in the law in force when it was moved, from its own
+ * Textgegenüberstellung (`countAsMovedLive`, `asMoved`, the first). The
+ * script waits for both and writes them together; the list shows the
+ * comparison as soon as it is there and adds the other when it arrives, so a
+ * Textgegenüberstellung that is slow or fails never costs a row its
+ * comparison, nor the comparison its day in the cache.
  */
 import type { AntragKind, LawStationId, ProcedureRoot } from '#shared/types'
 import { annexAsMovedCounts } from '#shared/utils/annexRowGroups'
@@ -59,7 +68,7 @@ async function measureAsMoved(gp: string, inr: number): Promise<AsMovedMeasured>
   try {
     const annex = await parliamentAnnex(gp, inr, 'A')
     if (!annex.html && !annex.pdf) return { counts: null, note: 'none-published', reason: null }
-    // Side by side, as the page asks them: the live count waits for both.
+    // Side by side, as the page asks them.
     const [laws, comparison] = await Promise.all([getRootAmendedLaws(root), getVorlageTextComparison(root)])
     if (laws.createsNewLaw) return { counts: null, note: 'new-law', reason: null }
     if (!comparison.available) return { counts: null, note: 'unreadable', reason: comparison.unavailableReason }
@@ -69,29 +78,6 @@ async function measureAsMoved(gp: string, inr: number): Promise<AsMovedMeasured>
     return { counts: null, note: 'error', reason: String((err as Error)?.message ?? err).slice(0, 200) }
   }
 }
-
-/**
- * `measureAsMoved` within `withinMs`, for the live count: `/api/antraege`
- * waits a few seconds for a motion's count (`antraegeService.ts`), and a
- * slow Textgegenüberstellung must not take the comparison's lines with it.
- * Late is the note `error`: the fact goes out with the units as moved, is
- * kept five minutes (`NOT_COUNTED_MS`) and asked again, by when the reading
- * that went on in the background is in the cache.
- */
-async function measureAsMovedWithin(gp: string, inr: number, withinMs: number): Promise<AsMovedMeasured> {
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const late = new Promise<AsMovedMeasured>((resolve) => {
-    timer = setTimeout(() => resolve({ counts: null, note: 'error', reason: `nicht innerhalb von ${withinMs} ms` }), withinMs)
-  })
-  try {
-    return await Promise.race([measureAsMoved(gp, inr), late])
-  } finally {
-    clearTimeout(timer)
-  }
-}
-
-/** How long the live count waits for a motion's Textgegenüberstellung. */
-const AS_MOVED_LIVE_MS = 3_000
 
 /**
  * One Antrag's steps and its fact: the text as moved against each later
@@ -110,10 +96,11 @@ const AS_MOVED_LIVE_MS = 3_000
  * `asMovedNote` why there are none, with the source's or the service's own
  * words in `asMovedReason`. A committee's motion has none
  * (`vorlageTexts.ts`), and a row without a comparison has no lines.
- * `asMovedWithinMs`: the live count's limit for that part
- * (`measureAsMovedWithin`); the script gives none and waits.
+ * `withAsMoved: false` gives the comparison alone, nothing read or waited
+ * for beside it: the live count's way, which reads the other part on its own
+ * (`countAsMovedLive`).
  */
-export async function measureAfterMoving(root: ProcedureRoot, promulgated: boolean, asMovedWithinMs?: number): Promise<{
+export async function measureAfterMoving(root: ProcedureRoot, promulgated: boolean, { withAsMoved = true }: { withAsMoved?: boolean } = {}): Promise<{
   at: Record<AfterMovingStation, StationOutcome>
   committeeToPlenary: StationOutcome | null
   fact: AfterMoving | null
@@ -130,8 +117,8 @@ export async function measureAfterMoving(root: ProcedureRoot, promulgated: boole
   }
   const committeeToPlenary = at.ausschuss.kind === 'compared' && at.plenum.kind !== 'absent' ? await compareStations(root, 'ausschuss', 'plenum') : null
   const fact = afterMovingFromOutcomes(at, committeeToPlenary)
-  if (fact?.kind === 'compared' && root.ityp === 'A') {
-    const { counts, note, reason } = asMovedWithinMs === undefined ? await measureAsMoved(root.gp, root.inr) : await measureAsMovedWithin(root.gp, root.inr, asMovedWithinMs)
+  if (withAsMoved && fact?.kind === 'compared' && root.ityp === 'A') {
+    const { counts, note, reason } = await measureAsMoved(root.gp, root.inr)
     return { at, committeeToPlenary, fact: counts ? { ...fact, asMoved: counts } : fact, asMovedNote: note, asMovedReason: reason }
   }
   return {
@@ -148,27 +135,29 @@ export async function measureAfterMoving(root: ProcedureRoot, promulgated: boole
 /**
  * How long a count that did not come is kept: a source that failed is not
  * asked again on every view of the list, each Antrag being three or four
- * comparisons (branch review, 22.12.2026).
+ * comparisons (branch review, 22.12.2026), or a document and the check of
+ * its §§ against RIS.
  */
 const NOT_COUNTED_MS = 5 * 60_000
 
 /**
- * The count, kept a day as every comparison is (`law-diff` beneath it).
+ * The comparison's count, kept a day as every comparison is (`law-diff`
+ * beneath it).
  * Keyed by the Kundmachung too (`afterMovingLiveKey`): one found later is
  * counted afresh. No count where a source failed, nor where RIS names the
  * Kundmachung and the comparison does not have it yet (Parliament's record
  * not yet linked, or `law-diff` still holding the day before it): a count
  * that stops at the Plenarfassung of a promulgated law is the state the
  * file's entries are dropped for (`afterMovingEntryFor`). Neither is kept
- * longer than `NOT_COUNTED_MS`, nor is a count whose Textgegenüberstellung
- * a source did not give: it is shown, with the units as moved in line 1, and
- * asked again.
+ * longer than `NOT_COUNTED_MS`. The motion's Textgegenüberstellung is no
+ * part of it (`readAsMovedLive`): what became of that says nothing about how
+ * long a comparison holds.
  */
 const readAfterMovingLive = defineCachedFunction(
   async (gp: string, kind: AntragKind, inr: number, promulgation: string | null): Promise<Gathered<LiveAfterMoving | null>> => {
-    const { at, fact, asMovedNote } = await measureAfterMoving(afterMovingRootOf(gp, kind, inr), promulgation !== null, AS_MOVED_LIVE_MS)
+    const { at, fact } = await measureAfterMoving(afterMovingRootOf(gp, kind, inr), promulgation !== null, { withAsMoved: false })
     const counted = liveFactOf(fact, at.bgbl, promulgation)
-    return { value: counted.fact ? { fact: counted.fact, on: todayIso() } : null, complete: counted.settled && asMovedNote !== 'error' }
+    return { value: counted.fact ? { fact: counted.fact, on: todayIso() } : null, complete: counted.settled }
   },
   {
     name: 'antrag-after-moving-live',
@@ -180,7 +169,37 @@ const readAfterMovingLive = defineCachedFunction(
   },
 )
 
-/** The Antrag's fact counted now, or null where a source failed. `promulgation`: its BGBl number, null before. */
+/** The Antrag's comparison counted now, never with `asMoved`, or null where a source failed. `promulgation`: its BGBl number, null before. */
 export async function countAfterMovingLive(gp: string, kind: AntragKind, inr: number, promulgation: string | null): Promise<LiveAfterMoving | null> {
   return (await readAfterMovingLive(gp, kind, inr, promulgation)).value
+}
+
+/**
+ * What an Initiativantrag changed in the law in force when it was moved
+ * (`measureAsMoved`), kept a day too. Keyed by the Antrag alone: it holds
+ * the text as moved against the law in force, which no Kundmachung of the
+ * Antrag changes. That there is nothing to count (no such document, one that
+ * cannot be read, a new law, no § with a change) is an answer and kept as
+ * one; only a source that failed is asked again after `NOT_COUNTED_MS`. No
+ * time limit in here: it would end the wait and not the work, and free the
+ * pool's slot (`antraegeService.ts`) for the next one beside it.
+ */
+const readAsMovedLive = defineCachedFunction(
+  async (gp: string, inr: number): Promise<Gathered<AsMovedCounts | null>> => {
+    const { counts, note } = await measureAsMoved(gp, inr)
+    return { value: counts, complete: note !== 'error' }
+  },
+  {
+    name: 'antrag-as-moved-live',
+    base: DERIVED_CACHE,
+    getKey: (gp: string, inr: number) => `${gp}-${inr}`,
+    maxAge: DERIVED_ANALYSIS_TTL_S,
+    swr: false,
+    validate: keepIncompleteFor(NOT_COUNTED_MS),
+  },
+)
+
+/** The first line's counts of an Initiativantrag (`asMoved` on the fact), or null where there are none or a source failed: the row then says the units as moved. */
+export async function countAsMovedLive(gp: string, inr: number): Promise<AsMovedCounts | null> {
+  return (await readAsMovedLive(gp, inr)).value
 }
