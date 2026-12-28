@@ -132,10 +132,12 @@ holds, and the other areas: `docs/decisions.md`.
   wide to place a single draft. Before a station's frame gets a row, ask
   whether the comparison under it already answers the question. One exception
   (maintainer): the list's row of an Initiativantrag or a committee's motion
-  shows the counts from the text as moved to its latest text, because only a
-  list can find a motion filled after it was moved. Counts, never a share, a
-  bar, a colour, a mark or an order by them (`lists.md`, „Gesetzestext seit
-  der Einbringung").
+  shows what the motion as moved changes in the law in force and what became
+  of its text since, each as the pills of its comparison on the motion's
+  page, in their words and colours, because only a list can find a motion
+  filled after it was moved. Counts per kind, never a share, a bar, a mark of
+  its own or an order by them (`lists.md`, „Gesetzestext seit der
+  Einbringung").
 - **No change figure is read as the effect of a Stellungnahme.** Nearly every
   draft changes between Begutachtung and Vorlage
   (`scripts/corpus/aenderungsrate.ts`), and committees change texts with or

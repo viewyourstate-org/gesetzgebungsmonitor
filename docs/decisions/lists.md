@@ -4,7 +4,7 @@ paths:
   - "app/pages/bund/{index,anliegen,entwuerfe/index}.vue"
   - "app/pages/laender/{*,*/index}.vue"
   - "app/composables/{useDraftList,useDraftFilters,useFullTextSearch,useArrivalQuery,usePagedList}.ts"
-  - "app/utils/{doors,home,siteNav,draftFilters,draftListCopy,landChoice,fetchKey,siteSearch,listState,entryView,pagedList,topics}.ts"
+  - "app/utils/{doors,home,siteNav,draftFilters,draftListCopy,landChoice,fetchKey,siteSearch,listState,entryView,entryPath,entryNew,pagedList,topics}.ts"
   - "app/components/{entry,search}/**"
   - "app/components/land/LandChoice.vue"
   - "shared/utils/{searchHaystack,draftOrder,queryParams,topics,levelPaths}.ts"
@@ -168,33 +168,31 @@ and the search answer. How a list loads and words its notes:
 
 ## „Gesetzestext seit der Einbringung"
 
-- **A decided or promulgated motion's row says what became of its text after
-  it was moved** (maintainer; `shared/utils/antragAfterMoving.ts`). The text
-  as moved is held against the latest there is (Kundmachung, else
-  Plenarfassung, else Ausschussfassung) by `getRootLawDiff`, the function
-  behind the comparison on the motion's page, never a copy. An Antrag decided
-  without a changed text and not yet promulgated says nothing about its text
-  (`framing.md`, „Text unverändert beschlossen"). The row has two lines, each the pills of its
-  comparison on the motion's page (maintainer): first what the motion as
-  moved changes in the law in force, counted as the legend of „Was ändert der
-  Entwurf?" counts its §§, the check's marks included; under it what
-  happened to the motion since, same words and colours as on the page, none
-  set apart; one pill „unverändert" where nothing did. Where the page shows
-  no Textgegenüberstellung the first line is the number of units as moved:
-  the row never says more than the page. A figure beside „unverändert" read
-  as that many changes, and an arrow from count to count hid units in and
-  out that cancel. „Trägerrakete" is never our label: the
-  „Methode" quotes it as Parliament's word, with its source.
-- **No filter, no threshold and no order by these counts** (maintainer,
-  28.12.2026; `shared/utils/draftList/afterMoving.ts`). The pills stand in
-  every counted row, so the row says it: the select „geändert / unverändert"
-  and the link to it from `/bund` went when the rows began to carry both
-  lines. No official body set a yardstick for how much change fills a motion
-  (`antragAfterMoving.ts`), so nothing marks, sorts or narrows by the counts.
-  A decided motion's row without the lines is never silent: the list and
-  `/bund` count such rows once, each with whose gap it is
-  (`afterMovingGapNotes`), and the motion's page names its reason. An address
-  that still carries `?nachher=` is the list without it.
+- **A decided or promulgated motion's row says what its text changes and what
+  became of it after it was moved** (maintainer;
+  `shared/utils/antragAfterMoving.ts`). Two lines, each the pills of its
+  comparison on the motion's page, in the same words and colours, none set
+  apart. First what the motion as moved changes in the law in force, counted
+  as the legend of „Was ändert der Entwurf?" counts its §§, the check's marks
+  included. Under it what happened to the text since: the text as moved held
+  against the latest there is (Kundmachung, else Plenarfassung, else
+  Ausschussfassung) by `getRootLawDiff`, the function behind the comparison
+  on the motion's page, never a copy; one pill „unverändert" where nothing
+  did. Where the page shows no Textgegenüberstellung the first line is the
+  number of units as moved: the row never says more than the page. An Antrag
+  decided without a changed text and not yet promulgated has no lines
+  (`framing.md`, „Text unverändert beschlossen"). Rejected: a figure beside
+  „unverändert", which read as that many changes, and an arrow from count to
+  count, which hid units in and out that cancel. „Trägerrakete" is never our
+  label: the „Methode" quotes it as Parliament's word, with its source.
+- **No filter, no threshold and no order by these counts** (maintainer;
+  `shared/utils/draftList/afterMoving.ts`). The pills stand in every counted
+  row, so the row says it. No official body set a yardstick for how much
+  change fills a motion (`antragAfterMoving.ts`), so nothing marks, sorts or
+  narrows by the counts. A row whose comparison could not be made is never
+  silent: the list and `/bund` count such rows once, each with whose gap it
+  is (`afterMovingGapNotes`), and the motion's page names its reason. An
+  address that still carries `?nachher=` is the list without it.
 - **The past stands in a committed file, what was decided since is counted
   live** (maintainer; `pnpm corpus:antrag-fuellung -- --gp <GP> --write`,
   `shared/data/antrag-nach-einbringung.json`, `antragAfterMovingLive.ts`). A
