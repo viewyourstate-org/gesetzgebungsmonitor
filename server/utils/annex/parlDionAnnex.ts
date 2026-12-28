@@ -16,6 +16,7 @@
  *
  * PURE.
  */
+import { PARAGRAPH_NUMBER } from '../../../shared/utils/paragraphNumber'
 import { decodeEntities } from '../parliament/htmlText'
 
 const HEADER_RE = /Geltende Fassung lt\. BKA\/RIS/i
@@ -74,8 +75,11 @@ const emptied = (cell: string) => cell.replace(/^(<td\b[^>]*>)[\s\S]*(<\/td>)$/i
  * the new §, whose text stands under it. The § it stands after only says
  * where.
  */
-const INSERTS_PARAGRAPH_RE =
-  /^\d+[a-z]?\.\s+(?:\(\s*(?:Verfassungs|Grundsatz)bestimmung\s*\)\s*)?Nach (?:dem )?§\s*\d+[a-z]*\s+wird (?:folgender(?: neuer)?|ein neuer) §\s*(\d+[a-z]*)(?:\s+samt (?:Abschnitts)?[üÜ]berschrift)?\s+(?:eingefügt|angefügt)\s*:?$/
+const INSERTS_PARAGRAPH_RE = new RegExp(
+  String.raw`^\d+[a-z]?\.\s+(?:\(\s*(?:Verfassungs|Grundsatz)bestimmung\s*\)\s*)?Nach (?:dem )?§\s*${PARAGRAPH_NUMBER}\s+wird (?:folgender(?: neuer)?|ein neuer) §\s*(${PARAGRAPH_NUMBER})(?:\s+samt (?:Abschnitts)?[üÜ]berschrift)?\s+(?:eingefügt|angefügt)\s*:?$`,
+)
+/** A § an instruction names, its number whole: „§ 365m1" is not § 365m (`PARAGRAPH_NUMBER`). */
+const NAMED_PARAGRAPH_RE = new RegExp(String.raw`§\s*(${PARAGRAPH_NUMBER})`, 'g')
 
 /**
  * What an instruction („1. In § 34 Abs. 2 wird …", „2. Dem § 56a wird
@@ -98,7 +102,7 @@ export function instructionDesignation(text: string): string | null | undefined 
   const inserted = INSERTS_PARAGRAPH_RE.exec(head)
   if (inserted) return `§ ${inserted[1]!}`
   if (head.includes('§§')) return null
-  const paras = new Set([...head.matchAll(/§\s*(\d+[a-z]*)/g)].map((m) => m[1]!))
+  const paras = new Set([...head.matchAll(NAMED_PARAGRAPH_RE)].map((m) => m[1]!))
   if (paras.size > 0) return paras.size === 1 ? `§ ${[...paras][0]!}` : null
   const articles = new Set([...head.matchAll(/\bArt(?:ikel|\.)?\s*(\d+[a-z]*|[IVXLC]+)\b/g)].map((m) => m[1]!))
   return articles.size === 1 ? `Artikel ${[...articles][0]!}` : null

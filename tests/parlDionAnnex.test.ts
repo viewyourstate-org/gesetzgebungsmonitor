@@ -157,3 +157,17 @@ describe('parlDionTwoColumns — two instructions over the same text', () => {
     expect(out).toContain('<span class=991GldSymbol>§ 180.</span> <span class=msoIns>(4) Neuer Absatz.')
   })
 })
+
+// The Gewerbeordnung has § 365m1 beside § 365m. Read with a pattern of the
+// reader's own, „§ 365m1" was § 365m, and its rows stood under the other §
+// (3/A XXVIII, 28.12.2026).
+describe('instructionDesignation — the number of a § whole', () => {
+  it('keeps the digits a law sets behind the letter', () => {
+    expect(instructionDesignation('2. § 365m1 Abs. 5 Z 1 und 2 lautet:')).toBe('§ 365m1')
+    expect(instructionDesignation('3. Nach § 365m wird folgender § 365m1 eingefügt:')).toBe('§ 365m1')
+    expect(instructionDesignation('4. In § 365m Abs. 1 und § 365m1 Abs. 2 entfällt jeweils das Wort „nicht“.')).toBeNull()
+  })
+  it('does not take a word glued to the number for a part of it', () => {
+    expect(instructionDesignation('5. In § 42wird nach Abs. 1 folgender Abs. 1a eingefügt:')).toBe('§ 42')
+  })
+})
