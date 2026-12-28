@@ -10,9 +10,9 @@
 import type { LawDiffUnit } from '#shared/types'
 import type { DiffBadge } from '#shared/utils/annexRowGroups'
 
-// Moved to `shared/utils/annexRowGroups.ts`, so the server counts a Textgegenüberstellung as the page does;
-// re-exported here so the importers stay as they are.
-export { noBadgeCounts, paragraphBadge } from '#shared/utils/annexRowGroups'
+// The kinds and their counting live in `shared/utils/annexRowGroups.ts`, so the server counts a
+// Textgegenüberstellung as the page does. Only the type is passed on: a value re-exported here would
+// take that module along into every list, which draws the pills and groups no rows.
 export type { DiffBadge } from '#shared/utils/annexRowGroups'
 
 /** The pill of one unit, as the server decided its kind. */

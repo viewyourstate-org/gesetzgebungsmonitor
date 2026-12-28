@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { LawDiffUnit } from '../shared/types'
-import { BADGE_CLASS, BADGE_ORDER, type DiffBadge, GUTTER_CLASS, badgeCounts, badgeLabels, lawUnitBadge, noBadgeCounts, paragraphBadge } from '../app/utils/diffBadges'
+import { BADGE_CLASS, BADGE_ORDER, type DiffBadge, GUTTER_CLASS, badgeCounts, badgeLabels, lawUnitBadge } from '../app/utils/diffBadges'
+import { noBadgeCounts, paragraphBadge } from '../shared/utils/annexRowGroups'
 
 const counts = (over: Partial<Record<string, number>> = {}) => ({
   unchanged: 0,

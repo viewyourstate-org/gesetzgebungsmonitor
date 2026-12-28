@@ -111,7 +111,7 @@ import { PARLIAMENT, getJson, scriptUserAgent } from '../lib/http'
 import { cachedJson } from '../lib/diskCache'
 import { fetchBgblRecords } from '../lib/corpus'
 import { argFlag, argPair } from '../lib/args'
-import { AFTER_MOVING_PERIODS, type AfterMoving, type AfterMovingPeriod } from '../../shared/utils/antragAfterMoving'
+import { AFTER_MOVING_PERIODS, AS_MOVED_PERIODS, type AfterMoving, type AfterMovingPeriod } from '../../shared/utils/antragAfterMoving'
 import { AFTER_MOVING_LATER, type AsMovedNote, type StationOutcome } from '../../server/utils/parliament/antragAfterMovingOutcome'
 
 const SCRIPT = 'corpus/antragFuellung'
@@ -599,5 +599,6 @@ if (write) {
   const ordered = Object.fromEntries(Object.keys(all).sort((a, b) => a.localeCompare(b)).map((k) => [k, all[k]]))
   await writeFile(file, JSON.stringify(ordered, null, 1) + '\n')
   if (!AFTER_MOVING_PERIODS.includes(gp)) console.error(`GP ${gp} fehlt in AFTER_MOVING_PERIODS (shared/utils/antragAfterMoving.ts): dort eintragen, sonst nennt die Methode sie nicht.`)
+  if (!AS_MOVED_PERIODS.includes(gp) && Object.values(entries).some((f) => f.kind === 'compared' && f.asMoved)) console.error(`GP ${gp} fehlt in AS_MOVED_PERIODS (shared/utils/antragAfterMoving.ts): dort eintragen, sonst nennt die Methode ihre Textgegenüberstellungen nicht als gezählt.`)
   console.error(`${file}: GP ${gp}, ${Object.keys(entries).length} ${committee ? 'Ausschussanträge' : 'Anträge'} geschrieben${failed.length ? `; nicht geschrieben, weil eine Quelle nicht antwortete: ${failed.map((r) => r.citation).join(', ')} — noch einmal laufen lassen` : ''}${withoutAnnex.length ? `; ohne die Zählung der Textgegenüberstellung geschrieben, weil eine Quelle nicht antwortete: ${withoutAnnex.map((r) => r.citation).join(', ')} — noch einmal laufen lassen` : ''}`)
 }

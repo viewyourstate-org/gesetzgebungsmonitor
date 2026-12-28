@@ -20,7 +20,8 @@
  */
 import type { EnactedLawsResponse, EnactedParagraph } from '#shared/types'
 import { risSource } from '#shared/utils/provenance'
-import { badgeLabels, noBadgeCounts } from '~/utils/diffBadges'
+import { badgeLabels } from '~/utils/diffBadges'
+import { noBadgeCounts } from '#shared/utils/annexRowGroups'
 import { placeAtParagraphs } from '~/utils/annexGroups'
 import { enactedHaystack, everyLawEnd, newLawGapDe, newLawGroups, newLawKey } from '~/utils/newLawGroups'
 

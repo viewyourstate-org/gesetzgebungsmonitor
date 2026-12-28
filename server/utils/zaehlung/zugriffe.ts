@@ -139,12 +139,9 @@ export function nachFilter(
     const teile = filterSchluesselTeile(key)
     if (!teile) continue
     /* The filter `nachher` went on 28.12.2026 (`AFTER_MOVING_FORMER_FILTER_DE`):
-     * no fetch counts under it any more, and these rows are its past. In it
-     * `nachher=neu` was counted until the merge of 27.12.2026: `geaendert` is
-     * the union of the two old values, and a row of its own would stand as
-     * raw `nachher=neu` on `/zugriffe`, which has no name for it. */
-    const merged = teile.param === 'nachher' && teile.wert === 'neu' ? 'geaendert' : teile.wert
-    const wert = teile.param === 'eingebracht' ? GESETZT : merged
+     * no fetch counts under it any more, and its rows are its past, each
+     * under the value it was counted for. */
+    const wert = teile.param === 'eingebracht' ? GESETZT : teile.wert
     const id = `${teile.liste}|${teile.param}=${wert}`
     let r = rows.get(id)
     if (!r) {

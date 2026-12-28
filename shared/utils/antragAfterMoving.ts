@@ -112,8 +112,10 @@ export type AfterMoving =
      * Law in force → motion as moved. Absent where no Textgegenüberstellung
      * was counted: none among Parliament's documents of the motion, it could not be read, the page
      * shows none (a committee's motion, a new law, no § with a change), a
-     * source failed, or the run predates the count. Which of them it was is
-     * not kept: the row then says the units as moved instead.
+     * source failed, the run predates the count, or a live count's
+     * Textgegenüberstellung was not in within the list's wait
+     * (`antraegeService.ts`). Which of them it was is not kept: the row then
+     * says the units as moved instead.
      */
     asMoved?: AsMovedCounts
   }
@@ -130,6 +132,14 @@ export type AfterMoving =
  * the two equal, and the script warns when it writes a period not listed.
  */
 export const AFTER_MOVING_PERIODS: readonly string[] = ['XXVI', 'XXVII', 'XXVIII']
+
+/**
+ * The periods whose Initiativanträge carry the counts of their own
+ * Textgegenüberstellung in the file (`asMoved`, the row's first line): fewer
+ * than the file holds, since the count came later (28.12.2026). Kept here
+ * for the same reason and held by the same test and warning.
+ */
+export const AS_MOVED_PERIODS: readonly string[] = ['XXVIII']
 
 /** One kind's run of a period: its day and the facts by the motion's number. */
 export interface AfterMovingRun {

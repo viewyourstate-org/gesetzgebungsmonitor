@@ -10,7 +10,7 @@
   lines do.
 -->
 <script setup lang="ts">
-import { AFTER_MOVING_PERIODS_DE, TRAEGERRAKETEN_SOURCE } from '~/utils/afterMoving'
+import { AFTER_MOVING_PERIODS_DE, AS_MOVED_PERIODS_DE, TRAEGERRAKETEN_SOURCE } from '~/utils/afterMoving'
 </script>
 
 <template>
@@ -52,7 +52,7 @@ import { AFTER_MOVING_PERIODS_DE, TRAEGERRAKETEN_SOURCE } from '~/utils/afterMov
       Parlaments nennt kurze Anträge, die erst im Ausschuss ihren Inhalt
       bekommen, „Trägerraketen“ (<ExternalLink :href="TRAEGERRAKETEN_SOURCE.href" class="link-inline">{{ TRAEGERRAKETEN_SOURCE.label }}</ExternalLink>).
       Gezählt ist für {{ AFTER_MOVING_PERIODS_DE }}. Die
-      Textgegenüberstellungen sind bisher für die XXVIII. GP gezählt. Wurde ein Antrag nach
+      Textgegenüberstellungen sind bisher für {{ AS_MOVED_PERIODS_DE }} gezählt. Wurde ein Antrag nach
       der letzten gespeicherten Zählung beschlossen oder kundgemacht, zählt
       der Monitor ihn beim Aufruf. Die Seite jedes Antrags vergleicht die
       Texte jederzeit.

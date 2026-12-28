@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { AFTER_MOVING_PERIODS, afterMovingOf, type AfterMoving, type AfterMovingOutcome, unchangedSinceMoved } from '../shared/utils/antragAfterMoving'
+import { AFTER_MOVING_PERIODS, AS_MOVED_PERIODS, afterMovingOf, type AfterMoving, type AfterMovingOutcome, unchangedSinceMoved } from '../shared/utils/antragAfterMoving'
 import { ANTRAG_AFTER_MOVING, afterMovingEntryFor } from '../server/utils/parliament/antragAfterMovingFile'
-import { AFTER_MOVING_PERIODS_DE, afterMovingAsOfDay, afterMovingGapNotes, afterMovingPills, afterMovingRowDe, asMovedPills } from '../app/utils/afterMoving'
+import { AFTER_MOVING_PERIODS_DE, AS_MOVED_PERIODS_DE, afterMovingAsOfDay, afterMovingGapNotes, afterMovingPills, afterMovingRowDe, asMovedPills } from '../app/utils/afterMoving'
 import { BADGE_CLASS, PILL_CLASS, UNCHECKED_PILL, WITHHELD_PILL, type DiffBadge } from '../app/utils/diffBadges'
 import { periodsSpanDe } from '../app/utils/periodSpan'
 
@@ -244,6 +244,12 @@ describe('the file', () => {
   it('names the periods it holds, read off the file', () => {
     expect([...AFTER_MOVING_PERIODS].sort()).toEqual(Object.keys(ANTRAG_AFTER_MOVING).sort())
     expect(AFTER_MOVING_PERIODS_DE).toBe('die XXVI. bis XXVIII. GP')
+    // The first line's counts are in the file for fewer periods, and the Methode names those.
+    const withAsMoved = Object.entries(ANTRAG_AFTER_MOVING)
+      .filter(([, kinds]) => Object.values(kinds?.initiativantrag?.entries ?? {}).some((f) => f.kind === 'compared' && f.asMoved))
+      .map(([gp]) => gp)
+    expect([...AS_MOVED_PERIODS].sort()).toEqual(withAsMoved.sort())
+    expect(AS_MOVED_PERIODS_DE).toBe('die XXVIII. GP')
     expect(periodsSpanDe(['XXVIII'])).toBe('die XXVIII. GP')
     expect(periodsSpanDe(['XXVIII', 'XXVI', 'XXVII'])).toBe('die XXVI. bis XXVIII. GP')
     expect(periodsSpanDe(['XXVIII', 'XXVII'])).toBe('die XXVII. und XXVIII. GP')

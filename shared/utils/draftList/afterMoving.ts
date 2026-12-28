@@ -20,7 +20,7 @@
  */
 import type { AntraegeResponse, AntragRow } from '../../types'
 import type { AfterMoving } from '../antragAfterMoving'
-import { AFTER_MOVING_PERIODS, unchangedSinceMoved } from '../antragAfterMoving'
+import { AFTER_MOVING_PERIODS, AS_MOVED_PERIODS, unchangedSinceMoved } from '../antragAfterMoving'
 import { countLabelDe } from '../format'
 import { gapDe, splitGap, type GapKind } from '../gaps'
 import { parliamentDocumentSource, risSource, type SourceEntry } from '../provenance'
@@ -29,10 +29,12 @@ import { periodsSpanDe } from './periodSpan'
 /**
  * The list's former filter by its address values (`?nachher=`), which went
  * on 28.12.2026 when every counted row had come to say the fact itself:
- * the names of the rows `/zugriffe` still shows from the days it stood.
+ * the names of the rows `/zugriffe` still shows from the days it stood,
+ * each under the name its value had while a reader could choose it.
  */
 export const AFTER_MOVING_FORMER_FILTER_DE = {
-  geaendert: 'Gesetzestext seit der Einbringung: geändert (früherer Filter)',
+  neu: 'Gesetzestext seit der Einbringung: mit neuen Bestimmungen (früherer Filter)',
+  geaendert: 'Gesetzestext seit der Einbringung: nur geändert (früherer Filter)',
   unveraendert: 'Gesetzestext seit der Einbringung: unverändert (früherer Filter)',
 } as const
 
@@ -202,3 +204,6 @@ export function afterMovingSources(rows: readonly Pick<AntragRow, 'afterMoving'>
 
 /** The periods the file holds, as running text („die XXVI. bis XXVIII. GP"). */
 export const AFTER_MOVING_PERIODS_DE = periodsSpanDe(AFTER_MOVING_PERIODS)
+
+/** The periods whose Textgegenüberstellungen are counted for the first line, as running text. */
+export const AS_MOVED_PERIODS_DE = periodsSpanDe(AS_MOVED_PERIODS)

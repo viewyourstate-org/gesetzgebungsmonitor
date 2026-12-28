@@ -199,18 +199,21 @@ describe('fasseZusammen by filter value', () => {
     expect(JSON.stringify(s.nachFilter)).not.toMatch(/ÖVP|SPÖ|GRÜNE/)
   })
 
-  it('keeps the rows of the former filter `nachher`, its old value `neu` summed into `geaendert`, each with a name', () => {
+  it('keeps the rows of the former filter `nachher` under the three values it had, each with a name', () => {
     const days = [
       day('2026-12-21', {}),
       day('2026-12-22', { 'bund|nachher=neu': { aufrufe: 3, bots: 1 }, 'bund|nachher=geaendert': { aufrufe: 2, bots: 0 }, 'bund|nachher=unveraendert': { aufrufe: 1, bots: 0 } }),
       day('2026-12-23', { 'bund|nachher=geaendert': { aufrufe: 4, bots: 2 } }),
     ]
     const { zeilen } = fasseZusammen(days, new Date('2026-12-23T15:00:00Z'), null).nachFilter
+    // „mit neuen Bestimmungen" and „nur geändert" were two values to the reader who chose one: summed, the row would say a name no filter had.
     expect(zeilen).toEqual([
-      { liste: 'bund', param: 'nachher', wert: 'geaendert', ministerium: null, aufrufe: 9, bots: 3 },
+      { liste: 'bund', param: 'nachher', wert: 'geaendert', ministerium: null, aufrufe: 6, bots: 2 },
+      { liste: 'bund', param: 'nachher', wert: 'neu', ministerium: null, aufrufe: 3, bots: 1 },
       { liste: 'bund', param: 'nachher', wert: 'unveraendert', ministerium: null, aufrufe: 1, bots: 0 },
     ])
     for (const z of zeilen) expect(AFTER_MOVING_FORMER_FILTER_DE).toHaveProperty(z.wert)
+    expect(Object.keys(AFTER_MOVING_FORMER_FILTER_DE).sort()).toEqual(['geaendert', 'neu', 'unveraendert'])
   })
 
   it('says nothing was split before a day held the map', () => {
