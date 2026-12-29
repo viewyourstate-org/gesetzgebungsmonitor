@@ -876,10 +876,11 @@ describe('contrast of the marks (WCAG 1.4.11: 3:1)', () => {
 })
 
 describe('the legend of the dots (`MethodEntryPath`)', () => {
-  it('stands in the Methode of every list that draws the strip, with that list\'s word for a row', () => {
-    // The Anliegen list had no Methode, and so no legend, until 29.12.2026.
+  it('stands in the Methode of every full list that draws the strip and of the decided Anträge on /bund, with that list\'s word for a row', () => {
+    // The Anliegen list had no Methode, and so no legend, until 29.12.2026; the Anträge on `/bund` had theirs without it.
     const legends: Record<string, string> = {
       'app/components/method/MethodEntwurfsliste.vue': 'entwurf',
+      'app/pages/bund/index.vue': 'entwurf',
       'app/pages/bund/anliegen.vue': 'anliegen',
       'app/components/method/MethodEuFenster.vue': 'vorhaben',
       'app/components/method/MethodEuEci.vue': 'initiative',
@@ -889,6 +890,6 @@ describe('the legend of the dots (`MethodEntryPath`)', () => {
     for (const [file, item] of Object.entries(legends)) expect(read(file), file).toContain(`<MethodEntryPath item="${item}" />`)
     // And no noun the legend knows is left without its list.
     const nouns = [...read('app/components/method/MethodEntryPath.vue').matchAll(/^ {2}(\w+): \{ der:/gm)].map((m) => m[1]!)
-    expect(nouns.sort()).toEqual(Object.values(legends).sort())
+    expect(nouns.sort()).toEqual([...new Set(Object.values(legends))].sort())
   })
 })

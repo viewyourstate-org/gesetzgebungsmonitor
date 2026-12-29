@@ -517,6 +517,7 @@ const rankedStands = computed(() => meState.value !== 'ready' || rankedShown.val
         <SourceItems :sources="linesCredit.sources" />
         <template #method>
           <dl>
+            <MethodEntryPath item="entwurf" />
             <MethodAfterMoving />
           </dl>
         </template>
