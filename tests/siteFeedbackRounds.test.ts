@@ -399,6 +399,9 @@ describe('siteFeedbackProblems', () => {
     finds((_, __, c) => { delete (c.changes[1] as { title?: string }).title }, /change filter-klubs: title is empty/)
     finds((_, __, c) => { c.changes[1]!.title = 'x'.repeat(SITE_CHANGE_TITLE_MAX + 1) }, /change filter-klubs: title is longer than 60 characters/)
     finds((_, __, c) => { c.changes[1]!.title = 'Der Filter nach Klubs kam dazu.' }, /change filter-klubs: title ends in a full stop/)
+    // Read months later, „jetzt“ names no time: the three entries of 27.12.2026 that still said it were found by hand.
+    finds((_, __, c) => { c.changes[1]!.text = 'In der Liste steht jetzt ein Filter nach Klubs.' }, /change filter-klubs: says „jetzt“/)
+    finds((_, __, c) => { c.changes[1]!.title = 'Jetzt mit Filter nach Klubs' }, /change filter-klubs: says „jetzt“/)
     finds((_, __, c) => { c.changes[1]!.concerns = ['gibt-es-nicht'] }, /names concern gibt-es-nicht, which no concern carries/)
     finds((_, __, c) => { c.changes[0]!.concerns = ['abkuerzung-me', 'abkuerzung-me'] }, /names concern abkuerzung-me twice/)
   })

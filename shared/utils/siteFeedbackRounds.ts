@@ -492,6 +492,8 @@ export function siteFeedbackProblems(
     else if (c.title.length > SITE_CHANGE_TITLE_MAX) say(`${at}: title is longer than ${SITE_CHANGE_TITLE_MAX} characters`)
     else if (/\.$/.test(c.title)) say(`${at}: title ends in a full stop`)
     if (!isText(c.text)) say(`${at}: text is empty`)
+    // An entry is read long after its day, when „jetzt" names no time (skill `ship`, 4a).
+    if ([c.title, c.text].some((t) => isText(t) && /\bjetzt\b/i.test(t))) say(`${at}: says „jetzt“; the entry is read after its day, so it tells what changed in the past tense`)
     if (!isPath(c.where)) say(`${at}: where is not a plain path on this site (one leading /, no backslash, whitespace or control character)`)
     if (c.concerns !== undefined && !Array.isArray(c.concerns)) say(`${at}: concerns is not a list`)
     const seen = new Set<string>()
