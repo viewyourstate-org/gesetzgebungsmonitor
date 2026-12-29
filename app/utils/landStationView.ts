@@ -1,6 +1,6 @@
 import type { LandChainGap, LandEnacted, LandProcedureStep, LandStage, LandStageGap, LandVorlageStep } from '#shared/types'
 import { LAND_STAGE_GAP_DE } from '#shared/utils/laender'
-import type { StationId } from './spine'
+import type { StationId } from './rail'
 import { SECTION_ID } from './detailPage'
 
 /**

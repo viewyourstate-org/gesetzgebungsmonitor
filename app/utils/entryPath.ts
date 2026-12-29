@@ -62,7 +62,8 @@ import type { EuRailStationId } from './euRail'
 import { itemCopyDe } from './itemKind'
 import { landAntragStations } from './landAntraege'
 import type { RailDot, RailSegment } from './railMarks'
-import { landLawStations, landStations, markedStation, risStations, type Station, type StationId } from './spine'
+import { landLawStations, landStations, risStations } from './spine'
+import { markedStation, type Station, type StationId } from './rail'
 
 /** One station of the way: what the rail of the row's page knows of it, without its facts. */
 export interface EntryPathDot {

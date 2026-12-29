@@ -79,8 +79,8 @@
  * the negative findings ("bisher keine", "in Behandlung", "ausstehend") are
  * in the HTML.
  */
-import type { ComparisonId, Station, StationId } from '~/utils/spine'
-import { railSpeech } from '~/utils/spine'
+import type { ComparisonId, Station, StationId } from '~/utils/rail'
+import { railSpeech } from '~/utils/rail'
 import { RAIL_LINE_HANGING, RAIL_STATION_LINK } from '~/utils/railLink'
 import { RAIL_DOT, RAIL_SEGMENT, spineMarks } from '~/utils/railMarks'
 import { listSeparatorDe } from '~/utils/geltendeFassung'

@@ -27,7 +27,7 @@ import {
 import { landAntragRow, lawRow, rowDay } from '../shared/utils/draftOrder'
 import { ALL_ARTS, type ArtView, draftCountLineDe, viewAdmitsLandLaw } from '../app/utils/draftFilters'
 import { landAntraegeShownIn, landAntraegeWanted, landAntragOhneGapDe, landAntragStandsIn, landAntragStations, landLawFacetsOf } from '../app/utils/landAntraege'
-import { stationLines } from '../app/utils/spine'
+import { stationLines } from '../app/utils/rail'
 import { viewOfLandAntrag, viewOfLandLaw } from '../app/utils/entryView'
 import { joinMotionsToLaws, type JoinLaw } from '../server/utils/laender/antraege/join'
 import { ALL_LAND_ANTRAG_READERS, LAND_ANTRAG_READERS } from '../server/utils/laender/antraege/index'

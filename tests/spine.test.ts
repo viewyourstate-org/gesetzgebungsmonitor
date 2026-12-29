@@ -10,13 +10,12 @@ import {
   parliamentOutcome,
   parliamentStandDe,
   procedureStatusDe,
-  railSpeech,
   regulationStations,
   risStations,
-  stationFacts,
   stations,
   voteLineDe,
 } from '../app/utils/spine'
+import { railSpeech, stationFacts } from '../app/utils/rail'
 import { spineMarks } from '../app/utils/railMarks'
 
 /* Only what `stations()` reads; the rest of DraftDetail is irrelevant here. */

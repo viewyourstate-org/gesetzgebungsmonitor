@@ -19,7 +19,7 @@
  */
 import type { EuRechtResponse, LandBundesrechtResponse } from '#shared/types'
 import { euLeadOf } from './euRecht'
-import type { Station } from './spine'
+import type { Station } from './rail'
 
 /** The ids of the EU row and the Bund rows in „Der Entwurf"'s opening frame (`EntwurfFrame`). */
 export const EU_FACT_ANCHOR = '#eu-recht-fakt'

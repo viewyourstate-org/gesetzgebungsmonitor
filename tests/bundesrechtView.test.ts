@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { BundesrechtFinding, BundLandActResponse, EuRechtResponse, LandConsultation } from '../shared/types'
 import { LAENDER_BLOCK_ANCHOR, bundesrechtSectionHeading, bundesrechtCreditItems, bundesrechtFollowUp, bundesrechtRows, bundLandActPageView, draftsCountDe, fristQuoteOf, fristSpanOf, withBundesrechtFollowUp } from '../app/utils/bundesrecht'
-import type { Station } from '../app/utils/spine'
+import type { Station } from '../app/utils/rail'
 import { originTokens, withOrigin } from '../app/utils/origin'
 
 const finding = (over: Partial<BundesrechtFinding>): BundesrechtFinding => ({ kind: 'grundsatzgesetz', name: null, bgbl: null, partial: false, path: null, kundmachung: null, risUrl: null, ...over })

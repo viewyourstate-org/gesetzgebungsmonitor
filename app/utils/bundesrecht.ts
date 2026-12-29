@@ -17,7 +17,7 @@ import { EXCEPT_CLOSED_DE, LAND_CODES, LAND_NAME } from '#shared/utils/laender'
 import { viewOfRow, type EntryView } from './entryView'
 import { dayOf, edgeAlign, laneBarOf, type EuChartView } from './euRecht'
 import { actIncompleteNotesDe, laneNameOf } from './euKarte'
-import type { Station } from './spine'
+import type { Station } from './rail'
 
 /** „BGBl. I Nr. 44/2025". */
 export function bgblCitationDe(c: BgblICitation): string {

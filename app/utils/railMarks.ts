@@ -13,7 +13,7 @@
  */
 import type { AnliegenRailRow } from './anliegenView'
 import type { EuRailStation } from './euRail'
-import { beyondJoinEnd, markedStation, type Station, type StationId } from './spine'
+import { beyondJoinEnd, markedStation, type Station, type StationId } from './rail'
 
 /** The station the text is on, one it passed, one it did not reach. */
 export type RailDot = 'marked' | 'reached' | 'hollow'

@@ -7,7 +7,7 @@ import { ECI_DETAILS_FIELDS, ECI_LIST_FIELDS, eciDay, eciDetailsUrl, eciListUrl,
 import { ECI_KNOWN_STEPS, euBuergerinitiativeView } from '../app/utils/euBuergerinitiative'
 import { doorsIn } from '../app/utils/pageDoors'
 import { EU_ECI_LIST_DE, euEciListView, sortEciRows } from '../app/utils/euEciList'
-import { stationFacts } from '../app/utils/spine'
+import { stationFacts } from '../app/utils/rail'
 
 /**
  * The European Citizens' Initiative (15.11.2026):

@@ -14,7 +14,8 @@ import {
   relatedItemsOf,
   type VorlageContent,
 } from '../server/utils/parliament/vorlageDetailAssembly'
-import { parliamentStandDe, stationFacts, vorlageStations, vorlageStatusDe } from '../app/utils/spine'
+import { parliamentStandDe, vorlageStations, vorlageStatusDe } from '../app/utils/spine'
+import { stationFacts } from '../app/utils/rail'
 import { itemBylineDe, itemCiteAsDe, itemCopyDe } from '../app/utils/itemKind'
 import { wegFor } from '../app/utils/wege'
 import { lineTexts } from './helpers/railLines'

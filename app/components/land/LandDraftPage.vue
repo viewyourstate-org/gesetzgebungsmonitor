@@ -13,7 +13,7 @@ import { landFristElsewhere, landFristElsewhereRows, landDocumentGapRows, landFr
 import { sourceClosedOf } from '~/utils/notFollowed'
 import type { EuTimelineContext } from '~/utils/euRecht'
 import { fristFact, fristStateDe } from '~/utils/deadlines'
-import type { StationId } from '~/utils/spine'
+import type { StationId } from '~/utils/rail'
 import { allRoutesLink, landStations, landStatusDe } from '~/utils/spine'
 import { landStationAnchors, landStationView } from '~/utils/landStationView'
 import { landStatementRound } from '~/utils/statementQuote'

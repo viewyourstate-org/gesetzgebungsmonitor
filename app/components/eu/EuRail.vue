@@ -29,7 +29,7 @@
 import type { EuRailStation } from '~/utils/euRail'
 import { RAIL_LINE_HANGING, RAIL_STATION_LINK } from '~/utils/railLink'
 import { RAIL_DOT, RAIL_SEGMENT, euMarks } from '~/utils/railMarks'
-import { stationLines } from '~/utils/spine'
+import { stationLines } from '~/utils/rail'
 
 const props = defineProps<{
   stations: EuRailStation[]

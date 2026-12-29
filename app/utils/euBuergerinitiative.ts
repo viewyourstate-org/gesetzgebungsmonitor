@@ -76,7 +76,7 @@ import { euDoor } from './euInitiative'
 import type { PageDoor } from './pageDoors'
 import { elementIdOf, euStation, eventLine, eventLines, fact, framed, gapFact, markCurrentStation, type EuRailSection, type EuRailStation, type EuRailStationId, type EuSectionFact } from './euRail'
 import { fristRangeDe } from './deadlines'
-import type { RailFacts } from './spine'
+import type { RailFacts } from './rail'
 
 /** The ten step names measured on 15.11.2026 (see the head). Any other is shown nowhere as a station. */
 export const ECI_KNOWN_STEPS: ReadonlySet<string> = new Set([

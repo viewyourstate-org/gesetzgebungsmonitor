@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { LandAntragDetail, LandCode } from '#shared/types'
 import type { Fact } from '~/components/ui/FactList.vue'
-import type { Station } from '~/utils/spine'
+import type { Station } from '~/utils/rail'
 import { landBackDe } from '#shared/utils/levelPaths'
 import { LAND_NAME, landLawPath, landShortTitle } from '#shared/utils/laender'
 import { LAND_ANTRAG_DE, landAntragStateDe, lgblCitationDe } from '#shared/utils/landAntraege'

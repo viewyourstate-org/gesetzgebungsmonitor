@@ -27,7 +27,8 @@ import { euInitiativeView } from '../app/utils/euInitiative'
 import { EU_RAIL_DE, euRailView } from '../app/utils/euRail'
 import { euVorschlagView } from '../app/utils/euVorschlag'
 import { landAntragStations } from '../app/utils/landAntraege'
-import { landLawStations, landStations, regulationStations, stationLines, stations, vorlageStations, type RailFacts, type RailLine } from '../app/utils/spine'
+import { landLawStations, landStations, regulationStations, stations, vorlageStations } from '../app/utils/spine'
+import { stationLines, type RailFacts, type RailLine } from '../app/utils/rail'
 
 const D = String.raw`\d{2}\.\d{2}\.\d{4}`
 

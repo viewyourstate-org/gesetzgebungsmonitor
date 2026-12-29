@@ -2,11 +2,11 @@
  * Where every Ministerialentwurf of one Gesetzgebungsperiode stands — the
  * station map behind the station filter on `/entwuerfe`.
  *
- * The four stations are the detail page's own (`app/utils/spine.ts`,
- * minus `entwurf`, which is not a place a draft can stand): Begutachtung,
- * Regierungsvorlage, Parlament, Bundesgesetzblatt. One vocabulary for the
- * list and the spine — a reader who learns the stations on one page reads
- * the other.
+ * The four stations are the detail page's own (`StationId`,
+ * `app/utils/rail.ts`, minus `entwurf`, which is not a place a draft can
+ * stand): Begutachtung, Regierungsvorlage, Parlament, Bundesgesetzblatt.
+ * One vocabulary for the list and the spine — a reader who learns the
+ * stations on one page reads the other.
  *
  * WHY IT WALKS FROM THE DRAFT, not from list 101 via `preconst`. The list
  * route is half the fetches: one call for every Vorlage of the period, each

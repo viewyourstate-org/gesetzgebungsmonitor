@@ -19,7 +19,8 @@ import type { ClosedOutcome, DraftChain, DraftDetail, DraftSummary, LandConsulta
 import { todayIso } from '../shared/utils/format'
 import { NEW_ARRIVAL_DAYS } from '../app/utils/deadlines'
 import { isVorlageGpEnded } from '../server/utils/parliament/detailJson'
-import { procedureStatusDe, stationFacts, stations } from '../app/utils/spine'
+import { procedureStatusDe, stations } from '../app/utils/spine'
+import { stationFacts } from '../app/utils/rail'
 import {
   viewOfDraft,
   viewOfLand,

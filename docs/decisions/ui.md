@@ -2,7 +2,7 @@
 paths:
   - "app/**/*.vue"
   - "app/assets/**"
-  - "app/utils/{terms,spine,railLink,railMarks,chapterNav,typography,pauseLines,contact,siteFeedback,siteFeedbackPage,levelPages,home,siteNav}.ts"
+  - "app/utils/{terms,spine,rail,railLink,railMarks,chapterNav,typography,pauseLines,contact,siteFeedback,siteFeedbackPage,levelPages,home,siteNav}.ts"
   - "shared/utils/{gaps,mergeGaps}.ts"
   - "scripts/feedback/app/ui/**"
 ---

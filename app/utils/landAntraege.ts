@@ -9,7 +9,8 @@ import type { LandAntrag, LandAntragJoin } from '#shared/types'
 import { draftStationLabel } from '#shared/utils/draftStations'
 import { formatDateDe } from '#shared/utils/format'
 import { LAND_ANTRAG_DE, landAntragStateDay, landAntragStateDe } from '#shared/utils/landAntraege'
-import { begutachtungStation, lined, type RailLine, type Station } from './spine'
+import { begutachtungStation } from './spine'
+import { lined, type RailLine, type Station } from './rail'
 
 // Moved to `shared/utils/draftList/` so the server reads a list as the page
 // does; re-exported here so the importers stay as they are.

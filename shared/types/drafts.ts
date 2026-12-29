@@ -83,8 +83,8 @@ export interface TopicOption {
 }
 
 /**
- * Where a draft stands now — the detail page's stations
- * (`app/utils/spine.ts`) minus `entwurf`, which is a document, not a
+ * Where a draft stands now — the detail page's stations (`StationId`,
+ * `app/utils/rail.ts`) minus `entwurf`, which is a document, not a
  * place the procedure can be at. One vocabulary for the spine and the list
  * filter.
  */

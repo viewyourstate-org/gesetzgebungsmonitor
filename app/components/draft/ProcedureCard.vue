@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { allRoutesLink, type ComparisonId, type Station, type StationId } from '~/utils/spine'
+import { allRoutesLink } from '~/utils/spine'
+import type { ComparisonId, Station, StationId } from '~/utils/rail'
 
 /**
  * The state card: where the item stands, as a heading, and its course under

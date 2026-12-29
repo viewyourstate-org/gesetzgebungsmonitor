@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { euRailView, type EuRailView } from '../app/utils/euRail'
 import { feedbackBlocksOf } from '../app/utils/euFeedback'
 import type { EuActDraft, EuActHead, EuActRail, EuActResponse, EuConsultation, EuPortalPublication, EuProcedure } from '../shared/types/eu'
-import { stationFacts } from '../app/utils/spine'
+import { stationFacts } from '../app/utils/rail'
 import { lineTexts } from './helpers/railLines'
 
 /* The rail of an EU act: the stations of the act's life from the Cellar,

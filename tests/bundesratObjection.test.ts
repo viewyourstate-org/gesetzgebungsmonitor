@@ -21,12 +21,10 @@ import {
   laterStations,
   parliamentOutcome,
   parliamentStandDe,
-  railSpeech,
-  stationFacts,
   vorlageStations,
   vorlageStatusDe,
-  type Station,
 } from '../app/utils/spine'
+import { railSpeech, stationFacts, type Station } from '../app/utils/rail'
 import { lineTexts } from './helpers/railLines'
 import { viewOfDraft } from '../app/utils/entryView'
 import { draftSummary } from './helpers/builders'
