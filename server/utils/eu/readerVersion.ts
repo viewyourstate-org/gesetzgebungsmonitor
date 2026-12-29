@@ -22,6 +22,8 @@
  * And after its change of 27.12.2026 (an Anlage apart, a table's repeated
  * head): of the 1,526 cached PDFs read by both, two say something else,
  * again Textgegenüberstellungen of Kärnten's.
+ * And after that of 29.12.2026 (a Landtag's clause over several lines, a law
+ * on Anlagen as the draft): no fact of the 419 moves.
  *
  * PURE MODULE — no imports at all.
  */

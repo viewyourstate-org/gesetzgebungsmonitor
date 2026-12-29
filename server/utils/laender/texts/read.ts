@@ -460,9 +460,11 @@ const CERTIFICATION_RE = /(?<=^|\n)[ \t]*Das\s+verfassungsmäßige\s+Zustandekom
  * opened to find the draft (`docs/decisions/legal.md`, „A file a Land lists
  * without saying what it is…"). The archive withholds the words in
  * „-schreiben" too (`LETTER_WORD_RE` in deploy/bin/laender-archive.mjs;
- * tests/laenderTitleRules.test.ts holds the two in step).
+ * tests/laenderTitleRules.test.ts holds the two in step). Steiermark's two
+ * oldest archives call it „Versendschreiben", once „Bekanntmachung"
+ * (29.12.2026).
  */
-const COMPANION_RE = /gegenüberstellung|\btgü(?!\p{L})|erläuter|vorblatt|anlage|beilage|anhang|stellungnahme|folgenabschätzung|\bplan|lageplan|pläne|karte|planungsgebiet|anschreiben|begleitschreiben|versendeschreiben|begutachtungsschreiben|(?<!\p{L})akt(?!\p{L})/iu
+const COMPANION_RE = /gegenüberstellung|\btgü(?!\p{L})|erläuter|vorblatt|anlage|beilage|anhang|stellungnahme|folgenabschätzung|\bplan|lageplan|pläne|karte|planungsgebiet|anschreiben|begleitschreiben|versende?schreiben|^bekanntmachung$|begutachtungsschreiben|(?<!\p{L})akt(?!\p{L})/iu
 
 /**
  * A document that is the draft and its Erläuterungen in one, as Burgenland
@@ -525,9 +527,23 @@ export function isMailTitle(title: string): boolean {
   return MAIL_MARK_RE.test(title.trim())
 }
 
-/** Every document that may be the draft's own text, in the order `draftDocument` takes them: titled „Entwurf" first. */
+/** „Anlagen" inside a law's name: „Hebeanlagengesetz", „IPPC-Anlagen-Gesetz". */
+const ANLAGEN_OF_A_LAW_RE = /(?<=[\p{L}-])anlagen/giu
+
+/**
+ * Every document that may be the draft's own text, in the order `draftDocument` takes them: titled „Entwurf" first.
+ *
+ * Where none may, a law on Anlagen may after all (29.12.2026): its name
+ * reads as an Anlage's, and seven drafts of Steiermark („Stmk.
+ * Feuerungsanlagengesetz, Entwurf") had no text to read. Only then: beside
+ * another candidate it would change which of several Verordnungen in one
+ * entry of Tirol's is read.
+ */
 export function draftCandidates(documents: readonly LandDocument[]): LandDocument[] {
-  const candidates = documents.filter((d) => !NOT_THE_DRAFT_RE.test(d.title.trim()) && !isMailTitle(d.title) && !STATEMENT_WORD_RE.test(d.title) && (!COMPANION_RE.test(d.title) || isDraftWithExplanations(d.title)))
+  const may = (d: LandDocument, title: string) => !NOT_THE_DRAFT_RE.test(d.title.trim()) && !isMailTitle(d.title) && !STATEMENT_WORD_RE.test(d.title) &&
+    (!COMPANION_RE.test(title) || isDraftWithExplanations(d.title))
+  let candidates = documents.filter((d) => may(d, d.title))
+  if (!candidates.length) candidates = documents.filter((d) => may(d, d.title.replace(ANLAGEN_OF_A_LAW_RE, '')))
   return [...candidates.filter((d) => /entwurf/i.test(d.title)), ...candidates.filter((d) => !/entwurf/i.test(d.title))]
 }
 

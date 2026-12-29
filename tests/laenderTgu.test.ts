@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { draftNameOf, isDraftTgu, kaerntenDated, readableLawName, tirolDated, wienTguStart } from '../server/utils/laender/landTguService'
 import { parseAnnexPdf, type AnnexItem, type AnnexPage } from '../server/utils/annex/annexPdf'
-import { amendedLawOf, amendedLawsOf, bareLawName, columnParagraphs, comparableWords, cutShort, risLawText, withMarkedOmissions, draftDeletes, joinLines, mergeParagraphs, onlyElided, onlyListed, packageArticles, renamedTo, renumberingsOf, replacementsOf, searchPhrase, shareInRis, STANDS_IN_RIS, standsInRis, tguLines, tguParagraphs, tguUnits, withHeadings, withRenumberings, type Renumbering, type TguLine, type TguPage, type TguParagraph } from '../server/utils/laender/landTgu'
+import { amendedLawOf, amendedLawsOf, bareLawName, columnParagraphs, comparableWords, cutShort, risLawText, withMarkedOmissions, draftDeletes, joinLines, mergeParagraphs, onlyElided, onlyListed, packageArticles, renamedTo, renumberingsOf, replacementsOf, searchPhrase, shareInRis, STANDS_IN_RIS, standsInRis, strikesOmitted, tguLines, tguParagraphs, tguUnits, withHeadings, withRenumberings, type Renumbering, type TguLine, type TguPage, type TguParagraph } from '../server/utils/laender/landTgu'
+import type { LawDiffSegment } from '../shared/types'
 
 /** A run at (x, y), each character 5 pt wide; glyph widths equal, so centres fall evenly. */
 function run(s: string, x: number, y: number) {
@@ -366,6 +367,21 @@ describe('tguUnits and joinLines', () => {
 
   it('keeps the space before „und" after a hyphen', () => {
     expect(joinLines(['Kinder-', 'und Jugendhilfe'])).toBe('Kinder- und Jugendhilfe')
+  })
+})
+
+describe('strikesOmitted — an omission of the new side is no deletion (29.12.2026)', () => {
+  const unit = (...segments: LawDiffSegment[]) => ({ change: 'changed' as const, segments })
+  const organs = { type: 'removed' as const, text: '(1) Die Organe der Steiermärkischen Landarbeiterkammer sind a) die Vollversammlung, b) der Vorstand' }
+  it('refuses a § whose left column is whole where the right prints the mark', () => {
+    expect(strikesOmitted(unit({ type: 'equal', text: 'Organe und Gliederung' }, organs, { type: 'inserted', text: '...' }, { type: 'equal', text: '(3) Mitglieder' }))).toBe(true)
+    expect(strikesOmitted(unit({ type: 'inserted', text: '(1) bis (2) […]' }, organs))).toBe(true)
+  })
+  it('leaves a true deletion, an open Landesgesetzblatt number and a mark on both sides', () => {
+    expect(strikesOmitted(unit(organs, { type: 'inserted', text: 'Die Kammer hat Organe. …' }))).toBe(false)
+    expect(strikesOmitted(unit({ type: 'removed', text: '94/2005' }, { type: 'inserted', text: '[…]' }))).toBe(false)
+    expect(strikesOmitted(unit({ type: 'equal', text: '(1) …' }, organs))).toBe(false)
+    expect(strikesOmitted({ change: 'removed', segments: [organs, { type: 'inserted', text: '…' }] })).toBe(false)
   })
 })
 

@@ -425,6 +425,8 @@ export interface TguGuard {
    * Sammelnovelle are never held against a § of another.
    */
   lawKeys: Map<string | null, string | null | undefined>
+  /** The §§ (indices) an instruction of their own law names: the draft's word that the § belongs to that law (29.12.2026). */
+  named: Set<number>
 }
 
 /** What `guardTguUnits` takes from the draft's text alone, whatever the comparison shows. */
@@ -488,7 +490,7 @@ export function guardTguUnits(units: readonly LawDiffUnit[], printed: readonly T
       const row = guardRow(u)
       if (row) checks.set(i, rightColumnCheck([row], { text: '', heading: '' }, unread))
     })
-    return { checks, read: false, wholeDraft: new Set(), units: 0, addressed: 0, strict: new Map(), lawKeys: new Map() }
+    return { checks, read: false, wholeDraft: new Set(), units: 0, addressed: 0, strict: new Map(), lawKeys: new Map(), named: new Set() }
   }
   const { bags, keys, clauses, wording, mixed } = draft
   // What the document prints a block of its own for, per law: text of a §
@@ -507,6 +509,7 @@ export function guardTguUnits(units: readonly LawDiffUnit[], printed: readonly T
   const wholeDraft = new Set<number>()
   const unnamed = new Set<string | null>()
   const lawKeys = new Map<string | null, string | null | undefined>()
+  const named = new Set<number>()
   const referenceOf = (law: string | null) => {
     let ref = references.get(law)
     if (!ref) {
@@ -524,6 +527,7 @@ export function guardTguUnits(units: readonly LawDiffUnit[], printed: readonly T
     if (!row) return
     const ref = referenceOf(u.article)
     if (unnamed.has(u.article)) wholeDraft.add(i)
+    else if (bags.byLaw.get(lawKeys.get(u.article)!)?.has(designationKey(row.para!) ?? '')) named.add(i)
     // A renumbered §: the draft addresses it by either number (`paragraphReference`).
     const bags_ = [ref(row.para!), ...(u.fromId && u.fromId !== u.id ? [ref(designationOf(u.fromId))] : [])]
     const carried = bags_.filter((b) => b.carries !== undefined)
@@ -535,7 +539,7 @@ export function guardTguUnits(units: readonly LawDiffUnit[], printed: readonly T
     checks.set(i, rightColumnCheck([row], { text: '', heading: u.heading ?? '' }, bag))
     strict.set(i, strictOf(u, row.para!, lawKeys.get(u.article), wording, mixed, shown.get(u.article) ?? new Set()))
   })
-  return { checks, read: true, wholeDraft, units: bags.units, addressed: bags.addressed, strict, lawKeys }
+  return { checks, read: true, wholeDraft, units: bags.units, addressed: bags.addressed, strict, lawKeys, named }
 }
 
 /**

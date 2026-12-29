@@ -33,10 +33,11 @@ vi.mock('../server/utils/laender/landTguKaernten', () => {
 const { lawInForce, paragraphText, paragraphByPhrase } = vi.mocked(await import('../server/utils/laender/landKons'))
 const { draftSource, landPdfBytes } = vi.mocked(await import('../server/utils/laender/texts/read'))
 const { ktnTguParagraphs, ktnTguReading } = vi.mocked(await import('../server/utils/laender/landTguKaernten'))
+const { pagesOf } = vi.mocked(await import('../server/utils/annex/annexPdfPages'))
 const { parseAnnexPdf } = vi.mocked(await import('../server/utils/annex/annexPdf'))
 const { tguPages } = vi.mocked(await import('../server/utils/laender/landTguPdf'))
 const { colourTguReading } = vi.mocked(await import('../server/utils/laender/landTguColour'))
-const { compareTgu, ooeColumnPages, sideBySide, withFullStops, withoutPageNumber } = await import('../server/utils/laender/landTguService')
+const { compareTgu, continuesParagraph, lawBetween, ooeColumnPages, sideBySide, withFullStops, withoutPageNumber } = await import('../server/utils/laender/landTguService')
 
 const LAW = 'Kärntner Beispielgesetz'
 const detail = (title = `Gesetz, mit dem das ${LAW} geändert wird`): LandDraftDetail => ({
@@ -109,6 +110,29 @@ describe('compareTgu — every § not shown, with why (25.10.2026)', () => {
     expect(reasonsOf(r)).toEqual({ '§5': 'deletion' })
     draftSource.mockReturnValue({ document: { label: 'Entwurf', url: 'https://www.ktn.gv.at/e.pdf', publisher: 'Land Kärnten' }, read: async () => ({ units: null, text: '1. § 5 entfällt.' }) })
     expect(((await compareTgu('ktn', detail())).value).units.map((u) => [u.id, u.change])).toEqual([['§5', 'removed'], ['§6', 'changed']])
+  })
+
+  it('asks the draft for the repeal of an elided § too (Steiermark, 14.03.2014: „§ 57 (1) ……" beside a new Abs. 10)', async () => {
+    ktnTguParagraphs.mockReturnValue([para('5', { old: ['Begriffe (1) ……………'] }), para('6', { old: ['Pflichten (1) Jede Person hat die Pflichten nach diesem Gesetz zu erfüllen.'], neu: ['Pflichten (1) Neu.'] })])
+    expect(reasonsOf((await compareTgu('ktn', detail())).value)).toEqual({ '§5': 'deletion' })
+  })
+
+  it('takes a § of which only a later Absatz is printed for no new one, whatever RIS lacks (Steiermark, 2011: § 83 (13))', async () => {
+    ktnTguParagraphs.mockReturnValue([para('6', { old: ['Pflichten (1) Jede Person hat die Pflichten nach diesem Gesetz zu erfüllen.'], neu: ['Pflichten (1) Neu.'] }), para('83', { neu: ['Inkrafttreten von Novellen …… (13) Die Änderung des § 6 tritt in Kraft.'] })])
+    const r = (await compareTgu('ktn', detail())).value
+    expect(r.units.map((u) => u.id)).toEqual(['§6'])
+    expect(reasonsOf(r)).toEqual({ '§83': 'unsure' })
+    expect(['Zuschuss (1) Der Zuschuss (§ 3) …', 'Übergangsbestimmung zur Novelle LGBl. Nr. … (1) Auf …', 'Genehmigungsfiktion Auf Verfahren nach § 3 …'].map(continuesParagraph)).toEqual([false, false, false])
+  })
+
+  it('files a § a package names no law for under the law beside it only where the numbers run on to it and nothing speaks against it', () => {
+    const at = (numbers: string[], placed: (string | null)[]) => lawBetween(numbers.map((number) => ({ number })), placed, placed.indexOf('later'))
+    expect(at(['53', '53a', '54'], ['Jagdgesetz', 'later', 'Jagdgesetz'])).toBe('Jagdgesetz')
+    expect(at(['119d', '119h', '3'], ['Baugesetz', 'later', null]), 'the numbers begin anew behind it').toBe('Baugesetz')
+    expect(at(['119h', '3a', '4'], ['Baugesetz', 'later', 'Tanzschulgesetz']), 'and before it').toBe('Tanzschulgesetz')
+    expect(at(['45', '46a', '47'], ['Jagdgesetz', 'later', null]), 'a § RIS refused beside it').toBeNull()
+    expect(at(['45', '46a', '47'], ['Jagdgesetz', 'later', 'Baugesetz'])).toBeNull()
+    expect(at(['46a'], ['later'])).toBeNull()
   })
 
   it('names a § printed without any text as unsure — it was shown empty, which is gone, where RIS lacked its number', async () => {
@@ -389,6 +413,10 @@ describe('two-column documents for the federal reader (26.10.2026)', () => {
     const tgu = [{ items: [{ s: 'Geltende Fassung - Oö. ADIG', x: 153, y: 438, w: 154 }, { s: 'Begutachtungsentwurf – Oö. ADIG-Novelle 2021', x: 450, y: 438, w: 251 }] }]
     expect(sideBySide(tgu)).toBe(true)
     expect(sideBySide([{ items: [{ s: 'Geltende Fassung', x: 153, y: 438, w: 80 }] }])).toBe(false)
+    // Set sideways in a portrait PDF (Steiermärkisches Rettungsdienstgesetz, 2008): the line runs along y, and no glyph is upright.
+    const sideways = [{ s: 'geltender Text', x: 120, y: 193, w: 74 }, { s: 'vorgeschlagener Text', x: 120, y: 566, w: 110 }]
+    expect(sideBySide([{ items: sideways, boxes: [] }])).toBe(true)
+    expect(sideBySide([{ items: sideways, boxes: [{ u: 'g', x: 120, w: 5, y: 193 }] }])).toBe(false)
     const [p] = ooeColumnPages([page(run('Geltende Fassung - Oö. ADIG', 153, 438), run('Begutachtungsentwurf – Oö. ADIG-Novelle', 450, 438), run('2021', 660, 438), run('§', 220, 400, 6), run('12', 229, 400, 10))])
     expect(p!.items.map((i) => i.text)).toEqual(['Geltende Fassung - Oö. ADIG', 'Vorgeschlagene Fassung', '§ 12.'])
   })
@@ -513,6 +541,15 @@ describe('compareTgu — Steiermark\'s two forms (23.12.2026)', () => {
     expect(r.units[0]!.segments!.map((s) => s.text).join('')).not.toContain('Landesarchiv')
     expect(r.fromDocument).toMatchObject({ publisher: 'Land Steiermark', label: 'Textgegenüberstellung' })
     expect(colourTguReading).not.toHaveBeenCalled()
+  })
+
+  // Behindertengesetz, 10.12.2013: „… neuerlich gewähren. 20" was shown as § 24a's new wording.
+  it('hands the reader each page without the number at its foot', async () => {
+    header('Geltende Fassung', 'Vorgeschlagene Fassung')
+    const item = (text: string, x: number, y: number) => ({ text, x, y, width: 80, height: 10 })
+    pagesOf.mockResolvedValueOnce([{ width: 842, items: [item('neuerlich gewähren.', 440, 90), item('20', 785, 57)] }] as never)
+    await compareTgu('stmk', stmk())
+    expect(parseAnnexPdf.mock.calls.at(-1)![0].map((p) => p.items.map((i) => i.text))).toEqual([['neuerlich gewähren.']])
   })
 
   it('reads one column by its colours, and fetches the document once', async () => {

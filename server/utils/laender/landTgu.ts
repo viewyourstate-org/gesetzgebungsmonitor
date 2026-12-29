@@ -1003,6 +1003,24 @@ export function withMarkedOmissions(text: string): string {
 /** A stretch shorter than this proves nothing either way. */
 const MIN_STRETCH_WORDS = 6
 
+/** Nothing but an omission: the mark, and the designations it stands for — „...", „(2) …", „bis (5) […]". */
+const ONLY_OMITTED_RE = /^(?:\(?\d{0,3}[a-z]?[.)]|bis|und|[[\]\s]|…|\.{3,})+$/u
+
+/**
+ * Whether a § shown as changed strikes what its new side only leaves out
+ * (29.12.2026): Steiermark's Landarbeiterkammergesetz of 2012 prints § 6
+ * whole on the left and „... (3) Mitglieder von Organen …" on the right, and
+ * the comparison struck its Abs. 1 and 2, the Kammer's organs among them. The
+ * draft check sees new words only. Such a § is „nicht sicher gelesen". The
+ * open number of a Novelle („LGBl. Nr. […]") stands beside fewer words.
+ */
+export function strikesOmitted(unit: Pick<LawDiffUnit, 'change' | 'segments'>): boolean {
+  if (unit.change !== 'changed') return false
+  const segments = unit.segments ?? []
+  return segments.some((s, i) => s.type === 'inserted' && elides(s.text) && ONLY_OMITTED_RE.test(s.text.trim()) &&
+    [segments[i - 1], segments[i + 1]].some((o) => o?.type === 'removed' && o.text.trim().split(/\s+/).length >= MIN_STRETCH_WORDS))
+}
+
 /**
  * A phrase to find a § by in RIS's full text: the first eight consecutive
  * plain words of the longest stretch between elisions, past its first two

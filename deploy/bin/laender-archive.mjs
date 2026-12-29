@@ -309,7 +309,7 @@ export function keptAnswer(body) {
  * the server's rule (`COMPANION_RE` in server/utils/laender/texts/read.ts,
  * held in step by tests/laenderTitleRules.test.ts).
  */
-const LETTER_WORD_RE = /(?<!\p{L})(?:An|Begleit|Versende|Begutachtungs)schreiben(?!\p{L})/iu
+const LETTER_WORD_RE = /(?<!\p{L})(?:An|Begleit|Versende?|Begutachtungs)schreiben(?!\p{L})/iu
 
 /*
  * A reply or a forwarded mail, by the mark its title opens with: Tirol's

@@ -146,10 +146,24 @@ const ENACTING_RE = /(?:Landtag(?: von (?:Kärnten|Niederösterreich)| Steiermar
  * Totenbeschau-Vergütungsverordnung), and since 26.12.2026 „… wird" /
  * „verordnet:": eight Verordnungen of Burgenland and four of Salzburg had
  * no text for it.
+ *
+ * A Landtag's clause that names what it carries out runs over as many as
+ * four lines, and the first of them is returned (29.12.2026): „Der Landtag
+ * Steiermark hat – teilweise in Ausführung der Grundsatzbestimmungen des
+ * Krankenanstalten- und" / „Kuranstaltengesetzes, … BGBl. I Nr. 49/2008, -
+ * beschlossen:". Over 1,066 cached Land PDFs, 31 drafts of Steiermark and
+ * one of Kärnten got their title by it, and one its whole law text.
  */
 export function enactingLineOf(lines: readonly string[]): number {
-  return lines.findIndex((l, i) => ENACTING_RE.test(l) || (l.trim() === 'verordnet:' && /(?:[,\d]|\bwird)$/.test(lines[i - 1]?.trim() ?? '')))
+  for (const [i, l] of lines.entries()) {
+    if (ENACTING_RE.test(l) || (l.trim() === 'verordnet:' && /(?:[,\d]|\bwird)$/.test(lines[i - 1]?.trim() ?? ''))) return i
+    if (!/(?:^|\s)beschlossen:$/.test(l.trim())) continue
+    const above = lines.slice(Math.max(0, i - 3), i).findLastIndex((o) => LANDTAG_HAS_RE.test(o))
+    if (above >= 0) return Math.max(0, i - 3) + above
+  }
+  return -1
 }
+const LANDTAG_HAS_RE = /^\s*Der (?:\p{L}+ )?Landtag(?: (?:von )?\p{L}+)? hat\b/u
 /** The forms a document prints a heading in: as written, in capitals, letter-spaced. */
 const asHeading = (heading: string): string => [heading, heading.toUpperCase()].flatMap((h) => [h, [...h].join(' ')]).join('|')
 

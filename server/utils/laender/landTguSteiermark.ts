@@ -19,6 +19,14 @@
  * both columns is taken for orientation and not as the §'s text. The same
  * where the § below is left out too: „[…]", then the names of the divisions
  * passed over, then „[…]" (Raumordnungsgesetz, 08.08.2025, § 14).
+ *
+ * BEFORE ABOUT THE MIDDLE OF 2013 RIS keeps few of the versions a later
+ * novel replaced (29.12.2026: 8,738 documents of Styrian law in force on a
+ * day of 2005, 14,118 in July 2013, level from then on). The text in force of
+ * a draft from June 2008 on is therefore often one RIS does not hold, and the
+ * § is withheld: a gap of the archive, not a fault of this reader. Of the 79
+ * drafts from before June 2015 with a Textgegenüberstellung 38 show 309 §§,
+ * 1,282 are withheld, half of them for want of RIS's text (29.12.2026).
  */
 import type { AnnexPage } from '../annex/annexPdf'
 import type { ColumnRow } from './landTgu'

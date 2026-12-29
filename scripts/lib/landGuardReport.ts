@@ -221,19 +221,22 @@ export interface Accounting {
  * Bund has its consolidation balance (`harness/accounting.ts`); here the
  * invariant is that every § compared ends exactly once — shown or withheld —
  * and nothing is shown that was not compared. A § the reader withheld before
- * comparing stands in `withheld` alone and is in balance. What the reader
- * never opened at all cannot be seen here: that is `unaccountedInstructed`.
+ * comparing stands in `withheld` alone and is in balance. One withheld
+ * because its law was in doubt is listed under none and is found by its
+ * number (`lawBetween`, 29.12.2026). What the reader never opened at all
+ * cannot be seen here: that is `unaccountedInstructed`.
  */
 export function accountFor(compared: readonly AccountUnit[], shown: readonly AccountUnit[], withheld: readonly WithheldItem[]): Accounting {
   const comparedKeys = new Set(compared.map((u) => paragraphKey(u.article, u.id, u.fromId)))
   const shownKeys = new Set(shown.map((u) => paragraphKey(u.article, u.id, u.fromId)))
   const withheldKeys = new Set(withheld.map((w) => paragraphKey(w.law, w.id, w.fromId)))
+  const lawInDoubt = new Set(compared.filter((u) => withheldKeys.has(paragraphKey(null, u.id, u.fromId))).map((u) => paragraphKey(u.article, u.id, u.fromId)))
   return {
     compared: comparedKeys.size,
     shown: shownKeys.size,
     withheld: withheldKeys.size,
     both: [...shownKeys].filter((k) => withheldKeys.has(k)),
-    neither: [...comparedKeys].filter((k) => !shownKeys.has(k) && !withheldKeys.has(k)),
+    neither: [...comparedKeys].filter((k) => !shownKeys.has(k) && !withheldKeys.has(k) && !lawInDoubt.has(k)),
     unknownShown: [...shownKeys].filter((k) => !comparedKeys.has(k)),
   }
 }

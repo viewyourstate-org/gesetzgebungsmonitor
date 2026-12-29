@@ -20,6 +20,17 @@ describe('lawBlocksFromPdfPages — a Land draft from its PDF', () => {
     expect(ids(pages)).toEqual(['Artikel I Z1'])
   })
 
+  it('reads a Landtag\'s clause that runs over several lines, and the title above it (Steiermark, 08.06.2009)', () => {
+    const blocks = lawBlocksFromPdfPages([page('Dienststelle FA1F Entwurf', 'Gesetz vom …, mit dem das X-Gesetz', 'geändert wird',
+      'Der Landtag Steiermark hat – teilweise in Ausführung der Grundsatzbestimmungen des Krankenanstalten- und',
+      'Kuranstaltengesetzes, BGBl. Nr. 1/1957, zuletzt in der Fassung BGBl. I Nr. 49/2008, - beschlossen:',
+      'Das X-Gesetz, LGBl. Nr. 1/2000, wird wie folgt geändert:', '1. § 2 entfällt.')])!
+    expect(blocks[0]).toMatchObject({ kind: 'title', text: 'Gesetz vom …, mit dem das X-Gesetz geändert wird' })
+    expect(blocks.find((b) => b.kind === 'novao')?.text).toBe('1. § 2 entfällt.')
+    // „beschlossen:" under no Landtag's clause is running text.
+    expect(lawBlocksFromPdfPages([page('Die Landesregierung hat am 5. Mai', 'folgende Ziele beschlossen:', '1. § 2 entfällt.')])).toBeNull()
+  })
+
   it('reads the Artikel title as part of its heading, and never the clause of an untitled one', () => {
     const titled = lawBlocksFromPdfPages([page('Der Oö. Landtag hat beschlossen:', 'Artikel I', 'Änderung des Oö. X-Gesetzes', 'Das Oö. X-Gesetz wird wie folgt geändert:', '1. § 1 entfällt.')])!
     expect(titled.find((b) => b.kind === 'article')!.text).toBe('Artikel I Änderung des Oö. X-Gesetzes')
@@ -744,6 +755,15 @@ describe('what the Land files as the draft (26.10.2026)', () => {
 })
 
 describe('draftDocument', () => {
+  it('reads a law on Anlagen as the draft where nothing else may be it (Steiermark, 29.12.2026)', () => {
+    const titled = (...titles: string[]) => draftCandidates(titles.map((title) => ({ title, url: `https://example.org/${title}` }))).map((d) => d.title)
+    expect(titled('Hebeanlagengesetz, Entwurf', 'Vorblatt und Erläuterungen', 'Versendschreiben')).toEqual(['Hebeanlagengesetz, Entwurf'])
+    expect(titled('Versendeschreiben', 'IPPC-Anlagen-Gesetz, Entwurf', 'Textgegenüberstellung')).toEqual(['IPPC-Anlagen-Gesetz, Entwurf'])
+    // An Anlage stays one, and beside another candidate nothing moves (Tirol files four Verordnungen in one entry).
+    expect(titled('Ehrenzeichengesetz Novelle 2023 - Anlage 1', 'Anlagen 1-3', 'Bekanntmachung')).toEqual([])
+    expect(titled('Tiroler Aufzugs- und Hebeanlagenverordnung', 'Bauunterlagenverordnung')).toEqual(['Bauunterlagenverordnung'])
+  })
+
   // Kärnten v1065 and v1369: the letter that sends the Verordnung out stood in for it.
   it('passes over the Land\'s letter that sends the draft out', () => {
     expect(draftDocument([{ title: 'Anschreiben', url: 'a' }, { title: 'Verordnung', url: 'b' }, { title: 'Erläuterungen', url: 'c' }])?.title).toBe('Verordnung')

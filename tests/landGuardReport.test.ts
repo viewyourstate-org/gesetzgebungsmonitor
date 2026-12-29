@@ -138,6 +138,11 @@ describe('the page accounting: every § compared ends once, shown or withheld', 
     expect(accountingFailed(a)).toBe(true)
   })
 
+  it('finds a § withheld because its law was in doubt by its number, listed under no law', () => {
+    expect(accountFor([u('§ 1a')], [], [{ law: null, id: '§ 1a', reason: 'inserted' }]).neither).toEqual([])
+    expect(accountFor([u('§ 1a')], [], [{ law: null, id: '§ 2', reason: 'inserted' }]).neither).toEqual(['Oö. Testgesetz · § 1a'])
+  })
+
   it('fails on a § shown that was never compared', () => {
     const a = accountFor([u('§ 1')], [u('§ 1'), u('§ 1', 'Oö. Anderes Gesetz')], [])
     expect(a.unknownShown).toEqual(['Oö. Anderes Gesetz · § 1'])

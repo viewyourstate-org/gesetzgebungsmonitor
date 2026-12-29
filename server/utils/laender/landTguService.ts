@@ -41,7 +41,7 @@ import { safeExternalUrl } from '#shared/utils/safeExternalUrl'
 import { formatDateDe } from '#shared/utils/format'
 import { diffLawUnits, summarizeDiff } from '../diff/lawDiff'
 import { lawInForce, paragraphByPhrase, paragraphText } from './landKons'
-import { amendedLawsOf, bareLawName, columnParagraphs, cutShort, draftDeletes, joinLines, mergeParagraphs, onlyElided, onlyListed, packageArticles, paraId, renamedTo, renumberingsOf, replacementsOf, tguParagraphKey, searchPhrase, standsInRis, tguLines, tguParagraphs, tguUnits, withDocumentMarks, withHeadings, withRenumberings, type ColumnRow, type TguParagraph, type TguReading } from './landTgu'
+import { amendedLawsOf, bareLawName, columnParagraphs, cutShort, draftDeletes, joinLines, mergeParagraphs, onlyElided, onlyListed, packageArticles, paraId, renamedTo, renumberingsOf, replacementsOf, tguParagraphKey, searchPhrase, standsInRis, strikesOmitted, tguLines, tguParagraphs, tguUnits, withDocumentMarks, withHeadings, withRenumberings, type ColumnRow, type TguParagraph, type TguReading } from './landTgu'
 import { withoutStampRuns } from './texts/signatureStamp'
 import { draftSource, isMailTitle, landPdfBytes, pagesOfBytes, type PagesReader } from './texts/read'
 import { lawBlocksFromPdfPages } from './draftPdfLaw'
@@ -218,10 +218,62 @@ async function readOoe(detail: LandDraftRecord, draftPagesOf?: PagesReader, byte
   }
 }
 
-/** „Geltende Fassung …" with a header of the other side on the same line, far to its right: two columns. */
-export function sideBySide(pages: readonly { items: readonly { s: string; x: number; y: number; w: number }[] }[]): boolean {
-  return pages.slice(0, 3).some((p) => p.items.some((i) => HEADER_CURRENT_RE.test(i.s.trim()) &&
-    p.items.some((o) => o !== i && Math.abs(o.y - i.y) < 3 && o.x > i.x + i.w + 40 && o.s.trim() !== '')))
+/**
+ * Whether the text printed for a § begins with a later Absatz than its first
+ * (29.12.2026): „§ 83 Inkrafttreten von Novellen …… (13) Die Änderung …" is a
+ * § in force the draft adds an Absatz to, however empty the left column. Its
+ * number in RIS says so too, where RIS holds the version of that day; of
+ * Steiermark's law before 2013 it often does not (`landTguSteiermark.ts`).
+ */
+export function continuesParagraph(text: string): boolean {
+  const first = /\((\d{1,2}[a-z]?)\)/.exec(text)?.[1]
+  return first !== undefined && first !== '1'
+}
+
+const NUMBERS = new Intl.Collator('de', { numeric: true })
+
+/**
+ * The law of a § a package files under none, by the §§ beside it, where they
+ * leave no doubt (29.12.2026). A law's §§ stand in the order of their
+ * numbers, so a side speaks as far as the numbers run on to a § RIS placed.
+ * Certain: both sides name the same law, or one names it with no refused §
+ * between and the numbers begin anew on the other. Null otherwise: until then
+ * the last placed law before a § was taken, over any number of laws between,
+ * and a new § of the Personalvertretungsgesetz stood under the Jagdgesetz
+ * (Steiermark's Sammelnovelle of 2009). `placed`: per § its law, null where
+ * RIS refused it, „later" where it waits for this very answer.
+ */
+export function lawBetween(paragraphs: readonly { number: string }[], placed: readonly (string | null)[], i: number): string | null {
+  const beside = (step: -1 | 1): { law: string | null; next: boolean } | null => {
+    let refused = false
+    for (let j = i + step, last = i; j >= 0 && j < paragraphs.length; last = j, j += step) {
+      if (NUMBERS.compare(paragraphs[last]!.number, paragraphs[j]!.number) * step >= 0) break
+      const law = placed[j]
+      if (law && law !== 'later') return { law, next: !refused }
+      if (law === null) refused = true
+    }
+    return refused ? { law: null, next: false } : null
+  }
+  const [before, after] = [beside(-1), beside(1)]
+  if (before && after) return before.law && after.law && bareLawName(before.law) === bareLawName(after.law) ? before.law : null
+  const only = before ?? after
+  return only?.next ? only.law : null
+}
+
+/** What the header pair is told by; `boxes` as `TguPage` has them, the glyphs that stand upright. */
+interface HeaderPage { items: readonly { s: string; x: number; y: number; w: number }[]; boxes?: readonly unknown[] }
+
+/**
+ * „Geltende Fassung …" with a header of the other side on the same line, far
+ * to its right: two columns. On a page set sideways (29.12.2026: a landscape
+ * table in a portrait PDF, where no glyph stands upright) a line runs along y,
+ * and the other header must be the template's: beside it there, any run of
+ * the text below would do.
+ */
+export function sideBySide(pages: readonly HeaderPage[]): boolean {
+  return pages.slice(0, 3).some((p) => p.items.some((i) => HEADER_CURRENT_RE.test(i.s.trim()) && (p.boxes?.length === 0
+    ? p.items.some((o) => Math.abs(o.x - i.x) < 3 && Math.abs(o.y - i.y) > i.w + 40 && HEADER_PROPOSED_RE.test(o.s.trim()))
+    : p.items.some((o) => o !== i && Math.abs(o.y - i.y) < 3 && o.x > i.x + i.w + 40 && o.s.trim() !== ''))))
 }
 
 /**
@@ -371,10 +423,13 @@ const SBG_HEAD_RE = /^(?:[A-Z]:\\.*|\d+ von \d+)$|\.docx?\b/
 
 /**
  * A page without its number: Salzburg's, a bare „3" alone on the page's
- * first or last line (26.10.2026). Read as text, it ended the § above it —
+ * first or last line (26.10.2026), and Steiermark's at the foot of its older
+ * documents (29.12.2026). Read as text, it ended the § above it —
  * „… in Kraft. 3" (18093, § 51), „… nicht über7" (18192, § 37b), where the
- * page broke a word. Lines of nothing but empty runs do not count: one under
- * the „5" of 18214's fifth page kept it in § 86, „… zu verbessern. 5".
+ * page broke a word — or stood in the right column as a word the draft does
+ * not have, and withheld the § (Baugesetz, 12.08.2009: 25 §§). Lines of
+ * nothing but empty runs do not count: one under the „5" of 18214's fifth
+ * page kept it in § 86, „… zu verbessern. 5".
  */
 export function withoutPageNumber<P extends { items: readonly { text: string; y: number }[] }>(page: P): P {
   const inked = page.items.filter((i) => i.text.trim() !== '')
@@ -511,9 +566,9 @@ async function readSteiermark(detail: LandDraftRecord, draftPagesOf?: PagesReade
   if (!sideBySide(await tguPages(bytes.slice()))) return readSteiermarkColour(detail, draftPagesOf, async () => bytes)
   const draftText = await draftTextOf(draftSource(detail.draft.documents, 'Land Steiermark', draftPagesOf))
   return {
-    ...columnReading(stmkColumnPages(await pagesOf(bytes)), detail.draft.title, draftText, { headingsCentred: true, cutAtGaps: true, hyphensByWord: true }, withoutOrientation),
+    ...columnReading(stmkColumnPages((await pagesOf(bytes)).map(withoutPageNumber)), detail.draft.title, draftText, { headingsCentred: true, cutAtGaps: true, hyphensByWord: true }, withoutOrientation),
     fromDocument: { label: doc.title, url, publisher: 'Land Steiermark' },
-    date: doc.date ?? detail.draft.startedAt ?? new Date().toISOString().slice(0, 10),
+    date: doc.date ?? detail.draft.startedAt ?? detail.draft.deadline ?? detail.draft.placedAt ?? new Date().toISOString().slice(0, 10),
   }
 }
 
@@ -625,12 +680,18 @@ export async function compareTgu(land: LandCode, detail: LandDraftDetail, draftP
       why[i] = 'unsure'
       return null
     }
-    // A § that only moves, printed by its heading on both sides (`onlyListed`), as well (26.10.2026).
-    if (!p.old.length || onlyElided(joinLines(p.old), bare) || (p.from && onlyListed(p, bare))) return 'later'
-    if (!p.neu.length && got.deletes && !got.deletes(p.number)) {
+    // A § in force of which only a later Absatz is printed, with nothing beside it.
+    if (!p.old.length && continuesParagraph(joinLines(p.neu))) {
+      why[i] = 'unsure'
+      return null
+    }
+    // Asked of an elided § too (29.12.2026): „§ 57 (1) ……“ beside „Dem § 57 wird folgender Abs. 10 angefügt“ was shown as gone.
+    if (p.old.length && !p.neu.length && got.deletes && !got.deletes(p.number)) {
       why[i] = got.complete === false ? 'unchecked' : 'deletion'
       return null
     }
+    // A § that only moves, printed by its heading on both sides (`onlyListed`), as well (26.10.2026).
+    if (!p.old.length || onlyElided(joinLines(p.old), bare) || (p.from && onlyListed(p, bare))) return 'later'
     const old = joinLines(p.old)
     let unchecked = false
     const risText = (url: string) => paragraphText(url).catch(() => {
@@ -710,6 +771,10 @@ export async function compareTgu(land: LandCode, detail: LandDraftDetail, draftP
     for (let j = i + 1; j < first.length; j++) if (typeof first[j] === 'string' && first[j] !== 'later') return first[j] as string
     return laws.length === 1 ? laws[0]! : null
   }
+  /** The same where a package leaves no doubt (`lawBetween`); a draft of one law leaves none. */
+  const certainNeighbour = (i: number): string | null => (laws.length === 1 ? neighbour(i) : lawBetween(paragraphs, first, i))
+  /** The §§ placed by their neighbour alone, in doubt: shown only where the draft's own Artikel of that law names them (`withoutUndrafted`). */
+  const presumed = new Set<TguParagraph>()
   /**
    * The law RIS confirmed the §§ of a law the document names under, where it
    * confirmed every one of them under one: a law renamed since the draft —
@@ -723,13 +788,17 @@ export async function compareTgu(land: LandCode, detail: LandDraftDetail, draftP
   }
   const verdict = (p: TguParagraph, i: number, vacated: ReadonlySet<string>): string | null => {
     if (first[i] !== 'later') return first[i] as string | null
-    const law = p.law ? confirmedUnder(p.law) : neighbour(i)
+    const certain = p.law ? confirmedUnder(p.law) : certainNeighbour(i)
+    const law = certain ?? neighbour(i)
     const paras = law ? inForce.get(law) : null
     // An empty answer is a law RIS did not find under this name, not one
     // without the §: read as „known, § absent" it let every new § of Tirol's
     // drafts through unchecked (RIS files „Bauordnung 2022, Tiroler",
     // 23.10.2026).
-    if (law && paras?.size && (p.old.length ? paras.has(p.from ?? p.number) : !paras.has(p.number) || vacated.has(`${p.law ?? ''}|${p.number}`))) return law
+    if (law && paras?.size && (p.old.length ? paras.has(p.from ?? p.number) : !paras.has(p.number) || vacated.has(`${p.law ?? ''}|${p.number}`))) {
+      if (!certain) presumed.add(p)
+      return law
+    }
     // Its law could not be asked, or some RIS read failed and its neighbours' law with it.
     why[i] = (law && paras === null) || risFailed ? 'unchecked' : p.old.length ? 'elided' : 'inserted'
     return null
@@ -802,7 +871,7 @@ export async function compareTgu(land: LandCode, detail: LandDraftDetail, draftP
   // Under the law the document files it under, or that of the confirmed §
   // beside it — where the page counts it (`LandLawDiffSection`).
   const withheld = once([
-    ...paragraphs.flatMap((p, i) => (verdicts[i] ? [] : [{ law: filedUnder(p.law ?? neighbour(i)), ...idsOf(p), ...(why[i] ? { reason: why[i] } : {}) }])),
+    ...paragraphs.flatMap((p, i) => (verdicts[i] ? [] : [{ law: filedUnder(p.law ?? certainNeighbour(i)), ...idsOf(p), ...(why[i] ? { reason: why[i] } : {}) }])),
     ...doubled.map((d) => ({ ...d, reason: 'twice' as const })),
   ])
   // Nothing to show: the §§ are named all the same, each with why — the
@@ -814,7 +883,8 @@ export async function compareTgu(land: LandCode, detail: LandDraftDetail, draftP
   // The changes as the document marks them, where it marks them in one text (`withDocumentMarks`, 03.12.2026).
   const compared = withHeadings(withDocumentMarks(diffLawUnits(from, to), kept), kept)
   beforeDraftCheck?.(compared)
-  const guard = await withoutUndrafted(land, detail, compared, draftPagesOf, bytesOf)
+  const inDoubt = new Set(paragraphs.flatMap((p, i) => (presumed.has(p) && verdicts[i] ? [`${named(verdicts[i])}|${idsOf(p).id}`] : [])))
+  const guard = await withoutUndrafted(land, detail, compared, draftPagesOf, bytesOf, (u) => inDoubt.has(`${u.article}|${u.id}`))
   if (!guard.complete) complete = false
   const units = guard.units
   /* What the draft's instructions change and the document does not print
@@ -898,8 +968,11 @@ export async function compareTgu(land: LandCode, detail: LandDraftDetail, draftP
  * is marked, and the answer is not stored (`gathered.ts`): a failed read is
  * no verdict, neither way. The draft's pages come from the read the page
  * already holds (`draftPagesOf`).
+ *
+ * `inDoubt`: a § filed under its law by its neighbour alone (`lawBetween`,
+ * 29.12.2026). It is shown only where an instruction of that law names it.
  */
-async function withoutUndrafted(land: LandCode, detail: LandDraftDetail, units: LawDiffUnit[], draftPagesOf: PagesReader | undefined, bytesOf: BytesReader): Promise<{ units: LawDiffUnit[]; withheld: LandLawDiffResponse['withheld']; unchecked: NonNullable<LandLawDiffResponse['draftUnchecked']>; complete: boolean; blocks: TextBlock[] | null }> {
+async function withoutUndrafted(land: LandCode, detail: LandDraftDetail, units: LawDiffUnit[], draftPagesOf: PagesReader | undefined, bytesOf: BytesReader, inDoubt: (u: LawDiffUnit) => boolean): Promise<{ units: LawDiffUnit[]; withheld: LandLawDiffResponse['withheld']; unchecked: NonNullable<LandLawDiffResponse['draftUnchecked']>; complete: boolean; blocks: TextBlock[] | null }> {
   if (land === 'ktn') return { units, withheld: [], unchecked: withoutDraftRules(units), complete: true, blocks: null }
   let blocks: TextBlock[] | null
   let failed = false
@@ -910,15 +983,19 @@ async function withoutUndrafted(land: LandCode, detail: LandDraftDetail, units: 
     failed = true
   }
   const guard = guardTguUnits(units, blocks)
-  const off = undrafted(guard)
+  const off = new Map<number, LandWithheldReason>(undrafted(guard))
+  units.forEach((u, i) => {
+    if (!off.has(i) && strikesOmitted(u)) off.set(i, 'unsure')
+    if (!off.has(i) && inDoubt(u) && !guard.named.has(i)) off.set(i, failed ? 'unchecked' : u.change === 'inserted' ? 'inserted' : 'elided')
+  })
   const marks = notHeld(guard)
   const unchecked = units.flatMap((u, i) => {
     const reason = marks.get(i)
-    return reason && (u.change === 'changed' || u.change === 'inserted') ? [{ law: u.article, id: u.id, change: u.change, reason }] : []
+    return reason && !off.has(i) && (u.change === 'changed' || u.change === 'inserted') ? [{ law: u.article, id: u.id, change: u.change, reason }] : []
   })
   return {
     units: units.filter((_, i) => !off.has(i)),
-    withheld: units.flatMap((u, i) => (off.has(i) ? [{ law: u.article, id: u.id, ...(u.fromId && u.fromId !== u.id ? { fromId: u.fromId } : {}), reason: off.get(i)! }] : [])),
+    withheld: units.flatMap((u, i) => (off.has(i) ? [{ law: inDoubt(u) && !guard.named.has(i) ? null : u.article, id: u.id, ...(u.fromId && u.fromId !== u.id ? { fromId: u.fromId } : {}), reason: off.get(i)! }] : [])),
     unchecked,
     complete: !failed && guard.read,
     blocks,
