@@ -27,7 +27,7 @@ const noun = computed(() => NOUN[props.item])
     <dd>
       Jeder Punkt ist eine Station auf dem Weg {{ noun.des }}. Schwarz heißt
       erreicht. Gelb zeigt, wo {{ noun.der }} steht; der Name der Station
-      steht daneben. Leer heißt noch nicht erreicht. Eine gepunktete Linie
+      steht daneben. Leer heißt nicht erreicht. Eine gepunktete Linie
       heißt: Ob {{ noun.der }} an dieser Station war, kann der Monitor nicht
       belegen. Was an jeder Station geschah, zeigt die Seite {{ noun.des }}.
     </dd>
