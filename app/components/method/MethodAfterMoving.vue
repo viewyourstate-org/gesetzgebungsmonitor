@@ -64,7 +64,7 @@ import { AFTER_MOVING_PERIODS_DE, AS_MOVED_PERIODS_DE, TRAEGERRAKETEN_SOURCE } f
     </dd>
   </div>
   <div>
-    <dt>Die zweite Zeile ist für {{ AFTER_MOVING_PERIODS_DE }} gezählt, die erste bisher für {{ AS_MOVED_PERIODS_DE }}</dt>
+    <dt>Gezählt ist für {{ AFTER_MOVING_PERIODS_DE }}, die Textgegenüberstellungen bisher für {{ AS_MOVED_PERIODS_DE }}</dt>
     <dd>
       Wurde ein Antrag nach der letzten gespeicherten Zählung beschlossen
       oder kundgemacht, zählt der Monitor ihn beim Aufruf. Die Seite jedes
