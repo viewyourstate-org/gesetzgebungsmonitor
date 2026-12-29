@@ -256,6 +256,11 @@ describe('the document disk', () => {
     }
     const ttl = readFileSync(join(UTILS, 'cache', 'ttl.ts'), 'utf8')
     expect(/export const FEEDBACK_NAMES_TTL_S = 60 \* 60 \* 6\b/.test(ttl)).toBe(true)
+    // `/datenschutz` prints the figure, because it is how long a name is kept
+    // (docs/decisions/legal.md, „The legal pages name the kind, never the
+    // inventory"): a change to the constant changes the sentence with it.
+    const datenschutz = readFileSync(join(UTILS, '..', '..', 'app', 'pages', 'datenschutz.vue'), 'utf8').replace(/\s+/g, ' ')
+    expect(datenschutz).toContain('höchstens sechs Stunden')
     // And no other cached function reads the list of contributions.
     const readers = utilsFiles().filter((f) => /\b(readFeedback|readFeedbackStep|readFirstFeedbackPage)\(/.test(readFileSync(join(UTILS, f), 'utf8')))
     expect(readers.sort()).toEqual([join('eu', 'portalFeedback.ts'), join('eu', 'portalService.ts')].sort())

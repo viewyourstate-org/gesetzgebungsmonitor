@@ -166,7 +166,8 @@ ssh $S 'diff /root/Caddyfile.bak /etc/caddy/Caddyfile
   that id and asks no host. It refuses an id that is not the plan's and a
   plan older than a day, and every new dry run replaces the plan, so what
   is removed is what was read. Until the second command has run, the
-  sentence on `/datenschutz` is not true of the store. Only the first
+  sentence on `/datenschutz` is not true of the store where a
+  Stellungnahme is among the files listed. Only the first
   command asks the Länder anything: each host's `robots.txt`, once
   (`docs/decisions/foundations.md`, „The archive job obeys `robots.txt`").
   Neither command runs while the daily job is at work (it starts between

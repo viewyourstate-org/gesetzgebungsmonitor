@@ -85,9 +85,10 @@ Why the tool exists and why it should work: `docs/why-this-tool.md`.
   pages:** `/impressum`, `/datenschutz`, `/quellen` and `/ueber`. If it could
   make a sentence there untrue or leave something unsaid, read the pages and
   adjust them in the same change. The pages name the kind, never the
-  inventory, so most changes touch none. What does: a new or changed source
-  or licence, text of a source newly shown, a name newly shown or withheld,
-  a new kind of personal data, purpose, recipient or storage period,
+  inventory, so most changes touch none. What does: a new or changed
+  source, its licence or its terms, text of a source newly shown, a name
+  newly shown or withheld, a new kind of personal data, purpose, legal
+  basis, recipient or storage period,
   anything kept in the reader's browser, a cookie, a third party, hosting,
   money, a feature a page describes. Not: a new field, cache, file or
   counting key of a kind the page already names. Each fact stands on one

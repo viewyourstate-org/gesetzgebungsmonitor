@@ -104,7 +104,12 @@
  * are named by group and stand one by one on `/quellen`. Since 29.12.2026
  * (maintainer) it says why nobody named is told one by one (Art 14 Abs 5
  * lit b), how long the names stay, and the right to object in a paragraph
- * of its own (Art 21 Abs 4).
+ * of its own (Art 21 Abs 4). How long: shown with their procedure, and
+ * without an expiry where a file holds them, which is the organisations
+ * in a Ministerialentwurf's last list of Stellungnahmen (lastgood.ts) and
+ * the deputy without a Klub whose vote Burgenland's register gives by
+ * name (bgldLandtagStore.ts). A new file that holds a name is covered; a
+ * name that is deleted after a time needs the sentence changed.
  */
 import { isSiteFeedbackOn, SITE_FEEDBACK_KEEP_DAYS } from '#shared/utils/siteFeedback'
 import { REPORT_LABEL_DE } from '~/utils/contact'
@@ -190,11 +195,11 @@ const siteFeedback = isSiteFeedbackOn(useRuntimeConfig().public.siteFeedback)
         Unterseite; von einem Suchbegriff nur, dass einer gesetzt war, nie
         seine Wörter; von den Filtern eines Feeds jeder Wert für sich, nie
         ihre Zusammenstellung. Die Browserangabe (User-Agent), an der der
-        Server ein Programm erkennt, wird gelesen und nicht gespeichert, nur
-        was er aus ihr abliest: die Art des Programms, bei bekannten
-        Anbietern den Anbieter und bei Feeddiensten die Zahl der Abonnements,
-        die der Dienst selbst nennt. Einzelne
-        Besuche lassen sich aus den Zahlen nicht rekonstruieren.
+        Server ein Programm erkennt, wird gelesen, aber nicht gespeichert.
+        Gespeichert wird nur, was er aus ihr abliest: die Art des Programms,
+        bei bekannten Anbietern der Anbieter und bei Feeddiensten die Zahl
+        der Abonnements, die der Dienst selbst nennt. Einzelne Besuche
+        lassen sich aus den Zahlen nicht rekonstruieren.
       </p>
       <p>
         Die gespeicherten Zahlen sind keine personenbezogenen Daten. Dass
@@ -411,8 +416,9 @@ const siteFeedback = isSiteFeedbackOn(useRuntimeConfig().public.siteFeedback)
           sie als Erste oder Erster unterzeichnet hat, und die Liste der
           Unterstützenden liest er nicht. Bei Volksbegehren nennt er die
           Bevollmächtigten und ihre Stellvertretung nicht. Wen ein Ausschuss
-          als Auskunftsperson anhört, nennt er nicht. Den Text des
-          Ausschussberichts liest er beim Abruf und speichert ihn nicht.
+          des Nationalrates als Auskunftsperson anhört, nennt der Monitor
+          nicht. Den Text des Ausschussberichts liest er beim Abruf und
+          speichert ihn nicht.
         </li>
         <li>
           Titel und Überschriften der Parlamentskorrespondenz zitiert der
@@ -423,8 +429,8 @@ const siteFeedback = isSiteFeedbackOn(useRuntimeConfig().public.siteFeedback)
         </li>
         <li>
           Wer der Europäischen Kommission eine Rückmeldung gegeben hat, liest
-          der Monitor erst, wenn die Liste bei jemandem auf der Seite
-          erscheint. Er nennt nur Organisationen; ihre Namen hält er
+          der Monitor erst, wenn jemand auf der Seite eines Vorhabens zu
+          dieser Liste kommt. Er nennt nur Organisationen; ihre Namen hält er
           höchstens sechs Stunden im Arbeitsspeicher und speichert sie nicht.
         </li>
         <li>
@@ -438,7 +444,8 @@ const siteFeedback = isSiteFeedbackOn(useRuntimeConfig().public.siteFeedback)
         Art 14 DSGVO. Die Genannten einzeln zu benachrichtigen wäre
         unverhältnismäßig (Art 14 Abs 5 lit b DSGVO); deshalb steht diese
         Information hier. Die Daten stammen aus öffentlich zugänglichen
-        amtlichen Quellen: von der Parlamentsdirektion
+        amtlichen Quellen: aus dem Rechtsinformationssystem des Bundes, von
+        der Parlamentsdirektion
         (<ExternalLink
           href="https://www.parlament.gv.at/recherchieren/open-data/"
           class="link-inline"
@@ -446,9 +453,11 @@ const siteFeedback = isSiteFeedbackOn(useRuntimeConfig().public.siteFeedback)
         der Europäischen Kommission. Jede dieser Quellen steht mit ihrer
         Adresse unter
         <NuxtLink to="/quellen" class="link-inline">Quellen und Lizenzen</NuxtLink>.
-        Eine feste Löschfrist haben die Namen nicht, die aus dem Portal der
-        Kommission ausgenommen: Der Monitor zeigt sie höchstens so lange,
-        wie er das Verfahren zeigt, zu dem sie gehören.
+        Eine Löschfrist gibt es für diese Namen nicht. Der Monitor zeigt
+        sie, solange er das Verfahren zeigt, zu dem sie gehören; wo sie
+        dafür in einer Datei auf dem Server liegen, bleiben sie dort ohne
+        Ablaufdatum. Nur die Namen aus dem Portal der Kommission hält er
+        höchstens sechs Stunden.
       </p>
       <p>
         Wer findet, dass ein Name hier nicht stehen sollte, bekommt das ohne

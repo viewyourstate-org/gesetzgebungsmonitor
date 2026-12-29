@@ -61,9 +61,14 @@
  *     The paragraph says what is shown by its kind and leaves what is
  *     missing of it to the Land's list and the draft's page: „je Land so
  *     weit, wie es sie veröffentlicht" claimed more than the readers do,
- *     and a second account of the readers beside theirs drifts. Which
- *     document is read as text for which Land stands at the readers
- *     (`LAND_PLENUM_TEXT`, `LAND_COMMITTEE_TEXT`, `bgldLandtag.ts`). It keeps
+ *     and a second account of the readers beside theirs drifts. The kinds
+ *     of document text is shown from are named, the Länder they are read
+ *     for are not: those stand at the readers (`LAND_PLENUM_TEXT`,
+ *     `LAND_COMMITTEE_TEXT`, `bgldLandtag.ts`). The Initiativantrag is among
+ *     them since 29.12.2026: a law's page compares its text with the
+ *     Landesgesetzblatt (`firstTextOf`, `server/utils/laender/
+ *     landLawsService.ts`), which the entry on the registers said the
+ *     monitor never shows. It keeps
  *     „Stellungnahmen verlinkt er beim Land" word for word, because
  *     `docs/decisions/legal.md` rests a rule on that sentence.
  *   - Oberösterreich has an entry of its own since 05.12.2026 (maintainer):
@@ -246,8 +251,9 @@ const TIROL_VERORDNUNGEN = LAND_ADDRESSES.t.verordnungen
           <dt>Rechtsinformationssystem des Bundes (Bundeskanzleramt)</dt>
           <dd>
             <ExternalLink :href="CC_BY" class="link-inline">CC BY 4.0</ExternalLink>.
-            Die Entwürfe der Ministerien mit ihren Dokumenten und Fristen,
-            die Regierungsvorlagen, geltendes Bundes- und
+            Die Entwürfe der Ministerien mit Vorblättern, Erläuterungen,
+            Textgegenüberstellungen und Fristen, die Regierungsvorlagen mit
+            ihren Erläuterungen, geltendes Bundes- und
             Landesrecht, das Bundesgesetzblatt und die Landesgesetzblätter.
           </dd>
         </div>
@@ -261,7 +267,8 @@ const TIROL_VERORDNUNGEN = LAND_ADDRESSES.t.verordnungen
             mit den Textgegenüberstellungen der Parlamentsdirektion dazu,
             Abänderungsanträge, Staatsverträge, Ausschussberichte und
             Beschlüsse: Angaben zu ihrem Verlauf, etwa Schritte,
-            Abstimmungen und Wortmeldungen, und Text aus den Dokumenten.
+            Abstimmungen und Wortmeldungen, dazu Gesetzestexte,
+            Erläuterungen und Textgegenüberstellungen im Wortlaut.
           </dd>
         </div>
         <div id="parlament-korrespondenz">
@@ -344,9 +351,10 @@ const TIROL_VERORDNUNGEN = LAND_ADDRESSES.t.verordnungen
         etwa Titel, Fristen, Beschlüsse und Abstimmungen, dazu die Namen der
         Organisationen, die Stellung genommen haben. Aus den amtlichen
         Texten zu einem Entwurf – dem Entwurf mit Erläuterungen und
-        Textgegenüberstellung, den Dokumenten des Landtags und, wo es eine
-        gibt, der Beschreibung des Landes – zeigt er Stellen im Wortlaut,
-        jeweils mit Link auf die Quelle. Stellungnahmen
+        Textgegenüberstellung, der Vorlage oder dem Initiativantrag, dem
+        Ausschussbericht, dem Text, den der Landtag beschlossen hat, und
+        der Kurzinformation des Landes, wo es eine gibt – zeigt er Stellen
+        im Wortlaut, jeweils mit Link auf die Quelle. Stellungnahmen
         verlinkt er beim Land. Was davon bei einem Land fehlt, steht in
         seiner Liste und auf der Seite des Entwurfs.
       </p>
@@ -399,8 +407,9 @@ const TIROL_VERORDNUNGEN = LAND_ADDRESSES.t.verordnungen
             zeigt der Monitor zu jedem Antrag von Abgeordneten, der einen
             Gesetzesentwurf trägt, Angaben zum Antrag und zu seinem Stand und
             die Klubs, wo das Register sie nennt, mit Link auf den Antrag im
-            Register. Abgeordnete nennt er nicht, den Text eines Antrags zeigt
-            er nicht. Auf data.gv.at steht
+            Register. Abgeordnete nennt er nicht; den Text eines Antrags zeigt
+            er nur dort, wo er ihn mit dem Landesgesetz vergleicht, das daraus
+            wurde. Auf data.gv.at steht
             <ExternalLink :href="CC_BY" class="link-inline">CC BY 4.0</ExternalLink>
             beim <ExternalLink :href="DATA_GV.stmk" class="link-inline">Landtag Steiermark</ExternalLink>
             für die Schnittstelle, aus der der Monitor liest, und beim

@@ -177,5 +177,7 @@ export const PUBLISHED_DOCUMENT_TTL_S = 60 * 60 * 24 * 30
  * portal no longer publishes must leave the monitor within hours, not
  * outlive a restart. Long enough that a reader who opens the same fold
  * twice in an evening does not send five more requests to the portal.
+ * `/datenschutz` prints the six hours (`tests/cacheLayers.test.ts` holds
+ * the sentence to the constant).
  */
 export const FEEDBACK_NAMES_TTL_S = 60 * 60 * 6

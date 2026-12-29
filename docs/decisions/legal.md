@@ -294,9 +294,11 @@ What an entry holds, and the other areas: `docs/decisions.md`.
 - **The legal pages name the kind, never the inventory** (maintainer). A
   sentence there says whose data, what kind, what for, from where, to whom
   and how long, or which publisher under which terms, and the limit that
-  holds. Fields, files, caches, counting keys, durations of settings and the
-  Länder one by one stay out: no law asks for them, and they changed
-  `/datenschutz` and `/quellen` with almost every reader.
+  holds. Fields, files, caches, counting keys, durations of settings and
+  the list of Länder a sentence holds for stay out: no law asks for them,
+  and they changed `/datenschutz` and `/quellen` with almost every reader.
+  A Land stands by name where its own terms are the point, as in
+  `/quellen`'s entries.
   - **`/datenschutz` changes when the answer to one of these does:** whose
     personal data, what kind, what for and on which legal basis, from which
     kind of source, who receives it, how long it is kept, what stays in the
