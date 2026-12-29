@@ -28,7 +28,7 @@ import { storageKeyOf } from '../../cache/key'
 import { staleWithin } from '../../cache/stale'
 import { SETTLED_STALE_S, SETTLED_TTL_S } from '../../cache/ttl'
 import { upstreamText } from '../../upstream/fetch'
-import { amendmentChain, followsOn, lastAmendments } from '../amendmentChain'
+import { amendmentChain, followsOn, lastAmendments, type ChainVerdict } from '../amendmentChain'
 import { fetchDraftLgblIndex, lgblFullText, lgblRecord, olderRecord, type LgblRecord } from '../lgblIndex'
 import { lgblWords, type LgblEntry } from '../lgblSearch'
 import { containedIn, MIN_SHINGLES, pickByVorlage, SAME_TITLE_JACCARD, shingles, titleJaccard, VORLAGE_CONTAINED } from '../vorlageMatch'
@@ -97,8 +97,8 @@ function soft<T>(reads: Reads, read: Promise<T>, empty: T): Promise<T> {
   })
 }
 
-/** A draft's title find, and the Landesgesetzblätter of its kind within two years whose titles nearly equal it: each with the share of the draft its text holds. */
-async function scoredByWording(land: LandCode, index: readonly LgblEntry[], found: LgblEntry, startedAt: string, own: ReadonlySet<string>, reads: Reads): Promise<{ candidate: LgblRecord | null; share: number }[]> {
+/** A draft's title find, and the Landesgesetzblätter of its kind within two years whose titles nearly equal it: each with the share of the draft its text holds, and whether both follow on from the same amendment. */
+async function scoredByWording(land: LandCode, index: readonly LgblEntry[], found: LgblEntry, startedAt: string, draft: ReadText, own: ReadonlySet<string>, reads: Reads): Promise<{ candidate: LgblRecord | null; share: number; chain: ChainVerdict }[]> {
   const until = `${Number(startedAt.slice(0, 4)) + 2}${startedAt.slice(4)}`
   const words = lgblWords(found.titel)
   const candidates = index
@@ -107,20 +107,28 @@ async function scoredByWording(land: LandCode, index: readonly LgblEntry[], foun
   return Promise.all(candidates.map(async (e) => {
     const record = e.older ? olderRecord(e) : await soft(reads, lgblRecord(land, e.nr), null)
     const xml = record?.xmlUrl ? await soft(reads, upstreamText(record.xmlUrl, TEXT_POLICY), '') : ''
-    return { candidate: record, share: containedIn(own, shingles(xml.replace(/<[^>]+>/g, ' '))) }
+    const text = xml.replace(/<[^>]+>/g, ' ')
+    return { candidate: record, share: containedIn(own, shingles(text)), chain: amendmentChain(draft.text, text) }
   }))
 }
 
-/** By the Landesgesetzblatt's own text: a Verordnung's, and a Gesetz's from before RIS links the Vorlage. Only a Gesetz's is refuted by it, as by its Vorlage (`REFUTED_BELOW`). */
+/**
+ * By the Landesgesetzblatt's own text: a Verordnung's, and a Gesetz's from
+ * before RIS links the Vorlage. Only a Gesetz's is refuted by it, and by a
+ * low share alone never: `REFUTED_BELOW` was measured on Vorlagen, and the
+ * law as passed can be rewritten. LGBl. Nr. 4/2012 is the law of sbg-18354
+ * and holds 0.12 of it. The two must also follow on from different
+ * amendments, as the two finds that were other laws do (sbg-18538, sbg-18576).
+ */
 async function resolveByWording(land: LandCode, kind: LandConsultation['kind'], startedAt: string, titleNr: string, draft: ReadText, reads: Reads): Promise<Decision | 'widerlegt' | null> {
   const index = await fetchDraftLgblIndex(land)
   const found = index.find((e) => e.nr === titleNr)
   const own = shingles(lawText(draft))
   if (!found || own.size < MIN_SHINGLES) return null
-  const scored = await scoredByWording(land, index, found, startedAt, own, reads)
+  const scored = await scoredByWording(land, index, found, startedAt, draft, own, reads)
   const winner = pickByVorlage(scored)
   if (winner) return { record: winner, certainBy: 'wortlaut' }
-  const refuted = kind === 'gesetz' && reads.complete && draft.units?.length && scored.every((s) => s.candidate?.xmlUrl && s.share < REFUTED_BELOW)
+  const refuted = kind === 'gesetz' && reads.complete && draft.units?.length && scored.every((s) => s.candidate?.xmlUrl && s.share < REFUTED_BELOW && s.chain === 'differ')
   return refuted ? 'widerlegt' : null
 }
 

@@ -10,8 +10,11 @@ import type { LgblEntry } from '../server/utils/laender/lgblSearch'
 
 vi.stubGlobal('defineCachedFunction', <A extends unknown[], R>(fn: (...args: A) => R) => fn)
 
-const DRAFT_TEXT = 'Im § 5 wird nach der Ziffer 8 eingefügt: Eingriffe in geschützte Lebensräume dürfen nur bewilligt werden, wenn eine Ersatzleistung im selben politischen Bezirk erbracht wird und der Bestand der dort lebenden Arten erhalten bleibt.'
-const OTHER_TEXT = 'Im § 24 entfällt der Abs 2 und die Landesregierung hat jährlich bis zum Ende des ersten Quartals einen Bericht über die eingehobenen Beträge vorzulegen.'
+const amends = (last: string) => `Das Salzburger Naturschutzgesetz 1999, LGBl Nr 73, zuletzt geändert durch das Gesetz LGBl Nr ${last}, wird geändert wie folgt: `
+const DRAFT_TEXT = amends('66/2011') + 'Im § 5 wird nach der Ziffer 8 eingefügt: Eingriffe in geschützte Lebensräume dürfen nur bewilligt werden, wenn eine Ersatzleistung im selben politischen Bezirk erbracht wird und der Bestand der dort lebenden Arten erhalten bleibt.'
+const REWRITTEN = 'Im § 24 entfällt der Abs 2 und die Landesregierung hat jährlich bis zum Ende des ersten Quartals einen Bericht über die eingehobenen Beträge vorzulegen.'
+/** Another law of the same title: other words, and it follows on from a later amendment. */
+const OTHER_TEXT = amends('32/2013') + REWRITTEN
 const TITLE = 'Gesetz, mit dem das Salzburger Naturschutzgesetz 1999 geändert wird'
 
 const older = (nr: string, datum: string, titel = TITLE): LgblEntry => ({ nr, typ: 'Landesgesetz', titel, datum, url: `https://www.ris.bka.gv.at/Dokument.wxe?Abfrage=Lgbl&Dokumentnummer=${nr.replace(/\D+/g, '_')}`, older: true })
@@ -71,6 +74,13 @@ describe('a Gesetz found in RIS\'s older collection', () => {
   it('is refuted where no candidate\'s text holds the draft', async () => {
     texts.set('https://ris/LGBl. Nr. 92/2013.xml', OTHER_TEXT)
     expect(await decide()).toEqual({ verdict: 'widerlegt', complete: true })
+  })
+
+  it('is not refuted by other words alone: the Landtag can have rewritten the law', async () => {
+    for (const text of [REWRITTEN, amends('66/2011') + REWRITTEN]) {
+      texts.set('https://ris/LGBl. Nr. 92/2013.xml', text)
+      expect(await decide()).toEqual({ verdict: null, complete: true })
+    }
   })
 
   it('is neither where a text could not be loaded, or the draft reads as no law', async () => {
