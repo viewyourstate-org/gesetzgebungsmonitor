@@ -23,9 +23,9 @@ const normaliseHost = (host: string) => host.toLowerCase().replace(/\.$/, '')
  * the domains visits come from. A link on somebody else's page is counted by
  * that page either way: a redirect does not change the referrer. Until
  * 25.12.2026 a former host counted as outside, on the assumption that the
- * redirect named it (maintainer, both). Worked out once per process. An
- * unreadable address gives no host: the count then still runs, rather than
- * the server refusing to start over an optional count.
+ * redirect named it (maintainer, both). An unreadable address gives no host:
+ * the count then still runs, rather than the server refusing to start over an
+ * optional count.
  */
 export function siteHosts(siteUrl: string, formerHosts = ''): ReadonlySet<string> {
   const present = URL.canParse(siteUrl) ? new URL(siteUrl).hostname : ''
