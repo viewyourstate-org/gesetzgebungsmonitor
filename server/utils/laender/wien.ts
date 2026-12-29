@@ -34,8 +34,10 @@
  * (`PARAGRAPH_TITLE_RE`).
  *
  * THE GATE. No stated count; the page is held to its two section headings,
- * and every entry to a Frist, the PDFs of one draft number and an address. One that fails
- * makes Wien „nicht abrufbar", never „keine Begutachtung offen".
+ * every entry to a Frist, the PDFs of one draft number and an address, and
+ * the entries to the number of Fristen on the page, so that a draft under a
+ * title in a shape not known here is missed aloud. What fails makes Wien
+ * „nicht abrufbar" or „nicht lesbar", never „keine Begutachtung offen".
  */
 import type { LandConsultation, LandDocument, LandDraftKind, LandStatement } from '#shared/types'
 import { safeExternalUrl } from '#shared/utils/safeExternalUrl'
@@ -60,12 +62,11 @@ const END_RE = /<h2>Eingebrachte Gesetzesentw/
 /**
  * An entry's title set as a paragraph instead of an `<h4>` (the
  * Dienstgeberabgabe draft: bold on 14.12.2026, plain on 29.12.2026),
- * recognised only where its list opens with the Frist, so no other paragraph
- * becomes an entry. The title never leaves its paragraph: a note higher up
- * the page must not reach down to the next title. A note between an `<h4>`
- * and its list leaves that heading without a Frist, and the gate refuses it.
+ * recognised only where its list opens with the Frist. The title never
+ * leaves its paragraph, and the paragraph in front of it comes along
+ * (`before`): of two in a row, nothing says which is the title.
  */
-const PARAGRAPH_TITLE_RE = /<p>((?:(?!<\/?p[\s>]|<h\d)[\s\S])*)<\/p>(?=\s*<ul>\s*<li>\s*Auflagefrist:)/g
+const PARAGRAPH_TITLE_RE = /(?:<p>(?<before>(?:(?!<\/?p[\s>]|<h\d)[\s\S])*)<\/p>\s*)?<p>(?<title>(?:(?!<\/?p[\s>]|<h\d)[\s\S])*)<\/p>(?=\s*<ul>\s*<li>\s*Auflagefrist:)/g
 
 function text(html: string): string {
   return decodeEntities(html.replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim()
@@ -85,11 +86,21 @@ export interface WienEntry {
   statementsUrl: string | null
 }
 
+/**
+ * The page with its paragraph titles as headings. An empty paragraph is a
+ * leftover of Wien's editor, no title and no note. Where two in a row say
+ * something, neither becomes a heading, and the gate refuses the page.
+ */
+function withHeadings(page: string): string {
+  return page.replace(PARAGRAPH_TITLE_RE, (paragraphs, ...rest) => {
+    const { before, title } = rest.at(-1) as { before?: string; title: string }
+    return text(title) && !text(before ?? '') ? `<h4>${title}</h4>` : paragraphs
+  })
+}
+
 /** The page → every entry still on it, running and ended. */
 export function parseWienList(html: string): WienEntry[] {
-  const page = html.replace(/<!--[\s\S]*?-->/g, '')
-    // An empty paragraph is a leftover of Wien's editor, no title.
-    .replace(PARAGRAPH_TITLE_RE, (paragraph: string, title: string) => text(title) ? `<h4>${title}</h4>` : paragraph)
+  const page = withHeadings(html.replace(/<!--[\s\S]*?-->/g, ''))
   const start = page.indexOf(SECTION_RUNNING)
   if (start < 0 || !page.includes(SECTION_ENDED)) {
     throw new LandSourceError('w', 'Seite ohne die Abschnitte „Laufend" und „Abgelaufen"')
@@ -144,6 +155,8 @@ export function parseWienList(html: string): WienEntry[] {
       statementsUrl: statementsHref ? safeExternalUrl(new URL(decodeEntities(statementsHref), WIEN_LIST).href) : null,
     })
   }
+  const fristen = body.match(/Auflagefrist/g)?.length ?? 0
+  if (fristen !== entries.length) throw new LandEntryError('w', `${fristen} Auflagefristen auf der Seite, ${entries.length} Einträge gelesen`)
   if (!entries.length) throw new LandSourceError('w', 'kein Eintrag auf der Seite')
   return entries
 }

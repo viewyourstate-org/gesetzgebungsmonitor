@@ -106,6 +106,7 @@ by** is what would tell us in production:
 | `stmkLandtag.ts` `LAW_TEXT_RE` | The Beilage „Gesetzestext" renamed: the step loses its link, and the text the Landtag passed drops out of the comparison | – |
 | `tirol.ts` Verordnungen (data.gv.at) | A renamed keyword or office shortens the list | – |
 | `wien.ts` | Files no longer named `<number>s<n>.pdf`: zero Stellungnahmen | – |
+| `wien.ts` `PDF_RE` | A version's „Stand“ in a new form: the document is called „Entwurf“ without a day, and the comparison takes the law in force on the first day of the Begutachtung | – |
 | `draftKind.ts` | A title whose first law word is not its kind: the wrong reader and the wrong type of LGBl | – |
 | `landTguService.ts`, `texts/read.ts` | A wrong document that looks like a draft is read as one | – |
 | `draftPdfLaw.ts`, `announcedText.ts`, `landExplanations.ts` | Page furniture, an instruction or a „Zu Z n" heading in a new form: text is missed or given to the wrong § | By hand: harness rounds |

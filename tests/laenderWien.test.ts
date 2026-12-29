@@ -137,6 +137,25 @@ describe('Wien — the page as served on 29.12.2026, one title set as a plain pa
     expect(() => parseWienList(noted)).toThrow(LandEntryError)
   })
 
+  it('refuses a note under a paragraph title too, instead of naming the draft after the note', () => {
+    for (const file of ['wien-2026-12-14.html', 'wien-2026-12-29.html']) {
+      const html = fixture(file)
+      const noted = html.replace(/(Dienstgeberabgabe geändert wird(?:<\/strong>)?<\/p>)/, '$1<p>Neue Fassung</p>')
+      expect(noted).not.toBe(html)
+      expect(() => parseWienList(noted)).toThrow(LandEntryError)
+    }
+  })
+
+  it('refuses a first entry whose title it does not know, instead of leaving the draft out', () => {
+    // The only running draft: left out, Wien would read as „no draft in Begutachtung".
+    const title = /<h4>(Gesetz, mit dem das Wiener Tierhaltegesetz geändert wird)<\/h4>/
+    for (const shape of ['<div>$1</div>', '<p class="x">$1</p>', '<p>$1</p><p></p>']) {
+      const unknown = page.replace(title, shape)
+      expect(unknown).not.toBe(page)
+      expect(() => parseWienList(unknown)).toThrow(/6 Auflagefristen auf der Seite, 5 Einträge gelesen/)
+    }
+  })
+
   it('refuses the page without one of its two sections', () => {
     expect(() => parseWienList(page.replace('id="abgelaufene-begutachtungsverfahren"', ''))).toThrow(LandSourceError)
   })
