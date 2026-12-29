@@ -1,8 +1,8 @@
 /**
  * The picture of a shared link as SVG: the site's mark and name, a headline,
  * the lines under it, and nothing else. The pages' pictures
- * (`scripts/share/template.ts`) and the drafts' (`draftPicture.ts`) are both
- * this.
+ * (`scripts/share/template.ts`) and those of the single drafts, laws and
+ * petitions (`detailPicture.ts`) are both this.
  *
  * NO DRAWING BESIDE THE WORDS (maintainer, 29.12.2026). The first version had
  * a sheet on the right with the stations and where one can take part. It was
@@ -35,10 +35,11 @@ const LEFT = 72
 const WIDTH = SHARE_IMAGE_WIDTH - 2 * LEFT
 
 export interface TextStyle extends Space { leading: number }
-/** One size for every page's headline and one for every draft's (maintainer). A draft's title is not ours to shorten, so it gets a smaller one and a third line. */
+/** One size for every page's headline and one for every single item's (maintainer). Its title is not ours to shorten, so it gets a smaller one and a third line. */
 export const PAGE_HEADLINE: TextStyle = { size: 88, leading: 98, width: WIDTH, lines: 2 }
-export const DRAFT_HEADLINE: TextStyle = { size: 64, leading: 74, width: WIDTH, lines: 3 }
-export const LINE_BELOW: TextStyle = { size: 40, leading: 52, width: WIDTH, lines: 2 }
+export const DETAIL_HEADLINE: TextStyle = { size: 64, leading: 74, width: WIDTH, lines: 3 }
+/** Three lines for what an EU act is about, which stands under its number. */
+export const LINE_BELOW: TextStyle = { size: 40, leading: 52, width: WIDTH, lines: 3 }
 
 /** Where the headline's capitals begin: right under the name (maintainer). */
 const TOP = 185

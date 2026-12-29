@@ -4,7 +4,7 @@ import type { Fact } from '~/components/ui/FactList.vue'
 import type { Station } from '~/utils/rail'
 import { landBackDe } from '#shared/utils/levelPaths'
 import { LAND_NAME, landLawPath, landShortTitle } from '#shared/utils/laender'
-import { LAND_ANTRAG_DE, landAntragStateDe, lgblCitationDe } from '#shared/utils/landAntraege'
+import { LAND_ANTRAG_DE, landAntragPath, landAntragStateDe, lgblCitationDe } from '#shared/utils/landAntraege'
 import { draftStationLabel } from '#shared/utils/draftStations'
 import { deputiesBylineDe } from '#shared/utils/clubs'
 import { citeLineDe } from '#shared/utils/citations'
@@ -105,6 +105,7 @@ useSeoMeta({
   title: () => (antrag.value ? `${shortTitle.value ?? antrag.value.title} (${identity.value}, Landtag ${landName.value})` : LAND_ANTRAG_DE.page),
   description: () => (antrag.value ? `${LAND_ANTRAG_DE.one} ${antrag.value.number} im Landtag ${landName.value}: wer ihn eingebracht hat und wo er steht.` : undefined),
 })
+useDetailShareImage(() => (antrag.value ? { path: landAntragPath(props.land, props.antragId), title: shortTitle.value ?? antrag.value.title } : null))
 </script>
 
 <template>

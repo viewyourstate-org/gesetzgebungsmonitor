@@ -27,8 +27,7 @@ import { withRisActiveOn } from '../../../utils/ris/risRecord'
 import { withLandActiveOn } from '../../../utils/laender/sources'
 import { gpFromParam, readGpQuery, requirePlausibleGp } from '../../../utils/http/params'
 import { actPageOf, landsWithoutDraft } from '../../../utils/eu/euMap'
-import { actMeasuresOf, ojReferenceOf, railOf, transpositionOf } from '../../../utils/eu/cellarService'
-import { directiveHeadOf } from '../../../utils/eu/umsetzung'
+import { actMeasuresOf, directiveHeadFromCellar, ojReferenceOf, railOf } from '../../../utils/eu/cellarService'
 import { consultationOf } from '../../../utils/eu/portalService'
 import { withinBudget } from '../../../utils/http/budget'
 
@@ -86,11 +85,8 @@ export default defineEventHandler(async (event): Promise<EuActResponse> => {
  * Null where the CELEX is no directive's or the Cellar does not know it.
  */
 async function unnamedDirectivePage(celex: string, incomplete: readonly EuPublisher[]): Promise<Pick<EuActResponse, 'act' | 'implementing' | 'restating' | 'landsWithout'> | null> {
-  if (celex[5] !== 'L') return null
-  const dates = await transpositionOf(celex)
-  const act = dates ? directiveHeadOf(celex, dates) : null
-  if (!act) return null
-  return { act, implementing: [], restating: [], landsWithout: landsWithoutDraft(incomplete) }
+  const act = await directiveHeadFromCellar(celex)
+  return act && { act, implementing: [], restating: [], landsWithout: landsWithoutDraft(incomplete) }
 }
 
 /**

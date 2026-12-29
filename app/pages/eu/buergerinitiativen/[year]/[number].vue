@@ -64,6 +64,7 @@ usePageSeo({
   title: () => view.value?.title ?? DE.seo.fallbackTitle,
   description: () => (view.value ? DE.seo.description(reference, view.value.status) : DE.seo.fallbackDescription),
 })
+useDetailShareImage(() => (view.value ? { path: euPagePath('buergerinitiative', address.year, address.number), title: view.value.title } : null))
 
 const back = EU_ANLIEGEN_PATH
 

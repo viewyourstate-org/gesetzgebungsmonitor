@@ -116,6 +116,7 @@ usePageSeo({
     ? `${view.value.subject ? `${view.value.title} ${view.value.subject}` : view.value.title}: welche Entwürfe des Bundes und der Länder ${view.value.seoTail}.`
     : 'Welche Entwürfe des Bundes und der Länder einen Rechtsakt der Europäischen Union umsetzen oder durchführen.'),
 })
+useDetailShareImage(() => (data.value ? { path: data.value.act.path, title: data.value.act.label } : null))
 
 /** The head as one line: „Beschlossen am 11.04.2024 · Umsetzungsfrist bis 07.05.2026¹". */
 const headLine = computed(() => {

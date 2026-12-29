@@ -55,7 +55,7 @@ export function useDraftSeo(
     },
     ogType: 'article',
   })
-  useDraftShareImage(() => {
+  useDetailShareImage(() => {
     const d = toValue(data)
     return d ? { path: draftPath(d.gp, d.inr), title: d.shortTitle ?? d.title } : null
   })

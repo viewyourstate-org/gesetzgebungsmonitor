@@ -71,6 +71,10 @@ usePageSeo({
   title: () => view.value?.title ?? DE.seo.fallbackTitle,
   description: () => (view.value ? DE.seo.description(reference, view.value.status) : DE.seo.fallbackDescription),
 })
+useDetailShareImage(() => {
+  const title = data.value?.proposal?.title
+  return title ? { path: euPagePath('vorschlag', address.year, address.number), title } : null
+})
 
 const back = EU_VORHABEN_PATH
 

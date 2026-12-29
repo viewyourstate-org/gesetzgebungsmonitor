@@ -15,12 +15,22 @@ export interface Space { size: number; width: number; lines: number }
  * of a law most often ends in. Tried on 5,899 titles of the Bund, the RIS
  * and the Länder (29.12.2026): 13 could not be set.
  */
-const SEAM = /(?<=(?:ung|heit|keit|schaft|ion|tät)s)(?=\p{L}{4})|(?=gesetz|verordnung|statistik|datenbank)/iu
+const SEAM = /(?<=(?:ung|heit|keit|schaft|ion|tät)s)(?=\p{L}{4})|(?=gesetz|verordnung|(?<!ver)ordnung|statistik|datenbank)/iu
 
 /** What a cut text does not end on before its „…": a comma, a semicolon, a dash between two spaces. */
 const LOOSE_END = /(?:[\s,;:]|\s[–—-])+$/
 
 const NO_BREAK_SPACE = '\u00A0'
+
+/** Inside „(EU) 2016/679" and „(EG) Nr. 663/2009": the number of an act stays on one line. */
+const IN_NUMBER = /(?<=\((?:EU|EG|EWG|Euratom)\)|\bNr\.) (?=Nr\.|\d)/g
+
+/** A quotation mark of any kind at the start of a word, and any other one. The apostrophe is none. */
+const OPENING_MARK = /(?<=^|[\s(])["„“”»«]/g
+const MARK = /["„“”»«]/g
+
+/** The text in quotation marks, its own ones made single. */
+const inMarks = (text: string) => `„${text.replace(OPENING_MARK, '‚').replace(MARK, '‘')}“`
 
 /** Ends a part of a word broken where it has no hyphen of its own: shown as one at a line's end, and nowhere else. */
 const SOFT_HYPHEN = '\u00AD'
@@ -69,17 +79,19 @@ function evenLines(text: string, { size, width }: Space, face: Face): string[] |
 /**
  * The text in at most `lines` lines. A longer one ends after a whole word and
  * on „…". Null where it cannot be set: a letter the font does not have, or a
- * word no line holds.
+ * word no line holds. `quoted` sets it in quotation marks, closed also where
+ * it is cut.
  */
-export function setInLines(text: string, space: Space, face: Face): string[] | null {
+export function setInLines(text: string, space: Space, face: Face, { quoted = false } = {}): string[] | null {
+  const marked = quoted ? inMarks : (t: string) => t
   // A spaced dash stays with the word before it, as on the page (`keepDashWithPrecedingWord`).
-  const clean = text.normalize('NFC').trim().replace(/\s+/g, ' ').replace(/ ([–—-]) /g, `${NO_BREAK_SPACE}$1 `)
-  if (!clean || !face.covers(clean)) return null
-  const whole = evenLines(clean, space, face)
+  const clean = text.normalize('NFC').trim().replace(/\s+/g, ' ').replace(/ ([–—-]) /g, `${NO_BREAK_SPACE}$1 `).replace(IN_NUMBER, NO_BREAK_SPACE)
+  if (!clean || !face.covers(marked(clean))) return null
+  const whole = evenLines(marked(clean), space, face)
   if (!whole || whole.length <= space.lines) return whole
   const words = clean.split(' ')
   for (let kept = words.length - 1; kept > 0; kept--) {
-    const cut = evenLines(`${words.slice(0, kept).join(' ').replace(LOOSE_END, '')}${NO_BREAK_SPACE}…`, space, face)
+    const cut = evenLines(marked(`${words.slice(0, kept).join(' ').replace(LOOSE_END, '')}${NO_BREAK_SPACE}…`), space, face)
     if (cut && cut.length <= space.lines) return cut
   }
   return null

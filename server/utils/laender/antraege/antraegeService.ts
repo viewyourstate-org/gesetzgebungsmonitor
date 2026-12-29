@@ -64,7 +64,7 @@ import { antragPeriod, antragPeriodsIn, publicAntrag, type AntragFetch, type Ant
 import { devStubReaders } from './devStub'
 import { LAND_ANTRAG_READERS } from './index'
 import { joinMotionsToLaws, type JoinLaw } from './join'
-import { FailureHold, pageOutcome, sourceOfOutcome, withJoins } from './outcome'
+import { FailureHold, pageOutcome, type PageOutcome, sourceOfOutcome, withJoins } from './outcome'
 import { landtagPacer } from './pace'
 
 /** How long the list waits for one Land's motions. */
@@ -280,12 +280,13 @@ function pagePeriods(land: LandCode, reader: LandAntragReader, id: string): Antr
 }
 
 /**
- * One motion's page, by its id (`pageOutcome`): null where the Land has no
- * reader or none of the periods the id may stand in holds it (404); a 503
- * where such a period's read is still on its way or failed without an
- * answer, a 502 where its register answered and could not be read.
+ * One motion by its id, with the period it stands in (`pageOutcome`): null
+ * where the Land has no reader or none of the periods the id may stand in
+ * holds it (404); a 503 where such a period's read is still on its way or
+ * failed without an answer, a 502 where its register answered and could not
+ * be read.
  */
-export async function readLandAntragPage(land: LandCode, id: string): Promise<LandAntragDetail | null> {
+export async function findLandAntrag(land: LandCode, id: string): Promise<Exclude<PageOutcome, { status: number }> | null> {
   const reader = readers()[land]
   if (!reader) return null
   const periods = pagePeriods(land, reader, id)
@@ -296,6 +297,14 @@ export async function readLandAntragPage(land: LandCode, id: string): Promise<La
     if (outcome.status === 502) throw createError({ statusCode: 502, statusMessage: 'Anträge des Landtags nicht lesbar' })
     throw createError({ statusCode: 503, statusMessage: 'Anträge des Landtags gerade nicht abrufbar' })
   }
+  return outcome
+}
+
+/** One motion's page: the motion (`findLandAntrag`, its null and its errors) and the law it became. */
+export async function readLandAntragPage(land: LandCode, id: string): Promise<LandAntragDetail | null> {
+  const reader = readers()[land]
+  const outcome = await findLandAntrag(land, id)
+  if (!reader || !outcome) return null
   // Joined among the whole period's motions, as the list joins them: a key ties a law only to the one motion that carries it.
   const { joins } = await joinsOf(land, reader, [outcome.period])
   const join = joins?.[outcome.found.id] ?? null

@@ -18,7 +18,7 @@ import type { LandCode } from '#shared/types'
 import { LAND_CODES, LAND_SLUG } from '#shared/utils/laender'
 import { anliegenIsBundesrat } from '#shared/utils/anliegen'
 import { anliegenPageKindOf, bundPageKindOf, euPageKindOf, itemPageKindOf, landPageKindOf } from '#shared/utils/pagePaths'
-import { DRAFT_SHARE_FILE } from '#shared/utils/shareImages'
+import { DETAIL_SHARE_FILE } from '#shared/utils/shareImages'
 import { VISION_GAPS_PATH, VISION_PATH, VISION_CHANGES_PATH } from '#shared/utils/visionAddress'
 import {
   BUND_ANLIEGEN_PATH,
@@ -217,7 +217,7 @@ function isExcluded(path: string): boolean {
     path === '/robots.txt' ||
     path === '/og.png' ||
     path.startsWith('/og/') ||
-    path.endsWith(`/${DRAFT_SHARE_FILE}`) ||
+    path.endsWith(`/${DETAIL_SHARE_FILE}`) ||
     path === '/sitemap.xml' ||
     path.endsWith('/_payload.json')
   )

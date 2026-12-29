@@ -104,7 +104,7 @@ declare global {
     hasItem: (key: string) => Promise<boolean>
     getItemRaw: <T>(key: string) => Promise<T | null>
   }
-  // For a draft's picture (`share/respond.ts`, `tests/draftPictureRoute.test.ts`), which runs in h3's own chain.
+  // For a detail page's picture (`share/respond.ts`, `tests/detailPictureRoute.test.ts`), which runs in h3's own chain.
   const sendRedirect: typeof import('h3').sendRedirect
   const setHeader: typeof import('h3').setHeader
   const getHeader: typeof import('h3').getHeader

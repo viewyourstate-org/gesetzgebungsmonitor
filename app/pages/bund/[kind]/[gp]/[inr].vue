@@ -325,6 +325,7 @@ useSeoMeta({
       : 'Ein Gesetzesvorschlag im Nationalrat.',
   ogTitle: () => data.value?.title ?? kindWord.value,
 })
+useDetailShareImage(() => (data.value ? { path: itemPath(gp.value, itemKind.value, inr.value), title: data.value.title } : null))
 </script>
 
 <template>

@@ -17,8 +17,8 @@ useHead({
 
 // Site-wide share defaults; each page sets its own ogTitle/ogDescription
 // (`usePageSeo`), and home and the detail pages a preview of their own. The
-// picture follows from the address alone; a draft sets its own
-// (`useDraftShareImage`).
+// picture follows from the address alone; a detail page sets its own
+// (`useDetailShareImage`).
 useSeoMeta({
   ogSiteName: SITE_NAME,
   ogLocale: 'de_AT',

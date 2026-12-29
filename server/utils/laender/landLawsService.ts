@@ -247,15 +247,21 @@ function secondOf(land: LandCode, draft: LandConsultation, isThis: (l: ReturnTyp
 }
 
 /**
- * One law's page, by its number: null where RIS holds no Landesgesetz of
- * that number in the Land (a Verordnung, or none at all) — the route's 404.
+ * One law as RIS lists it, by its number: null where RIS holds no Landesgesetz
+ * of that number in the Land (a Verordnung, or none at all) — the route's 404.
  * Throws where the index could not be read (503).
  */
-export async function readLandLawPage(land: LandCode, year: number, number: number): Promise<LandLawDetail | null> {
+export async function landLawEntry(land: LandCode, year: number, number: number): Promise<LawEntry | null> {
   const index = await fetchLgblIndex(land)
+  const e = index.find((x) => lgblNrKey(x.nr) === `${number}/${year}`)
+  return e && isLawEntry(e) ? e : null
+}
+
+/** One law's page, by its number; null and the error as `landLawEntry`. */
+export async function readLandLawPage(land: LandCode, year: number, number: number): Promise<LandLawDetail | null> {
   const key = `${number}/${year}`
-  const e = index.find((x) => lgblNrKey(x.nr) === key)
-  if (!e || !isLawEntry(e)) return null
+  const e = await landLawEntry(land, year, number)
+  if (!e) return null
   const joined = await landJoins(land).catch((err: unknown) => {
     console.warn(`[laender] Zuordnung ${land} nicht abrufbar:`, err instanceof Error ? err.message : err)
     return null

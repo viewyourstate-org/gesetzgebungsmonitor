@@ -1,15 +1,15 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, globSync, readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { HOME_DE } from '../app/utils/home'
 import { LEVEL_PAGES_DE } from '../app/utils/levelPages'
 import { FACE, FONT, shareSvg } from '../scripts/share/template'
-import { draftPictureSvg } from '../server/utils/share/draftPicture'
+import { demandPicture, detailPictureSvg, euActPicture, proposalPicture } from '../server/utils/share/detailPicture'
 import { drawPng } from '../server/utils/share/draw'
 import { setInLines } from '../server/utils/share/lines'
-import { DRAFT_HEADLINE, PICTURE_COLOR, PICTURE_TILE } from '../server/utils/share/picture'
+import { DETAIL_HEADLINE, PICTURE_COLOR, PICTURE_TILE } from '../server/utils/share/picture'
 import { successorPath } from '../shared/utils/formerPaths'
-import { SHARE_HEADLINE_DE, SHARE_IMAGE_HEIGHT, SHARE_IMAGE_IDS, SHARE_IMAGE_WIDTH, draftShareImageOf, shareImageIdOf, shareImageOf } from '../shared/utils/shareImages'
-import { isSitePage } from '../shared/utils/sitePages'
+import { SHARE_HEADLINE_DE, SHARE_IMAGE_HEIGHT, SHARE_IMAGE_IDS, SHARE_IMAGE_WIDTH, detailShareImageOf, shareImageIdOf, shareImageOf } from '../shared/utils/shareImages'
+import { SITE_PAGE_TEMPLATES, isSitePage } from '../shared/utils/sitePages'
 
 const file = (path: string) => new URL(`../${path}`, import.meta.url)
 
@@ -67,30 +67,41 @@ describe('the picture of a shared link', () => {
   })
 })
 
-describe('the picture of a draft', () => {
-  const lines = (title: string) => setInLines(title, DRAFT_HEADLINE, FACE)
+describe('the picture of a detail page', () => {
+  const lines = (title: string, quoted = false) => setInLines(title, DETAIL_HEADLINE, FACE, { quoted })
   const texts = (svg: string | null) => [...(svg ?? '').matchAll(/<text[^>]*>([^<]*)</g)].map(([, text]) => text)
 
-  it('stands below the draft\'s page and says its title', () => {
-    expect(draftShareImageOf('/bund/entwuerfe/XXVIII/137', 'Klimagesetz')).toEqual({
+  it('stands below the page and says its title', () => {
+    expect(detailShareImageOf('/bund/entwuerfe/XXVIII/137', 'Klimagesetz')).toEqual({
       path: '/bund/entwuerfe/XXVIII/137/bild.png',
       alt: 'Gesetzgebungsmonitor – Klimagesetz',
     })
   })
 
+  it('has an address for every detail page', () => {
+    const detailPages = SITE_PAGE_TEMPLATES.filter((page) => page.endsWith(']') && page !== '/laender/[land]')
+    const drawn = globSync('**/bild.png.ts', { cwd: file('server/routes') }).map((path) => `/${path}`.replace('/bild.png.ts', '').split('/'))
+    const isDrawn = (page: string) => drawn.some((route) => {
+      const parts = page.split('/')
+      return parts.length === route.length && route.every((part, i) => part === parts[i] || part.startsWith('['))
+    })
+    expect(detailPages.length).toBeGreaterThan(10)
+    expect(detailPages.filter((page) => !isDrawn(page))).toEqual([])
+  })
+
   it('says the name, the title and what kind of draft it is, and nothing else', () => {
-    expect(texts(draftPictureSvg({ title: 'Klimagesetz – KliG', name: null, below: 'Ministerialentwurf 137/ME' }, FACE)))
+    expect(texts(detailPictureSvg({ title: 'Klimagesetz – KliG', name: null, below: 'Ministerialentwurf 137/ME' }, FACE)))
       .toEqual(['Gesetzgebungsmonitor', 'Klimagesetz – KliG', 'Ministerialentwurf 137/ME'].map((t) => t.replace(' –', '\u00A0–')))
   })
 
   it('is headed with the short name, but not with an abbreviation', () => {
-    const headed = (title: string, name: string) => texts(draftPictureSvg({ title, name, below: 'Entwurf' }, FACE))[1]
+    const headed = (title: string, name: string) => texts(detailPictureSvg({ title, name, below: 'Entwurf' }, FACE))[1]
     expect(headed('Verordnung, mit der etwas geregelt wird (Hebeanlagenverordnung 2027)', 'Hebeanlagenverordnung 2027')).toBe('Hebeanlagenverordnung 2027')
     expect(headed('Bundesstraßennotfallgesetz (BStNG)', 'BStNG')).toBe('Bundesstraßennotfallgesetz')
   })
 
   it('leaves out the office that issues a Verordnung, which would fill it alone', () => {
-    const headed = (title: string) => texts(draftPictureSvg({ title, name: null, below: 'Entwurf' }, FACE)).slice(1, -1).join(' ')
+    const headed = (title: string) => texts(detailPictureSvg({ title, name: null, below: 'Entwurf' }, FACE)).slice(1, -1).join(' ')
     expect(headed('Verordnung der Bundesministerin für Arbeit, Soziales, Gesundheit, Pflege und Konsumentenschutz, mit der die 2. Tierhaltungsverordnung geändert wird'))
       .toBe('Verordnung, mit der die 2. Tierhaltungsverordnung geändert wird')
     expect(headed('Verordnung des Bundesministers für Finanzen über die Geschäftsordnung des Bewertungsbeirates'))
@@ -101,7 +112,7 @@ describe('the picture of a draft', () => {
   })
 
   it('escapes what an SVG would read as its own', () => {
-    expect(draftPictureSvg({ title: 'Gesetz <A> & B', name: null, below: 'Entwurf' }, FACE)).toContain('>Gesetz &lt;A> &amp; B<')
+    expect(detailPictureSvg({ title: 'Gesetz <A> & B', name: null, below: 'Entwurf' }, FACE)).toContain('>Gesetz &lt;A> &amp; B<')
   })
 
   it('breaks between words, into lines of even length', () => {
@@ -137,9 +148,47 @@ describe('the picture of a draft', () => {
     expect(lines('Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamten')).toBeNull()
   })
 
+  it('keeps the number of an act on one line', () => {
+    const set = lines('Änderung der Verordnungen (EU) 2016/679, (EU) 2016/1036, (EG) Nr. 663/2009')!
+    for (const line of set) expect(line).not.toMatch(/(?:\((?:EU|EG)\)|Nr\.)$/)
+  })
+
+  it('quotes a demand, also where it is cut, and makes its own marks single', () => {
+    expect(lines('Nein zum Pandemievertrag der WHO', true)?.join(' ')).toBe('„Nein zum Pandemievertrag der WHO“')
+    expect(lines('Konsequenzen aus dem "Fall Anna"', true)?.join(' ')).toBe('„Konsequenzen aus dem ‚Fall Anna‘“')
+    const cut = lines('Wiedereinführung der Haltestelle Leogang Steinberge und Erhalt der Haltestellen Gerling und Eschenau', true)!
+    expect(cut).toHaveLength(3)
+    expect(cut.join(' ')).toMatch(/^„Wieder.*…“$/)
+  })
+
+  it('names a Volksbegehren by what it demands', () => {
+    const demand = (title: string) => demandPicture(title, 'Volksbegehren').title
+    expect(demand('Volksbegehren "Kein NATO-Beitritt" - Verhandlungsgegenstand gem. § 21 Abs. 1a GOG')).toBe('Kein NATO-Beitritt')
+    expect(demand('Volksbegehren "ORF-Haushaltsabgabe NEIN“')).toBe('ORF-Haushaltsabgabe NEIN')
+    // Marks around a part of the title stay the title's.
+    expect(demand('"Schülertransport" der Marktgemeinde Passail')).toBe('"Schülertransport" der Marktgemeinde Passail')
+  })
+
+  it('heads an act of the EU with its number and says below what it is about', () => {
+    expect(euActPicture('Richtlinie (EU) 2025/1237', 'zur Änderung der Richtlinie 92/43/EWG des Rates in Bezug auf den Schutzstatus des Wolfs')).toEqual({
+      title: 'Richtlinie (EU) 2025/1237',
+      below: 'zur Änderung der Richtlinie 92/43/EWG in Bezug auf den Schutzstatus des Wolfs',
+    })
+    expect(euActPicture('Richtlinie (EU) 2025/1237', null).below).toBe('Rechtsakt der Europäischen Union')
+  })
+
+  it('heads a proposal with its name, else with the kind of act', () => {
+    expect(proposalPicture('Vorschlag für eine VERORDNUNG DES EUROPÄISCHEN PARLAMENTS UND DES RATES zur Bekämpfung von Zahlungsverzug', null))
+      .toEqual({ title: 'Vorschlag für eine Verordnung', below: 'zur Bekämpfung von Zahlungsverzug' })
+    expect(proposalPicture('Vorschlag für einen BESCHLUSS DES RATES über den Beitritt', null).title).toBe('Vorschlag für einen Beschluss')
+    expect(proposalPicture('Vorschlag für eine VERORDNUNG DES RATES zur Vereinfachung (Digital-Omnibus-Verordnung)', 'Digital-Omnibus-Verordnung'))
+      .toMatchObject({ name: 'Digital-Omnibus-Verordnung', below: 'Vorschlag der Europäischen Kommission' })
+    expect(proposalPicture('Proposal for a COUNCIL DIRECTIVE', null)).toMatchObject({ title: 'Proposal for a COUNCIL DIRECTIVE', below: 'Vorschlag der Europäischen Kommission' })
+  })
+
   it('keeps every line inside the picture', () => {
     for (const title of ['MMMM MMMM MMMM MMMM MMMM', 'Allgemeine Verwaltungsverfahrensgesetz, Verwaltungsgerichtsverfahrensgesetz u.a., Änderung']) {
-      for (const line of lines(title)!) expect(FACE.width(line, DRAFT_HEADLINE.size)).toBeLessThanOrEqual(DRAFT_HEADLINE.width)
+      for (const line of lines(title)!) expect(FACE.width(line, DETAIL_HEADLINE.size)).toBeLessThanOrEqual(DETAIL_HEADLINE.width)
     }
   })
 })

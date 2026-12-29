@@ -9,7 +9,8 @@ import { DOSSIER_QUERY_VERSION, fetchDossierAnswer, parseDossierAnswer } from '.
 import { PROPOSAL_CELEX_RE, PROPOSAL_QUERY_VERSION, fetchProposalAnswer, parseProposalAnswer } from './cellarVorschlag'
 import { UMSETZUNG_QUERY_VERSION, DIRECTIVE_CELEX_RE, actMeasuresQuery, directivesQuery, fetchUmsetzungAnswer, measureCountsQuery, parseActMeasures, parseDirectives, parseMeasureCounts } from './cellarUmsetzung'
 import { DERIVED_ANALYSIS_TTL_S, PUBLISHED_DOCUMENT_TTL_S } from '../cache/ttl'
-import type { EuActRail, EuDirectiveToTranspose, EuNationalMeasure, EuProposalRecord } from '../../../shared/types/eu'
+import { directiveHeadOf } from './umsetzung'
+import type { EuActHead, EuActRail, EuDirectiveToTranspose, EuNationalMeasure, EuProposalRecord } from '../../../shared/types/eu'
 
 /**
  * At most two Cellar queries in flight, process-wide — the limit the corpus
@@ -54,6 +55,13 @@ export async function transpositionOf(celex: string): Promise<TranspositionDates
   } catch {
     return null
   }
+}
+
+/** The head of a directive no draft of the map names (`directiveHeadOf`); null too where the Cellar did not answer. */
+export async function directiveHeadFromCellar(celex: string): Promise<EuActHead | null> {
+  if (!DIRECTIVE_CELEX_RE.test(celex)) return null
+  const dates = await transpositionOf(celex)
+  return dates && directiveHeadOf(celex, dates)
 }
 
 /**

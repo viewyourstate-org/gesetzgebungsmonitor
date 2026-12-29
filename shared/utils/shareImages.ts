@@ -4,11 +4,11 @@
  * Stellungnahmen?", long after the homepage promised something wider; over
  * the EU, the Länder and the vision it was beside the point.
  *
- * A page shows the picture of the nearest page above it that has one: a
- * Regierungsvorlage that of the Bund, the vision's parts that of the vision.
- * Every other page shows the monitor's own. A draft has a picture with its
- * title (`draftShareImageOf`), drawn when it is asked for
- * (`server/utils/share/`).
+ * A page shows the picture of the nearest page above it that has one: a list
+ * of drafts that of its level, the vision's parts that of the vision. Every
+ * other page shows the monitor's own. The page of a single draft, law,
+ * petition or act has a picture with its title (`detailShareImageOf`), drawn
+ * when it is asked for (`server/utils/share/`).
  *
  * NOTHING THAT CHANGES STANDS IN A PICTURE. Messengers and networks keep a
  * preview for weeks, so a count, a deadline or a draft's present station
@@ -67,10 +67,10 @@ export function shareImageOf(path: string): { path: string; alt: string } {
   return { path: `/og/${id}.png`, alt: `${SITE_NAME} – ${SHARE_HEADLINE_DE[id]}` }
 }
 
-/** The file a draft's picture is served as, below the draft's page, as its `frist.ics` is. */
-export const DRAFT_SHARE_FILE = 'bild.png'
+/** The file a detail page's picture is served as, below the page, as a draft's `frist.ics` is. */
+export const DETAIL_SHARE_FILE = 'bild.png'
 
-/** A draft's picture. `title` is what its page is headed with. */
-export function draftShareImageOf(draftPath: string, title: string): { path: string; alt: string } {
-  return { path: `${draftPath}/${DRAFT_SHARE_FILE}`, alt: `${SITE_NAME} – ${title}` }
+/** A detail page's picture. `title` is what the page is headed with. */
+export function detailShareImageOf(pagePath: string, title: string): { path: string; alt: string } {
+  return { path: `${pagePath}/${DETAIL_SHARE_FILE}`, alt: `${SITE_NAME} – ${title}` }
 }

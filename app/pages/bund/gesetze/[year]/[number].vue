@@ -63,6 +63,7 @@ usePageSeo({
     ? `${view.value.title}${view.value.subject ? ` – ${view.value.subject}` : ''}: welche Entwürfe der Länder das Grundsatzgesetz ausführen.`
     : 'Welche Entwürfe der Länder ein Grundsatzgesetz des Bundes ausführen.'),
 })
+useDetailShareImage(() => (data.value ? { path: data.value.act.path, title: data.value.act.shortName ?? data.value.act.title ?? data.value.act.citation } : null))
 
 const citation = computed(() => (view.value ? `${view.value.subject ? `${view.value.subject}, ` : ''}${view.value.title}` : ''))
 </script>

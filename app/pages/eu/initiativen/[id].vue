@@ -61,6 +61,7 @@ usePageSeo({
   title: () => view.value?.title ?? DE.seo.fallbackTitle,
   description: () => (view.value ? DE.seo.description(view.value.status) : DE.seo.fallbackDescription),
 })
+useDetailShareImage(() => (view.value ? { path: euPagePath('initiative', id), title: view.value.title } : null))
 
 const back = `${EU_VORHABEN_PATH}#eu-fenster`
 

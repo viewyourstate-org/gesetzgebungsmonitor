@@ -112,6 +112,7 @@ useSeoMeta({
   description: () => (law.value ? `${law.value.typ} des Landes ${landName.value}, ${law.value.nr}: Verlauf im Landtag und Text, wie kundgemacht.` : undefined),
   ogTitle: () => law.value?.title ?? 'Landesgesetz',
 })
+useDetailShareImage(() => (law.value ? { path: landLawPath(props.land, law.value), title: heading.value } : null))
 </script>
 
 <template>
