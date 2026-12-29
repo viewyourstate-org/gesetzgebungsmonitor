@@ -56,9 +56,10 @@ const BARE_NUMBER_RE = /^\d+$/
  * line (19.11.2026): wrapped onto two lines, neither line held both the path
  * and „.docx", `NOISE_RE` passed both, and the head read as law (33547). A
  * network path „\\land-sbg\…" too (a 2024 draft). Not every line that names
- * „.docx": law text can name a file format.
+ * „.docx": law text can name a file format. Steiermark's template of 2011
+ * prints its own name over the first page, „LegHB_VorA1_V2.0_10/2011 1".
  */
-const RUNNING_HEAD_RE = /^(?:[A-Z]:\\|\\\\)\S|\.docx?\s*\\\s*\d{2}\.\d{2}\.\d{4}\s+\d{2}:\d{2}(?::\d{2})?$/
+const RUNNING_HEAD_RE = /^(?:[A-Z]:\\|\\\\)\S|^LegHB_\S+ \d+$|\.docx?\s*\\\s*\d{2}\.\d{2}\.\d{4}\s+\d{2}:\d{2}(?::\d{2})?$/
 
 /**
  * Kärnten's session stamp, „REG.SITZG.", over every page of a Vorlage for
@@ -589,6 +590,35 @@ const opensAnnexes = (body: readonly string[], at: number): boolean =>
   !lawGoesOn(linesBehind(body, at)) && !linesBehind(body, at).some((line) => ARTICLE_LINE_RE.test(line))
 
 /**
+ * Where a document that has neither title nor enacting clause begins with
+ * the law itself, or -1 (29.12.2026), as the „Gesetzestext" of Steiermark's
+ * Regierungsvorlagen did till 2010 and that of its Beschlüsse till 2012 at
+ * least, whose title stands in the register alone. Three openings:
+ * - the clause: „Das Steiermärkische Rettungsdienstgesetz, LGBl.
+ *   Nr. 20/1990, zuletzt in der Fassung LGBl. Nr. 96/2005, wird wie folgt
+ *   geändert:";
+ * - a package's „Artikel 1" with its title and clause, first or under the
+ *   package's contents;
+ * - the contents of a new law, whose „§ 1" stands on a line of its own
+ *   further down (EZ 1290/4 of 2012).
+ * No further in, where Erläuterungen quote a clause.
+ */
+const OPENS_WITH_LAW_RE = /^(?:Das|Die|Der) (?:[^.„]|\b(?:Abs|Z)\.)*? (?:LGBl|StGBl|BGBl)\.? /u
+const amendsAt = (lines: readonly string[], at: number): boolean => {
+  const opening = lines.slice(at, at + 5)
+  const end = opening.findIndex((_, k) => AMENDING_RE.test(opening.slice(0, k + 1).join(' ')))
+  return end >= 0 && OPENS_WITH_LAW_RE.test(opening.slice(0, end + 1).join(' '))
+}
+function headlessStart(lines: readonly string[]): number {
+  if (amendsAt(lines, 0)) return 0
+  const contents = /^„?Inhaltsverzeichnis$/.test(lines[0] ?? '')
+  const first = contents ? lines.findIndex((l) => ARTICLE_LINE_RE.test(l)) : ARTICLE_LINE_RE.test(lines[0] ?? '') ? 0 : -1
+  // „Artikel 1", its title over one to three lines, the clause.
+  if (first >= 0) return [1, 2, 3, 4].some((k) => amendsAt(lines, first + k)) ? first : -1
+  return contents && lines.includes('§ 1') ? 0 : -1
+}
+
+/**
  * The legal text of a draft PDF as blocks, or null where no enacting clause
  * marks it — then the PDF is not a draft law this reader can take apart.
  */
@@ -598,7 +628,9 @@ export function lawBlocksFromPdfPages(pages: readonly string[]): TextBlock[] | n
   // Where a draft leaves out the enacting clause (Salzburg's S.WFG 2025),
   // its title „Gesetz vom …… über/, mit dem …" marks the start instead.
   const clause = enactingLineOf(lines)
-  const start = clause >= 0 ? clause : lines.findIndex((l) => /^(?:Landes)?(?:[Gg]esetz|Verordnung)\s+vom\b/.test(l))
+  const titled = clause >= 0 ? clause : lines.findIndex((l) => /^(?:Landes)?(?:[Gg]esetz|Verordnung)\s+vom\b/.test(l))
+  // The title of a package's first law stands under its „Artikel 1", which is the law's (Steiermark, EZ 3780/1 of 2010; 29.12.2026).
+  const start = titled < 0 ? headlessStart(lines) : clause < 0 && ARTICLE_LINE_RE.test(lines[titled - 1] ?? '') ? titled - 1 : titled
   if (start < 0) return null
 
   const blocks: TextBlock[] = []

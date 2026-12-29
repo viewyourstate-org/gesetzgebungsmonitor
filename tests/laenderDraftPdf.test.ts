@@ -31,6 +31,25 @@ describe('lawBlocksFromPdfPages — a Land draft from its PDF', () => {
     expect(lawBlocksFromPdfPages([page('Die Landesregierung hat am 5. Mai', 'folgende Ziele beschlossen:', '1. § 2 entfällt.')])).toBeNull()
   })
 
+  it('reads a law that opens with its amending clause, no head above it (Steiermark\'s Vorlagen till 2010, 29.12.2026)', () => {
+    // EZ 2420/1: the page's number, then the clause over two lines.
+    expect(ids([page('1', 'Das X-Gesetz, LGBl. Nr. 20/1990, zuletzt in der Fassung LGBl. Nr. 96/2005, wird wie', 'folgt geändert:', '1. § 2 Abs. 1 lautet:', '„(1) Text.“', '2. § 3 entfällt.')])).toEqual([' Z1', ' Z2'])
+    // EZ 280/1: a package under its contents.
+    expect(ids([page('Inhaltsverzeichnis', 'Artikel Titel', '1 Änderung des X-Gesetzes', '2 Änderung des Y-Gesetzes', 'Artikel 1', 'Änderung des X-Gesetzes', 'Das X-Gesetz, LGBl. Nr. 1/2000, wird wie folgt geändert:', '1. § 1 entfällt.',
+      'Artikel 2', 'Änderung des Y-Gesetzes', 'Das Y-Gesetz, LGBl. Nr. 2/2000, wird wie folgt geändert:', '1. § 5 entfällt.')])).toEqual(['Artikel 1 Z1', 'Artikel 2 Z1'])
+    // EZ 3780/1: „Artikel 1" above the title of the package's first law.
+    expect(ids([page('Artikel 1', 'Gesetz vom … über den X-Fonds', '§ 1', 'Ziele', 'Text.', '§ 2', 'Mittel', 'Text.', 'Artikel 2', 'Änderung des Y-Gesetzes', 'Das Y-Gesetz, LGBl. Nr. 2/2000, wird wie folgt geändert:', '1. § 5 entfällt.')])).toEqual(['Artikel 1 §1', 'Artikel 1 §2', 'Artikel 2 Z1'])
+    // EZ 1796/3: a package without its contents; its first law is named by a § of another.
+    expect(ids([page('1', 'Artikel 1', 'Änderung des X-Gesetzes', 'Das gemäß § 2 Abs. 2 des Z-Gesetzes, LGBl. Nr. 124/1974 als Landesgesetz', 'geltende X-Gesetz, zuletzt in der Fassung LGBl. Nr. 44/2007, wird wie folgt geändert:', '1. § 1 entfällt.')])).toEqual(['Artikel 1 Z1'])
+    // EZ 1290/4: a new law under its contents, the template's name over the first page.
+    expect(ids([page('LegHB_VorA1_V2.0_10/2011 1', 'Inhaltsverzeichnis', '§ 1 Ziele', '§ 2 Mittel'), page('2', '§ 1', 'Ziele', 'Text.', '§ 2', 'Mittel', 'Text.')])).toEqual([' §1', ' §2'])
+    expect(lawBlocksFromPdfPages([page('Inhaltsverzeichnis', '1. Allgemeines', '2. Zu § 1', 'Text.')])).toBeNull()
+    // Not where another text stands above the clause, nor without the law's number in the Landesgesetzblatt.
+    expect(lawBlocksFromPdfPages([page('Zu Artikel 1:', 'Das X-Gesetz, LGBl. Nr. 1/2000, wird wie folgt geändert:', '1. § 1 entfällt.')])).toBeNull()
+    expect(lawBlocksFromPdfPages([page('Das Verfahren wird wie folgt geändert:', '1. § 1 entfällt.')])).toBeNull()
+    expect(lawBlocksFromPdfPages([page('Inhaltsverzeichnis', '1 Allgemeines', 'Das X-Gesetz, LGBl. Nr. 1/2000, wird wie folgt geändert:', '1. § 1 entfällt.')])).toBeNull()
+  })
+
   it('reads the Artikel title as part of its heading, and never the clause of an untitled one', () => {
     const titled = lawBlocksFromPdfPages([page('Der Oö. Landtag hat beschlossen:', 'Artikel I', 'Änderung des Oö. X-Gesetzes', 'Das Oö. X-Gesetz wird wie folgt geändert:', '1. § 1 entfällt.')])!
     expect(titled.find((b) => b.kind === 'article')!.text).toBe('Artikel I Änderung des Oö. X-Gesetzes')
