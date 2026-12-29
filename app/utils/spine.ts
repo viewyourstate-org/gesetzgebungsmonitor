@@ -2107,12 +2107,13 @@ function landRows(
   noteHref: string | null = null,
 ): Station[] {
   const bundles = bundleCount === 1 ? '1 Sammeldatei' : `${formatNumberDe(bundleCount)} Sammeldateien`
+  // Without a Frist the Begutachtung may still run: „noch keine", as the list on the page has it (`LandDraftPage`).
   const count = statementCount === null
     ? null
     : bundleCount && !statementCount
       ? `${bundles} veröffentlicht`
       : statementCount === 0
-        ? d.active ? 'noch keine Stellungnahmen veröffentlicht' : 'keine Stellungnahmen veröffentlicht'
+        ? d.active || d.fristUnknown ? 'noch keine Stellungnahmen veröffentlicht' : 'keine Stellungnahmen veröffentlicht'
         : `${formatNumberDe(statementCount)} ${statementCount === 1 ? 'Stellungnahme' : 'Stellungnahmen'}${bundleCount ? ` und ${bundles}` : ''} veröffentlicht`
   const frist: RailLine = d.deadline
     ? fristLineDe(d.startedAt, d.deadline, d.active, false)

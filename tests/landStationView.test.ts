@@ -170,4 +170,9 @@ describe('a draft without a Frist', () => {
     expect(landStatusDe({ ...d, kind: 'gesetz' })).toBe('Frist unbekannt')
     expect(landStations(d, null, null)[1]).toMatchObject({ id: 'begutachtung', state: 'done', facts: expect.arrayContaining(['Frist unbekannt']) })
   })
+  it('has „noch keine" Stellungnahmen, as the list further down the page: the Begutachtung may still run', () => {
+    for (const fristUnknown of ['notPublished', 'outOfScope'] as const) {
+      expect(landStations({ ...base, fristUnknown }, 0)[1]!.facts).toEqual(['Frist unbekannt', 'noch keine Stellungnahmen veröffentlicht'])
+    }
+  })
 })

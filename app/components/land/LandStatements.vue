@@ -45,7 +45,7 @@ const props = defineProps<{
   statementsElsewhere?: { before: string; label: string; href: string; after: string } | null
   /** How many files of the Land bundle Stellungnahmen (`LandDraftDetail.statementBundles`): a row, never counted among them. */
   statementBundles: number
-  /** The Begutachtung still runs: „noch keine" rather than „keine". */
+  /** The Begutachtung still runs, or may (no known Frist): „Bisher keine" rather than „keine". */
   active: boolean
   /** The Land's rule for publishing, where it states one. */
   publicationNote: string | null
