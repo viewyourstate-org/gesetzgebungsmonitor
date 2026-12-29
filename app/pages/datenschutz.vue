@@ -101,7 +101,10 @@
  * Art 14 (names from the official sources) is the part standard texts do not
  * know at all — here it is the actual content, in one section (`names`),
  * which is also where the pages' „Warum ohne Namen" links lead. Its sources
- * are named by group and stand one by one on `/quellen`.
+ * are named by group and stand one by one on `/quellen`. Since 29.12.2026
+ * (maintainer) it says why nobody named is told one by one (Art 14 Abs 5
+ * lit b), how long the names stay, and the right to object in a paragraph
+ * of its own (Art 21 Abs 4).
  */
 import { isSiteFeedbackOn, SITE_FEEDBACK_KEEP_DAYS } from '#shared/utils/siteFeedback'
 import { REPORT_LABEL_DE } from '~/utils/contact'
@@ -432,7 +435,9 @@ const siteFeedback = isSiteFeedbackOn(useRuntimeConfig().public.siteFeedback)
       </ul>
       <p>
         Weil diese Daten nicht bei den Betroffenen erhoben wurden, gilt
-        Art 14 DSGVO. Die Daten stammen aus öffentlich zugänglichen
+        Art 14 DSGVO. Die Genannten einzeln zu benachrichtigen wäre
+        unverhältnismäßig (Art 14 Abs 5 lit b DSGVO); deshalb steht diese
+        Information hier. Die Daten stammen aus öffentlich zugänglichen
         amtlichen Quellen: von der Parlamentsdirektion
         (<ExternalLink
           href="https://www.parlament.gv.at/recherchieren/open-data/"
@@ -441,6 +446,9 @@ const siteFeedback = isSiteFeedbackOn(useRuntimeConfig().public.siteFeedback)
         der Europäischen Kommission. Jede dieser Quellen steht mit ihrer
         Adresse unter
         <NuxtLink to="/quellen" class="link-inline">Quellen und Lizenzen</NuxtLink>.
+        Eine feste Löschfrist haben die Namen nicht, die aus dem Portal der
+        Kommission ausgenommen: Der Monitor zeigt sie höchstens so lange,
+        wie er das Verfahren zeigt, zu dem sie gehören.
       </p>
       <p>
         Wer findet, dass ein Name hier nicht stehen sollte, bekommt das ohne
@@ -458,15 +466,22 @@ const siteFeedback = isSiteFeedbackOn(useRuntimeConfig().public.siteFeedback)
     <ProseSection id="rights" heading="Rechte der Betroffenen">
       <p>
         Es besteht das Recht auf Auskunft (Art 15), Berichtigung (Art 16),
-        Löschung (Art 17), Einschränkung der Verarbeitung (Art 18),
-        Datenübertragbarkeit (Art 20) und Widerspruch gegen Verarbeitungen
-        auf Grundlage berechtigter Interessen (Art 21 DSGVO). Eine
+        Löschung (Art 17), Einschränkung der Verarbeitung (Art 18) und
+        Datenübertragbarkeit (Art 20 DSGVO). Eine
         formlose Nachricht an
         <a
           :href="contact.mailto"
           class="link-inline"
         >{{ contact.email }}</a>
         reicht.
+      </p>
+      <!-- 29.12.2026: a paragraph of its own. Art 21 Abs 4 DSGVO wants the
+           right to object pointed out apart from the other information; it
+           stood in the list above. -->
+      <p>
+        Einer Verarbeitung, die sich auf berechtigte Interessen stützt
+        (Art 6 Abs 1 lit f DSGVO), können Sie jederzeit widersprechen
+        (Art 21 DSGVO); eine Nachricht an dieselbe Adresse genügt.
       </p>
       <p>
         Unabhängig davon besteht ein Beschwerderecht bei der
