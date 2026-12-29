@@ -57,6 +57,11 @@ export const RIS_KIND_PLURAL: Record<RisConsultationKind, string> = {
  * who asked about a draft. A page that explains its own machinery to
  * everyone is answering a question nobody has.
  *
+ * `gesetz` says what the monitor found, not what Parliament holds
+ * (29.12.2026, as `RIS_LAW_GAP_DE` below since the day before): until then
+ * it read „zu dem das Parlament keinen Ministerialentwurf führt", a claim
+ * about absence that a join without a hit does not prove.
+ *
  * `verordnung` is null since 26.09.2026, when its card got a station bar:
  * „erlässt ein Ministerium selbst … geht nicht durch das Parlament" only
  * restated what the three rows show, and the card's link now lands on the
@@ -66,7 +71,7 @@ export const RIS_KIND_PLURAL: Record<RisConsultationKind, string> = {
 export const RIS_KIND_HINT: Record<RisConsultationKind, string | null> = {
   verordnung: null,
   gesetz:
-    'Ein Gesetzesentwurf, zu dem das Parlament keinen Ministerialentwurf führt.',
+    'Ein Gesetzesentwurf, zu dem der Monitor beim Parlament keinen Ministerialentwurf gefunden hat.',
   unbestimmt: null,
 }
 

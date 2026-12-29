@@ -46,6 +46,12 @@ describe('RIS kind vocabulary', () => {
     }
   })
 
+  it('says of a Gesetzesentwurf what the monitor found, never that Parliament has no Ministerialentwurf', () => {
+    // A join without a hit proves no absence (CLAUDE.md, „a claim about absence needs proof").
+    expect(RIS_KIND_HINT.gesetz).toBe('Ein Gesetzesentwurf, zu dem der Monitor beim Parlament keinen Ministerialentwurf gefunden hat.')
+    expect(RIS_KIND_HINT.gesetz).not.toMatch(/Parlament keinen Ministerialentwurf führt/)
+  })
+
   it('says nothing about the kind whose type the title does not name', () => {
     expect(RIS_KIND_HINT.unbestimmt).toBeNull()
   })
