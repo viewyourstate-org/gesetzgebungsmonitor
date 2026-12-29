@@ -133,11 +133,11 @@ describe('listNotesOf — the feed\'s path says the page\'s gap sentences', () =
   })
   afterAll(() => vi.useRealTimers())
 
-  /* Every sentence, its lead word and its parts, in the page's order: what `useDraftList` exposes as `gaps` and the oracle froze. */
+  /* Every sentence, its lead word and its parts, in the page's order: what `useDraftList` exposes as `headGaps` and the oracle froze. */
   it.each(Object.keys(frozen).map((id) => [id]))('%s', (id) => {
     const { list, data, query } = caseOf(id)
     const { notes } = feedRows(list, data, query)
-    expect(JSON.parse(JSON.stringify(notes.gaps))).toEqual(frozen[id]!.said.gaps ?? [])
+    expect(JSON.parse(JSON.stringify(notes.headGaps))).toEqual(frozen[id]!.said.headGaps ?? [])
   })
 
   /* 23.12.2026: Tirol's list named a running draft without its Landtag

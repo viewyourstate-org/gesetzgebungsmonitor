@@ -1553,7 +1553,8 @@ export function laenderEnactedHref(fallbackGp: string | null): string {
  * a Land's window is the Bund's period as a time span
  * (`readLaenderInWindow`), since the Länder have periods of their own —
  * and, where a row rests on our search, whose finding it is
- * (`isEnactedLandLaw`).
+ * (`isEnactedLandLaw`). It leaves out by name the Länder whose drafts are not
+ * read (`laenderReadDe`).
  */
 export function laenderEnactedLineDe(gp: string | null, searched: boolean): string {
   const w = gp ? gpWindow(gp) : null
@@ -1561,7 +1562,7 @@ export function laenderEnactedLineDe(gp: string | null, searched: boolean): stri
   if (w?.to) window = ` aus Begutachtungen vom ${formatDateDe(w.from)} bis ${formatDateDe(w.to)}`
   else if (w) window = ` aus Begutachtungen seit dem ${formatDateDe(w.from)}`
   const search = searched ? ' Wo ein Land die Kundmachung nicht selbst verzeichnet, hat sie unsere Suche im RIS gefunden.' : ''
-  return `Die jüngsten Kundmachungen in den Landesgesetzblättern${window} – und die Begutachtung, aus der sie hervorgegangen sind.${search}`
+  return `Die jüngsten Kundmachungen in den Landesgesetzblättern ${laenderReadDe('gen')}${window} – und die Begutachtung, aus der sie hervorgegangen sind.${search}`
 }
 
 /**

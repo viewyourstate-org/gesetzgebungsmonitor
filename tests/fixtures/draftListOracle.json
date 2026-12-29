@@ -44,7 +44,7 @@
    "me:me-XXVIII-2"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "carriedOver",
      "kind": null,
@@ -116,7 +116,7 @@
    "vorlage:rv-815 d.B."
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "carriedOver",
      "kind": null,
@@ -256,7 +256,7 @@
    "ris:ris-BEGUT_V3"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "carriedOver",
      "kind": null,
@@ -321,7 +321,7 @@
    "treaty:staatsvertrag-XXVIII-810"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "withoutDraft",
      "kind": "outOfScope",
@@ -398,7 +398,7 @@
    "antrag:antrag-XXVIII-1304"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "withoutDraft",
      "kind": "outOfScope",
@@ -552,7 +552,7 @@
    "me:me-XXVIII-2"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "carriedOver",
      "kind": null,
@@ -654,7 +654,7 @@
    "treaty:staatsvertrag-XXVIII-620"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "carriedOver",
      "kind": null,
@@ -761,7 +761,7 @@
    "me:me-XXVIII-2"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "carriedOver",
      "kind": null,
@@ -915,7 +915,7 @@
    "me:me-XXVIII-2"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -1007,7 +1007,7 @@
    "me:me-XXVIII-2"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "carriedOver",
      "kind": null,
@@ -1090,7 +1090,7 @@
    "me:me-XXVIII-2"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "antrag-0",
      "kind": "unreadable",
@@ -1239,7 +1239,7 @@
    "me:me-XXVIII-2"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "carriedOver",
      "kind": null,
@@ -1339,7 +1339,7 @@
    "me:me-XXVIII-2"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "antrag-0",
      "kind": "unreadable",
@@ -1437,7 +1437,7 @@
    "me:me-XXVIII-2"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "carriedOver",
      "kind": null,
@@ -1530,7 +1530,7 @@
    "me:me-XXVIII-42"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "carriedOver",
      "kind": null,
@@ -1682,7 +1682,7 @@
    "me:me-XXVIII-60"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "euUnknown",
      "kind": null,
@@ -1742,7 +1742,7 @@
    "me:me-XXVIII-42"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "topicUnknown",
      "kind": "unavailable",
@@ -1846,7 +1846,7 @@
    "me:me-XXVIII-2"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "topicUnknown",
      "kind": "unavailable",
@@ -1951,7 +1951,7 @@
    "antrag:antrag-XXVIII-1301"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "topicUnknown",
      "kind": "unavailable",
@@ -2035,7 +2035,7 @@
    "me:me-XXVIII-2"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "antrag-0",
      "kind": "unreadable",
@@ -2106,7 +2106,7 @@
    "antrag:antrag-XXVIII-1210 +law"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "antrag-0",
      "kind": "unreadable",
@@ -2176,7 +2176,7 @@
    "antrag:antrag-XXVIII-1302"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "antrag-0",
      "kind": "unreadable",
@@ -2279,7 +2279,7 @@
    "me:me-XXVIII-2"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "carriedOver",
      "kind": null,
@@ -2375,7 +2375,7 @@
    "me:me-XXVIII-2"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "carriedOver",
      "kind": null,
@@ -2471,7 +2471,7 @@
    "me:me-XXVIII-2"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "carriedOver",
      "kind": null,
@@ -2560,7 +2560,7 @@
    "me:me-XXVIII-2"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "carriedOver",
      "kind": null,
@@ -2716,7 +2716,7 @@
    "me:me-XXVII-300"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "lawsReach",
      "kind": null,
@@ -2961,7 +2961,7 @@
    "me:me-XXVIII-2"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "carriedOver",
      "kind": null,
@@ -3057,7 +3057,7 @@
    "ris:ris-BEGUT_V3"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "carriedOver",
      "kind": null,
@@ -3151,7 +3151,7 @@
    "me:me-XXVIII-2"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "carriedOver",
      "kind": null,
@@ -3359,7 +3359,7 @@
    "land:land-sbg-1"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "unreadStage",
      "kind": "unavailable",
@@ -3510,7 +3510,7 @@
    "law:law-sbg-2024-10"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "unreadStage",
      "kind": "unavailable",
@@ -3671,7 +3671,7 @@
    "law:law-sbg-2024-10"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -3733,7 +3733,7 @@
    "law:law-sbg-2024-10"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -3835,7 +3835,7 @@
    "law:law-sbg-2024-10"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "ohneUnread",
      "kind": "unavailable",
@@ -3905,7 +3905,7 @@
    "law:law-sbg-2024-10"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "landAntrag-0",
      "kind": "outOfScope",
@@ -3965,7 +3965,7 @@
    "land:land-sbg-3"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "routeUnknown",
      "kind": "outOfScope",
@@ -4027,7 +4027,7 @@
    "law:law-sbg-2026-90 +antrag"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "routeUnknown",
      "kind": "outOfScope",
@@ -4152,7 +4152,7 @@
    "land:land-sbg-3"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "routeUnknown",
      "kind": "outOfScope",
@@ -4216,7 +4216,7 @@
    "law:law-sbg-2026-90 +antrag"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "routeUnknown",
      "kind": "outOfScope",
@@ -4292,7 +4292,7 @@
    "land:land-sbg-3"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "routeUnknown",
      "kind": "outOfScope",
@@ -5517,17 +5517,7 @@
    "land:land-t-1"
   ],
   "said": {
-   "gaps": [
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
-      }
-     ]
-    },
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -5665,7 +5655,7 @@
    "land:land-ooe-1"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -5815,17 +5805,7 @@
    "land:land-t-1"
   ],
   "said": {
-   "gaps": [
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
-      }
-     ]
-    },
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -5964,7 +5944,7 @@
    "land:land-t-1"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "unreadStage",
      "kind": "unavailable",
@@ -6110,7 +6090,7 @@
    "land:land-stmk-1"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -6220,17 +6200,7 @@
    "landAntrag:landantrag-w-1410"
   ],
   "said": {
-   "gaps": [
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
-      }
-     ]
-    },
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -6333,7 +6303,7 @@
    "law:law-sbg-2026-50"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "unreadStage",
      "kind": "unavailable",
@@ -6341,16 +6311,6 @@
      "parts": [
       {
        "text": "der weitere Weg bei 1 Länder-Entwurf, der hier deshalb unter keiner Station steht."
-      }
-     ]
-    },
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
       }
      ]
     },
@@ -6498,17 +6458,7 @@
    "land:land-t-1"
   ],
   "said": {
-   "gaps": [
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
-      }
-     ]
-    },
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -6644,7 +6594,7 @@
    "land:land-stmk-1"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -6794,7 +6744,7 @@
    "land:land-t-1"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -6802,16 +6752,6 @@
      "parts": [
       {
        "text": "„Staatsverträge“: nur für den Bund; die Liste ist deshalb nicht danach gefiltert."
-      }
-     ]
-    },
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
       }
      ]
     },
@@ -6965,7 +6905,7 @@
    "land:land-t-1"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -6973,16 +6913,6 @@
      "parts": [
       {
        "text": "„Andere“: nur für Entwürfe des Bundes; die Liste ist deshalb nicht danach gefiltert."
-      }
-     ]
-    },
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
       }
      ]
     },
@@ -7124,7 +7054,7 @@
    "land:land-t-1"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -7261,7 +7191,7 @@
    "law:law-sbg-2026-77"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "ohneUnread",
      "kind": "unavailable",
@@ -7440,7 +7370,7 @@
    "law:law-sbg-2026-50"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "beyondReach",
      "kind": null,
@@ -7609,7 +7539,7 @@
    "land:land-t-1"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "routeUnknown",
      "kind": "outOfScope",
@@ -7764,14 +7694,14 @@
    "landAntrag:landantrag-w-1410"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
-     "id": "routeUnknown+landAntrag-0",
+     "id": "routeUnknown",
      "kind": "outOfScope",
-     "text": "Nicht im Monitor: wer 2 Landesgesetze der Länder Niederösterreich und Salzburg in den Landtag einbrachte; Initiativanträge in den Landtagen Kärnten und Tirol. Das RIS nennt bei diesen Landesgesetzen nicht, wer sie einbrachte; deshalb stehen sie unter keiner Auswahl von „Eingebracht von“. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
+     "text": "Nicht im Monitor: wer 2 Landesgesetze der Länder Niederösterreich und Salzburg in den Landtag einbrachte. Das RIS nennt bei diesen Landesgesetzen nicht, wer sie einbrachte; deshalb stehen sie unter keiner Auswahl von „Eingebracht von“.",
      "parts": [
       {
-       "text": "wer 2 Landesgesetze der Länder Niederösterreich und Salzburg in den Landtag einbrachte; Initiativanträge in den Landtagen Kärnten und Tirol. Das RIS nennt bei diesen Landesgesetzen nicht, wer sie einbrachte; deshalb stehen sie unter keiner Auswahl von „Eingebracht von“. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
+       "text": "wer 2 Landesgesetze der Länder Niederösterreich und Salzburg in den Landtag einbrachte. Das RIS nennt bei diesen Landesgesetzen nicht, wer sie einbrachte; deshalb stehen sie unter keiner Auswahl von „Eingebracht von“."
       }
      ]
     },
@@ -7932,17 +7862,7 @@
    "land:land-t-1"
   ],
   "said": {
-   "gaps": [
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
-      }
-     ]
-    },
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -8099,14 +8019,14 @@
    "land:land-t-1"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
-     "id": "routeUnknown+landAntrag-0",
+     "id": "routeUnknown",
      "kind": "outOfScope",
-     "text": "Nicht im Monitor: wer 2 Landesgesetze der Länder Niederösterreich und Salzburg in den Landtag einbrachte; Initiativanträge in den Landtagen Kärnten und Tirol. Das RIS nennt bei diesen Landesgesetzen nicht, wer sie einbrachte; deshalb stehen sie unter keiner Auswahl von „Eingebracht von“. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
+     "text": "Nicht im Monitor: wer 2 Landesgesetze der Länder Niederösterreich und Salzburg in den Landtag einbrachte. Das RIS nennt bei diesen Landesgesetzen nicht, wer sie einbrachte; deshalb stehen sie unter keiner Auswahl von „Eingebracht von“.",
      "parts": [
       {
-       "text": "wer 2 Landesgesetze der Länder Niederösterreich und Salzburg in den Landtag einbrachte; Initiativanträge in den Landtagen Kärnten und Tirol. Das RIS nennt bei diesen Landesgesetzen nicht, wer sie einbrachte; deshalb stehen sie unter keiner Auswahl von „Eingebracht von“. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
+       "text": "wer 2 Landesgesetze der Länder Niederösterreich und Salzburg in den Landtag einbrachte. Das RIS nennt bei diesen Landesgesetzen nicht, wer sie einbrachte; deshalb stehen sie unter keiner Auswahl von „Eingebracht von“."
       }
      ]
     },
@@ -8256,14 +8176,14 @@
    "landAntrag:landantrag-w-1410"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
-     "id": "routeUnknown+landAntrag-0",
+     "id": "routeUnknown",
      "kind": "outOfScope",
-     "text": "Nicht im Monitor: wer 2 Landesgesetze der Länder Niederösterreich und Salzburg in den Landtag einbrachte; Initiativanträge in den Landtagen Kärnten und Tirol. Das RIS nennt bei diesen Landesgesetzen nicht, wer sie einbrachte; deshalb stehen sie unter keiner Auswahl von „Eingebracht von“. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
+     "text": "Nicht im Monitor: wer 2 Landesgesetze der Länder Niederösterreich und Salzburg in den Landtag einbrachte. Das RIS nennt bei diesen Landesgesetzen nicht, wer sie einbrachte; deshalb stehen sie unter keiner Auswahl von „Eingebracht von“.",
      "parts": [
       {
-       "text": "wer 2 Landesgesetze der Länder Niederösterreich und Salzburg in den Landtag einbrachte; Initiativanträge in den Landtagen Kärnten und Tirol. Das RIS nennt bei diesen Landesgesetzen nicht, wer sie einbrachte; deshalb stehen sie unter keiner Auswahl von „Eingebracht von“. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
+       "text": "wer 2 Landesgesetze der Länder Niederösterreich und Salzburg in den Landtag einbrachte. Das RIS nennt bei diesen Landesgesetzen nicht, wer sie einbrachte; deshalb stehen sie unter keiner Auswahl von „Eingebracht von“."
       }
      ]
     },
@@ -8431,14 +8351,14 @@
    "land:land-t-1"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
-     "id": "routeUnknown+landAntrag-0",
+     "id": "routeUnknown",
      "kind": "outOfScope",
-     "text": "Nicht im Monitor: wer 2 Landesgesetze der Länder Niederösterreich und Salzburg in den Landtag einbrachte; Initiativanträge in den Landtagen Kärnten und Tirol. Das RIS nennt bei diesen Landesgesetzen nicht, wer sie einbrachte; deshalb stehen sie unter keiner Auswahl von „Eingebracht von“. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
+     "text": "Nicht im Monitor: wer 2 Landesgesetze der Länder Niederösterreich und Salzburg in den Landtag einbrachte. Das RIS nennt bei diesen Landesgesetzen nicht, wer sie einbrachte; deshalb stehen sie unter keiner Auswahl von „Eingebracht von“.",
      "parts": [
       {
-       "text": "wer 2 Landesgesetze der Länder Niederösterreich und Salzburg in den Landtag einbrachte; Initiativanträge in den Landtagen Kärnten und Tirol. Das RIS nennt bei diesen Landesgesetzen nicht, wer sie einbrachte; deshalb stehen sie unter keiner Auswahl von „Eingebracht von“. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
+       "text": "wer 2 Landesgesetze der Länder Niederösterreich und Salzburg in den Landtag einbrachte. Das RIS nennt bei diesen Landesgesetzen nicht, wer sie einbrachte; deshalb stehen sie unter keiner Auswahl von „Eingebracht von“."
       }
      ]
     },
@@ -8614,17 +8534,7 @@
    "land:land-t-1"
   ],
   "said": {
-   "gaps": [
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
-      }
-     ]
-    },
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -8784,17 +8694,7 @@
    "land:land-t-1"
   ],
   "said": {
-   "gaps": [
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
-      }
-     ]
-    },
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -8937,7 +8837,7 @@
    "land:land-ooe-1"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -9090,17 +8990,7 @@
    "land:land-t-1"
   ],
   "said": {
-   "gaps": [
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
-      }
-     ]
-    },
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -9259,17 +9149,7 @@
    "land:land-t-1"
   ],
   "said": {
-   "gaps": [
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
-      }
-     ]
-    },
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -9428,17 +9308,7 @@
    "land:land-t-1"
   ],
   "said": {
-   "gaps": [
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
-      }
-     ]
-    },
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -9597,17 +9467,7 @@
    "land:land-t-1"
   ],
   "said": {
-   "gaps": [
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
-      }
-     ]
-    },
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -9767,17 +9627,7 @@
    "land:land-t-1"
   ],
   "said": {
-   "gaps": [
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
-      }
-     ]
-    },
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -9937,17 +9787,7 @@
    "land:land-t-1"
   ],
   "said": {
-   "gaps": [
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
-      }
-     ]
-    },
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -10107,17 +9947,7 @@
    "land:land-t-1"
   ],
   "said": {
-   "gaps": [
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
-      }
-     ]
-    },
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -10273,17 +10103,7 @@
    "land:land-t-1"
   ],
   "said": {
-   "gaps": [
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
-      }
-     ]
-    },
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -10439,17 +10259,7 @@
    "land:land-t-1"
   ],
   "said": {
-   "gaps": [
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
-      }
-     ]
-    },
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -10601,17 +10411,7 @@
    "land:land-t-1"
   ],
   "said": {
-   "gaps": [
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
-      }
-     ]
-    },
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -10753,17 +10553,7 @@
    "land:land-sbg-3"
   ],
   "said": {
-   "gaps": [
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
-      }
-     ]
-    },
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -10897,17 +10687,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
-      }
-     ]
-    },
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -11043,17 +10823,7 @@
    "land:land-sbg-4"
   ],
   "said": {
-   "gaps": [
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
-      }
-     ]
-    },
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -11197,17 +10967,7 @@
    "landAntrag:landantrag-stmk-2201"
   ],
   "said": {
-   "gaps": [
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
-      }
-     ]
-    },
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -11346,17 +11106,7 @@
    "law:law-sbg-2026-103"
   ],
   "said": {
-   "gaps": [
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
-      }
-     ]
-    },
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -11510,17 +11260,7 @@
    "land:land-t-1"
   ],
   "said": {
-   "gaps": [
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
-      }
-     ]
-    },
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -11676,17 +11416,7 @@
    "land:land-t-1"
   ],
   "said": {
-   "gaps": [
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
-      }
-     ]
-    },
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -11845,17 +11575,7 @@
    "land:land-t-1"
   ],
   "said": {
-   "gaps": [
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
-      }
-     ]
-    },
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -12064,7 +11784,7 @@
    "me:me-XXVIII-2"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "antrag-0",
      "kind": "unreadable",
@@ -12156,7 +11876,7 @@
    "me:me-XXVIII-2"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "carriedOver",
      "kind": null,
@@ -12345,7 +12065,7 @@
    "vorlage:rv-815 d.B."
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "carriedOver",
      "kind": null,
@@ -12413,7 +12133,7 @@
    "me:me-XXVIII-2"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "antrag-0",
      "kind": "unreadable",
@@ -12507,7 +12227,7 @@
    "me:me-XXVIII-2"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "lawsUnreadable",
      "kind": "unavailable",
@@ -12616,7 +12336,7 @@
    "me:me-XXVIII-2"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "lawsUnreadable",
      "kind": "unavailable",
@@ -12718,7 +12438,7 @@
    "me:me-XXVIII-2"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "lawsUnreadable",
      "kind": "unavailable",
@@ -12804,7 +12524,7 @@
    "vorlage:rv-815 d.B."
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "carriedOver",
      "kind": null,
@@ -12872,7 +12592,7 @@
    "me:me-XXVIII-2"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "lawsUnreadable",
      "kind": "unavailable",
@@ -12991,7 +12711,7 @@
    "me:me-XXVIII-2"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "carriedOver",
      "kind": null,
@@ -13186,7 +12906,7 @@
    "vorlage:rv-815 d.B."
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "carriedOver",
      "kind": null,
@@ -13254,7 +12974,7 @@
    "me:me-XXVIII-2"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "antrag-0",
      "kind": "unreadable",
@@ -13351,7 +13071,7 @@
    "me:me-XXVIII-2"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "carriedOver",
      "kind": null,
@@ -13546,7 +13266,7 @@
    "vorlage:rv-815 d.B."
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "carriedOver",
      "kind": null,
@@ -13614,7 +13334,7 @@
    "me:me-XXVIII-2"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "antrag-0",
      "kind": "unreadable",
@@ -13687,7 +13407,7 @@
    "me:me-XXVIII-2"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "carriedOver",
      "kind": null,
@@ -13870,7 +13590,7 @@
    "me:me-XXVIII-169"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "carriedOver",
      "kind": null,
@@ -14025,7 +13745,7 @@
    "me:me-XXVIII-2"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "lawsUnreadable+antrag-0+antrag-1+treaty-0",
      "kind": "unavailable",
@@ -14136,7 +13856,7 @@
    "me:me-XXVIII-2"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "lawsUnreadable+antrag-0+antrag-1",
      "kind": "unavailable",
@@ -14242,7 +13962,7 @@
    "me:me-XXVIII-2"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "lawsUnreadable+antrag-0+antrag-1+treaty-0+stationsUnavailable",
      "kind": "unavailable",
@@ -14336,7 +14056,7 @@
    "vorlage:rv-815 d.B."
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "carriedOver",
      "kind": null,
@@ -14414,7 +14134,7 @@
    "antrag:antrag-XXVIII-416"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "lawsUnreadable+antrag-0+antrag-1",
      "kind": "unavailable",
@@ -14502,7 +14222,7 @@
    "law:law-sbg-2024-10"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "unreadStage",
      "kind": "unavailable",
@@ -14564,7 +14284,7 @@
    "law:law-sbg-2026-90 +antrag"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "routeUnknown",
      "kind": "outOfScope",
@@ -14680,7 +14400,7 @@
    "law:law-sbg-2024-10"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "ohneUnread",
      "kind": "unavailable",
@@ -14751,7 +14471,7 @@
    "law:law-sbg-2024-10"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "unreadStage",
      "kind": "unavailable",
@@ -14857,7 +14577,7 @@
    "law:law-sbg-2026-90 +antrag"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "routeUnknown",
      "kind": "outOfScope",
@@ -14971,7 +14691,7 @@
    "land:land-sbg-3"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -15029,7 +14749,7 @@
    "landAntrag:law-sbg-2026-90"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "unreadStage",
      "kind": "unavailable",
@@ -15243,7 +14963,7 @@
    "law:law-sbg-2024-10"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "ohneUnread",
      "kind": "unavailable",
@@ -15427,7 +15147,7 @@
    "law:law-sbg-2026-90 +antrag"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "routeUnknown",
      "kind": "outOfScope",
@@ -15494,7 +15214,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "land-sbg+landAntrag-0",
      "kind": "unreadable",
@@ -15587,7 +15307,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "land-sbg+landAntrag-0",
      "kind": "unreadable",
@@ -15690,7 +15410,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "land-sbg+landAntrag-0",
      "kind": "unreadable",
@@ -15786,7 +15506,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "land-sbg",
      "kind": "unreadable",
@@ -15879,7 +15599,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "land-sbg+landAntrag-0",
      "kind": "unreadable",
@@ -16076,7 +15796,7 @@
    "land:land-sbg-2"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "unreadStage",
      "kind": "unavailable",
@@ -16298,7 +16018,7 @@
    "law:law-sbg-2024-10"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -16360,7 +16080,7 @@
    "law:law-sbg-2024-10"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "unreadStage",
      "kind": "unavailable",
@@ -16466,7 +16186,7 @@
    "law:law-sbg-2026-90 +antrag"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "routeUnknown",
      "kind": "outOfScope",
@@ -16533,7 +16253,7 @@
    "law:law-sbg-2026-50"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "unreadStage",
      "kind": "unavailable",
@@ -16541,16 +16261,6 @@
      "parts": [
       {
        "text": "der weitere Weg bei 1 Länder-Entwurf, der hier deshalb unter keiner Station steht."
-      }
-     ]
-    },
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
       }
      ]
     },
@@ -16687,14 +16397,14 @@
    "landAntrag:landantrag-w-1410"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
-     "id": "routeUnknown+landAntrag-0",
+     "id": "routeUnknown",
      "kind": "outOfScope",
-     "text": "Nicht im Monitor: wer 2 Landesgesetze der Länder Niederösterreich und Salzburg in den Landtag einbrachte; Initiativanträge in den Landtagen Kärnten und Tirol. Das RIS nennt bei diesen Landesgesetzen nicht, wer sie einbrachte; deshalb stehen sie unter keiner Auswahl von „Eingebracht von“. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
+     "text": "Nicht im Monitor: wer 2 Landesgesetze der Länder Niederösterreich und Salzburg in den Landtag einbrachte. Das RIS nennt bei diesen Landesgesetzen nicht, wer sie einbrachte; deshalb stehen sie unter keiner Auswahl von „Eingebracht von“.",
      "parts": [
       {
-       "text": "wer 2 Landesgesetze der Länder Niederösterreich und Salzburg in den Landtag einbrachte; Initiativanträge in den Landtagen Kärnten und Tirol. Das RIS nennt bei diesen Landesgesetzen nicht, wer sie einbrachte; deshalb stehen sie unter keiner Auswahl von „Eingebracht von“. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
+       "text": "wer 2 Landesgesetze der Länder Niederösterreich und Salzburg in den Landtag einbrachte. Das RIS nennt bei diesen Landesgesetzen nicht, wer sie einbrachte; deshalb stehen sie unter keiner Auswahl von „Eingebracht von“."
       }
      ]
     },
@@ -16855,17 +16565,7 @@
    "land:land-t-1"
   ],
   "said": {
-   "gaps": [
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
-      }
-     ]
-    },
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -17002,7 +16702,7 @@
    "law:law-sbg-2026-77"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "ohneUnread",
      "kind": "unavailable",
@@ -17183,7 +16883,7 @@
    "law:law-sbg-2026-50"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "unreadStage",
      "kind": "unavailable",
@@ -17191,16 +16891,6 @@
      "parts": [
       {
        "text": "der weitere Weg bei 1 Länder-Entwurf, der hier deshalb unter keiner Station steht."
-      }
-     ]
-    },
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
       }
      ]
     },
@@ -17334,7 +17024,7 @@
    "land:land-ooe-1"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -17474,14 +17164,14 @@
    "landAntrag:landantrag-w-1410"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
-     "id": "routeUnknown+landAntrag-0",
+     "id": "routeUnknown",
      "kind": "outOfScope",
-     "text": "Nicht im Monitor: wer 2 Landesgesetze der Länder Niederösterreich und Salzburg in den Landtag einbrachte; Initiativanträge in den Landtagen Kärnten und Tirol. Das RIS nennt bei diesen Landesgesetzen nicht, wer sie einbrachte; deshalb stehen sie unter keiner Auswahl von „Eingebracht von“. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
+     "text": "Nicht im Monitor: wer 2 Landesgesetze der Länder Niederösterreich und Salzburg in den Landtag einbrachte. Das RIS nennt bei diesen Landesgesetzen nicht, wer sie einbrachte; deshalb stehen sie unter keiner Auswahl von „Eingebracht von“.",
      "parts": [
       {
-       "text": "wer 2 Landesgesetze der Länder Niederösterreich und Salzburg in den Landtag einbrachte; Initiativanträge in den Landtagen Kärnten und Tirol. Das RIS nennt bei diesen Landesgesetzen nicht, wer sie einbrachte; deshalb stehen sie unter keiner Auswahl von „Eingebracht von“. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
+       "text": "wer 2 Landesgesetze der Länder Niederösterreich und Salzburg in den Landtag einbrachte. Das RIS nennt bei diesen Landesgesetzen nicht, wer sie einbrachte; deshalb stehen sie unter keiner Auswahl von „Eingebracht von“."
       }
      ]
     },
@@ -17636,17 +17326,7 @@
    "land:land-t-1"
   ],
   "said": {
-   "gaps": [
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
-      }
-     ]
-    },
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -17794,7 +17474,7 @@
    "land:land-t-1"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -17802,16 +17482,6 @@
      "parts": [
       {
        "text": "„Ohne Entwurf“: gerade nicht abrufbar; die Liste ist deshalb nicht danach gefiltert."
-      }
-     ]
-    },
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
       }
      ]
     },
@@ -17951,7 +17621,7 @@
    "landAntrag:law-sbg-2026-90"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "unreadStage",
      "kind": "unavailable",
@@ -17959,16 +17629,6 @@
      "parts": [
       {
        "text": "der weitere Weg bei 1 Länder-Entwurf, der hier deshalb unter keiner Station steht."
-      }
-     ]
-    },
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
       }
      ]
     },
@@ -18102,7 +17762,7 @@
    "land:land-ooe-1"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -18241,17 +17901,7 @@
    "landAntrag:landantrag-w-1410"
   ],
   "said": {
-   "gaps": [
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
-      }
-     ]
-    },
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -18400,17 +18050,7 @@
    "law:law-noe-2026-20"
   ],
   "said": {
-   "gaps": [
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
-      }
-     ]
-    },
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -18594,7 +18234,7 @@
    "law:law-sbg-2026-77"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "ohneUnread",
      "kind": "unavailable",
@@ -18821,17 +18461,7 @@
    "law:law-sbg-2026-50"
   ],
   "said": {
-   "gaps": [
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
-      }
-     ]
-    },
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -19004,7 +18634,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -19190,14 +18820,14 @@
    "landAntrag:landantrag-w-1410"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
-     "id": "routeUnknown+landAntrag-0",
+     "id": "routeUnknown",
      "kind": "outOfScope",
-     "text": "Nicht im Monitor: wer 2 Landesgesetze der Länder Niederösterreich und Salzburg in den Landtag einbrachte; Initiativanträge in den Landtagen Kärnten und Tirol. Das RIS nennt bei diesen Landesgesetzen nicht, wer sie einbrachte; deshalb stehen sie unter keiner Auswahl von „Eingebracht von“. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
+     "text": "Nicht im Monitor: wer 2 Landesgesetze der Länder Niederösterreich und Salzburg in den Landtag einbrachte. Das RIS nennt bei diesen Landesgesetzen nicht, wer sie einbrachte; deshalb stehen sie unter keiner Auswahl von „Eingebracht von“.",
      "parts": [
       {
-       "text": "wer 2 Landesgesetze der Länder Niederösterreich und Salzburg in den Landtag einbrachte; Initiativanträge in den Landtagen Kärnten und Tirol. Das RIS nennt bei diesen Landesgesetzen nicht, wer sie einbrachte; deshalb stehen sie unter keiner Auswahl von „Eingebracht von“. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
+       "text": "wer 2 Landesgesetze der Länder Niederösterreich und Salzburg in den Landtag einbrachte. Das RIS nennt bei diesen Landesgesetzen nicht, wer sie einbrachte; deshalb stehen sie unter keiner Auswahl von „Eingebracht von“."
       }
      ]
     },
@@ -19391,9 +19021,9 @@
    "land:land-t-1"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
-     "id": "landLaws+land-w+landAntrag-1",
+     "id": "landLaws+land-w+landAntrag-0",
      "kind": "unavailable",
      "text": "Gerade nicht abrufbar: die Gesetze des Landes Niederösterreich ohne zugeordneten Entwurf; die Entwürfe Wiens – beim Land nachsehen; Initiativanträge im Landtag Wien.",
      "parts": [
@@ -19413,7 +19043,7 @@
      ]
     },
     {
-     "id": "land-sbg+landAntrag-2",
+     "id": "land-sbg+landAntrag-1",
      "kind": "unreadable",
      "text": "Nicht lesbar: die Entwürfe des Landes Salzburg – beim Land nachsehen; Initiativanträge im Landtag Salzburg.",
      "parts": [
@@ -19429,16 +19059,6 @@
       },
       {
        "text": "; Initiativanträge im Landtag Salzburg."
-      }
-     ]
-    },
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
       }
      ]
     },
@@ -19635,9 +19255,9 @@
    "land:land-t-1"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
-     "id": "landLaws+land-w+landAntrag-1",
+     "id": "landLaws+land-w+landAntrag-0",
      "kind": "unavailable",
      "text": "Gerade nicht abrufbar: die Gesetze des Landes Niederösterreich ohne zugeordneten Entwurf; die Entwürfe Wiens – beim Land nachsehen; Initiativanträge im Landtag Wien.",
      "parts": [
@@ -19657,7 +19277,7 @@
      ]
     },
     {
-     "id": "land-sbg+landAntrag-2",
+     "id": "land-sbg+landAntrag-1",
      "kind": "unreadable",
      "text": "Nicht lesbar: die Entwürfe des Landes Salzburg – beim Land nachsehen; Initiativanträge im Landtag Salzburg.",
      "parts": [
@@ -19683,16 +19303,6 @@
      "parts": [
       {
        "text": "„Ohne Entwurf“: gerade nicht abrufbar; die Liste ist deshalb nicht danach gefiltert."
-      }
-     ]
-    },
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
       }
      ]
     },
@@ -19885,9 +19495,9 @@
    "law:law-stmk-2026-70"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
-     "id": "land-w+landAntrag-1",
+     "id": "land-w+landAntrag-0",
      "kind": "unavailable",
      "text": "Gerade nicht abrufbar: die Entwürfe Wiens – beim Land nachsehen; Initiativanträge im Landtag Wien.",
      "parts": [
@@ -19907,7 +19517,7 @@
      ]
     },
     {
-     "id": "land-sbg+landAntrag-2",
+     "id": "land-sbg+landAntrag-1",
      "kind": "unreadable",
      "text": "Nicht lesbar: die Entwürfe des Landes Salzburg – beim Land nachsehen; Initiativanträge im Landtag Salzburg.",
      "parts": [
@@ -19923,16 +19533,6 @@
       },
       {
        "text": "; Initiativanträge im Landtag Salzburg."
-      }
-     ]
-    },
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
       }
      ]
     },
@@ -20116,7 +19716,7 @@
    "land:land-ooe-1"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "land-w",
      "kind": "unavailable",
@@ -20345,9 +19945,9 @@
    "landAntrag:landantrag-stmk-2201"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
-     "id": "landLaws+land-w+landAntrag-1",
+     "id": "landLaws+land-w+landAntrag-0",
      "kind": "unavailable",
      "text": "Gerade nicht abrufbar: die Gesetze des Landes Niederösterreich ohne zugeordneten Entwurf; die Entwürfe Wiens – beim Land nachsehen; Initiativanträge im Landtag Wien.",
      "parts": [
@@ -20367,7 +19967,7 @@
      ]
     },
     {
-     "id": "land-sbg+landAntrag-2",
+     "id": "land-sbg+landAntrag-1",
      "kind": "unreadable",
      "text": "Nicht lesbar: die Entwürfe des Landes Salzburg – beim Land nachsehen; Initiativanträge im Landtag Salzburg.",
      "parts": [
@@ -20383,16 +19983,6 @@
       },
       {
        "text": "; Initiativanträge im Landtag Salzburg."
-      }
-     ]
-    },
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
       }
      ]
     },
@@ -20595,7 +20185,7 @@
    "land:land-t-1"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -20734,7 +20324,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "ohneSilent",
      "kind": "notPublished",
@@ -20893,7 +20483,7 @@
    "land:land-sbg-2"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "unreadStage",
      "kind": "unavailable",
@@ -21039,7 +20629,7 @@
    "land:land-ooe-1"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -21172,7 +20762,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -21334,9 +20924,9 @@
    "land:land-t-1"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
-     "id": "landAntrag-2",
+     "id": "landAntrag-1",
      "kind": "unavailable",
      "text": "Gerade nicht abrufbar: Initiativanträge im Landtag Steiermark.",
      "parts": [
@@ -21346,12 +20936,12 @@
      ]
     },
     {
-     "id": "landAntrag-0+landAntrag-1",
+     "id": "landAntrag-0",
      "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol; Initiativanträge im Landtag Burgenland, eingebracht vor dem 06.02.2025, dem Beginn der ersten Landtagsperiode, die der Monitor liest. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
+     "text": "Nicht im Monitor: Initiativanträge im Landtag Burgenland, eingebracht vor dem 06.02.2025, dem Beginn der ersten Landtagsperiode, die der Monitor liest.",
      "parts": [
       {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol; Initiativanträge im Landtag Burgenland, eingebracht vor dem 06.02.2025, dem Beginn der ersten Landtagsperiode, die der Monitor liest. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
+       "text": "Initiativanträge im Landtag Burgenland, eingebracht vor dem 06.02.2025, dem Beginn der ersten Landtagsperiode, die der Monitor liest."
       }
      ]
     },
@@ -21508,7 +21098,7 @@
    "land:land-t-1"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -21520,7 +21110,7 @@
      ]
     },
     {
-     "id": "landAntrag-2",
+     "id": "landAntrag-1",
      "kind": "unavailable",
      "text": "Gerade nicht abrufbar: Initiativanträge im Landtag Steiermark.",
      "parts": [
@@ -21530,12 +21120,12 @@
      ]
     },
     {
-     "id": "landAntrag-0+landAntrag-1",
+     "id": "landAntrag-0",
      "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol; Initiativanträge im Landtag Burgenland, eingebracht vor dem 06.02.2025, dem Beginn der ersten Landtagsperiode, die der Monitor liest. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
+     "text": "Nicht im Monitor: Initiativanträge im Landtag Burgenland, eingebracht vor dem 06.02.2025, dem Beginn der ersten Landtagsperiode, die der Monitor liest.",
      "parts": [
       {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol; Initiativanträge im Landtag Burgenland, eingebracht vor dem 06.02.2025, dem Beginn der ersten Landtagsperiode, die der Monitor liest. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
+       "text": "Initiativanträge im Landtag Burgenland, eingebracht vor dem 06.02.2025, dem Beginn der ersten Landtagsperiode, die der Monitor liest."
       }
      ]
     },
@@ -21680,9 +21270,9 @@
    "law:law-sbg-2026-50"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
-     "id": "unreadStage+landAntrag-2",
+     "id": "unreadStage+landAntrag-1",
      "kind": "unavailable",
      "text": "Gerade nicht abrufbar: der weitere Weg bei 1 Länder-Entwurf, der hier deshalb unter keiner Station steht; Initiativanträge im Landtag Steiermark.",
      "parts": [
@@ -21692,12 +21282,12 @@
      ]
     },
     {
-     "id": "landAntrag-0+landAntrag-1",
+     "id": "landAntrag-0",
      "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol; Initiativanträge im Landtag Burgenland, eingebracht vor dem 06.02.2025, dem Beginn der ersten Landtagsperiode, die der Monitor liest. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
+     "text": "Nicht im Monitor: Initiativanträge im Landtag Burgenland, eingebracht vor dem 06.02.2025, dem Beginn der ersten Landtagsperiode, die der Monitor liest.",
      "parts": [
       {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol; Initiativanträge im Landtag Burgenland, eingebracht vor dem 06.02.2025, dem Beginn der ersten Landtagsperiode, die der Monitor liest. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
+       "text": "Initiativanträge im Landtag Burgenland, eingebracht vor dem 06.02.2025, dem Beginn der ersten Landtagsperiode, die der Monitor liest."
       }
      ]
     },
@@ -21831,7 +21421,7 @@
    "land:land-ooe-1"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -21971,9 +21561,9 @@
    "landAntrag:landantrag-w-1410"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
-     "id": "landAntrag-2",
+     "id": "landAntrag-1",
      "kind": "unavailable",
      "text": "Gerade nicht abrufbar: Initiativanträge im Landtag Steiermark.",
      "parts": [
@@ -21983,12 +21573,12 @@
      ]
     },
     {
-     "id": "routeUnknown+landAntrag-0+landAntrag-1",
+     "id": "routeUnknown+landAntrag-0",
      "kind": "outOfScope",
-     "text": "Nicht im Monitor: wer 2 Landesgesetze der Länder Niederösterreich und Salzburg in den Landtag einbrachte; Initiativanträge in den Landtagen Kärnten und Tirol; Initiativanträge im Landtag Burgenland, eingebracht vor dem 06.02.2025, dem Beginn der ersten Landtagsperiode, die der Monitor liest. Das RIS nennt bei diesen Landesgesetzen nicht, wer sie einbrachte; deshalb stehen sie unter keiner Auswahl von „Eingebracht von“. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
+     "text": "Nicht im Monitor: wer 2 Landesgesetze der Länder Niederösterreich und Salzburg in den Landtag einbrachte; Initiativanträge im Landtag Burgenland, eingebracht vor dem 06.02.2025, dem Beginn der ersten Landtagsperiode, die der Monitor liest. Das RIS nennt bei diesen Landesgesetzen nicht, wer sie einbrachte; deshalb stehen sie unter keiner Auswahl von „Eingebracht von“.",
      "parts": [
       {
-       "text": "wer 2 Landesgesetze der Länder Niederösterreich und Salzburg in den Landtag einbrachte; Initiativanträge in den Landtagen Kärnten und Tirol; Initiativanträge im Landtag Burgenland, eingebracht vor dem 06.02.2025, dem Beginn der ersten Landtagsperiode, die der Monitor liest. Das RIS nennt bei diesen Landesgesetzen nicht, wer sie einbrachte; deshalb stehen sie unter keiner Auswahl von „Eingebracht von“. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
+       "text": "wer 2 Landesgesetze der Länder Niederösterreich und Salzburg in den Landtag einbrachte; Initiativanträge im Landtag Burgenland, eingebracht vor dem 06.02.2025, dem Beginn der ersten Landtagsperiode, die der Monitor liest. Das RIS nennt bei diesen Landesgesetzen nicht, wer sie einbrachte; deshalb stehen sie unter keiner Auswahl von „Eingebracht von“."
       }
      ]
     },
@@ -22273,7 +21863,7 @@
    "vorlage:rv-830 d.B."
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "topicUnknown",
      "kind": "unavailable",
@@ -22369,7 +21959,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "stationConflict",
      "kind": null,
@@ -22493,7 +22083,7 @@
    "me:me-XXVIII-2"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "antrag-0",
      "kind": "unreadable",
@@ -22569,7 +22159,7 @@
    "me:me-XXVIII-42"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "carriedOver",
      "kind": null,
@@ -22661,7 +22251,7 @@
    "me:me-XXVIII-60"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "euUnknown",
      "kind": null,
@@ -22724,7 +22314,7 @@
    "me:me-XXVIII-170"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "topicScope",
      "kind": "outOfScope",
@@ -22796,7 +22386,7 @@
    "antrag:antrag-XXVIII-1301"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "topicUnknown",
      "kind": "unavailable",
@@ -22973,7 +22563,7 @@
    "antrag:antrag-XXVII-3734 +law"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "lawsReach",
      "kind": null,
@@ -23105,7 +22695,7 @@
    "me:me-XXVIII-2"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "spanCut",
      "kind": "outOfScope",
@@ -23180,7 +22770,7 @@
    "law:law-sbg-2024-10"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "unreadStage",
      "kind": "unavailable",
@@ -23250,7 +22840,7 @@
    "law:law-sbg-2024-10"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "ohneUnread",
      "kind": "unavailable",
@@ -23326,7 +22916,7 @@
    "law:law-sbg-2024-10"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "ohneUnread",
      "kind": "unavailable",
@@ -23393,7 +22983,7 @@
   "requests": [],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "stationConflict",
      "kind": null,
@@ -23512,7 +23102,7 @@
    "law:law-sbg-2026-90 +antrag"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "routeUnknown",
      "kind": "outOfScope",
@@ -23586,7 +23176,7 @@
    "land:land-sbg-3"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "routeUnknown",
      "kind": "outOfScope",
@@ -23902,7 +23492,7 @@
    "law:law-sbg-2024-10"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "ohneUnread",
      "kind": "unavailable",
@@ -24020,7 +23610,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "spanCut",
      "kind": "outOfScope",
@@ -24096,7 +23686,7 @@
    "law:law-sbg-2026-50"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "unreadStage",
      "kind": "unavailable",
@@ -24104,16 +23694,6 @@
      "parts": [
       {
        "text": "der weitere Weg bei 1 Länder-Entwurf, der hier deshalb unter keiner Station steht."
-      }
-     ]
-    },
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
       }
      ]
     },
@@ -24253,7 +23833,7 @@
    "law:law-sbg-2026-77"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "ohneUnread",
      "kind": "unavailable",
@@ -24437,7 +24017,7 @@
    "law:law-sbg-2026-77"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "ohneUnread",
      "kind": "unavailable",
@@ -24615,7 +24195,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -24736,7 +24316,7 @@
    "land:land-stmk-1"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -24877,14 +24457,14 @@
    "landAntrag:landantrag-w-1410"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
-     "id": "routeUnknown+landAntrag-0",
+     "id": "routeUnknown",
      "kind": "outOfScope",
-     "text": "Nicht im Monitor: wer 2 Landesgesetze der Länder Niederösterreich und Salzburg in den Landtag einbrachte; Initiativanträge in den Landtagen Kärnten und Tirol. Das RIS nennt bei diesen Landesgesetzen nicht, wer sie einbrachte; deshalb stehen sie unter keiner Auswahl von „Eingebracht von“. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
+     "text": "Nicht im Monitor: wer 2 Landesgesetze der Länder Niederösterreich und Salzburg in den Landtag einbrachte. Das RIS nennt bei diesen Landesgesetzen nicht, wer sie einbrachte; deshalb stehen sie unter keiner Auswahl von „Eingebracht von“.",
      "parts": [
       {
-       "text": "wer 2 Landesgesetze der Länder Niederösterreich und Salzburg in den Landtag einbrachte; Initiativanträge in den Landtagen Kärnten und Tirol. Das RIS nennt bei diesen Landesgesetzen nicht, wer sie einbrachte; deshalb stehen sie unter keiner Auswahl von „Eingebracht von“. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
+       "text": "wer 2 Landesgesetze der Länder Niederösterreich und Salzburg in den Landtag einbrachte. Das RIS nennt bei diesen Landesgesetzen nicht, wer sie einbrachte; deshalb stehen sie unter keiner Auswahl von „Eingebracht von“."
       }
      ]
     },
@@ -25050,14 +24630,14 @@
    "land:land-t-1"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
-     "id": "routeUnknown+landAntrag-0",
+     "id": "routeUnknown",
      "kind": "outOfScope",
-     "text": "Nicht im Monitor: wer 2 Landesgesetze der Länder Niederösterreich und Salzburg in den Landtag einbrachte; Initiativanträge in den Landtagen Kärnten und Tirol. Das RIS nennt bei diesen Landesgesetzen nicht, wer sie einbrachte; deshalb stehen sie unter keiner Auswahl von „Eingebracht von“. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
+     "text": "Nicht im Monitor: wer 2 Landesgesetze der Länder Niederösterreich und Salzburg in den Landtag einbrachte. Das RIS nennt bei diesen Landesgesetzen nicht, wer sie einbrachte; deshalb stehen sie unter keiner Auswahl von „Eingebracht von“.",
      "parts": [
       {
-       "text": "wer 2 Landesgesetze der Länder Niederösterreich und Salzburg in den Landtag einbrachte; Initiativanträge in den Landtagen Kärnten und Tirol. Das RIS nennt bei diesen Landesgesetzen nicht, wer sie einbrachte; deshalb stehen sie unter keiner Auswahl von „Eingebracht von“. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
+       "text": "wer 2 Landesgesetze der Länder Niederösterreich und Salzburg in den Landtag einbrachte. Das RIS nennt bei diesen Landesgesetzen nicht, wer sie einbrachte; deshalb stehen sie unter keiner Auswahl von „Eingebracht von“."
       }
      ]
     },
@@ -25214,7 +24794,7 @@
    "land:land-ooe-1"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -25354,7 +24934,7 @@
    "land:land-ooe-1"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -25510,17 +25090,7 @@
    "land:land-t-1"
   ],
   "said": {
-   "gaps": [
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
-      }
-     ]
-    },
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -25661,17 +25231,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
-      }
-     ]
-    },
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -25804,17 +25364,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
-      }
-     ]
-    },
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -25949,7 +25499,7 @@
    "law:law-sbg-2024-10"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "ohneSilent",
      "kind": "notPublished",
@@ -26116,17 +25666,7 @@
    "land:land-ooe-1"
   ],
   "said": {
-   "gaps": [
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
-      }
-     ]
-    },
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -26263,14 +25803,14 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
-     "id": "spanCut+landAntrag-0",
+     "id": "spanCut",
      "kind": "outOfScope",
-     "text": "Nicht im Monitor: ein Zeitraum über den Beginn einer Gesetzgebungsperiode hinweg; Initiativanträge in den Landtagen Kärnten und Tirol. Die Liste zeigt diesen Zeitraum ab 24.10.2024, dem Beginn der XXVIII. GP; davor: 01.09.2024 – 23.10.2024. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
+     "text": "Nicht im Monitor: ein Zeitraum über den Beginn einer Gesetzgebungsperiode hinweg. Die Liste zeigt diesen Zeitraum ab 24.10.2024, dem Beginn der XXVIII. GP; davor: 01.09.2024 – 23.10.2024.",
      "parts": [
       {
-       "text": "ein Zeitraum über den Beginn einer Gesetzgebungsperiode hinweg; Initiativanträge in den Landtagen Kärnten und Tirol. Die Liste zeigt diesen Zeitraum ab 24.10.2024, dem Beginn der XXVIII. GP; davor: "
+       "text": "ein Zeitraum über den Beginn einer Gesetzgebungsperiode hinweg. Die Liste zeigt diesen Zeitraum ab 24.10.2024, dem Beginn der XXVIII. GP; davor: "
       },
       {
        "text": "01.09.2024 – 23.10.2024",
@@ -26282,7 +25822,7 @@
        }
       },
       {
-       "text": ". Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
+       "text": "."
       }
      ]
     },
@@ -26421,7 +25961,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "lawsReach",
      "kind": null,
@@ -26520,7 +26060,7 @@
    "law:law-sbg-2026-77"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "unreadStage",
      "kind": "unavailable",
@@ -26607,7 +26147,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -26889,7 +26429,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -27123,7 +26663,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -27247,7 +26787,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -27372,7 +26912,7 @@
    "land:land-t-1"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -27533,7 +27073,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "topicScope",
      "kind": "outOfScope",
@@ -27625,7 +27165,7 @@
    "land:land-sbg-1"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -27703,7 +27243,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "ohneSilent",
      "kind": "notPublished",
@@ -27946,7 +27486,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "unreadStage",
      "kind": "unavailable",
@@ -28015,7 +27555,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -28136,7 +27676,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "topicScope",
      "kind": "outOfScope",
@@ -28225,7 +27765,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "landAntrag-0",
      "kind": "outOfScope",
@@ -28297,7 +27837,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "land-w",
      "kind": "unavailable",
@@ -28534,7 +28074,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -28598,7 +28138,7 @@
    "law:law-sbg-2026-77"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "unreadStage",
      "kind": "unavailable",
@@ -28677,7 +28217,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -28794,7 +28334,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -28896,7 +28436,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "landAntrag-0",
      "kind": "outOfScope",
@@ -28971,7 +28511,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "landAntrag-0",
      "kind": "outOfScope",
@@ -29105,7 +28645,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -29262,7 +28802,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -29376,7 +28916,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "topicUntagged",
      "kind": "notPublished",
@@ -29537,7 +29077,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -29671,7 +29211,7 @@
    "me:me-XXVIII-2"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "antrag-0",
      "kind": "unreadable",
@@ -29746,7 +29286,7 @@
    "law:law-sbg-2026-103"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "unreadStage",
      "kind": "unavailable",
@@ -29828,7 +29368,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -29978,7 +29518,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -30055,7 +29595,7 @@
    "land:land-t-1"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -30198,7 +29738,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "topicScope",
      "kind": "outOfScope",
@@ -30270,7 +29810,7 @@
    "land:land-sbg-1"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -30344,7 +29884,7 @@
    "land:land-ooe-1"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -30517,7 +30057,7 @@
    "antrag:antrag-XXVIII-1303"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "antrag-0",
      "kind": "unreadable",
@@ -30646,7 +30186,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -30826,7 +30366,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "land-sbg",
      "kind": "unreadable",
@@ -30951,7 +30491,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "unreadStage",
      "kind": "unavailable",
@@ -31146,7 +30686,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "topicScope",
      "kind": "outOfScope",
@@ -31237,7 +30777,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "landAntrag-0",
      "kind": "outOfScope",
@@ -31304,7 +30844,7 @@
    "law:law-sbg-2026-103"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -31454,7 +30994,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -31548,7 +31088,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "landAntrag-0",
      "kind": "outOfScope",
@@ -31612,7 +31152,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "landAntrag-0",
      "kind": "outOfScope",
@@ -31761,7 +31301,7 @@
    "antrag:antrag-XXVIII-1304"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -31845,7 +31385,7 @@
   "requests": [],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -31933,7 +31473,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "land-w",
      "kind": "unavailable",
@@ -32264,7 +31804,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -32443,7 +31983,7 @@
   "requests": [],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "stationConflict",
      "kind": null,
@@ -32528,7 +32068,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "land-w",
      "kind": "unavailable",
@@ -32755,7 +32295,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "topicScope",
      "kind": "outOfScope",
@@ -32869,7 +32409,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -33102,7 +32642,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -33283,7 +32823,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "stationConflict",
      "kind": null,
@@ -33359,7 +32899,7 @@
   "requests": [],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "stationConflict",
      "kind": null,
@@ -33440,7 +32980,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -33601,7 +33141,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "topicScope",
      "kind": "outOfScope",
@@ -33696,7 +33236,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "unreadStage",
      "kind": "unavailable",
@@ -33759,7 +33299,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -33945,7 +33485,7 @@
    "land:land-sbg-2"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "unreadStage",
      "kind": "unavailable",
@@ -34004,7 +33544,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -34133,7 +33673,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "topicScope",
      "kind": "outOfScope",
@@ -34251,7 +33791,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -34393,7 +33933,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "stationConflict",
      "kind": null,
@@ -34516,7 +34056,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "coverage",
      "kind": null,
@@ -34723,7 +34263,7 @@
    "law:law-sbg-2024-10"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -34790,7 +34330,7 @@
    "land:land-sbg-3"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -34798,16 +34338,6 @@
      "parts": [
       {
        "text": "„Staatsverträge“: nur für den Bund; die Liste ist deshalb nicht danach gefiltert."
-      }
-     ]
-    },
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
       }
      ]
     },
@@ -34992,7 +34522,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -35058,7 +34588,7 @@
    "landAntrag:law-sbg-2026-90"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "unreadStage",
      "kind": "unavailable",
@@ -35076,16 +34606,6 @@
      "parts": [
       {
        "text": "„Staatsverträge“: nur für den Bund; die Liste ist deshalb nicht danach gefiltert."
-      }
-     ]
-    },
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
       }
      ]
     },
@@ -35223,7 +34743,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "topicScope",
      "kind": "outOfScope",
@@ -35301,7 +34821,7 @@
    "law:law-sbg-2024-10"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -35361,7 +34881,7 @@
    "land:land-ooe-1"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -35558,7 +35078,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -35621,7 +35141,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -35869,7 +35389,7 @@
    "land:land-sbg-3"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -35931,7 +35451,7 @@
    "land:land-stmk-1"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -36106,7 +35626,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "unreadStage",
      "kind": "unavailable",
@@ -36193,7 +35713,7 @@
    "land:land-t-1"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -36201,16 +35721,6 @@
      "parts": [
       {
        "text": "„Staatsverträge“: nur für den Bund; die Liste ist deshalb nicht danach gefiltert."
-      }
-     ]
-    },
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
       }
      ]
     },
@@ -36353,7 +35863,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "topicScope",
      "kind": "outOfScope",
@@ -36421,7 +35931,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -36494,7 +36004,7 @@
    "law:law-sbg-2026-103"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -36502,16 +36012,6 @@
      "parts": [
       {
        "text": "„Staatsverträge“: nur für den Bund; die Liste ist deshalb nicht danach gefiltert."
-      }
-     ]
-    },
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
       }
      ]
     },
@@ -36651,7 +36151,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "topicScope",
      "kind": "outOfScope",
@@ -36721,7 +36221,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "unreadStage",
      "kind": "unavailable",
@@ -36797,7 +36297,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -37006,7 +36506,7 @@
    "law:law-sbg-2024-10"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -37068,7 +36568,7 @@
    "land:land-ooe-1"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -37272,7 +36772,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "land-sbg",
      "kind": "unreadable",
@@ -37386,7 +36886,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -37534,7 +37034,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "topicScope",
      "kind": "outOfScope",
@@ -37603,7 +37103,7 @@
    "land:land-sbg-1"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -37663,7 +37163,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -37828,7 +37328,7 @@
    "land:land-sbg-1"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -37890,7 +37390,7 @@
    "land:land-ooe-1"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "land-w",
      "kind": "unavailable",
@@ -38179,7 +37679,7 @@
    "land:land-sbg-1"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -38238,7 +37738,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -38246,16 +37746,6 @@
      "parts": [
       {
        "text": "„Andere“: nur für Entwürfe des Bundes; die Liste ist deshalb nicht danach gefiltert."
-      }
-     ]
-    },
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
       }
      ]
     },
@@ -38395,7 +37885,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "topicScope",
      "kind": "outOfScope",
@@ -38472,7 +37962,7 @@
    "law:law-sbg-2024-10"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -38535,7 +38025,7 @@
    "land:land-ooe-1"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -38742,7 +38232,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "unreadStage",
      "kind": "unavailable",
@@ -38813,7 +38303,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -38964,7 +38454,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "euUnavailable",
      "kind": "unavailable",
@@ -39052,7 +38542,7 @@
    "law:law-sbg-2024-10"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -39124,7 +38614,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -39288,7 +38778,7 @@
    "land:land-sbg-1"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -39367,7 +38857,7 @@
    "land:land-t-1"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -39375,16 +38865,6 @@
      "parts": [
       {
        "text": "„Andere“: nur für Entwürfe des Bundes; die Liste ist deshalb nicht danach gefiltert."
-      }
-     ]
-    },
-    {
-     "id": "landAntrag-0",
-     "kind": "outOfScope",
-     "text": "Nicht im Monitor: Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.",
-     "parts": [
-      {
-       "text": "Initiativanträge in den Landtagen Kärnten und Tirol. Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen."
       }
      ]
     },
@@ -39524,7 +39004,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "euUnavailable",
      "kind": "unavailable",
@@ -39609,7 +39089,7 @@
    "land:land-sbg-1"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -39672,7 +39152,7 @@
    "land:land-ooe-1"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "facet-0",
      "kind": null,
@@ -39819,7 +39299,7 @@
   ],
   "rows": [],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "topicScope",
      "kind": "outOfScope",
@@ -39892,7 +39372,7 @@
    "law:law-sbg-2026-50"
   ],
   "said": {
-   "gaps": [
+   "headGaps": [
     {
      "id": "unreadStage",
      "kind": "unavailable",

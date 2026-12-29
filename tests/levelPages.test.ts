@@ -644,9 +644,9 @@ describe('the Länder\'s „Zuletzt Gesetz geworden"', () => {
   it('names the window under the heading, and our search where a row rests on it', () => {
     const from = formatDateDe(gpWindow('XXVIII')!.from)
     expect(laenderEnactedLineDe('XXVIII', false))
-      .toBe(`Die jüngsten Kundmachungen in den Landesgesetzblättern aus Begutachtungen seit dem ${from} – und die Begutachtung, aus der sie hervorgegangen sind.`)
+      .toBe(`Die jüngsten Kundmachungen in den Landesgesetzblättern der Länder außer Kärnten und Tirol aus Begutachtungen seit dem ${from} – und die Begutachtung, aus der sie hervorgegangen sind.`)
     expect(laenderEnactedLineDe('XXVIII', true)).toMatch(/ Wo ein Land die Kundmachung nicht selbst verzeichnet, hat sie unsere Suche im RIS gefunden\.$/)
-    expect(laenderEnactedLineDe(null, false)).toBe('Die jüngsten Kundmachungen in den Landesgesetzblättern – und die Begutachtung, aus der sie hervorgegangen sind.')
+    expect(laenderEnactedLineDe(null, false)).toBe('Die jüngsten Kundmachungen in den Landesgesetzblättern der Länder außer Kärnten und Tirol – und die Begutachtung, aus der sie hervorgegangen sind.')
   })
 
   it('says none promulgated in words true for what was read, and nothing where none could be read', () => {

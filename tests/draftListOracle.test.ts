@@ -324,11 +324,11 @@ const plain = (v: unknown): unknown => JSON.parse(JSON.stringify(toValue(v) ?? n
 const isEmpty = (v: unknown) => v === null || v === false || v === '' || v === 0 || (Array.isArray(v) && !v.length) || (typeof v === 'object' && v !== null && !Array.isArray(v) && !Object.keys(v).length)
 
 /* What the composable says above, beside and under the rows: every gap
- * sentence (`gaps`, one ordered list since 22.12.2026, `listNotesOf`), the
+ * sentence it draws (`headGaps`, one ordered list since 22.12.2026, `listNotesOf`), the
  * states beside them and every count it returns. The menus and the facet state ride along, since the
  * notes are read against them. */
 const SAID = [
-  'gaps', 'topicsUnavailable',
+  'headGaps', 'topicsUnavailable',
   'landLawsBeyondReach', 'ohneSilentLaender',
   'euUnavailable', 'stationConflict', 'stationsUnavailable', 'chainUnlinkedPeriod', 'carriedOverFrom', 'unreadStageCount',
   'nothingReadable', 'laenderFailed', 'unreadableLaender', 'unreadGaps',

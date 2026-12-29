@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { LaenderResponse, LandCode, LandSourceState } from '../shared/types'
 import { LAND_CODES } from '../shared/utils/laender'
 import { draftFiltersFromQuery, draftUrlQuery, SPAN_CLEARED } from '../app/utils/draftFilters'
-import { LAND_CHOICE_DE, landChoiceAnswerOf, landChoiceLinks, landChoiceNotes, landOpenRows, landsNamedBelow, openDraftsDe, unreadLaender, type LandChoiceAnswer } from '../app/utils/landChoice'
+import { LAND_CHOICE_DE, landChoiceAnswerOf, landChoiceLinks, landChoiceNotes, landOpenRows, landsNamedHere, openDraftsDe, unreadLaender, type LandChoiceAnswer } from '../app/utils/landChoice'
 
 /** An answer of `/api/laender` without parameters, as the choice keeps it: the running drafts by Land, every source as given or ok. */
 function answer(open: Partial<Record<LandCode, number>>, states: Partial<Record<LandCode, LandSourceState['state']>> = {}): LandChoiceAnswer {
@@ -126,31 +126,30 @@ describe('landChoiceLinks', () => {
   })
 
   /* 24.12.2026 (`closedSources.ts`). */
-  it('says of a Land whose drafts are not read that they are not, and why, without a number and without an outage', () => {
+  it('says of a Land whose drafts are not read that they are not, and why, only where it is named here, without a number and without an outage', () => {
     const read = answer({ sbg: 3 }, { ktn: 'outOfScope' })
     const rows = landOpenRows('ready', read)
     expect(linkOf(landChoiceLinks(rows, null, {}), 'ktn')).toMatchObject({ count: null, spoken: 'Entwürfe in Begutachtung: nicht im Monitor' })
-    const [note, ...rest] = landChoiceNotes(rows, read)
+    const [note, ...rest] = landChoiceNotes(rows, read, ['ktn'])
     expect(rest).toEqual([])
     expect(note).toMatchObject({ kind: 'outOfScope', text: 'Nicht im Monitor: Entwürfe aus Kärnten. Die Website des Landes Kärnten ist für Programme gesperrt – beim Land nachsehen.' })
     expect(note!.parts).toContainEqual({ text: 'beim Land nachsehen', link: { href: 'https://land.example/ktn', external: true } })
-    // The list below the choice names it already: not twice on one page.
-    expect(landChoiceNotes(rows, read, ['ktn'])).toEqual([])
-    expect(landChoiceNotes(rows, read, ['sbg'])).toHaveLength(1)
+    // The chip without a number is all there is of it elsewhere (29.12.2026).
+    expect(landChoiceNotes(rows, read)).toEqual([])
+    expect(landChoiceNotes(rows, read, ['sbg'])).toEqual([])
   })
 
-  /* 26.12.2026: the list under „Verordnungen" misses nothing of Tirol and says nothing, and the chip still has no number. */
-  it('says itself, over a list of Verordnungen, whose Gesetzesentwürfe are not read', () => {
+  /* 29.12.2026, maintainer: beside „Alle Länder" and on another Land's page neither Kärnten nor Tirol is explained. Its own list
+   * explains it, but for Tirol's under „Verordnungen" (26.12.2026), which misses nothing: there the choice does. */
+  it('explains a Land whose drafts are not read on its own page alone', () => {
     const read = answer({ sbg: 3 }, { ktn: 'outOfScope', t: 'outOfScope' })
     const rows = landOpenRows('ready', read)
-    const landsOf = (current: LandCode | null, norm?: string) => landChoiceNotes(rows, read, landsNamedBelow(current, draftUrlQuery(draftFiltersFromQuery({ norm })))).map((n) => n.text)
-    expect(landsOf(null)).toEqual([])
-    expect(landsOf(null, 'gesetz')).toEqual([])
-    for (const current of [null, 't'] as const) {
-      const text = landsOf(current, 'verordnung').join(' ')
-      expect(text).toContain('Gesetzesentwürfe aus Tirol')
-      expect(text.includes('Kärnten')).toBe(current === 't')
+    const landsOf = (current: LandCode | null, norm?: string) => landChoiceNotes(rows, read, landsNamedHere(current, draftUrlQuery(draftFiltersFromQuery({ norm })))).map((n) => n.text)
+    for (const norm of [undefined, 'gesetz', 'verordnung']) {
+      for (const current of [null, 'sbg', 'ktn'] as const) expect(landsOf(current, norm), `${current} ${norm}`).toEqual([])
     }
+    expect(landsOf('t')).toEqual([])
+    expect(landsOf('t', 'verordnung')).toEqual([expect.stringMatching(/^Nicht im Monitor: Gesetzesentwürfe aus Tirol\. (?!.*Kärnten)/)])
   })
 
   /* 23.12.2026: a running entry Tirol's list named without its Landtag number is in no count, and the line under the choice says so. */
@@ -183,7 +182,7 @@ describe('landChoiceLinks', () => {
 
   it('says each lead word once: several unread Länder in one line, their names the links, and Kärnten with the entries without a number (25.12.2026)', () => {
     const a: LandChoiceAnswer = { ...answer({ t: 1 }, { sbg: 'unavailable', stmk: 'unavailable', w: 'unavailable', ktn: 'outOfScope' }), withoutNumber: [{ land: 't', n: 1 }] }
-    const notes = landChoiceNotes(landOpenRows('ready', a), a)
+    const notes = landChoiceNotes(landOpenRows('ready', a), a, ['ktn'])
     expect(notes.map((n) => n.text)).toEqual([
       'Gerade nicht abrufbar: die Entwürfe in Begutachtung in den Ländern Salzburg, Steiermark und Wien.',
       'Nicht im Monitor: Entwürfe aus Kärnten; ein laufender Entwurf in Tirol, für den die Liste des Landes noch keine Geschäftszahl des Landtags nennt – beim Land nachsehen. Die Website des Landes Kärnten ist für Programme gesperrt – beim Land nachsehen.',

@@ -317,6 +317,19 @@ describe('Kärnten, whose drafts are not read', () => {
     expect(listOf(['ktn']).notes).toMatchObject({ nothingRead: true, landLawsRead: true })
   })
 
+  /* 29.12.2026, maintainer: over several Länder the page's lede names what is never read, and each Land's own list says why. A feed
+   * and a calendar have no lede and keep the sentences (`gaps`, above). */
+  it('is explained above its own list, and above the list of several Länder not at all', () => {
+    for (const query of [{}, { status: 'open' }, { station: 'bgbl' }] as Record<string, string>[]) {
+      const texts = (laender: LandCode[]) => listOf(laender, query).notes.headGaps.map((g) => g.text).join('\n')
+      expect(texts(['ktn'])).toContain(`${REASON} – beim Land nachsehen.`)
+      expect(texts(['t'])).toContain('Gesetzesentwürfe aus Tirol')
+      const all = texts([...LAND_CODES])
+      for (const word of ['Kärnten', 'Tirol', 'Wien lesen darf']) expect(all, `${word} ${JSON.stringify(query)}`).not.toContain(word)
+      expect(listOf(['ktn'], query).notes.headGaps).toEqual(listOf(['ktn'], query).notes.gaps)
+    }
+  })
+
   /* The frozen lists (`tests/mergeGaps.test.ts`) know no closed source: here the reasons of today's stand together. */
   it('stands with the other closed sources under one lead word, each reason naming its own', () => {
     for (const laender of [...LAND_CODES.map((l) => [l]), [...LAND_CODES]]) {

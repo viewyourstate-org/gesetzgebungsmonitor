@@ -120,11 +120,13 @@ const recentShown = computed(() => (recent.data.value?.rows ?? []).map(viewOfLan
 const recentUnreadable = computed(() => (recentState.value === 'ready' ? unreadLandSources(LAENDER_TO_BGBL, recent.data.value?.sources) : []))
 /* Read, but not whole: a Gesetzesvorhaben whose own page did not read can hold a newer law. */
 const recentPartial = computed(() => (recentState.value === 'ready' ? (recent.data.value?.sources ?? []).filter((s) => LAENDER_TO_BGBL.includes(s.land) && s.unreadEntries?.length) : []))
-/* What the rows do not hold, for the box's head: the Länder not read, the
- * pages of one that did not read, then those not followed that far, each
- * lead word once. */
+/* What the rows do not hold, for the box's head: the Länder that could not
+ * be read, the pages of one that did not read, then those not followed that
+ * far, each lead word once. A Land whose drafts are not read at all is left
+ * out by name in the sentence above the box (`laenderEnactedLineDe`), and its
+ * own page says why (29.12.2026, maintainer). */
 const recentGaps = computed(() => [
-  ...mergeListGaps([...unreadLaenderGaps(recentUnreadable.value), ...recentPartial.value.flatMap((s) => landUnreadEntryGaps(s.land, s.unreadEntries!))]),
+  ...mergeListGaps([...unreadLaenderGaps(recentUnreadable.value.filter((s) => s.state !== 'outOfScope')), ...recentPartial.value.flatMap((s) => landUnreadEntryGaps(s.land, s.unreadEntries!))]),
   ...(LAENDER_TO_BGBL.length ? LAENDER_NOT_TO_BGBL_DE : []),
 ])
 const recentRetrying = computed(() => recent.status.value === 'pending')

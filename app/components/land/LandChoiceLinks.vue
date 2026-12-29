@@ -22,7 +22,7 @@ import type { LocationQueryRaw } from 'vue-router'
 import type { LandCode } from '#shared/types'
 import { LAND_CODES } from '#shared/utils/laender'
 import type { HalfState } from '~/utils/draftFilters'
-import { LAND_CHOICE_DE, landChoiceLinks, landChoiceNotes, landOpenRows, landsNamedBelow, type LandChoiceAnswer } from '~/utils/landChoice'
+import { LAND_CHOICE_DE, landChoiceLinks, landChoiceNotes, landOpenRows, landsNamedHere, type LandChoiceAnswer } from '~/utils/landChoice'
 
 const props = defineProps<{
   /** The page's Land, null on `/laender/alle`. */
@@ -41,9 +41,7 @@ defineEmits<{ retry: [] }>()
 
 const rows = computed(() => landOpenRows(props.state, props.answer))
 const links = computed(() => landChoiceLinks(rows.value, props.current, props.carried, props.overview))
-/* The Länder's own page has previews below, not a list with its notes. */
-const named = computed(() => (props.overview ? [] : landsNamedBelow(props.current, props.carried)))
-const notes = computed(() => landChoiceNotes(rows.value, props.answer, named.value))
+const notes = computed(() => landChoiceNotes(rows.value, props.answer, landsNamedHere(props.current, props.carried)))
 </script>
 
 <template>
@@ -51,7 +49,9 @@ const notes = computed(() => landChoiceNotes(rows.value, props.answer, named.val
     <ChipLinks :label="LAND_CHOICE_DE.label" :links="links" />
     <!-- Under the choice, once: what the numbers count, or the request's own
          state, and each Land that could not be read with the way to its
-         own list, so a missing number is never read as a zero. -->
+         own list, so a missing number is never read as a zero. A Land whose
+         drafts are not read at all says so on its own page
+         (`landsNamedHere`). -->
     <div class="mt-2 space-y-1 text-sm text-ink-muted">
       <p v-if="state === 'loading'">
         {{ LAND_CHOICE_DE.loading }}

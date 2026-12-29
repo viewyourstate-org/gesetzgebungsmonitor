@@ -148,8 +148,8 @@ describe('the Länder that were not read', () => {
 
 /* The list's sentences over every case the oracle freezes (`tests/draftListOracle.test.ts`). */
 describe('the notes of a list of drafts', () => {
-  const cases = JSON.parse(readFileSync(new URL('./fixtures/draftListOracle.json', import.meta.url), 'utf8')) as Record<string, { said: { gaps?: ListGap[] } }>
-  const said = Object.entries(cases).map(([id, c]) => ({ id, gaps: c.said.gaps ?? [] }))
+  const cases = JSON.parse(readFileSync(new URL('./fixtures/draftListOracle.json', import.meta.url), 'utf8')) as Record<string, { said: { headGaps?: ListGap[] } }>
+  const said = Object.entries(cases).map(([id, c]) => ({ id, gaps: c.said.headGaps ?? [] }))
 
   it('say each lead word once, but for the one with a button of its own', () => {
     expect(said.filter((s) => s.gaps.some((g) => g.kind)).length).toBeGreaterThan(100)

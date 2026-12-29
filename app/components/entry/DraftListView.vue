@@ -408,7 +408,7 @@ const {
   applyingLaender,
   facetAnswers,
   facetSources,
-  gaps,
+  headGaps: listGaps,
   chainUnlinkedPeriod,
   availableGps,
   countLabel,
@@ -701,7 +701,7 @@ const titlesOnly = computed(() => (!bund.value && qDebounced.value.length >= FUL
   : []))
 /* Every gap sentence of the list, under the count line: one place, so each
  * lead word stands once (25.12.2026, `docs/decisions/ui.md`). */
-const headGaps = computed(() => mergeListGaps([...gaps.value, ...titlesOnly.value]))
+const headGaps = computed(() => mergeListGaps([...listGaps.value, ...titlesOnly.value]))
 /** Whether the full text quotes a passage anywhere on the page, its own rows or the list's: then its credit line stands. */
 const fullTextQuotes = computed(() => [...hitByKey.value.values()].some((h) => h.snippet !== null))
 

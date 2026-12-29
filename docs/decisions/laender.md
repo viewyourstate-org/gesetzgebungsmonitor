@@ -34,12 +34,19 @@ How a reader works: its header in `server/utils/laender/`. All areas:
 - **A Land whose Gesetzesentwürfe alone are not read answers with the rest,
   and says what is missing beside it** (maintainer; `LAND_LAW_DRAFTS_CLOSED`,
   today Tirol). In a list over a period it is `ok`, its Verordnungsentwürfe
-  and laws are rows, and list, feed and calendar name the gap once. Where only
+  and laws are rows, and its list, feed and calendar name the gap once. Where only
   a running draft or a law counts (homepage, `/laender`, „Frist läuft", the
   newest laws) it is `outOfScope`: its Verordnungsentwürfe name no Frist.
   None of its laws is called one without a draft. Rejected: closing Tirol
   whole, although the Verordnungsentwürfe stand under CC BY 4.0; and
   `outOfScope` beside rows, which every caller reads as „no rows".
+- **What is never read of a Land is explained above its own list, not above a
+  list of several** (maintainer; `headGaps`, `landsNamedHere`): Kärnten's
+  drafts, Tirol's Gesetzesentwürfe, the Landtage whose motions are not read.
+  Over all nine, those reasons took a dozen lines of a phone before the first
+  row. There the lede or the sentence above the box names the exceptions, and
+  the chip carries no number. A feed and a calendar have no lede and keep the
+  sentences. A Land that failed just now is named everywhere.
 - **A sentence about all nine Länder leaves out by name each Land it is not
   true of** (`laenderReadDe`, `EXCEPT_CLOSED_DE`, `laenderListedDe`). What
   says of a Land that it has none asks `landsNotWhole`, never `state` alone:

@@ -7,6 +7,14 @@
  * beside them (a failed half, the Länder not read, the EU map missing) ride
  * along.
  *
+ * WHAT IS NEVER READ OF A LAND IS SAID IN ITS OWN LIST (29.12.2026,
+ * maintainer): that Kärnten's drafts, Tirol's Gesetzesentwürfe and a
+ * Landtag's motions are not in the monitor, and why, took a dozen lines of a
+ * phone above every list of all nine. That list's lede names the exceptions
+ * in a few words (`laenderListedDe`, `LAND_ANTRAEGE_READ`), so `headGaps`,
+ * what the page draws, leaves these sentences out over several Länder. A
+ * feed and a calendar have no lede: `gaps` carries them still.
+ *
  * Not here: the full text's limits (`useFullTextSearch` decides where it
  * runs) and the wording while a request is asked again („… werden noch
  * geladen", the Länder's retry): the page's own. A caller that asks once
@@ -62,7 +70,7 @@ import { TOPIC_DE, TOPIC_SCOPE_DE, topicScopeApplies, topicUnknownDe, topicUntag
 import { ANTRAG_KINDS, UNZUGEORDNET_VIEW, viewAdmitsLandLaw } from './view'
 import { gapLabelDe, RETRY_INLINE_DE } from '../gaps'
 import { LAND_DRAFTS_MISSING, LAND_LAW_DRAFTS_CLOSED, landStageGapKind, unansweredLandState } from '../laender'
-import { landAntraegeGapNotesDe, type LandAntraegeState } from '../landAntraege'
+import { LAND_ANTRAEGE_READ, landAntraegeGapNotesDe, type LandAntraegeState } from '../landAntraege'
 import { landUnreadEntryGaps } from '../landUnreadEntries'
 import { withoutNumberListParts } from '../landWithoutNumber'
 
@@ -227,9 +235,11 @@ export function listNotesOf(list: ListRows, filters: ListRowsFilters, sources: L
     : []
   const lawsGaps: ListGap[] = lawsUnreadable ? [listGapOf('lawsUnreadable', 'unavailable', [LAWS_UNREADABLE_DE])] : []
   // Its laws or motions can stand beside it: a bare name would not say what of the Land is missing.
-  const landGaps = unreadLaenderGaps([...listedUnreadableLaender.filter((s) => !withoutFrist.includes(s.land)), ...lawDraftsClosedLaender], { one: (land) => laenderFailedTerm([land]), many: 'die Entwürfe der Länder ' })
+  const unreadLands = [...listedUnreadableLaender.filter((s) => !withoutFrist.includes(s.land)), ...lawDraftsClosedLaender]
+  const landGapsOf = (lands: readonly UnreadLand[]) => unreadLaenderGaps(lands, { one: (land) => laenderFailedTerm([land]), many: 'die Entwürfe der Länder ' })
+  const landGaps = landGapsOf(unreadLands)
   const fristGaps: ListGap[] = withoutFrist.length ? [listGapOf('verordnungenOhneFrist', 'notPublished', [verordnungenWithoutFristDe(withoutFrist)])] : []
-  const sourceGaps: ListGap[] = [
+  const sourceGapsWith = (ofLands: readonly ListGap[]): ListGap[] => [
     ...fristGaps,
     ...lawsGaps,
     ...(lawsReachNote ? [listGapOfText('lawsReach', lawsReachNote)] : []),
@@ -237,7 +247,7 @@ export function listNotesOf(list: ListRows, filters: ListRowsFilters, sources: L
     ...(laenderFailed
       ? [listGapOf('laenderFailed', 'unavailable', [`${laenderFailedTerm(applyingLaender)} – `, { text: RETRY_INLINE_DE, link: { action: 'retryLaender' } }, '.'])]
       : []),
-    ...landGaps,
+    ...ofLands,
     ...landWithoutNumberGaps,
     ...landUnreadEntriesGaps,
     ...landtagGaps,
@@ -295,17 +305,20 @@ export function listNotesOf(list: ListRows, filters: ListRowsFilters, sources: L
    * zugeordneten Entwurf" why the motions that are no law stand under
    * neither. A register still `pending` once no try is left is said as a
    * failure. */
-  const landAntragNotes = (() => {
+  const landAntragNotesWith = (neverRead: boolean) => {
     const answer = list.landAntraegeOfSpan
     if (!answer) return []
     const states: Partial<Record<LandCode, LandAntraegeState>> = {}
     const retrying = retryingOf(data.landAntraege)
-    for (const s of answer.sources) if (chosenLaender.includes(s.land)) states[s.land] = s.state === 'pending' && !retrying ? 'unavailable' : s.state
+    for (const s of answer.sources) {
+      if (!chosenLaender.includes(s.land) || (!neverRead && s.state === 'notFollowed' && !LAND_ANTRAEGE_READ.includes(s.land))) continue
+      states[s.land] = s.state === 'pending' && !retrying ? 'unavailable' : s.state
+    }
     const read = chosenLaender.filter((l) => states[l] === 'ok')
     const ohne = landAntragOhneGapDe(appliedView, read)
     if (ohne) return [ohne]
     return list.landAntraegeInView ? landAntraegeGapNotesDe(states, answer.reasons) : []
-  })()
+  }
 
   const treatyNotes = list.treatiesInView ? treatyGapNotes(treatiesData) : []
   /* The Bund's items without a draft between their open window and their law. */
@@ -338,7 +351,7 @@ export function listNotesOf(list: ListRows, filters: ListRowsFilters, sources: L
   const draftsClosedNote = draftsClosedNoteDe(landLawsDraftsClosed)
   const ohneSilentNote = ohneSilentNoteDe(ohneSilentLaender)
   const texts = (prefix: string, notes: readonly string[]) => notes.map((n, i) => listGapOfText(`${prefix}-${i}`, n))
-  const noteGaps: ListGap[] = [
+  const noteGapsWith = (landAntragNotes: readonly string[]): ListGap[] => [
     /* A value of „Art", „Entwurf" or the route a link asked for that cannot apply here (`appliedViewOf`). */
     ...list.applied.notes.map((n, i) => listGapOf(`facet-${i}`, null, [n])),
     ...(carriedOverFrom ? [listGapOf('carriedOver', null, [carriedOverDe(carriedOverFrom)])] : []),
@@ -373,9 +386,18 @@ export function listNotesOf(list: ListRows, filters: ListRowsFilters, sources: L
       : stationConflict ? [listGapOf('stationConflict', null, STATION_CONFLICT_PARTS)] : []),
   ]
 
+  // One place, the box's head, so each lead word stands once in it (25.12.2026).
+  const gapsWith = (ofLands: readonly ListGap[], landAntragNotes: readonly string[]) =>
+    mergeListGaps([...sourceGapsWith(ofLands), ...spanGaps, ...noteGapsWith(landAntragNotes)])
+  const gaps = gapsWith(landGaps, landAntragNotesWith(true))
+
   return {
-    // One place, the box's head, so each lead word stands once in it (25.12.2026).
-    gaps: mergeListGaps([...sourceGaps, ...spanGaps, ...noteGaps]),
+    gaps,
+    /* What the page draws: over several Länder without what is never read of
+     * one, which its own list says (see the module's head). */
+    headGaps: chosenLaender.length > 1
+      ? gapsWith(landGapsOf(unreadLands.filter((s) => s.state !== 'outOfScope')), landAntragNotesWith(false))
+      : gaps,
     euUnavailable,
     unreadStageCount,
     unreadableLaender,

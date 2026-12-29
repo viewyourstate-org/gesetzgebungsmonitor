@@ -23,8 +23,10 @@
  * shown"): its link carries no number, its name for a screen reader says
  * its source's state with the lead word, and a gap sentence under the
  * choice names it with the way to the Land's own list where the answer
- * gives one. So does a Land whose drafts are not read (24.12.2026,
- * `LAND_DRAFTS_CLOSED`), with its reason. While the request is on its way, or where it failed as a
+ * gives one. A Land whose drafts are not read at all (24.12.2026,
+ * `LAND_DRAFTS_CLOSED`) carries no number either, and its reason stands on
+ * its own page alone (29.12.2026, maintainer; `landsNamedHere`). While the
+ * request is on its way, or where it failed as a
  * whole, no link carries a number: without an answer no Land's state is
  * known, and the line under the choice says once what happened. A running
  * entry a Land's list names without the Landtag's number is not in the
@@ -200,15 +202,16 @@ export function unreadLaender(rows: readonly LandOpenRow[]): { land: LandCode; g
 }
 
 /**
- * The Länder whose missing drafts the list below the choice names
- * (`listNotesOf`): each of its Länder, but under „Verordnungen" not one
- * whose Gesetzesentwürfe alone are not read. There none is missing from the
- * list, and the choice, whose numbers count both kinds, says it itself
- * (26.12.2026).
+ * The Länder of which the choice says itself that their drafts are not
+ * read. None beside „Alle Länder" and on the Länder's own page, and never
+ * another Land than the page's: two of them took more room than the choice
+ * (29.12.2026, maintainer). The page's own is named in the list below
+ * (`listNotesOf`), except under „Verordnungen" one whose Gesetzesentwürfe
+ * alone are not read: there none is missing from the list, and the choice,
+ * whose numbers count both kinds, says it (26.12.2026).
  */
-export function landsNamedBelow(current: LandCode | null, carried: LocationQueryRaw): readonly LandCode[] {
-  const lands = current ? [current] : LAND_CODES
-  return carried.norm === 'verordnung' ? lands.filter((land) => !LAND_LAW_DRAFTS_CLOSED.includes(land)) : lands
+export function landsNamedHere(current: LandCode | null, carried: LocationQueryRaw): readonly LandCode[] {
+  return current && carried.norm === 'verordnung' && LAND_LAW_DRAFTS_CLOSED.includes(current) ? [current] : []
 }
 
 /**
@@ -217,13 +220,13 @@ export function landsNamedBelow(current: LandCode | null, carried: LocationQuery
  * running entries without the Landtag's number, which its count leaves
  * out. Each with the way to the Land's own list where the answer gives
  * one, and each lead word once (`mergeListGaps`, 25.12.2026).
- * `named`: the Länder whose missing drafts the list below names for good,
- * in the same words (`landsNamedBelow`); not twice on one page.
+ * `closed`: the Länder whose drafts are not read and of which the choice
+ * says so (`landsNamedHere`); of every other it says nothing.
  */
-export function landChoiceNotes(rows: readonly LandOpenRow[], answer: LandChoiceAnswer | null | undefined, named: readonly LandCode[] = []): ListGap[] {
+export function landChoiceNotes(rows: readonly LandOpenRow[], answer: LandChoiceAnswer | null | undefined, closed: readonly LandCode[] = []): ListGap[] {
   const read = new Set(rows.flatMap((r) => (r.status.kind === 'open' || r.status.kind === 'none' ? [r.land] : [])))
   const unread = unreadLaender(rows)
-    .filter((s) => s.gap !== 'outOfScope' || !named.includes(s.land))
+    .filter((s) => s.gap !== 'outOfScope' || closed.includes(s.land))
     .map((s) => ({ land: s.land, state: s.gap, listUrl: s.listUrl }))
   return mergeListGaps([
     ...unreadLaenderGaps(unread, LAND_CHOICE_DE.gapLead),

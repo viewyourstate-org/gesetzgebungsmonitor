@@ -420,10 +420,11 @@ export function useDraftList(filters: DraftFilters, sources: {
 
   /* What the list says about what it cannot show (`listNotesOf`,
    * 22.12.2026): every sentence with its lead word, in the page's order,
-   * and the states beside them — the filtered feed says the same. */
+   * and the states beside them. The filtered feed says the same, and over
+   * several Länder also what is never read of one (`headGaps`). */
   const notes = computed(() => listNotesOf(list.value, listFilters.value, { bund: bund.value, laender: chosenLaender.value }, listData.value))
   const note = <K extends keyof ListNotes>(name: K) => computed(() => notes.value[name])
-  const gaps = note('gaps')
+  const headGaps = note('headGaps')
   const euUnavailable = note('euUnavailable')
   const unreadStageCount = note('unreadStageCount')
   const unreadableLaender = note('unreadableLaender')
@@ -541,7 +542,7 @@ export function useDraftList(filters: DraftFilters, sources: {
     applyingLaender,
     facetAnswers,
     facetSources,
-    gaps,
+    headGaps,
     availableGps,
     carriedOverFrom,
     chainUnlinkedPeriod,
