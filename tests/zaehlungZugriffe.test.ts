@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { HERKUNFT_MINDESTENS, fasseZusammen } from '../server/utils/zaehlung/zugriffe'
-import { siteHosts } from '../server/utils/zaehlung/herkunft'
+import { siteHosts, unlistedHosts } from '../server/utils/zaehlung/herkunft'
 import { KLASSEN, KLASSE_VORHER } from '../server/utils/zaehlung/klassen'
 import { ANDERE, erfasse, leererTag } from '../server/utils/zaehlung/tag'
 
@@ -62,6 +62,15 @@ describe('fasseZusammen', () => {
     const s = fasseZusammen([start('2026-12-24'), d], new Date('2026-12-25T15:00:00Z'), new Map(), own)
     expect(s.herkunft).toEqual([{ host: 'nicht-neu.example', aufrufe: 7 }])
     // The view itself still counts.
+    expect(s.gesamt.seiten).toBe(1)
+  })
+
+  it('lists no internal name and no host kept out, in days already stored too (29.12.2026)', () => {
+    const d = tag('2026-12-25')
+    erfasse(d, { klasse: 'start', programm: null, herkunft: 'suche.example' })
+    d.herkunft = { 'proxy.firma.lcl': 12, wiki: 11, 'raum.example': 9, 'suche.example': 5 }
+    const s = fasseZusammen([start('2026-12-24'), d], new Date('2026-12-25T15:00:00Z'), new Map(), unlistedHosts('https://neu.example', '', 'raum.example'))
+    expect(s.herkunft).toEqual([{ host: 'suche.example', aufrufe: 5 }])
     expect(s.gesamt.seiten).toBe(1)
   })
 

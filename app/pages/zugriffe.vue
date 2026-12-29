@@ -3,7 +3,8 @@
  * The page-view counts, public. The counting
  * is the one thing the site stores about its visits, so what it stores is
  * shown whole: the same sums the day files hold, per day and per referring
- * host, and nothing the files do not hold.
+ * host, and nothing the files do not hold. The hosts alone have an exception:
+ * the rare ones and the internal ones are left out, and the page says so.
  *
  * Plain tables on the white sheet (`TableFrame`; in the grey frame until
  * 29.11.2026, where the row lines nearly vanished). Their heads stick to the window
@@ -19,7 +20,9 @@
  * the last — with the rest behind `ListMore`; „Was aufgerufen wird" opens
  * on ten rows the same way (05.12.2026). A host still needs
  * `HERKUNFT_MINDESTENS` visits, now summed over the longer window; kept
- * at five on purpose, to be raised once a private page shows up.
+ * at five on purpose. When an intranet and a meeting room showed up
+ * (29.12.2026), such names were left out instead (`herkunft.ts`): a higher
+ * number would have hidden small search engines and let them through later.
  */
 import type { DraftStation, ZugriffeAbo, ZugriffeFilter, ZugriffePayload } from '#shared/types'
 import { ANLIEGEN_SECTION_DE } from '#shared/utils/anliegen'
@@ -554,7 +557,10 @@ const KLASSE_ENTFALLEN = new Set(['so-funktionierts', 'eu-wege', 'datenlage'])
             Domains erscheinen ab fünf Besuchen, damit ein einzelner Link von
             einer privaten Seite hier nicht auftaucht. Gezählt sind nur Besuche
             über einen Link: Wer über ein Lesezeichen oder eine App kommt, fehlt
-            hier.
+            hier. Interne Adressen, etwa aus dem Intranet oder einem
+            Besprechungsraum einer Organisation, sind nicht aufgeführt, soweit
+            sie als solche erkennbar sind. Diese Besuche zählen bei den
+            Seitenaufrufen mit.
           </p>
           <p v-if="!stats.herkunft.length">
             Bisher ist keine verweisende Domain gezählt.

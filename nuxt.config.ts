@@ -62,6 +62,11 @@ export default defineNuxtConfig({
     // server for as long as its links should work. Empty on a copy; override
     // via NUXT_FORMER_HOSTS.
     formerHosts: FORMER_HOST,
+    // Referring hosts that `/zugriffe` neither counts nor lists, comma-separated:
+    // an intranet's name, a meeting room (`unlistedHosts`). Always empty here;
+    // the names are set on the server alone, via NUXT_HIDDEN_REFERRERS
+    // (`deploy/infrastructure.md`), because this repository is public.
+    hiddenReferrers: '',
   },
   // Nuxt 4.6.4 resolves an unset devServer.host to `{}` — an empty config
   // too — and `nuxt dev` dies on `options.hostname.toLowerCase` (05.11.2026).

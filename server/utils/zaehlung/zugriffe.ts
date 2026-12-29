@@ -8,13 +8,16 @@ import { istProgrammAnbieter, istProgrammArt } from '#shared/utils/programme'
 import { KLASSEN, KLASSE_VORHER, type Klasse } from './klassen'
 import { ANDERES_MINISTERIUM } from './abos'
 import { ANDERER_WERT, filterSchluesselTeile, GESETZT } from './filter'
+import { isInternalHost } from './herkunft'
 import { ANDERE, angabeDesTages, utcTag, type Tagesstand } from './tag'
 
 export const ZUGRIFFE_HERKUNFT = 20
 /**
  * Visits a referring host needs before it is published: a single link from
- * someone's own page or an intranet stays off the public page, and putting
- * a name on it takes more than a handful of requests.
+ * someone's own page stays off the public page, and putting a name on it
+ * takes more than a handful of requests. An intranet reaches five sooner or
+ * later (29.12.2026), so internal names are left out whatever their number
+ * (`isInternalHost`, `unlistedHosts`).
  */
 export const HERKUNFT_MINDESTENS = 5
 
@@ -231,12 +234,13 @@ export function fasseZusammen(
   /** Code to name of the ministries `/abonnieren` offers; null when they could not be read. */
   ministerien: ReadonlyMap<string, string> | null,
   /**
-   * The site's own hosts (`siteHosts`), left out of the referring ones here
-   * too, not only when a request is counted: a day file may hold them from
-   * a time the running release did not know them. On 25.12.2026 the server
-   * answered to the new domain two hours before the release that knew it.
+   * The site's own hosts and those kept out (`unlistedHosts`), left out of the
+   * referring ones here too, as internal names are, not only when a request is
+   * counted: a day file may hold them from a time the running release did not
+   * know them. On 25.12.2026 the server answered to the new domain two hours
+   * before the release that knew it.
    */
-  ownHosts: ReadonlySet<string> = new Set(),
+  unlisted: ReadonlySet<string> = new Set(),
 ): ZugriffePayload {
   const byTag = new Map(days.map((d) => [d.tag, d]))
   const oldestTag = [...byTag.keys()].sort()[0]
@@ -283,9 +287,8 @@ export function fasseZusammen(
 
   // `andere` is a bucket, not a host: it is not ranked.
   hosts.delete(ANDERE)
-  for (const own of ownHosts) hosts.delete(own)
   const herkunft = [...hosts]
-    .filter(([, n]) => n >= HERKUNFT_MINDESTENS)
+    .filter(([host, n]) => n >= HERKUNFT_MINDESTENS && !unlisted.has(host) && !isInternalHost(host))
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .slice(0, ZUGRIFFE_HERKUNFT)
     .map(([host, aufrufe]) => ({ host, aufrufe }))

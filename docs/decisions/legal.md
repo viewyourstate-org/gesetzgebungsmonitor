@@ -364,7 +364,10 @@ What an entry holds, and the other areas: `docs/decisions.md`.
   Daily sums per page class, per referring host and, for the Länder's draft
   pages, per Land (maintainer); no address, no hash, no cookie, no
   per-request line. A referring host is shown only from five visits, summed
-  over the whole history. `/zugriffe` shows every counted day, and
+  over the whole history, and an intranet's name or a meeting room never
+  (maintainer; `herkunft.ts`). One the code cannot tell by its form is named
+  in the server's setting `NUXT_HIDDEN_REFERRERS`, never in this public
+  repository. `/zugriffe` shows every counted day, and
   `/datenschutz#zaehlung` says what is kept.
 - **Subscriptions, filters and programs are counted under keys from closed
   sets, never under a word of an address or of a user agent, and no

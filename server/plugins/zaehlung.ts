@@ -20,7 +20,7 @@ import { clientKeyFromForwardedFor, isInProcessRequest, normalisedPath } from '.
 import { abonnentenGelten, gemerktesAbo } from '../utils/zaehlung/abos'
 import { abonnentenLautDienst, programmArt } from '../utils/zaehlung/bots'
 import { gemerkteFilter } from '../utils/zaehlung/filter'
-import { herkunftHost, siteHosts } from '../utils/zaehlung/herkunft'
+import { herkunftHost, unlistedHosts } from '../utils/zaehlung/herkunft'
 import { klassifiziere } from '../utils/zaehlung/klassen'
 import { createZaehlung, zaehlVerzeichnis } from '../utils/zaehlung/speicher'
 
@@ -28,7 +28,7 @@ const DEFAULT_FLUSH_S = 5 * 60
 
 export default defineNitroPlugin((nitroApp) => {
   const config = useRuntimeConfig()
-  const ownHosts = siteHosts(config.public.siteUrl, config.formerHosts)
+  const unlisted = unlistedHosts(config.public.siteUrl, config.formerHosts, config.hiddenReferrers)
   let warned = false
   const zaehlung = createZaehlung(zaehlVerzeichnis(), {
     // Once per process: a read-only directory must show in the journal, but
@@ -61,7 +61,7 @@ export default defineNitroPlugin((nitroApp) => {
     zaehlung.erfasse({
       ...treffer,
       programm,
-      herkunft: programm ? null : herkunftHost(getRequestHeader(event, 'referer'), ownHosts),
+      herkunft: programm ? null : herkunftHost(getRequestHeader(event, 'referer'), unlisted),
       abo,
       abonnenten: abo && abonnentenGelten(abo) ? abonnentenLautDienst(userAgent) : null,
       // A filtered list's feed once more per filter value (`filter.ts`).

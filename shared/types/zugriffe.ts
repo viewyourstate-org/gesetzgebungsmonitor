@@ -154,7 +154,7 @@ export interface ZugriffePayload {
   nachFilter: ZugriffeNachFilter
   /** The program requests again, by kind of program, since the split began (15.12.2026). */
   nachProgramm: ZugriffeNachProgramm
-  /** The 20 most frequent referring hosts since `seit`, each with at least `HERKUNFT_MINDESTENS` visits. */
+  /** The 20 most frequent referring hosts since `seit`, each with at least `HERKUNFT_MINDESTENS` visits, without internal names and the hosts kept out (`zaehlung/herkunft.ts`). */
   herkunft: ZugriffeHerkunft[]
   /** When the newest day file was written, ISO. */
   stand: string | null

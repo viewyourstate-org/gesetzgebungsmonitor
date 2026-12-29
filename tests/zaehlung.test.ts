@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { normalisedPath } from '../server/utils/http/rateLimit'
 import { programmArt } from '../server/utils/zaehlung/bots'
-import { herkunftHost, siteHosts } from '../server/utils/zaehlung/herkunft'
+import { herkunftHost, isInternalHost, siteHosts, unlistedHosts } from '../server/utils/zaehlung/herkunft'
 import { klassifiziere } from '../server/utils/zaehlung/klassen'
 import { createZaehlung, ladeAlleTage, ladeTag, zaehlVerzeichnis } from '../server/utils/zaehlung/speicher'
 import {
@@ -251,6 +251,30 @@ describe('herkunftHost', () => {
     expect(herkunftHost('https://alt.example/', siteHosts('https://neu.example', ''))).toBe('alt.example')
   })
 
+  it('drops an internal name by its form (29.12.2026)', () => {
+    for (const host of ['wiki', 'proxy.firma.lcl', 'akt.amt.local', 'portal.intern', 'nas.home.arpa', 'app.localhost', 'ris.amt.intra.gv.at', 'intranet.example.org']) {
+      expect(herkunftHost(`https://${host}/x`, SITE), host).toBeNull()
+    }
+    // A public name that only holds such a word stays.
+    for (const host of ['local.example', 'internal-affairs.example', 'home.example', 'intrade.example', 'www.intranetz.example']) {
+      expect(herkunftHost(`https://${host}/x`, SITE), host).toBe(host)
+    }
+  })
+
+  it('drops the hosts the server was told to keep out, with and without www.', () => {
+    const unlisted = unlistedHosts('https://neu.example', 'alt.example', 'raum.example, Akt.Amt.example')
+    for (const host of ['raum.example', 'www.raum.example', 'akt.amt.example', 'neu.example', 'alt.example']) {
+      expect(herkunftHost(`https://${host}/`, unlisted), host).toBeNull()
+    }
+    expect(herkunftHost('https://amt.example/', unlisted)).toBe('amt.example')
+    // An entry typed as an address, with an umlaut or a blank, still counts.
+    const typed = unlistedHosts('https://neu.example', '', 'https://Raum.example/b/xyz, münchen.example ,,')
+    expect(herkunftHost('https://raum.example/', typed)).toBeNull()
+    expect(herkunftHost('https://münchen.example/', typed)).toBeNull()
+    // Unset, as in a copy: the site's own hosts and nothing else.
+    expect([...unlistedHosts('https://neu.example', '', '')]).toEqual(['neu.example', 'www.neu.example'])
+  })
+
   it('still counts when the configured address is unreadable', () => {
     expect([...siteHosts('viewyourstate.org/at')]).toEqual([])
     expect([...siteHosts('')]).toEqual([])
@@ -314,9 +338,10 @@ describe('the day aggregate', () => {
   })
 
   it('counts a host named like an Object.prototype key as a host, and keeps the file readable', () => {
-    // `http://constructor/` passes herkunftHost; a plain-object lookup read
-    // Object's own constructor and stored a string the file reader refuses.
-    expect(herkunftHost('http://constructor/', siteHosts('https://begutachtungs-monitor.at'))).toBe('constructor')
+    // A plain-object lookup read Object's own constructor and stored a string
+    // the file reader refuses. Since 29.12.2026 `herkunftHost` drops a name
+    // without a dot, but a day file from before may hold one.
+    expect(isInternalHost('constructor')).toBe(true)
     const d = tag()
     erfasse(d, { klasse: 'start', programm: null, herkunft: 'constructor' })
     erfasse(d, { klasse: 'start', programm: null, herkunft: 'constructor' })
