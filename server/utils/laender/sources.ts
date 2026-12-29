@@ -572,6 +572,9 @@ async function ooeGesetze(): Promise<LandConsultation[]> {
   return withOoeRecords([...current, ...archive.filter((d) => !known.has(d.id))])
 }
 
+/** Where a draft's documents and Stellungnahmen stand whose page the Landtag's system does not load (`parseOoeDetail`). */
+const OOE_PAGE_BROKEN_DE = { before: 'auf der ', label: 'Seite des Landtags', after: '. Sie zeigt zu diesem Entwurf nur eine Fehlermeldung.' } as const
+
 const oberoesterreich: LandReader = {
   listUrl: OOE_GESETZE,
   current: async () => {
@@ -649,9 +652,26 @@ const oberoesterreich: LandReader = {
       ]).then((lists) => lists.flat().find((d) => d.id === `ooe-${number}`)),
     ])
     if (!detail) {
-      // The Land's lists know it, so the Landtag's system is down, not wrong.
-      if (listed) throw unavailable('Oberösterreich')
-      return null
+      /* The Landtag's page answers with an error of its own, and the Land's
+       * lists know the draft: its title and its Frist stand, and the page
+       * says where the rest is (30.12.2026; until then a 503, and one draft
+       * has had no page since 14.12.2026 at the latest, 2021/16032). */
+      if (!listed) return null
+      const elsewhere = { ...OOE_PAGE_BROKEN_DE, href: url }
+      return {
+        draft: withLandActiveOn([{ ...listed, stage: 'unknown' as const }])[0]!,
+        statements: null,
+        statementsUrl: url,
+        statementsGap: null,
+        statementsElsewhere: elsewhere,
+        documentsElsewhere: elsewhere,
+        filing: { kind: 'form', url: ooeFormUrl(jahr!, nummer!) },
+        summary: null,
+        procedure: null,
+        landtag: null,
+        retentionNote: null,
+        listUrl: OOE_GESETZE,
+      }
     }
     const draft: LandConsultation = {
       id: `ooe-${number}`,

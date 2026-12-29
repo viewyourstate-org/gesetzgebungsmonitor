@@ -614,7 +614,8 @@ export interface LandDraftDetail {
   statementsElsewhere?: { before: string; label: string; href: string; after: string } | null
   /**
    * Where the draft's documents stand, where that place lets no program read
-   * them (Tirol's Landtagsevidenz, 15.12.2026): a row of the frame in the
+   * them (Tirol's Landtagsevidenz, 15.12.2026) or shows an error in their
+   * place (Oberösterreich's Landtag, 30.12.2026): a row of the frame in the
    * place of the list, like `statementsElsewhere` (`docs/decisions/ui.md`,
    * „What exists elsewhere is a row of the facts frame"). With it,
    * `documents` is empty, nothing is read from them, and `procedure` and

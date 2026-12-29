@@ -222,6 +222,22 @@ it('keeps the page\'s decisions about the finds for minutes where the archive wa
   expect([decided().holds(4 * 60_000), decided().holds(11 * 60_000)]).toEqual([true, false])
 })
 
+/* 2021/16032 since 14.12.2026: the Land lists the draft, and the Landtag's system answers with an error page of its own. */
+it('gives a Gesetz whose Landtag page does not load its page from the Land\'s list, and says where the rest stands', async () => {
+  const { gesetze } = await readList()
+  const listed = gesetze.find((d) => !d.active)!
+  answer = async () => new Response('<p>FEHLER: Informationen zur Landtagsbeilage konnten nicht geladen werden.</p>')
+  const { value, status } = await readPage(listed.id.slice('ooe-'.length))
+  expect(status).toBeNull()
+  expect(value!.draft).toMatchObject({ id: listed.id, title: listed.title, deadline: listed.deadline, stage: 'unknown' })
+  expect(value!.documentsElsewhere).toEqual(value!.statementsElsewhere)
+  expect(value!.documentsElsewhere).toMatchObject({ label: 'Seite des Landtags', href: value!.statementsUrl })
+  // A number no list knows stays unknown, and a page of maintenance is an outage.
+  expect(await readPage('2021-99999')).toMatchObject({ value: null, status: null })
+  answer = maintenance
+  expect((await readPage(listed.id.slice('ooe-'.length))).status).toBe(500)
+})
+
 /* The search is held for hours: one made on the last day of a Frist left the draft out, and its page had no answer on the day after. */
 it('has the search\'s answer on the day after a Frist from the search of the day before', async () => {
   const listed = async () => (await readList()).verordnungen.find((d) => d.id === 'ooe-v560552')!
