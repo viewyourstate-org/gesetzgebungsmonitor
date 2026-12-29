@@ -146,11 +146,13 @@
      showed through its label. Keep the share equal to the one above. */
   --color-hover-on-surface: color-mix(in srgb, var(--color-ink) 5%, var(--color-surface));
   /* The mid grey of a filled mark (the charts' „teilweise" segment,
-     `STACK_TONE.mid`, the marks of `/rechtslage` and `/wege`): the lightest
-     fill that keeps 3:1 against its ground and the grey frame (WCAG 1.4.11),
-     3.28:1 on page and 3.61:1 on surface, computed. Under the hover ground
-     only on surface, 3.26:1 there; on page it falls to 2.97:1. */
-  --color-fill-mid: #88877f;
+     `STACK_TONE.mid`, the marks of `/rechtslage` and `/wege`, the pale line
+     of a list row's stations): the lightest fill that keeps 3:1 against
+     every ground it lies on (WCAG 1.4.11), computed: 3.37:1 on page, 3.71:1
+     on surface, 3.11:1 on the grey frame, and under the hover ground 3.35:1
+     on surface and 3.04:1 on page. `#88877f` until 29.12.2026, which fell to
+     2.96:1 on a hovered row of the page (`tests/entryPath.test.ts`). */
+  --color-fill-mid: #86857d;
   /* The hover edge — what a bordered form control's border (or ring)
      darkens to under the pointer: buttons, selects, text inputs. Two steps
      past baseline, 3.3:1 on surface and 3.0:1 on page, so the change is

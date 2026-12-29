@@ -24,7 +24,7 @@
  * state in words too; here the paper is darker and the dot is alone with it.
  * On paper the card's ring (`baseline`) has 1.6:1 and its pale line
  * (`hairline`) 1.2:1, under the 3:1 a mark with a meaning needs (WCAG
- * 1.4.11). So both greys are `fill-mid` here, 3.3:1; ink has 17.0:1. Text on
+ * 1.4.11). So both greys are `fill-mid` here, 3.4:1; ink has 17.0:1. Text on
  * paper: ink 17.0:1, ink-secondary 8.2:1.
  *
  * SHOWN IN THE BROWSER ONLY, and hidden means not in the page: no tab stop,

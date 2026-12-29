@@ -6,8 +6,8 @@
  * legend's label, so it is decoration to a screen reader (`aria-hidden`);
  * the cell keeps its word in the accessibility tree.
  *
- * Contrast (WCAG 1.4.11, computed): the grey `--color-fill-mid` is 3.61:1
- * on the white sheet and 5.19:1 beside the ink. It needs no outline.
+ * Contrast (WCAG 1.4.11, computed): the grey `--color-fill-mid` is 3.71:1
+ * on the white sheet and 5.05:1 beside the ink. It needs no outline.
  * The dotted ring is round dots (a dash of 0 with round caps), so it reads
  * as dotted at 14 px and not as a thinner line.
  */

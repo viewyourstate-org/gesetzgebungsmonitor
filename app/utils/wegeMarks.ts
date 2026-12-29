@@ -8,7 +8,7 @@
  * A STATION ONLY IN SOME CASES IS A GREY DOT, NOT „?" (07.12.2026,
  * maintainer): the question mark of „je nach Fall" read as „unknown",
  * while most such cells are known to differ from case to case. The grey is `/rechtslage`'s „only some"
- * (`RechtslageMark`, `--color-fill-mid`, 3.61:1 on white), at the station
+ * (`RechtslageMark`, `--color-fill-mid`, 3.71:1 on white), at the station
  * dot's size, so a row reads as one scale: always, in some cases, never.
  * Not an empty circle: beside the ink dot it reads as „does not pass",
  * which is the dash's word, as `/rechtslage` found for „nicht geregelt".

@@ -71,7 +71,8 @@ export const RAIL_DOT_SMALL: Record<RailDot, string> = {
 
 /**
  * The pale line is `fill-mid`, as in the margin (`ChapterNav`): the card's
- * `hairline` is 1.2:1 on the page. The unknown one is a border on the same
+ * `hairline` is 1.2:1 on the page, and `fill-mid` keeps 3:1 on each of the
+ * row's four grounds (theme.css). The unknown one is a border on the same
  * 2 px high box as the other two.
  */
 export const RAIL_SEGMENT_SMALL: Record<RailSegment, string> = {

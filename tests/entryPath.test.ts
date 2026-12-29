@@ -12,7 +12,7 @@
  * screen reader hears; the contrast of every mark on every ground, computed
  * from the marks' table and the stylesheet, and the marks in forced colours.
  */
-import { readdirSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type {
   AntragRow,
@@ -846,23 +846,18 @@ describe('contrast of the marks (WCAG 1.4.11: 3:1)', () => {
   }
   const worst = (c: Rgb) => Math.min(...grounds.map((g) => contrast(c, g)))
 
-  it('holds for every dot, the walked line and the unknown line on every ground of the row', () => {
+  it('holds for every dot and every line on every ground of the row', () => {
     expect(grounds).toHaveLength(4)
-    const { pale: _pale, ...lines } = RAIL_SEGMENT_SMALL
-    for (const [shape, classes] of Object.entries({ ...RAIL_DOT_SMALL, ...lines })) {
+    for (const [shape, classes] of Object.entries({ ...RAIL_DOT_SMALL, ...RAIL_SEGMENT_SMALL })) {
       expect(worst(edgeOf(classes)), shape).toBeGreaterThanOrEqual(3)
     }
   })
 
-  it('holds for the pale line but under the pointer on the page\'s ground, 2.96:1', () => {
+  it('holds for the pale line under the pointer on the page\'s ground too, its lowest', () => {
+    // 2.96:1 there until 29.12.2026, with `#88877f`; the grey went a step darker for it (theme.css).
     const [white, whiteHovered, page, pageHovered] = grounds.map((g) => contrast(edgeOf(RAIL_SEGMENT_SMALL.pale), g)) as [number, number, number, number]
-    for (const ratio of [white, whiteHovered, page]) expect(ratio).toBeGreaterThanOrEqual(3)
-    // Exempt (1.4.11 asks it of what a reader needs to understand the content): the box at the row's right says in words how far the text got, so the line never says it alone.
-    expect(pageHovered).toBeCloseTo(2.96, 2)
-    const drawing = readdirSync(new URL('../app/components', import.meta.url), { encoding: 'utf8', recursive: true })
-      .filter((f) => f.endsWith('.vue') && read(`app/components/${f}`).includes('<EntryWay '))
-    expect(drawing.length).toBeGreaterThan(0)
-    for (const f of drawing) expect(read(`app/components/${f}`), f).toContain('<EntryState ')
+    expect(Math.min(white, whiteHovered, page)).toBeGreaterThan(pageHovered)
+    expect(pageHovered).toBeGreaterThanOrEqual(3)
   })
 
   it('would fail with the rail\'s own ring, which is why the hollow dot has an ink one', () => {
