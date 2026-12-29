@@ -493,7 +493,8 @@ export function siteFeedbackProblems(
     else if (/\.$/.test(c.title)) say(`${at}: title ends in a full stop`)
     if (!isText(c.text)) say(`${at}: text is empty`)
     // An entry is read long after its day, when „jetzt" names no time (skill `ship`, 4a).
-    if ([c.title, c.text].some((t) => isText(t) && /\bjetzt\b/i.test(t))) say(`${at}: says „jetzt“; the entry is read after its day, so it tells what changed in the past tense`)
+    // What it quotes is not its own word: a list of the site is headed „Jetzt offen: …".
+    if ([c.title, c.text].some((t) => isText(t) && /\bjetzt\b/i.test(t.replace(/„[^“]*“/g, '')))) say(`${at}: says „jetzt“; the entry is read after its day, so it tells what changed in the past tense`)
     if (!isPath(c.where)) say(`${at}: where is not a plain path on this site (one leading /, no backslash, whitespace or control character)`)
     if (c.concerns !== undefined && !Array.isArray(c.concerns)) say(`${at}: concerns is not a list`)
     const seen = new Set<string>()

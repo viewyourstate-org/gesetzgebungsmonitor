@@ -402,6 +402,10 @@ describe('siteFeedbackProblems', () => {
     // Read months later, „jetzt“ names no time: the three entries of 27.12.2026 that still said it were found by hand.
     finds((_, __, c) => { c.changes[1]!.text = 'In der Liste steht jetzt ein Filter nach Klubs.' }, /change filter-klubs: says „jetzt“/)
     finds((_, __, c) => { c.changes[1]!.title = 'Jetzt mit Filter nach Klubs' }, /change filter-klubs: says „jetzt“/)
+    // A name it quotes is not its own word.
+    const quoting = changes()
+    quoting.changes[1]!.text = 'Die Liste „Jetzt offen: Rückmeldung an die Kommission“ bekam einen Filter.'
+    expect(siteFeedbackProblems(entries(), groups(), quoting, TODAY)).toEqual([])
     finds((_, __, c) => { c.changes[1]!.concerns = ['gibt-es-nicht'] }, /names concern gibt-es-nicht, which no concern carries/)
     finds((_, __, c) => { c.changes[0]!.concerns = ['abkuerzung-me', 'abkuerzung-me'] }, /names concern abkuerzung-me twice/)
   })
