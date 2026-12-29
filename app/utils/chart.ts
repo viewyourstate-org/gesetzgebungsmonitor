@@ -17,8 +17,8 @@
  * The fills keep 3:1 against the page and the grey frame (WCAG 1.4.11):
  * ink 16.99 (15.68 on the frame), `ink-secondary` 8.18 (7.55), `fill-mid`
  * 3.37 (3.11; 3.71 on white), computed; the outlines are 2 px of
- * `ink-secondary`. `fill-mid` is the site's one mid grey (theme.css), the
- * lightest that keeps 3:1 on every ground it lies on: on the frame, where a
+ * `ink-secondary`. `fill-mid` is the site's one mid grey (theme.css), a
+ * light one that keeps 3:1 on every ground it lies on: on the frame, where a
  * draft's Frist bar stands (04.12.2026; `#8a8981` until then, 2.94:1
  * there), and under the pointer on a list's row (29.12.2026; a literal
  * `#88877f` here until then). Pure module.

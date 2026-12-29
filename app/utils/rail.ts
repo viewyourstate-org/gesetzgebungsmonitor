@@ -14,10 +14,12 @@ import type { LinkedSentence } from './entwurfFrame'
 export type StationId = 'entwurf' | 'begutachtung' | 'rv' | 'parlament' | 'bgbl'
 
 /** done: happened. current: where the procedure is now. open: still ahead.
- *  never: can no longer be reached (GP over) — and, since 10.11.2026, the
- *  pale Begutachtung of a law without a draft: a step that did not take
- *  place or cannot be told (`begutachtungStation`). The SpineRail
- *  draws it hollow and grey, the facts say which in words. */
+ *  never: can no longer be reached, by a record that proves it (the GP is
+ *  over, the text was voted down or withdrawn before it), where `joinEnd`
+ *  marks the lack of a record — and, since 10.11.2026, the pale
+ *  Begutachtung of a law without a draft: a step that did not take place
+ *  or cannot be told (`begutachtungStation`). The SpineRail draws it hollow
+ *  and grey, the facts say which in words. */
 export type StationState = 'done' | 'current' | 'open' | 'never'
 
 /** All three are in use since 17.09.2026: the diff endpoint takes a pair of
