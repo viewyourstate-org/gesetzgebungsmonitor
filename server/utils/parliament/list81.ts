@@ -58,7 +58,10 @@ export function deriveShortTitle(title: string): string | null {
   const comma = title.match(/,\s*([A-ZÄÖÜ][\wÄÖÜäöüß./-]{2,60}(?:\s+(?:19|20)\d{2})?)\s*$/)
   const candidate = (paren?.[1] ?? comma?.[1])?.trim()
   if (!candidate) return null
-  if (/gesetz|novelle|paket|verordnung/i.test(candidate)) return candidate
+  // Only in parentheses: behind a comma a whole word is the last law of a
+  // list („Sozialhilfe-Grundsatzgesetz, Sozialhilfe-Statistikgesetz"), not
+  // the name of the draft.
+  if (paren && /gesetz|novelle|paket|verordnung/i.test(candidate)) return candidate
   // Acronym form: BuStAG, EABG, StGB-Nov … — ends in the G of "…gesetz".
   if (/^[A-ZÄÖÜ][\wÄÖÜäöüß.-]{2,}G(?:\s+(?:19|20)\d{2})?$/.test(candidate)) return candidate
   return null

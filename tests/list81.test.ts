@@ -61,6 +61,10 @@ describe('deriveShortTitle', () => {
     ).toBe('BuStAG')
   })
 
+  it('does not take the last law of a list for the name of the draft', () => {
+    expect(deriveShortTitle('Sozialhilfe-Grundsatzgesetz, Sozialhilfe-Statistikgesetz')).toBeNull()
+  })
+
   it('rejects non-name trailers and titles without a handle', () => {
     expect(deriveShortTitle('Umsatzsteuergesetz, Änderung')).toBeNull()
     expect(deriveShortTitle('ReFuelEU Aviation-Gesetz')).toBeNull()
