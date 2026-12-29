@@ -62,7 +62,8 @@
  *
  * `useStorage` came with the RIS corpus's index (26.10.2026): it asks the
  * cache whether the corpus is still there (`ris/begutCorpus.ts`). Written out
- * for the same reason as `defineCachedFunction`, and only as far as it is read.
+ * for the same reason as `defineCachedFunction`, and only as far as it is read:
+ * by the index, and by a draft's picture, which reads its font from it.
  *
  * `getRequestHeader` and `setResponseHeader` came with the waiting context of
  * 12.11.2026: `tests/staleWithin.test.ts` runs the real `middleware/guard.ts`
@@ -99,7 +100,15 @@ declare global {
     },
   ) => (...args: A) => Promise<T>
   const DERIVED_CACHE: typeof import('../../server/utils/cache/base').DERIVED_CACHE
-  const useStorage: () => { hasItem: (key: string) => Promise<boolean> }
+  const useStorage: (base?: string) => {
+    hasItem: (key: string) => Promise<boolean>
+    getItemRaw: <T>(key: string) => Promise<T | null>
+  }
+  // For a draft's picture (`share/respond.ts`, `tests/draftPictureRoute.test.ts`), which runs in h3's own chain.
+  const sendRedirect: typeof import('h3').sendRedirect
+  const setHeader: typeof import('h3').setHeader
+  const getHeader: typeof import('h3').getHeader
+  const setResponseStatus: typeof import('h3').setResponseStatus
 
   /** Nuxt's build-time flag, read by `ris/begutCorpus.ts` to cache RIS pages in dev only. */
   interface ImportMeta {

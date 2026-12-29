@@ -156,7 +156,7 @@ const FORMER: Readonly<Record<string, (rest: readonly string[]) => string | null
   // 23.12.2026, when its successor came: the page of the next workshop.
   live: (rest) => (rest.length ? null : WORKSHOP_PATH),
   // No page: the one picture every shared link showed until 29.12.2026, when each part of the site got its
-  // own (`app/utils/shareImages.ts`). Previews stored elsewhere still ask for it.
+  // own (`shareImages.ts`). Previews stored elsewhere still ask for it.
   'og.png': (rest) => (rest.length ? null : '/og/monitor.png'),
 }
 

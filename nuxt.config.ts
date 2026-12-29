@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module'
 import siteFeedbackGroups from './shared/data/site-feedback-groups.json'
 import { SITE_NAME } from './shared/utils/siteName'
 
@@ -153,6 +154,9 @@ export default defineNuxtConfig({
       'cache:nuxt:icon': { driver: 'lru-cache', maxSize: 1024 * 1024, max: 100 },
       'cache:nitro:functions:land-tgu-pdf': { driver: '#server/utils/cache/memoryDriver', maxSize: 8 * 1024 * 1024, max: 200 },
     },
+    // The WebAssembly that draws a draft's picture (`server/utils/share/draw.ts`)
+    // is read as a file, which the bundler does not see.
+    externals: { traceInclude: [createRequire(import.meta.url).resolve('@resvg/resvg-wasm/index_bg.wasm')] },
     devStorage: {
       derived: { driver: 'memory' },
       'cache:nitro:functions:land-tgu-pdf': { driver: 'memory' },

@@ -13,6 +13,7 @@
 import type { MaybeRefOrGetter } from 'vue'
 import type { DescriptionBlock, DraftDetail } from '#shared/types'
 import { countLabelDe, truncate } from '#shared/utils/format'
+import { draftPath } from '#shared/utils/procedureRoot'
 import { fristStateDe } from '~/utils/deadlines'
 import { draftSearchDescriptionDe } from '~/utils/draftSeo'
 
@@ -53,5 +54,9 @@ export function useDraftSeo(
         .join(' · ')
     },
     ogType: 'article',
+  })
+  useDraftShareImage(() => {
+    const d = toValue(data)
+    return d ? { path: draftPath(d.gp, d.inr), title: d.shortTitle ?? d.title } : null
   })
 }

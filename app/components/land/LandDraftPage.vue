@@ -271,6 +271,7 @@ usePageSeo({
   },
 })
 useSeoMeta({ ogTitle: () => draft.value?.title ?? 'Entwurf', ogType: 'article' })
+useDraftShareImage(() => (draft.value ? { path: landDraftPath(props.land, draft.value.id), title: shortTitle.value ?? draft.value.title } : null))
 </script>
 
 <template>

@@ -14,12 +14,20 @@ import type { H3Event } from 'h3'
 import { bodyEtag } from '../feeds'
 
 export function respondWithEtag(event: H3Event, body: string, contentType: string): string {
-  const etag = bodyEtag(body)
-  setHeader(event, 'ETag', etag)
-  if (getHeader(event, 'if-none-match') === etag) {
-    setResponseStatus(event, 304)
-    return ''
-  }
+  if (isUnchanged(event, body)) return ''
   setHeader(event, 'Content-Type', contentType)
   return body
+}
+
+/**
+ * Tags the answer with `body` and answers 304 where the caller has it
+ * already. Apart from `respondWithEtag` for a picture, which is drawn from
+ * `body` only when it has to be sent (`share/respond.ts`).
+ */
+export function isUnchanged(event: H3Event, body: string): boolean {
+  const etag = bodyEtag(body)
+  setHeader(event, 'ETag', etag)
+  if (getHeader(event, 'if-none-match') !== etag) return false
+  setResponseStatus(event, 304)
+  return true
 }

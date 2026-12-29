@@ -5,14 +5,16 @@
  * the EU, the Länder and the vision it was beside the point.
  *
  * A page shows the picture of the nearest page above it that has one: a
- * Land's draft that of the Länder, the vision's parts that of the vision.
- * Every other page shows the monitor's own.
+ * Regierungsvorlage that of the Bund, the vision's parts that of the vision.
+ * Every other page shows the monitor's own. A draft has a picture with its
+ * title (`draftShareImageOf`), drawn when it is asked for
+ * (`server/utils/share/`).
  *
  * NOTHING THAT CHANGES STANDS IN A PICTURE. Messengers and networks keep a
  * preview for weeks, so a count, a deadline or a draft's present station
  * would be read there long after it stopped being true.
  *
- * The pictures are drawn by `scripts/share/template.ts`, which
+ * The pictures of the pages are drawn by `scripts/share/template.ts`, which
  * reads the pages' own modules; `pnpm share:images` writes them. This module
  * is loaded on every page, so it holds the headlines and imports no page's
  * code; `tests/shareImages.test.ts` holds them against the pages' titles and
@@ -20,11 +22,11 @@
  *
  * Pure module.
  */
-import { EU_COUNTRY_PATH, EU_PATH, BUND_PATH, LAENDER_PATH, WEGE_PATH, isAtOrBelow } from '#shared/utils/levelPaths'
-import { DATEN_TITLE_DE } from '#shared/utils/daten'
-import { WEGE_NAME_STEM_DE } from '#shared/utils/pageNames'
-import { SITE_NAME } from '#shared/utils/siteName'
-import { VISION_PATH } from '#shared/utils/visionAddress'
+import { EU_COUNTRY_PATH, EU_PATH, BUND_PATH, LAENDER_PATH, WEGE_PATH, isAtOrBelow } from './levelPaths'
+import { DATEN_TITLE_DE } from './daten'
+import { WEGE_NAME_STEM_DE } from './pageNames'
+import { SITE_NAME } from './siteName'
+import { VISION_PATH } from './visionAddress'
 
 export const SHARE_IMAGE_WIDTH = 1200
 export const SHARE_IMAGE_HEIGHT = 630
@@ -63,4 +65,12 @@ export function shareImageIdOf(path: string): ShareImageId {
 export function shareImageOf(path: string): { path: string; alt: string } {
   const id = shareImageIdOf(path)
   return { path: `/og/${id}.png`, alt: `${SITE_NAME} – ${SHARE_HEADLINE_DE[id]}` }
+}
+
+/** The file a draft's picture is served as, below the draft's page, as its `frist.ics` is. */
+export const DRAFT_SHARE_FILE = 'bild.png'
+
+/** A draft's picture. `title` is what its page is headed with. */
+export function draftShareImageOf(draftPath: string, title: string): { path: string; alt: string } {
+  return { path: `${draftPath}/${DRAFT_SHARE_FILE}`, alt: `${SITE_NAME} – ${title}` }
 }

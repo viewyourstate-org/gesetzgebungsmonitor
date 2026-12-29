@@ -25,7 +25,8 @@
 import type { H3Event } from 'h3'
 import type { LandCode, LandDraftDetail, LandLawDetail, SourceClosedData } from '#shared/types'
 import { LAND_CODES } from '#shared/utils/laender'
-import { isLandDraftClosed } from '#shared/utils/pageNumbers'
+import { landOfListSlug } from '#shared/utils/levelPaths'
+import { isLandDraftClosed, isLandDraftNumber } from '#shared/utils/pageNumbers'
 import { LAND_ADDRESSES } from '#shared/utils/quellenAdressen'
 import { lawParams } from './landLawParams'
 import { readLandLawPage } from './landLawsService'
@@ -62,6 +63,21 @@ export function refuseUnreadDraft(land: LandCode, number: string): void {
     ...(evidenz ? { recordUrl: tirolRecordUrl(evidenz[1]!, evidenz[2]!) } : {}),
   }
   throw createError({ statusCode: 404, statusMessage: 'Quelle des Landes wird nicht gelesen', data })
+}
+
+/**
+ * The draft whose page an address below it belongs to (`/laender/<land>/entwuerfe/<number>/frist.ics`,
+ * `…/bild.png`), without the Land's own join. A page route, so an address that names no draft is a 404 and not
+ * a 400 (`http/params.ts`).
+ */
+export async function landDraftOfPage(event: H3Event): Promise<{ land: LandCode; detail: LandDraftDetail }> {
+  const land = landOfListSlug((getRouterParam(event, 'land') ?? '').toLowerCase())
+  const number = getRouterParam(event, 'id') ?? ''
+  if (!land || !isLandDraftNumber(land, number)) throw createError({ statusCode: 404, statusMessage: NO_DRAFT })
+  refuseUnreadDraft(land, number)
+  const detail = await readLandDraft(land, number)
+  if (!detail) throw createError({ statusCode: 404, statusMessage: NO_DRAFT })
+  return { land, detail }
 }
 
 /**

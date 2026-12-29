@@ -224,6 +224,7 @@ useSeoMeta({
   ogTitle: () => data.value?.longTitle ?? data.value?.title ?? 'Entwurf',
   ogType: 'article',
 })
+useDraftShareImage(() => (data.value ? { path: risDraftPath(data.value.id), title: data.value.title } : null))
 
 /** RIS formats → the shape DocumentList renders, so both sources look alike. */
 function toDocument(

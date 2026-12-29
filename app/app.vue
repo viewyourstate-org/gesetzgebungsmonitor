@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { de } from '@nuxt/ui/locale'
 import { SITE_NAME } from '#shared/utils/siteName'
-import { SHARE_IMAGE_HEIGHT, SHARE_IMAGE_WIDTH, shareImageOf } from '~/utils/shareImages'
+import { SHARE_IMAGE_HEIGHT, SHARE_IMAGE_WIDTH, shareImageOf } from '#shared/utils/shareImages'
 
 const route = useRoute()
 const { siteUrl } = useRuntimeConfig().public
@@ -17,7 +17,8 @@ useHead({
 
 // Site-wide share defaults; each page sets its own ogTitle/ogDescription
 // (`usePageSeo`), and home and the detail pages a preview of their own. The
-// picture follows from the address alone.
+// picture follows from the address alone; a draft sets its own
+// (`useDraftShareImage`).
 useSeoMeta({
   ogSiteName: SITE_NAME,
   ogLocale: 'de_AT',
