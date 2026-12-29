@@ -5,9 +5,11 @@
  *
  * Pure module.
  */
+import { demandOf } from '../../../shared/utils/demandTitle'
 import type { Face } from './face'
 import { setInLines } from './lines'
 import { DETAIL_HEADLINE, LINE_BELOW, pictureSvg } from './picture'
+import { PICTURE_LINE_DE } from './pictureCopy'
 
 export interface DetailPictureText {
   title: string
@@ -18,35 +20,32 @@ export interface DetailPictureText {
   quoted?: boolean
 }
 
-/** A name that spells a word out. „BuStAG" is one to whoever knows it; in a picture the title says more. */
-const SPELT_OUT = /\p{Ll}{4}/u
+/**
+ * A name that says it is one, in a word: „Hebeanlagenverordnung 2027".
+ * „BuStAG" is a name to whoever knows it, and what stands last in
+ * parentheses is often none („… der Autonomen Provinz Bozen (Südtirol)"); in
+ * a picture the title says more than either.
+ */
+const NAMES_A_NORM = /gesetz|ordnung|novelle|paket/i
 
 /**
  * „Verordnung der Bundesministerin für Arbeit, Soziales, Gesundheit, Pflege
  * und Konsumentenschutz, mit der …": the office alone fills the three lines,
  * and what the draft is about is cut. Left out, the title reads as many
  * others do, „Verordnung, mit der …"; whole it stands beside the picture.
+ * A second office („im Einvernehmen mit dem Bundesminister für …") goes with
+ * the first.
  */
-const OFFICE = /^(\p{L}+) (?:der|des) (?:Bundesminister|\S+ Landesregierung).*?,? (?=(mit de[rm]|über|betreffend|zu[rm]) )/u
+const OFFICE = /^(\p{L}+) (?:der|des) (?:Bundesminister|\S+ Landesregierung).*?,? (?=(mit de[rm](?! Bundes(?:minister|kanzler))|über|betreffend|zu[rm]) )/u
 
 function headlineOf({ title, name }: DetailPictureText): string {
-  if (name && SPELT_OUT.test(name)) return name
+  if (name && NAMES_A_NORM.test(name)) return name
   return title.replace(OFFICE, (_, kind: string, next: string) => (next.startsWith('mit') ? `${kind}, ` : `${kind} `))
 }
 
-/** Parliament's note on an item taken over from the last period: „… - Verhandlungsgegenstand gem. § 21 Abs. 1a GOG". */
-const CARRIED_OVER = /\s+[-–]\s+Verhandlungsgegenstand gem\..*$/
-/** „Volksbegehren "Kein NATO-Beitritt"": the name inside the marks. The line below says what it is. */
-const NAMED_IN_MARKS = /^(?:Volksbegehren )?["„“]([^"„“”]+)["“”]$/
-
-/**
- * A petition or an initiative of citizens. Its title is what they demand
- * („Entlassung der Bundesregierung …"), and large under the monitor's name it
- * would read as the monitor's own demand. So it stands in quotation marks.
- */
+/** A petition or an initiative of citizens: its title is a demand and stands in quotation marks (`demandTitle.ts`). */
 export function demandPicture(title: string, below: string): DetailPictureText {
-  const demand = title.replace(CARRIED_OVER, '')
-  return { title: NAMED_IN_MARKS.exec(demand)?.[1] ?? demand, below, quoted: true }
+  return { title: demandOf(title), below, quoted: true }
 }
 
 /** Behind the number of an act it cites, a title names the institutions once more. */
@@ -58,7 +57,7 @@ const INSTITUTIONS = /(?<=\d\/\w+)\sdes\s(?:Europäischen\sParlaments\sund\sdes\
  * so the institutions of the acts it changes are left out.
  */
 export function euActPicture(label: string, subject: string | null): DetailPictureText {
-  return { title: label, below: subject?.replace(INSTITUTIONS, '') ?? 'Rechtsakt der Europäischen Union' }
+  return { title: label, below: subject?.replace(INSTITUTIONS, '') ?? PICTURE_LINE_DE.euAct }
 }
 
 /** „Vorschlag für eine VERORDNUNG DES EUROPÄISCHEN PARLAMENTS UND DES RATES zur Änderung …": the kind of act, and what it is about. */
@@ -71,7 +70,7 @@ const PROPOSED_ACT = /^((?:Geänderter )?Vorschlag für eine[nrs]?) (\p{L})(\p{L
  */
 export function proposalPicture(title: string, name: string | null): DetailPictureText {
   const [, opening, initial, rest, subject] = PROPOSED_ACT.exec(title.replace(/\s+/g, ' ')) ?? []
-  if (name || !opening || !initial || !rest || !subject) return { title, name, below: 'Vorschlag der Europäischen Kommission' }
+  if (name || !opening || !initial || !rest || !subject) return { title, name, below: PICTURE_LINE_DE.euProposal }
   return euActPicture(`${opening} ${initial.toUpperCase()}${rest.toLowerCase()}`, subject)
 }
 

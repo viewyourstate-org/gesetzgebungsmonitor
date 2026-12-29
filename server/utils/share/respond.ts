@@ -10,9 +10,9 @@
  * preview without a picture would stay in a chat for good.
  */
 import type { H3Event } from 'h3'
-import { shareImageOf } from '#shared/utils/shareImages'
+import { shareImageIdOf, shareImageOf } from '#shared/utils/shareImages'
 import { settleWithinBudget } from '../http/budget'
-import { isUnchanged } from '../http/respond'
+import { sentNotModified } from '../http/respond'
 import { failureReason } from '../upstream/failureReason'
 import { type DetailPictureText, detailPictureSvg } from './detailPicture'
 import { drawPng } from './draw'
@@ -27,8 +27,17 @@ const READ_BUDGET_MS = 6_000
 
 let loaded: Promise<{ font: Buffer; face: Face }> | undefined
 
+/** The font, read once. A read that failed is not kept: it would turn every later picture off until a restart. */
+function theFont(): Promise<{ font: Buffer; face: Face }> {
+  loaded ??= loadFont().catch((error: unknown) => {
+    loaded = undefined
+    throw error
+  })
+  return loaded
+}
+
 async function loadFont(): Promise<{ font: Buffer; face: Face }> {
-  const raw = await useStorage('assets:server').getItemRaw<Uint8Array>('share/SourceSerif4-Semibold.ttf')
+  const raw = await useStorage('assets:server').getItemRaw<Uint8Array>('share/MonitorSerif-Semibold.ttf')
   if (!raw) throw new Error('The font of the pictures is not in the build')
   const font = Buffer.from(raw)
   return { font, face: readFace(font) }
@@ -39,20 +48,20 @@ export async function respondWithDetailPicture(event: H3Event, read: () => Promi
     const reading = await settleWithinBudget(read(), READ_BUDGET_MS)
     if (reading.state === 'pending') throw new Error('Die Quelle antwortet nicht rechtzeitig')
     if (reading.state === 'failed') throw reading.error
-    const text = reading.value
-    const { font, face } = await (loaded ??= loadFont())
-    const svg = detailPictureSvg(text, face)
-    if (svg) {
-      if (isUnchanged(event, svg)) return ''
-      const png = await drawPng(svg, font)
-      setHeader(event, 'Content-Type', 'image/png')
-      setHeader(event, 'Cache-Control', 'public, max-age=86400')
-      return png
-    }
+    const { font, face } = await theFont()
+    const svg = detailPictureSvg(reading.value, face)
+    if (!svg) throw new Error('Der Titel lässt sich nicht setzen')
+    setHeader(event, 'Cache-Control', 'public, max-age=86400')
+    if (sentNotModified(event, svg)) return ''
+    const png = await drawPng(svg, font)
+    setHeader(event, 'Content-Type', 'image/png')
+    return png
   } catch (error) {
     if (isError(error) && error.statusCode < 500) throw error
-    console.warn(`[bild] ${event.path} nicht gezeichnet:`, failureReason(error))
+    // The kind of page and never the address: what a visitor asks for is not logged (`/datenschutz`).
+    console.warn(`[bild] ${event.context.matchedRoute?.path ?? shareImageIdOf(event.path)} nicht gezeichnet:`, isError(error) ? `HTTP ${error.statusCode}` : failureReason(error))
   }
   setHeader(event, 'Cache-Control', 'no-store')
-  return sendRedirect(event, shareImageOf(event.path).path, 302)
+  const base = useRuntimeConfig(event).app.baseURL.replace(/\/+$/, '')
+  return sendRedirect(event, `${base}${shareImageOf(event.path).path}`, 302)
 }

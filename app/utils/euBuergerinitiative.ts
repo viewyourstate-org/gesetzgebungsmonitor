@@ -68,7 +68,7 @@
  */
 import type { EciAnswerLink, EciInitiative, EciProgressStep, EciSupport } from '#shared/types'
 import { eciCiteDe } from '#shared/utils/citations'
-import { EU_MEMBER_STATE_ECI, EU_MEMBER_STATE_NAME_DE } from '#shared/utils/eu'
+import { EU_MEMBER_STATE_ECI, EU_MEMBER_STATE_NAME_DE, EU_PAGE_IDENTITY_DE } from '#shared/utils/eu'
 import { formatDateDe, formatNumberDe } from '#shared/utils/format'
 import { gapDe } from '#shared/utils/gaps'
 import { EU_ECI_QUOTE, EU_FEEDBACK_QUOTE_SOURCE } from './euFeedbackQuote'
@@ -89,7 +89,7 @@ const INSUFFICIENT = new Set(['INSUFFICIENT_SUPPORT', 'INSUFFICIENT_SUPPORT_AFTE
 const CREDIT = 'Europäische Kommission, Register der Europäischen Bürgerinitiative'
 
 const DE = {
-  identity: 'Europäische Bürgerinitiative',
+  identity: EU_PAGE_IDENTITY_DE.buergerinitiative,
   heading: 'Die Initiative im Verfahren',
   untitled: (reference: string) => `Europäische Bürgerinitiative ${reference}`,
   originalTitle: 'Das Register führt den Titel nicht auf Deutsch; er steht hier in der Originalsprache.',
@@ -181,7 +181,7 @@ const DE = {
   back: 'Alle Bürgerinitiativen in der Sammlung',
   loading: 'Bürgerinitiative wird geladen …',
   seo: {
-    fallbackTitle: 'Europäische Bürgerinitiative',
+    fallbackTitle: EU_PAGE_IDENTITY_DE.buergerinitiative,
     description: (reference: string, status: string) => `Europäische Bürgerinitiative ${reference}: ${status}. Registrierung, Sammlung, Prüfung, Einreichung und Antwort der Kommission, Station für Station, laut Register.`,
     fallbackDescription: 'Eine Europäische Bürgerinitiative: Registrierung, Sammlung, Prüfung, Einreichung und Antwort der Kommission, laut Register.',
   },

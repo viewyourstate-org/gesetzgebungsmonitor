@@ -82,11 +82,13 @@ export default defineEventHandler(async (event): Promise<EuActResponse> => {
 /**
  * The page of a directive the map does not hold: its head from the Cellar,
  * no draft, and every Land the last build read as one without a draft.
- * Null where the CELEX is no directive's or the Cellar does not know it.
+ * Null where the CELEX is no directive's, and where the Cellar does not know
+ * it or did not answer: that no draft names the act, which the page says
+ * then, holds in each of the three.
  */
 async function unnamedDirectivePage(celex: string, incomplete: readonly EuPublisher[]): Promise<Pick<EuActResponse, 'act' | 'implementing' | 'restating' | 'landsWithout'> | null> {
-  const act = await directiveHeadFromCellar(celex)
-  return act && { act, implementing: [], restating: [], landsWithout: landsWithoutDraft(incomplete) }
+  const read = await directiveHeadFromCellar(celex)
+  return read.state === 'gelesen' ? { act: read.act, implementing: [], restating: [], landsWithout: landsWithoutDraft(incomplete) } : null
 }
 
 /**

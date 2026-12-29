@@ -2,7 +2,8 @@
  * The pictures of the pages' shared links (`shared/utils/shareImages.ts`), as
  * SVG. The layout is `server/utils/share/picture.ts`; here is what each says.
  *
- * THE WORDS COME FROM THE PAGES' OWN MODULES. The picture before these was
+ * THE WORDS COME FROM THE PAGES' OWN MODULES, but for the lines under „Wege"
+ * and „Vision", which no page says as short. The picture before these was
  * typed by hand and went on saying what the homepage had stopped saying.
  * When a word or a colour changes, `tests/shareImages.test.ts` fails until
  * `pnpm share:images` has drawn the pictures again. Then look at them: a
@@ -13,9 +14,10 @@ import { HOME_DE } from '../../app/utils/home'
 import { type Face, readFace } from '../../server/utils/share/face'
 import { setInLines } from '../../server/utils/share/lines'
 import { LINE_BELOW, PAGE_HEADLINE, pictureSvg } from '../../server/utils/share/picture'
+import { periodDe } from '../../shared/utils/bedingungen'
 import { SHARE_HEADLINE_DE, type ShareImageId } from '../../shared/utils/shareImages'
 
-export const FONT = readFileSync(new URL('../../server/assets/share/SourceSerif4-Semibold.ttf', import.meta.url))
+export const FONT = readFileSync(new URL('../../server/assets/share/MonitorSerif-Semibold.ttf', import.meta.url))
 export const FACE: Face = readFace(FONT)
 
 /** A headline in its two lines, the second from this word on. */
@@ -32,7 +34,7 @@ const PICTURE: Record<ShareImageId, { second: string; below: string }> = {
   bund: { second: 'des', below: HOME_DE.tiles.bund },
   laender: { second: 'der', below: HOME_DE.tiles.laender },
   wege: { second: 'Gesetzgebung', below: 'Welche Stationen ein Gesetz durchläuft und wo Sie sich beteiligen können' },
-  zahlen: { second: 'im', below: 'Gezählt für die laufende Gesetzgebungsperiode' },
+  zahlen: { second: 'im', below: `Gezählt für die ${periodDe()}` },
   vision: { second: 'Gesetzgebung', below: 'Den Weg jedes Gesetzes verfolgen können, vom ersten Entwurf bis zum Gesetzblatt' },
 }
 

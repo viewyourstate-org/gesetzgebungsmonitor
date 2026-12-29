@@ -6,7 +6,7 @@
 import type { MaybeRefOrGetter } from 'vue'
 import { detailShareImageOf } from '#shared/utils/shareImages'
 
-/** @param page The page's path and what it is headed with. */
+/** @param page The page's path and title: the whole one, since the picture may be headed with a short name; a demand in its quotation marks (`demandTitle.ts`). */
 export function useDetailShareImage(page: MaybeRefOrGetter<{ path: string; title: string } | null>): void {
   const { siteUrl } = useRuntimeConfig().public
   const image = computed(() => {

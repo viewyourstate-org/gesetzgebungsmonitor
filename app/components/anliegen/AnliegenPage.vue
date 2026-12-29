@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { AnliegenDetail, AnliegenRoot, RvStatementsResponse } from '#shared/types'
 import { anliegenApiBase, anliegenPath } from '#shared/utils/anliegen'
+import { demandOf, inMarks } from '#shared/utils/demandTitle'
 import { ANLIEGEN_BACK_DE, ANLIEGEN_LIST_DE, ANLIEGEN_PAGE_DE, anliegenLoadingLabelDe, anliegenView, type AnliegenStationSection } from '~/utils/anliegenView'
 import { NOT_FOLLOWED_DE, notFollowedOf, type NotFollowed } from '~/utils/notFollowed'
 import type { PageDoor } from '~/utils/pageDoors'
@@ -154,7 +155,7 @@ useSeoMeta({
   description: () => page.value?.view.seo.description ?? ANLIEGEN_LIST_DE.seoFallback,
   ogTitle: () => page.value?.view.seo.ogTitle ?? loadingLabel.value,
 })
-useDetailShareImage(() => (data.value ? { path: anliegenPath(props.root), title: data.value.title } : null))
+useDetailShareImage(() => (data.value ? { path: anliegenPath(props.root), title: inMarks(demandOf(data.value.title)) } : null))
 </script>
 
 <template>

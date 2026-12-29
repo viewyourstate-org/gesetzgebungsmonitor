@@ -16,7 +16,8 @@ export interface Face {
   width: (text: string, size: number) => number
 }
 
-const SEGMENTS = 4
+/** The character map of the common letters, as ranges of codes. */
+const CMAP_FORMAT = 4
 
 export function readFace(font: Buffer): Face {
   const tables = new Map<string, number>()
@@ -38,8 +39,8 @@ export function readFace(font: Buffer): Face {
 
   const cmap = table('cmap')
   const map = Array.from({ length: font.readUInt16BE(cmap + 2) }, (_, i) => cmap + font.readUInt32BE(cmap + 8 + i * 8))
-    .find((at) => font.readUInt16BE(at) === SEGMENTS)
-  if (map === undefined) throw new Error('The font has no character map of format 4')
+    .find((at) => font.readUInt16BE(at) === CMAP_FORMAT)
+  if (map === undefined) throw new Error(`The font has no character map of format ${CMAP_FORMAT}`)
 
   /** The width of each character the font has, at size 1. */
   const widths = new Map<string, number>()

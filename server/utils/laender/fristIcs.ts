@@ -13,8 +13,8 @@ import { buildIcsCalendar } from '../feeds'
 import { respondWithEtag } from '../http/respond'
 
 export async function landFristIcs(event: H3Event) {
-  const { detail } = await landDraftOfPage(event)
-  if (!detail.draft.deadline) throw createError({ statusCode: 404, statusMessage: 'Dieser Entwurf hat keine Frist' })
+  const { draft } = await landDraftOfPage(event)
+  if (!draft.deadline) throw createError({ statusCode: 404, statusMessage: 'Dieser Entwurf hat keine Frist' })
   const siteUrl = useRuntimeConfig(event).public.siteUrl
-  return respondWithEtag(event, buildIcsCalendar(siteUrl, [], [], [detail.draft]), 'text/calendar; charset=utf-8')
+  return respondWithEtag(event, buildIcsCalendar(siteUrl, [], [], [draft]), 'text/calendar; charset=utf-8')
 }

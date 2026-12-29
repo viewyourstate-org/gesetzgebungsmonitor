@@ -70,14 +70,14 @@ export function refuseUnreadDraft(land: LandCode, number: string): void {
  * `…/bild.png`), without the Land's own join. A page route, so an address that names no draft is a 404 and not
  * a 400 (`http/params.ts`).
  */
-export async function landDraftOfPage(event: H3Event): Promise<{ land: LandCode; detail: LandDraftDetail }> {
+export async function landDraftOfPage(event: H3Event): Promise<LandDraftDetail> {
   const land = landOfListSlug((getRouterParam(event, 'land') ?? '').toLowerCase())
   const number = getRouterParam(event, 'id') ?? ''
   if (!land || !isLandDraftNumber(land, number)) throw createError({ statusCode: 404, statusMessage: NO_DRAFT })
   refuseUnreadDraft(land, number)
   const detail = await readLandDraft(land, number)
   if (!detail) throw createError({ statusCode: 404, statusMessage: NO_DRAFT })
-  return { land, detail }
+  return detail
 }
 
 /**

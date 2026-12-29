@@ -14,11 +14,8 @@ import { SITE_FEEDBACK_DAILY_CAP, SITE_FEEDBACK_REFUSALS } from '../shared/utils
  * Faked: h3's `defineEventHandler` as the identity, the header readers over
  * a plain object, `createError` keeping `data` (the suite's own fake drops
  * it, and `data.reason` is what the form reads), and Nitro's
- * `useRuntimeConfig`, declared here because only this test needs it.
+ * `useRuntimeConfig`.
  */
-declare global {
-  const useRuntimeConfig: (event?: unknown) => { public: Record<string, unknown> }
-}
 
 interface Refusal {
   statusCode: number

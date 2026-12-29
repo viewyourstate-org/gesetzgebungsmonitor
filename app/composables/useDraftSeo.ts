@@ -57,6 +57,6 @@ export function useDraftSeo(
   })
   useDetailShareImage(() => {
     const d = toValue(data)
-    return d ? { path: draftPath(d.gp, d.inr), title: d.shortTitle ?? d.title } : null
+    return d ? { path: draftPath(d.gp, d.inr), title: d.title } : null
   })
 }

@@ -22,6 +22,7 @@
  * of the organisers' texts.
  */
 import type { EuBuergerinitiativeResponse } from '#shared/types'
+import { demandOf, inMarks } from '#shared/utils/demandTitle'
 import { euCitizensInitiativeAddress, euCitizensInitiativeReference } from '#shared/utils/eu'
 import { allRoutesLink, EU_ANLIEGEN_PATH, LEVEL_PAGE_NAME_DE } from '#shared/utils/levelPaths'
 import { euPagePath } from '#shared/utils/pagePaths'
@@ -64,7 +65,7 @@ usePageSeo({
   title: () => view.value?.title ?? DE.seo.fallbackTitle,
   description: () => (view.value ? DE.seo.description(reference, view.value.status) : DE.seo.fallbackDescription),
 })
-useDetailShareImage(() => (view.value ? { path: euPagePath('buergerinitiative', address.year, address.number), title: view.value.title } : null))
+useDetailShareImage(() => (view.value ? { path: euPagePath('buergerinitiative', address.year, address.number), title: inMarks(demandOf(view.value.title)) } : null))
 
 const back = EU_ANLIEGEN_PATH
 

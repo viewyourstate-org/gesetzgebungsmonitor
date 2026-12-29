@@ -63,7 +63,7 @@
  * `useStorage` came with the RIS corpus's index (26.10.2026): it asks the
  * cache whether the corpus is still there (`ris/begutCorpus.ts`). Written out
  * for the same reason as `defineCachedFunction`, and only as far as it is read:
- * by the index, and by a draft's picture, which reads its font from it.
+ * by the index, and by a detail page's picture, which reads its font from it.
  *
  * `getRequestHeader` and `setResponseHeader` came with the waiting context of
  * 12.11.2026: `tests/staleWithin.test.ts` runs the real `middleware/guard.ts`
@@ -104,6 +104,7 @@ declare global {
     hasItem: (key: string) => Promise<boolean>
     getItemRaw: <T>(key: string) => Promise<T | null>
   }
+  const useRuntimeConfig: (event?: unknown) => { app: { baseURL: string }; public: Record<string, unknown> }
   // For a detail page's picture (`share/respond.ts`, `tests/detailPictureRoute.test.ts`), which runs in h3's own chain.
   const sendRedirect: typeof import('h3').sendRedirect
   const setHeader: typeof import('h3').setHeader

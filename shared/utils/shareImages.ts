@@ -70,7 +70,7 @@ export function shareImageOf(path: string): { path: string; alt: string } {
 /** The file a detail page's picture is served as, below the page, as a draft's `frist.ics` is. */
 export const DETAIL_SHARE_FILE = 'bild.png'
 
-/** A detail page's picture. `title` is what the page is headed with. */
+/** A detail page's picture. `title` as `useDetailShareImage` takes it. */
 export function detailShareImageOf(pagePath: string, title: string): { path: string; alt: string } {
   return { path: `${pagePath}/${DETAIL_SHARE_FILE}`, alt: `${SITE_NAME} – ${title}` }
 }

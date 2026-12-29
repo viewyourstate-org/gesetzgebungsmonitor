@@ -10,7 +10,10 @@ import { nitroRequestModules } from './helpers/nitropack'
 
 const { h3 } = await nitroRequestModules()
 for (const name of ['getHeader', 'isError', 'sendRedirect', 'setHeader', 'setResponseStatus'] as const) vi.stubGlobal(name, h3[name])
-vi.stubGlobal('useStorage', () => ({ getItemRaw: async () => FONT }))
+const getItemRaw = vi.fn(async () => FONT as Buffer | null)
+vi.stubGlobal('useStorage', () => ({ getItemRaw }))
+const config = { app: { baseURL: '/' }, public: {} }
+vi.stubGlobal('useRuntimeConfig', () => config)
 const { respondWithDetailPicture } = await import('../server/utils/share/respond')
 
 const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
@@ -27,6 +30,13 @@ function ask(path: string, read: () => Promise<DetailPictureText>, headers: Reco
 const KLIG: DetailPictureText = { title: 'Klimagesetz – KliG', name: null, below: 'Ministerialentwurf 137/ME' }
 
 describe('the address of a detail page\'s picture', () => {
+  // First, while no font is held yet.
+  it('reads the font again after a read that failed', async () => {
+    getItemRaw.mockResolvedValueOnce(null)
+    expect((await ask('/bund/entwuerfe/XXVIII/137/bild.png', async () => KLIG)).status).toBe(302)
+    expect((await ask('/bund/entwuerfe/XXVIII/137/bild.png', async () => KLIG)).status).toBe(200)
+  })
+
   it('answers with the picture, and with 304 to whoever has it', async () => {
     const answer = await ask('/bund/entwuerfe/XXVIII/137/bild.png', async () => KLIG)
     expect([answer.status, answer.headers.get('content-type')]).toEqual([200, 'image/png'])
@@ -35,6 +45,7 @@ describe('the address of a detail page\'s picture', () => {
 
     const again = await ask('/bund/entwuerfe/XXVIII/137/bild.png', async () => KLIG, { 'if-none-match': answer.headers.get('etag')! })
     expect(again.status).toBe(304)
+    expect(again.headers.get('cache-control')).toBe(answer.headers.get('cache-control'))
   })
 
   it('is a 404 where the address names nothing', async () => {
@@ -53,6 +64,21 @@ describe('the address of a detail page\'s picture', () => {
     const answer = await ask(path, read)
     expect([answer.status, answer.headers.get('location')]).toEqual([302, picture])
     expect(answer.headers.get('cache-control')).toBe('no-store')
+  })
+
+  it('leads there below the path a copy of the site runs under', async () => {
+    config.app.baseURL = '/monitor/'
+    try {
+      const answer = await ask('/bund/entwuerfe/XXVIII/137/bild.png', async () => { throw new Error('timeout') })
+      expect(answer.headers.get('location')).toBe('/monitor/og/bund.png')
+    } finally {
+      config.app.baseURL = '/'
+    }
+  })
+
+  it('logs the kind of page and why, never the address', async () => {
+    await ask('/bund/petitionen/XXVIII/12/bild.png?fbclid=abc', async () => { throw h3.createError({ statusCode: 503 }) })
+    expect(warn.mock.calls).toEqual([['[bild] bund nicht gezeichnet:', 'HTTP 503']])
   })
 
   it('does not wait for a source that takes too long', async () => {

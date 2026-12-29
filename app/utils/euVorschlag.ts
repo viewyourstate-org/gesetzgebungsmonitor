@@ -35,6 +35,7 @@
  */
 import type { EuConsultation, EuProcedure, EuProcedureEvent, EuProposalAct, EuProposalStand, EuVorschlagResponse } from '#shared/types'
 import { euProposalCiteDe } from '#shared/utils/citations'
+import { EU_PAGE_IDENTITY_DE } from '#shared/utils/eu'
 import { EU_EVENTS, EU_PROCEDURE_TYPES } from '#shared/utils/euEvents'
 import { euProposalStandOf } from '#shared/utils/euVorschlag'
 import { formatDateDe } from '#shared/utils/format'
@@ -77,7 +78,7 @@ import {
 export type EuDecisionBody = 'parlament-rat' | 'rat' | 'andere'
 
 const DE = {
-  identity: 'Vorschlag der Europäischen Kommission',
+  identity: EU_PAGE_IDENTITY_DE.vorschlag,
   heading: 'Der Vorschlag im Verfahren',
   untitled: (reference: string) => `Vorschlag ${reference}`,
   englishTitle: 'EUR-Lex führt den Titel bisher nur auf Englisch',
@@ -123,7 +124,7 @@ const DE = {
   back: LEVEL_PAGE_NAME_DE[EU_VORHABEN_PATH],
   loading: 'Vorschlag wird geladen …',
   seo: {
-    fallbackTitle: 'Vorschlag der Europäischen Kommission',
+    fallbackTitle: EU_PAGE_IDENTITY_DE.vorschlag,
     description: (reference: string, status: string) => `Ein Vorschlag der Europäischen Kommission, ${reference}: ${status}. Wo Rückmeldungen möglich sind oder waren und wie weit das Verfahren laut EUR-Lex ist, Station für Station.`,
     fallbackDescription: 'Ein Vorschlag der Europäischen Kommission: wo Rückmeldungen möglich sind oder waren und wie weit das Verfahren laut EUR-Lex ist.',
   },

@@ -13,6 +13,7 @@ import { deriveShortTitle } from '../../../../../utils/parliament/list81'
 import { requireVorlageItem } from '../../../../../utils/parliament/vorlageDetail'
 import { bundesratVariantOf, pageKindOf, treatyKindOf } from '../../../../../utils/parliament/vorlageDetailAssembly'
 import { anliegenPicture } from '../../../../../utils/share/anliegenPicture'
+import { PICTURE_LINE_DE } from '../../../../../utils/share/pictureCopy'
 import { respondWithDetailPicture } from '../../../../../utils/share/respond'
 
 export default defineEventHandler((event) => respondWithDetailPicture(event, async () => {
@@ -39,5 +40,5 @@ export default defineEventHandler((event) => respondWithDetailPicture(event, asy
     treatyKind: treatyKindOf(content),
   })
   const title = stripHtmlToText(content.title ?? '').trim()
-  return { title, name: deriveShortTitle(title), below: `${kind} ${rootCitation(root)}` }
+  return { title, name: deriveShortTitle(title), below: PICTURE_LINE_DE.item(kind, rootCitation(root)) }
 }))

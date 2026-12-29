@@ -57,11 +57,17 @@ export async function transpositionOf(celex: string): Promise<TranspositionDates
   }
 }
 
-/** The head of a directive no draft of the map names (`directiveHeadOf`); null too where the Cellar did not answer. */
-export async function directiveHeadFromCellar(celex: string): Promise<EuActHead | null> {
-  if (!DIRECTIVE_CELEX_RE.test(celex)) return null
+/**
+ * The head of a directive no draft of the map names (`directiveHeadOf`):
+ * `unbekannt` where no directive has the number, `ungelesen` where the Cellar
+ * did not answer.
+ */
+export async function directiveHeadFromCellar(celex: string): Promise<{ state: 'gelesen'; act: EuActHead } | { state: 'unbekannt' } | { state: 'ungelesen' }> {
+  if (!DIRECTIVE_CELEX_RE.test(celex)) return { state: 'unbekannt' }
   const dates = await transpositionOf(celex)
-  return dates && directiveHeadOf(celex, dates)
+  if (!dates) return { state: 'ungelesen' }
+  const act = directiveHeadOf(celex, dates)
+  return act ? { state: 'gelesen', act } : { state: 'unbekannt' }
 }
 
 /**

@@ -105,7 +105,7 @@ useSeoMeta({
   title: () => (antrag.value ? `${shortTitle.value ?? antrag.value.title} (${identity.value}, Landtag ${landName.value})` : LAND_ANTRAG_DE.page),
   description: () => (antrag.value ? `${LAND_ANTRAG_DE.one} ${antrag.value.number} im Landtag ${landName.value}: wer ihn eingebracht hat und wo er steht.` : undefined),
 })
-useDetailShareImage(() => (antrag.value ? { path: landAntragPath(props.land, props.antragId), title: shortTitle.value ?? antrag.value.title } : null))
+useDetailShareImage(() => (antrag.value ? { path: landAntragPath(props.land, props.antragId), title: antrag.value.title } : null))
 </script>
 
 <template>

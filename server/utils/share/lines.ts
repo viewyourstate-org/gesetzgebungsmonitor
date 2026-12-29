@@ -3,6 +3,7 @@
  *
  * Pure module.
  */
+import { inMarks } from '../../../shared/utils/demandTitle'
 import type { Face } from './face'
 
 export interface Space { size: number; width: number; lines: number }
@@ -24,13 +25,6 @@ const NO_BREAK_SPACE = '\u00A0'
 
 /** Inside „(EU) 2016/679", „(EG) Nr. 663/2009", „BGBl. I Nr. 44/2025" and „des Landes Salzburg": a number and a name stay on one line. */
 const TOGETHER = /(?<=\((?:EU|EG|EWG|Euratom)\)|\bNr\.|\b[BL]GBl\.(?: I+)?) (?=Nr\.|\d|I+ Nr\.)|(?<=\bdes) (?=Landes \p{Lu}|Bundes(?![\p{L}-]))|(?<=\bdes Landes) (?=\p{Lu})/gu
-
-/** A quotation mark of any kind at the start of a word, and any other one. The apostrophe is none. */
-const OPENING_MARK = /(?<=^|[\s(])["„“”»«]/g
-const MARK = /["„“”»«]/g
-
-/** The text in quotation marks, its own ones made single. */
-const inMarks = (text: string) => `„${text.replace(OPENING_MARK, '‚').replace(MARK, '‘')}“`
 
 /** Ends a part of a word broken where it has no hyphen of its own: shown as one at a line's end, and nowhere else. */
 const SOFT_HYPHEN = '\u00AD'

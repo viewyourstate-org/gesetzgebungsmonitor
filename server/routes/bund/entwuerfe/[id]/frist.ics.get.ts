@@ -13,17 +13,11 @@
  * whole of it, so the calendar file is half
  * the page's actionable surface, not a convenience.
  */
-import { readRisId } from '../../../../utils/http/params'
+import { risDraftOfPage } from '../../../../utils/http/draftOfPage'
 
 export default defineEventHandler(async (event) => {
-  // A page route, so a malformed id is 404 and not 400 (`http/params.ts`).
-  const id = readRisId(event, { notFoundOnInvalid: true })
-
   const siteUrl = useRuntimeConfig(event).public.siteUrl
-  const item = await getRisConsultation(id)
-  if (!item) {
-    throw createError({ statusCode: 404, statusMessage: 'Entwurf nicht gefunden' })
-  }
+  const item = await risDraftOfPage(event)
   if (!item.deadline) {
     throw createError({ statusCode: 404, statusMessage: 'Dieser Entwurf hat keine Frist' })
   }

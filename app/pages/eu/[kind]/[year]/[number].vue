@@ -37,7 +37,7 @@
  */
 import type { EuActResponse } from '#shared/types'
 import { euActCiteDe } from '#shared/utils/citations'
-import { EU_PAGE_TITLE_DE, euActCelex } from '#shared/utils/eu'
+import { EU_PAGE_IDENTITY_DE, EU_PAGE_TITLE_DE, euActCelex } from '#shared/utils/eu'
 import { EXCEPT_CLOSED_DE } from '#shared/utils/laender'
 // The back link stands in the template only: imported explicitly (a template-only helper is not auto-imported at runtime).
 import { allRoutesLink, EU_COUNTRY_PATH } from '#shared/utils/levelPaths'
@@ -116,7 +116,7 @@ usePageSeo({
     ? `${view.value.subject ? `${view.value.title} ${view.value.subject}` : view.value.title}: welche Entwürfe des Bundes und der Länder ${view.value.seoTail}.`
     : 'Welche Entwürfe des Bundes und der Länder einen Rechtsakt der Europäischen Union umsetzen oder durchführen.'),
 })
-useDetailShareImage(() => (data.value ? { path: data.value.act.path, title: data.value.act.label } : null))
+useDetailShareImage(() => (data.value && view.value ? { path: data.value.act.path, title: [view.value.title, view.value.subject].filter(Boolean).join(' ') } : null))
 
 /** The head as one line: „Beschlossen am 11.04.2024 · Umsetzungsfrist bis 07.05.2026¹". */
 const headLine = computed(() => {
@@ -170,7 +170,7 @@ const citation = computed(() => (data.value ? euActCiteDe(data.value.act, data.v
           </span>
         </template>
         <template #identity>
-          <span class="text-sm font-medium text-ink-muted">Rechtsakt der Europäischen Union</span>
+          <span class="text-sm font-medium text-ink-muted">{{ EU_PAGE_IDENTITY_DE.akt }}</span>
         </template>
         <!-- What the official title says after the name and date: the act's
              subject, which the citation alone does not tell — where a

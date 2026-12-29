@@ -7,6 +7,7 @@ import { demandPicture, detailPictureSvg, euActPicture, proposalPicture } from '
 import { drawPng } from '../server/utils/share/draw'
 import { setInLines } from '../server/utils/share/lines'
 import { DETAIL_HEADLINE, FOOT, LINE_BELOW, PAGE_HEADLINE, PICTURE_COLOR, PICTURE_TILE, pictureSvg } from '../server/utils/share/picture'
+import { demandOf, inMarks } from '../shared/utils/demandTitle'
 import { successorPath } from '../shared/utils/formerPaths'
 import { SHARE_HEADLINE_DE, SHARE_IMAGE_HEIGHT, SHARE_IMAGE_IDS, SHARE_IMAGE_WIDTH, detailShareImageOf, shareImageIdOf, shareImageOf } from '../shared/utils/shareImages'
 import { SITE_PAGE_TEMPLATES, isSitePage } from '../shared/utils/sitePages'
@@ -67,6 +68,14 @@ describe('the picture of a shared link', () => {
   })
 })
 
+describe('a demand outside its page', () => {
+  it('stands in quotation marks, without Parliament\'s note, its own marks single', () => {
+    const said = (title: string) => inMarks(demandOf(title))
+    expect(said('Volksbegehren "Kein NATO-Beitritt"')).toBe('„Kein NATO-Beitritt“')
+    expect(said('Nein zu "Smart Metern" - Verhandlungsgegenstand gem. § 21 Abs. 1a GOG')).toBe('„Nein zu ‚Smart Metern‘“')
+  })
+})
+
 describe('the picture of a detail page', () => {
   const lines = (title: string, quoted = false) => setInLines(title, DETAIL_HEADLINE, FACE, { quoted })
   const texts = (svg: string | null) => [...(svg ?? '').matchAll(/<text[^>]*>([^<]*)</g)].map(([, text]) => text)
@@ -80,13 +89,13 @@ describe('the picture of a detail page', () => {
 
   it('has an address for every detail page', () => {
     const detailPages = SITE_PAGE_TEMPLATES.filter((page) => page.endsWith(']') && page !== '/laender/[land]')
-    const drawn = globSync('**/bild.png.ts', { cwd: file('server/routes') }).map((path) => `/${path}`.replace('/bild.png.ts', '').split('/'))
-    const isDrawn = (page: string) => drawn.some((route) => {
-      const parts = page.split('/')
-      return parts.length === route.length && route.every((part, i) => part === parts[i] || part.startsWith('['))
-    })
+    const drawn = new Set(globSync('**/bild.png.ts', { cwd: file('server/routes') }).map((path) => `/${path.replace('/bild.png.ts', '')}`))
+    // The one route that draws for pages of other templates than its own. Any other page needs its own: a request
+    // for it would reach a route that does not know it, and be a 404.
+    const items = '/bund/[kind]/[gp]/[inr]'
+    const drawnByItems = ['/bund/petitionen/[gp]/[nr]', '/bund/buergerinitiativen/[gp]/[nr]', '/bund/volksbegehren/[gp]/[nr]']
     expect(detailPages.length).toBeGreaterThan(10)
-    expect(detailPages.filter((page) => !isDrawn(page))).toEqual([])
+    expect(detailPages.filter((page) => !drawn.has(drawnByItems.includes(page) ? items : page))).toEqual([])
   })
 
   it('says the name, the title and what kind of draft it is, and nothing else', () => {
@@ -98,6 +107,8 @@ describe('the picture of a detail page', () => {
     const headed = (title: string, name: string) => texts(detailPictureSvg({ title, name, below: 'Entwurf' }, FACE))[0]
     expect(headed('Verordnung, mit der etwas geregelt wird (Hebeanlagenverordnung 2027)', 'Hebeanlagenverordnung 2027')).toBe('Hebeanlagenverordnung 2027')
     expect(headed('Bundesstraßennotfallgesetz (BStNG)', 'BStNG')).toBe('Bundesstraßennotfallgesetz')
+    // Nor with what stands in parentheses for another reason.
+    expect(headed('Gleichhaltung von Zeugnissen aus der Autonomen Provinz Bozen (Südtirol)', 'Südtirol')).toMatch(/^Gleichhaltung/)
   })
 
   it('leaves out the office that issues a Verordnung, which would fill it alone', () => {
@@ -107,6 +118,9 @@ describe('the picture of a detail page', () => {
     expect(headed('Verordnung des Bundesministers für Finanzen über die Geschäftsordnung des Bewertungsbeirates'))
       .toBe('Verordnung über die Geschäftsordnung des Bewertungsbeirates')
     expect(headed('Verordnung der Salzburger Landesregierung zur Änderung der Hebeanlagenverordnung')).toBe('Verordnung zur Änderung der Hebeanlagenverordnung')
+    // A second office goes with the first: cut there, the draft would name the one that only agrees.
+    expect(headed('Verordnung des Bundesministers für Arbeit und Wirtschaft, im Einvernehmen mit dem Bundesminister für Soziales, Gesundheit, Pflege und Konsumentenschutz, mit der die Lehrberufslisteverordnung geändert wird'))
+      .toBe('Verordnung, mit der die Lehrberufslisteverordnung geändert wird')
     // An office the draft is about, not from, stays.
     expect(headed('Verordnung über die Bundesministerin für Finanzen')).toBe('Verordnung über die Bundesministerin für Finanzen')
   })

@@ -39,7 +39,7 @@
  * All German copy of the page lives here. Pure: no Vue.
  */
 import type { EuInitiative, EuPortalPublication } from '#shared/types'
-import { euProposalPathOfReference } from '#shared/utils/eu'
+import { EU_PAGE_IDENTITY_DE, euProposalPathOfReference } from '#shared/utils/eu'
 import { euInitiativeCiteDe } from '#shared/utils/citations'
 import { formatDateDe } from '#shared/utils/format'
 import { gapDe } from '#shared/utils/gaps'
@@ -70,7 +70,7 @@ export const CONSULTATION_STAGES = new Set(['INIT_PLANNED', 'ROADMAP', 'PLANNING
 const COMMISSION_STAGES = new Set(['ISC_WORKFLOW', 'ADOPTION_WORKFLOW'])
 
 const DE = {
-  identity: 'Vorhaben der Europäischen Kommission',
+  identity: EU_PAGE_IDENTITY_DE.initiative,
   heading: 'Das Vorhaben im Verfahren',
   untitled: (id: number) => `Vorhaben Nr. ${id}`,
   englishTitle: 'Das Portal führt den Titel bisher nur auf Englisch',
@@ -126,7 +126,7 @@ const DE = {
   back: 'Alle offenen Fristen',
   loading: 'Vorhaben wird geladen …',
   seo: {
-    fallbackTitle: 'Vorhaben der Europäischen Kommission',
+    fallbackTitle: EU_PAGE_IDENTITY_DE.initiative,
     description: (status: string) => `Ein Vorhaben der Europäischen Kommission im Portal „Ihre Meinung zählt“: ${status}. Wo und bis wann Rückmeldungen möglich sind oder waren, Station für Station.`,
     fallbackDescription: 'Ein Vorhaben der Europäischen Kommission im Portal „Ihre Meinung zählt“: wo und bis wann Rückmeldungen möglich sind oder waren.',
   },

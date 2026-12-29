@@ -1,12 +1,10 @@
 /** GET /bund/entwuerfe/:gp/:inr/bild.png — the picture a shared link to a Ministerialentwurf shows (`respondWithDetailPicture`). */
-import { GP_RE, parseInr } from '#shared/utils/gp'
+import { draftOfPage } from '../../../../../utils/http/draftOfPage'
 import { deriveShortTitle } from '../../../../../utils/parliament/list81'
+import { PICTURE_LINE_DE } from '../../../../../utils/share/pictureCopy'
 import { respondWithDetailPicture } from '../../../../../utils/share/respond'
 
 export default defineEventHandler((event) => respondWithDetailPicture(event, async () => {
-  const gp = String(getRouterParam(event, 'gp') ?? '').toUpperCase()
-  const inr = parseInr(String(getRouterParam(event, 'inr') ?? ''))
-  if (!GP_RE.test(gp) || inr === null) throw createError({ statusCode: 404, statusMessage: 'Entwurf nicht gefunden' })
-  const { title, citation } = await requireDraft(gp, inr)
-  return { title, name: deriveShortTitle(title), below: `Ministerialentwurf ${citation}` }
+  const { title, citation } = await draftOfPage(event)
+  return { title, name: deriveShortTitle(title), below: PICTURE_LINE_DE.draft(citation) }
 }))

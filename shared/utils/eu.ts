@@ -11,6 +11,14 @@
 import type { EuAdoptedBy, EuMarker } from '../types/eu'
 import { euPagePath, type EuActPageKind } from './pagePaths'
 
+/** What each of the EU's detail pages is a page of: its identity line, and the line under the title in its shared picture. */
+export const EU_PAGE_IDENTITY_DE = {
+  akt: 'Rechtsakt der Europäischen Union',
+  vorschlag: 'Vorschlag der Europäischen Kommission',
+  initiative: 'Vorhaben der Europäischen Kommission',
+  buergerinitiative: 'Europäische Bürgerinitiative',
+} as const
+
 /**
  * Whether a row's EU mark is one of the two the fact words „Setzt EU-Recht
  * um" (rule D1), with or without the Vorblatt's „über die Umsetzung
