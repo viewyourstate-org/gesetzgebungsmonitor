@@ -31,10 +31,12 @@ export const VISION_NUTZEN_DE = {
   /**
    * The two pictures (`VisionAufbau`): ten sheets, today with ten strokes of
    * the marker, in the goal with one. `marke` wears the same yellow in the
-   * sentence, and so says what the strokes stand for.
+   * sentence, and so says what the strokes stand for. Not „Websites“: ten
+   * sheets that become alike then read as if every site had to look the same,
+   * where it is what they say that should come in one order (maintainer).
    */
   aufbau: {
-    heute: { name: 'Heute', zahl: '10', text: 'Websites, und jede ist anders gebaut. Wo ', marke: 'das Ende der Frist', danach: ' steht, muss man auf jeder neu herausfinden.' },
+    heute: { name: 'Heute', zahl: '10', text: 'Stellen, und jede ordnet ihre Angaben anders. Wo ', marke: 'das Ende der Frist', danach: ' steht, muss man bei jeder neu herausfinden.' },
     ziel: { name: 'Ziel', zahl: '1', text: 'Programm genügt, weil jede Angabe bei allen zehn am selben Platz steht.', marke: '', danach: '' },
   },
   // One shared structure is no central office, and the RIS is the proof: run
