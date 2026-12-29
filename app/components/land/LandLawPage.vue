@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { landBackDe } from '#shared/utils/levelPaths'
+import { allRoutesLink, landBackDe } from '#shared/utils/levelPaths'
 import { wegHref } from '~/utils/wege'
 import type { BgblLawsResponse, LandCode, LandLawDetail } from '#shared/types'
 import type { Fact } from '~/components/ui/FactList.vue'
 import type { ComparisonId, StationId } from '~/utils/rail'
-import { allRoutesLink, landFirstTextToLgbl, landLawStations } from '~/utils/spine'
+import { landFirstTextToLgbl, landLawStations } from '~/utils/spine'
 import { LAND_NAME, landLawName, landLawPath } from '#shared/utils/laender'
 import { citeLineDe } from '#shared/utils/citations'
 import { risSource } from '#shared/utils/provenance'

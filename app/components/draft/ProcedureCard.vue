@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { allRoutesLink } from '~/utils/spine'
+import { allRoutesLink } from '#shared/utils/levelPaths'
 import type { ComparisonId, Station, StationId } from '~/utils/rail'
 
 /**

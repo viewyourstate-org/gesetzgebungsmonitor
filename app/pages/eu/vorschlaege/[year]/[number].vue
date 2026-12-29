@@ -23,12 +23,11 @@
  */
 import type { EuVorschlagResponse } from '#shared/types'
 import { euProposalAddress } from '#shared/utils/eu'
-import { EU_VORHABEN_PATH, LEVEL_PAGE_NAME_DE } from '#shared/utils/levelPaths'
+import { allRoutesLink, EU_VORHABEN_PATH, LEVEL_PAGE_NAME_DE } from '#shared/utils/levelPaths'
 import { euPagePath } from '#shared/utils/pagePaths'
 import { todayIso } from '#shared/utils/format'
 import { toCanonicalAddress } from '~/composables/toCanonicalAddress'
 import { EU_VORSCHLAG_DE as DE, euVorschlagView } from '~/utils/euVorschlag'
-import { allRoutesLink } from '~/utils/spine'
 import { EU_WEGE_LINK, euWegFor, wegHref } from '~/utils/wege'
 
 definePageMeta({

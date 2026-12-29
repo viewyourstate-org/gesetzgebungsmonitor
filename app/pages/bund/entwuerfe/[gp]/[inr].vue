@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BUND_BACK_DE } from '#shared/utils/levelPaths'
+import { allRoutesLink, BUND_BACK_DE } from '#shared/utils/levelPaths'
 import { toCanonicalAddress } from '~/composables/toCanonicalAddress'
 import { SECTION_ID } from '~/utils/detailPage'
 import type { AmendedLawsResponse, DraftDetail, RvStatementsResponse } from '#shared/types'
@@ -13,13 +13,12 @@ import { parliamentStepAnchor } from '~/utils/parliamentParts'
 import { STATEMENT_QUOTE_BEGUTACHTUNG, STATEMENT_QUOTE_PARLAMENT, STATEMENT_QUOTE_SOURCE } from '~/utils/statementQuote'
 import type { PageDoor } from '~/utils/pageDoors'
 import {
-  SECOND_ROUND_CLAUSE,
-  allRoutesLink,
   lastParliamentStation,
   parliamentTexts,
   procedureStatusDe,
   stations,
 } from '~/utils/spine'
+import { SECOND_ROUND_CLAUSE } from '#shared/utils/secondRound'
 import { relatedGpSuffixDe, rvStationView } from '~/utils/outcomes'
 import type { EuTimelineContext } from '~/utils/euRecht'
 import { bundesrechtCreditItems, withBundesrechtFollowUp } from '~/utils/bundesrecht'

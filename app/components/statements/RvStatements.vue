@@ -3,7 +3,8 @@ import type { RvStatementsResponse } from '#shared/types'
 import PageSubsection from '~/components/ui/PageSubsection.vue'
 import { countLabelDe, formatDateDe } from '#shared/utils/format'
 import type { SourceEntry } from '#shared/utils/provenance'
-import { PREDATES_FILING_DE, SECOND_ROUND_CLAUSE } from '~/utils/spine'
+import { PREDATES_FILING_DE } from '~/utils/spine'
+import { SECOND_ROUND_CLAUSE } from '#shared/utils/secondRound'
 import { STATEMENTS_NOUN_DE, type StatementsItem } from '~/utils/statementsItem'
 
 /* `keine-lizenz`, not the station's freie Werke: the RV page excludes

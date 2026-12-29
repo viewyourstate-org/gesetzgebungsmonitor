@@ -40,13 +40,12 @@ import { euActCiteDe } from '#shared/utils/citations'
 import { EU_PAGE_TITLE_DE, euActCelex } from '#shared/utils/eu'
 import { EXCEPT_CLOSED_DE } from '#shared/utils/laender'
 // The back link stands in the template only: imported explicitly (a template-only helper is not auto-imported at runtime).
-import { EU_COUNTRY_PATH } from '#shared/utils/levelPaths'
+import { allRoutesLink, EU_COUNTRY_PATH } from '#shared/utils/levelPaths'
 import { euActPageKindOf, euPagePath } from '#shared/utils/pagePaths'
 import { todayIso } from '#shared/utils/format'
 import { toCanonicalAddress } from '~/composables/toCanonicalAddress'
 import { euActCredits, euActPageView } from '~/utils/euKarte'
 import { euRailView } from '~/utils/euRail'
-import { allRoutesLink } from '~/utils/spine'
 import { EU_WEGE_LINK, euWegFor, wegHref } from '~/utils/wege'
 
 definePageMeta({

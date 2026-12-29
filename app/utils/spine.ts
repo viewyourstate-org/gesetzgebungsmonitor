@@ -55,7 +55,6 @@ import { STATUS_AT_BUNDESRAT } from '#shared/utils/draftStations'
 import { PARLIAMENT_COMPARISON_QUESTION, UPSTREAM_AUSSCHUSS_TITLE, UPSTREAM_PLENUM_TITLE, landStationPairQuestion, lawStationPairQuestion } from '#shared/utils/lawStations'
 import type { SourceEntry } from '#shared/utils/provenance'
 import { LAND_NAME, furtherLawsDe, landRouteNumberDe, landShortTitle, landStageGapKind, landtagPairOf, severalLgbl, stageLawsDe } from '#shared/utils/laender'
-import { WEGE_PATH } from '#shared/utils/levelPaths'
 import { SECOND_ROUND_CLAUSE, SECOND_ROUND_FROM } from '#shared/utils/secondRound'
 import { draftFristStart } from '#shared/utils/fristStart'
 import { fristLevelDe, fristPlainDe, fristRangeDe } from './deadlines'
@@ -237,19 +236,6 @@ export function enactmentStatusDe(
 }
 
 /**
- * The way out beside the state card's heading on a station page: the
- * overview of every route a text can take, opened at this page's path where
- * it knows it (`?weg=`). „Wie funktioniert das Verfahren?" until
- * 14.11.2026, when the link stopped leading to a page about this procedure.
- * The overview of the ways (16.11.2026): `/wege` by default; on an EU
- * object's page its row there (`wegHref`), else the EU's group
- * (`EU_WEGE_LINK`, `/wege#eu`, since 10.12.2026).
- */
-export function allRoutesLink(to: string = WEGE_PATH): { to: string; label: string } {
-  return { to, label: 'Alle Wege im Überblick' }
-}
-
-/**
  * The card's opening line: where the text stands, in one phrase.
  *
  * It replaces the label "Der Text im Verfahren", which named the card
@@ -337,7 +323,6 @@ export function regulationStatusDe(active: boolean, promulgated: boolean): strin
  * Whoever already has a sentence running takes the clause; it reads both
  * after „möglich" and after „Ohne Frist –".
  */
-export { SECOND_ROUND_CLAUSE }
 export const SECOND_ROUND_WINDOW =
   `Eine veröffentlichte Frist gibt es dafür nicht – möglich ${SECOND_ROUND_CLAUSE}.`
 

@@ -56,7 +56,7 @@ import type { AnliegenKind, DraftStation, EuActHead, EuAdoptedBy, LandCode, Land
 import { EU_MEMBER_STATE_ECI, EU_MEMBER_STATE_NAME_DE } from '#shared/utils/eu'
 import { EP_PETITIONEN, PARLAMENT_PETITIONEN, type SourceAddress } from '#shared/utils/quellenAdressen'
 import { PAGE_NAME_DE, WEGE_NAME_STEM_DE } from '#shared/utils/pageNames'
-import { SECOND_ROUND_CLAUSE } from './spine'
+import { SECOND_ROUND_CLAUSE } from '#shared/utils/secondRound'
 import type { StationId } from './rail'
 import { draftFiltersFromQuery, draftUrlQuery } from './draftFilters'
 import { EU_BUERGERINITIATIVE_DE } from './euBuergerinitiative'

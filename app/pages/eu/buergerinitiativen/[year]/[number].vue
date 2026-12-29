@@ -23,12 +23,11 @@
  */
 import type { EuBuergerinitiativeResponse } from '#shared/types'
 import { euCitizensInitiativeAddress, euCitizensInitiativeReference } from '#shared/utils/eu'
-import { EU_ANLIEGEN_PATH, LEVEL_PAGE_NAME_DE } from '#shared/utils/levelPaths'
+import { allRoutesLink, EU_ANLIEGEN_PATH, LEVEL_PAGE_NAME_DE } from '#shared/utils/levelPaths'
 import { euPagePath } from '#shared/utils/pagePaths'
 import { todayIso } from '#shared/utils/format'
 import { toCanonicalAddress } from '~/composables/toCanonicalAddress'
 import { EU_BUERGERINITIATIVE_DE as DE, euBuergerinitiativeView } from '~/utils/euBuergerinitiative'
-import { allRoutesLink } from '~/utils/spine'
 import { wegHref } from '~/utils/wege'
 
 definePageMeta({
