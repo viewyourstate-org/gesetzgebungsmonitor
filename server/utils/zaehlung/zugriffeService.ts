@@ -7,6 +7,7 @@
 import type { ZugriffePayload } from '#shared/types'
 import { DERIVED_CACHE } from '../cache/base'
 import { loadSubscribeMinistries } from '../feedMinistries'
+import { siteHosts } from './herkunft'
 import { ladeAlleTage, zaehlVerzeichnis } from './speicher'
 import { fasseZusammen } from './zugriffe'
 
@@ -24,7 +25,8 @@ async function ministerien(): Promise<Map<string, string> | null> {
 export const getZugriffe = defineCachedFunction(
   async (): Promise<ZugriffePayload> => {
     const [days, names] = await Promise.all([ladeAlleTage(zaehlVerzeichnis()), ministerien()])
-    return fasseZusammen(days, new Date(), names)
+    const config = useRuntimeConfig()
+    return fasseZusammen(days, new Date(), names, siteHosts(config.public.siteUrl, config.formerHosts))
   },
   {
     name: 'zaehlung-zugriffe',

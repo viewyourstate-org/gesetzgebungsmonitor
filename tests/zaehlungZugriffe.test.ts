@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { HERKUNFT_MINDESTENS, fasseZusammen } from '../server/utils/zaehlung/zugriffe'
+import { siteHosts } from '../server/utils/zaehlung/herkunft'
 import { KLASSEN, KLASSE_VORHER } from '../server/utils/zaehlung/klassen'
 import { ANDERE, erfasse, leererTag } from '../server/utils/zaehlung/tag'
 
@@ -50,6 +51,18 @@ describe('fasseZusammen', () => {
     ])
     expect(s.herkunft).toEqual([{ host: 'b.example', aufrufe: HERKUNFT_MINDESTENS }])
     expect(s.stand).toBe('2026-10-30T12:00:00.000Z')
+  })
+
+  it('leaves the site\'s own hosts out of the referring ones, in days already stored too', () => {
+    const d = tag('2026-12-25')
+    erfasse(d, { klasse: 'start', programm: null, herkunft: 'neu.example' })
+    // Stored by a release that did not know the new address yet.
+    d.herkunft = { 'neu.example': 56, 'www.neu.example': 42, 'alt.example': 9, 'www.alt.example': 8, 'nicht-neu.example': 7 }
+    const own = siteHosts('https://neu.example', 'alt.example')
+    const s = fasseZusammen([start('2026-12-24'), d], new Date('2026-12-25T15:00:00Z'), new Map(), own)
+    expect(s.herkunft).toEqual([{ host: 'nicht-neu.example', aufrufe: 7 }])
+    // The view itself still counts.
+    expect(s.gesamt.seiten).toBe(1)
   })
 
   it('counts days stored under a renamed class with the page it is today', () => {

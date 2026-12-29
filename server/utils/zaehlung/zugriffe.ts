@@ -230,6 +230,13 @@ export function fasseZusammen(
   today: Date,
   /** Code to name of the ministries `/abonnieren` offers; null when they could not be read. */
   ministerien: ReadonlyMap<string, string> | null,
+  /**
+   * The site's own hosts (`siteHosts`), left out of the referring ones here
+   * too, not only when a request is counted: a day file may hold them from
+   * a time the running release did not know them. On 25.12.2026 the server
+   * answered to the new domain two hours before the release that knew it.
+   */
+  ownHosts: ReadonlySet<string> = new Set(),
 ): ZugriffePayload {
   const byTag = new Map(days.map((d) => [d.tag, d]))
   const oldestTag = [...byTag.keys()].sort()[0]
@@ -276,6 +283,7 @@ export function fasseZusammen(
 
   // `andere` is a bucket, not a host: it is not ranked.
   hosts.delete(ANDERE)
+  for (const own of ownHosts) hosts.delete(own)
   const herkunft = [...hosts]
     .filter(([, n]) => n >= HERKUNFT_MINDESTENS)
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
