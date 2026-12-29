@@ -128,12 +128,12 @@ export interface EuEciRowView {
 }
 
 function rowOf(r: EciOpenRow): EuEciRowView | null {
-  const path = euCitizensInitiativePath(r.year, r.number)
-  if (!path) return null
+  const to = euCitizensInitiativePath(r.year, r.number)
+  if (!to) return null
   const pending = r.details === 'ausstehend'
   return {
     key: `${r.year}/${r.number}`,
-    to: path,
+    to,
     title: r.title ?? DE.untitled(r.reference),
     titleNote: r.title && !r.titleIsGerman ? DE.originalTitle : null,
     supporters: r.supporters !== null ? { ...countCell(r.supporters, DE.supporters(r.supporters)), value: formatNumberDe(r.supporters) } : wordCell(DE.supportersNone, DE.supportersNoneSaid),
