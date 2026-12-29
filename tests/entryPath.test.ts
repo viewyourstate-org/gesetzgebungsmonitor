@@ -626,13 +626,15 @@ describe('a Land\'s draft', () => {
     expect(drawn(pathOfLand(c))).toBe('X-X-X-*?o')
   })
 
-  it('voted down in the Landtag: there and no further, as the page\'s bar ends there', () => {
+  it('voted down in the Landtag: there, and the Landesgesetzblatt not reached, as on the page\'s bar', () => {
     const c = land({ land: 'bgld', stage: stage({ label: 'Im Landtag abgelehnt', date: '2026-04-09', refused: true }) })
     const rail = landStations(c, null, STEPS.slice(0, 1))
-    expect(rail[3]).toMatchObject({ id: 'parlament', state: 'current', joinEnd: true })
+    expect(rail[3]).toMatchObject({ id: 'parlament', state: 'current' })
+    expect(rail[4]).toMatchObject({ id: 'bgbl', state: 'never' })
     expectSame(pathOfLand(c), rail, { reached: ['parlament'] })
-    expect(drawn(pathOfLand(c))).toBe('X-X-X-*?o')
-    expect(entryPathDe(pathOfLand(c))).toBe('Erreicht: Entwurf, Begutachtung, Regierungsvorlage, Landtag. Unbekannt: Landesgesetzblatt.')
+    // The vote is the proof: a pale line and „Nicht erreicht", not the dotted line of what nobody can tell (until 29.12.2026).
+    expect(drawn(pathOfLand(c))).toBe('X-X-X-* o')
+    expect(entryPathDe(pathOfLand(c))).toBe('Erreicht: Entwurf, Begutachtung, Regierungsvorlage, Landtag. Nicht erreicht: Landesgesetzblatt.')
   })
 
   it('a Gesetz in the Landesgesetzblatt whose page may add the way there: unknown between the two', () => {

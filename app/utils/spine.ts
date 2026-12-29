@@ -2178,9 +2178,13 @@ function landRows(
   const after = (id: StationId): Pick<Station, 'state' | 'day' | 'facts' | 'source' | 'joinEnd'> => {
     const i = order.indexOf(id)
     if (i <= reached) return { state: 'done', ...reachedFacts(id) }
-    if (d.active || i > reached + 1) return { state: 'open', facts: [] }
-    // The Landtag voted it down: no station after it is pending.
-    if (known?.refused) return { state: 'current', joinEnd: true, day: dayDe(known.date), facts: ['abgelehnt'] }
+    if (d.active) return { state: 'open', facts: [] }
+    /* The Landtag voted the Vorlage down: the text stands there, and what
+       lies behind it was not reached, by the Landtag's own record. No
+       `joinEnd`: nothing here is unknown. Until 29.12.2026 the
+       Landesgesetzblatt behind it was drawn and said as „unbekannt". */
+    if (known?.refused) return i === reached + 1 ? { state: 'current', day: dayDe(known.date), facts: ['abgelehnt'] } : { state: 'never', facts: [] }
+    if (i > reached + 1) return { state: 'open', facts: [] }
     const ris = { href: risLgblSearchUrl(d.land), label: 'im RIS nachsehen' }
     if (!known && s === 'unknown') {
       return { state: 'current', joinEnd: true, facts: [gapLabelDe('Stand', landStageGapKind(d.stageGap))], source: { lead: null, ...ris } }

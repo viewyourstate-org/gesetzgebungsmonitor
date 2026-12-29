@@ -294,9 +294,10 @@ export function pathOfTreaty(t: TreatyRow): EntryPath {
  * A Land's draft. Unknown are: everything after the Begutachtung where the
  * row has no stage, or one the reader did not know (a record that was not
  * read, a search that did not answer or found nothing); everything after a
- * station of our own join (`joined`) and after a Landtag that voted the
- * Vorlage down, where the page's rail says no more either (`joinEnd`); and
- * the two stations before a Landesgesetzblatt that the page may add.
+ * station of our own join (`joined`), where the page's rail says no more
+ * either (`joinEnd`); and the two stations before a Landesgesetzblatt that
+ * the page may add. Not unknown is what lies behind a Landtag that voted the
+ * Vorlage down: not reached, as on the page's rail.
  */
 export function pathOfLand(c: LandConsultation): EntryPath {
   const s = c.stage
@@ -311,8 +312,8 @@ export function pathOfLand(c: LandConsultation): EntryPath {
   }
   if (s.station !== 'bgbl') {
     const rail = landStations(c)
-    // Voted on, so the Landtag was reached; the page's bar ends there (`joinEnd`).
-    if (s.refused) return unknownAfter(withState(rail, 'done', ['parlament']), 'parlament')
+    // Voted on, so the Landtag was reached, and the rail has what lies behind it as never reached.
+    if (s.refused) return dotsOf(withState(rail, 'done', ['parlament']))
     return s.joined || c.lgblSearch === 'nicht-abrufbar' ? unknownAfter(rail, s.station) : dotsOf(rail)
   }
   // The Vorlage it came as is evidenced: the text decided by it, or the Landtag's Beschluss on it.

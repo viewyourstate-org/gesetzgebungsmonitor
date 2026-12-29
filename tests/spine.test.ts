@@ -17,6 +17,7 @@ import {
   stations,
   voteLineDe,
 } from '../app/utils/spine'
+import { spineMarks } from '../app/utils/railMarks'
 
 /* Only what `stations()` reads; the rest of DraftDetail is irrelevant here. */
 function draft(overrides: Partial<DraftDetail> = {}): DraftDetail {
@@ -932,13 +933,17 @@ describe('landStations — a Land\'s draft', () => {
     expect(landStatusDe(land({ stage: s }))).toBe('Im Landtag')
   })
 
-  it('ends at the Landtag that voted the Vorlage down (Burgenland)', () => {
+  it('ends at the Landtag that voted the Vorlage down, and what lies behind it was not reached (Burgenland)', () => {
     const refused = land({ land: 'bgld', stage: stage({ station: 'rv', label: 'Im Landtag abgelehnt', date: '2026-07-03', refused: true }) })
     const steps = [{ date: '2026-05-20', label: 'Regierungsvorlage, Zahl 2100-0100, eingebracht', documentName: { label: 'Regierungsvorlage, Zahl 2100-0100', number: 'Zahl 2100-0100' }, url: null, station: 'rv' as const }]
     const list = landStations(refused, null, steps)
     expect(list[2]!.day).toBe('20.05.2026')
     expect(list[3]).toMatchObject({ state: 'current', day: '03.07.2026', facts: ['abgelehnt'] })
-    expect(railSpeech(list)[4]).toEqual({ silent: true, lines: [], announce: 'unbekannt' })
+    // The Landtag's record proves it: not „unbekannt" (until 29.12.2026), which is the word for what was not found.
+    expect(list[3]!.joinEnd).toBeUndefined()
+    expect(list[4]).toMatchObject({ id: 'bgbl', state: 'never', facts: [] })
+    expect(railSpeech(list)[4]).toEqual({ silent: false, lines: [], announce: 'nicht erreicht' })
+    expect(spineMarks(list).slice(3).map((m) => [m.dot, m.segment])).toEqual([['marked', 'pale'], ['hollow', null]])
     expect(landStatusDe(refused)).toBe('Im Landtag abgelehnt')
     // Without the record's steps the Vorlage's day is not known; the Beschluss's is not it.
     expect(landStations(refused)[2]!.facts).toEqual([])
