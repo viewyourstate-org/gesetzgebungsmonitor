@@ -10,6 +10,7 @@
 /** What a row is on its list, in the two cases the sentences need. */
 const NOUN = {
   entwurf: { der: 'der Entwurf', des: 'des Entwurfs' },
+  anliegen: { der: 'das Anliegen', des: 'des Anliegens' },
   vorhaben: { der: 'das Vorhaben', des: 'des Vorhabens' },
   initiative: { der: 'die Initiative', des: 'der Initiative' },
   richtlinie: { der: 'die Richtlinie', des: 'der Richtlinie' },

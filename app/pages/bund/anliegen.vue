@@ -434,5 +434,17 @@ useSeoMeta({
         />
       </template>
     </EntryList>
+    <!-- The list's „Methode", as under the draft lists (`DraftListView`):
+         what the dots above a row's title say, which the eye had no legend
+         for here (29.12.2026). No source line of its own, for the draft
+         lists' reason: rows are facts, nothing is marked by us, and the
+         footer's `/quellen` is the page's attribution. -->
+    <SectionCredits :sources="[]" :marked="false">
+      <template #method>
+        <dl>
+          <MethodEntryPath item="anliegen" />
+        </dl>
+      </template>
+    </SectionCredits>
   </div>
 </template>
