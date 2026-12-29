@@ -19,6 +19,7 @@ ist (Skill `research-memo`); ältere Fassungen und die Pläne sind in Git
 | `wartezeit-bis-regierungsvorlage.md` | Wie lange bis zur Regierungsvorlage? Aufgehoben für den Jahresbericht 2027 |
 | `stellungnahme-was-danach-passiert.md` | Muss jemand eine Stellungnahme lesen, und wer erhält sie? Rechtslage; eine Frage offen |
 | `debatte-um-entwuerfe.md` | Was wird außerhalb der Stellungnahmen gesagt? Gebaut |
+| `evaluierung-nach-der-kundmachung.md` | Wird ein fertiges Gesetz evaluiert, wo steht das Ergebnis, und was ließe sich zeigen? Gemessen bei Bund, Ländern und EU; nicht gebaut, Entscheidungen offen |
 | `nebenwirkungen.md` | Was könnte der Monitor anrichten? Gründe hinter den Framing-Regeln |
 | `mitreden-formate-europa.md` | Gibt es in Europa ein Datenformat fürs Mitreden? Nein; Grundlage von `/vision` |
 
