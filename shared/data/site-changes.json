@@ -1,6 +1,13 @@
 {
   "changes": [
     {
+      "id": "vorschaubild-geteilter-links",
+      "day": "2026-12-29",
+      "title": "Geteilte Links: Vorschaubild mit dem Titel",
+      "text": "Links zu Entwürfen, Gesetzen, Petitionen und EU-Rechtsakten bekamen in Messengern und sozialen Netzwerken ein Vorschaubild mit ihrem Titel. Bis dahin hatten alle Links dasselbe Bild.",
+      "where": "/"
+    },
+    {
       "id": "stationen-in-den-listen",
       "day": "2026-12-28",
       "title": "Listen: der Weg eines Entwurfs als Reihe von Punkten",
