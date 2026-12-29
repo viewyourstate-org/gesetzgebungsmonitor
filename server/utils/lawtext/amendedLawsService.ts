@@ -198,6 +198,64 @@ export function createsNewLawFrom(text: DraftText, lawCount: number): boolean {
 }
 
 /**
+ * The laws the item's own text names as the ones it changes, before any of
+ * them is looked up in RIS, with the text and the day the lookups ask for.
+ * The first half of `readAmendedLaws`, on its own since 29.12.2026 for the
+ * one question that needs no more (`rootCreatesNewLaw`). Nothing is caught
+ * here either: a failure is not an answer (`readAmendedLaws`).
+ */
+async function wantedLawsOf(root: ProcedureRoot): Promise<{ asOf: string | null; text: DraftText; wanted: WantedLaw[] }> {
+  const { gp, inr } = root
+  const isMe = root.ityp === 'ME'
+  // A draft missing from its own GP's list is an answer (`asOf` stays
+  // null); a list that cannot be read is not. A Vorlage or Antrag without
+  // a Begutachtung has no list row: its own record dates it (10.11.2026).
+  const asOf = isMe
+    ? (await getDraftsForGp(gp)).items.find((i) => i.inr === inr)?.arrivedAt || null
+    : (await getGegenstand(gp, root.ityp, inr)).content?.einlangen?.slice(0, 10) || null
+
+  // The draft's own text — never the Regierungsvorlage's: the question is
+  // what the DRAFT proposed to change. Its own source reading, and its own
+  // cache entry under it: this section prefers the Parliament copy of the
+  // Ministerialentwurf, the three sections of the draft page read the RIS
+  // XML (`lawtext/draftArticlesService.ts`).
+  // Without a draft, the item's own first text is the proposal.
+  let text = isMe ? await getDraftArticles(gp, inr, 'parliament-first') : await getRootDraftArticles(root)
+  // A motion of the Bundesrat that files its text as „Gesetzesantrag" or
+  // „Antrag" instead of „Gesetzestext" (`motionTextOf`, 14.11.2026).
+  if (!isMe && root.ityp === 'I' && text.blocks.length === 0) text = await getMotionTextArticles(root)
+  const { blocks, articles } = text
+  let wanted: WantedLaw[] = articles.filter((a) => a.amends).map((a) => ({ title: a.title, bgbl: a.bgbl, clause: a.clause, number: a.number }))
+
+  // A single-law Novelle prints no "Artikel" line, and its
+  // Promulgationsklausel reads as an instruction, so `draftArticles` —
+  // which exists to key units by Artikel for the diff join — legitimately
+  // finds nothing to key and returns an empty list (92/ME: 22 blocks, 0
+  // articles). The law it amends is still named, in the clause before the
+  // first instruction, so read it there rather than reporting no law.
+  if (wanted.length === 0) {
+    const fallback = leadingStammnorm(blocks)
+    if (fallback) wanted = [fallback]
+  }
+  // No clause names a law: the title may (`lawsOfTitle`, 14.11.2026).
+  if (wanted.length === 0 && asOf) wanted = (await lawsOfTitle(blocks, asOf)) ?? []
+  return { asOf, text, wanted }
+}
+
+/**
+ * Whether the item makes a new law: `createsNewLaw` of the list below, for a
+ * caller that needs that answer alone (the live count of an Antrag's first
+ * line, `antragAfterMovingLive.ts`). Every named law becomes a row of the
+ * list, so „no law named" is „no row", and the answer is the same one; what
+ * it leaves out is a lookup in RIS per law, for names, links and the last
+ * amendment. Not cached: its two reads are, and its caller keeps its result.
+ */
+export async function rootCreatesNewLaw(root: ProcedureRoot): Promise<boolean> {
+  const { text, wanted } = await wantedLawsOf(root)
+  return createsNewLawFrom(text, wanted.length)
+}
+
+/**
  * **A failure is not an answer** — the rule `kons/konsCache.ts` states for
  * `resolveKonsLaw` and `annex/annexGuardService.ts` for the annex, and this
  * function is the third place it applies.
@@ -215,39 +273,9 @@ export function createsNewLawFrom(text: DraftText, lawCount: number): boolean {
 const readAmendedLaws = defineCachedFunction(
   async (root: ProcedureRoot): Promise<AmendedLawsResponse> => {
     const { gp, inr } = root
-    const isMe = root.ityp === 'ME'
-    // A draft missing from its own GP's list is an answer (`asOf` stays
-    // null); a list that cannot be read is not. A Vorlage or Antrag without
-    // a Begutachtung has no list row: its own record dates it (10.11.2026).
-    const asOf = isMe
-      ? (await getDraftsForGp(gp)).items.find((i) => i.inr === inr)?.arrivedAt || null
-      : (await getGegenstand(gp, root.ityp, inr)).content?.einlangen?.slice(0, 10) || null
-
-    // The draft's own text — never the Regierungsvorlage's: the question is
-    // what the DRAFT proposed to change. Its own source reading, and its own
-    // cache entry under it: this section prefers the Parliament copy of the
-    // Ministerialentwurf, the three sections of the draft page read the RIS
-    // XML (`lawtext/draftArticlesService.ts`).
-    // Without a draft, the item's own first text is the proposal.
-    let text = isMe ? await getDraftArticles(gp, inr, 'parliament-first') : await getRootDraftArticles(root)
-    // A motion of the Bundesrat that files its text as „Gesetzesantrag" or
-    // „Antrag" instead of „Gesetzestext" (`motionTextOf`, 14.11.2026).
-    if (!isMe && root.ityp === 'I' && text.blocks.length === 0) text = await getMotionTextArticles(root)
-    const { blocks, articles } = text
-    let wanted: WantedLaw[] = articles.filter((a) => a.amends).map((a) => ({ title: a.title, bgbl: a.bgbl, clause: a.clause, number: a.number }))
-
-    // A single-law Novelle prints no "Artikel" line, and its
-    // Promulgationsklausel reads as an instruction, so `draftArticles` —
-    // which exists to key units by Artikel for the diff join — legitimately
-    // finds nothing to key and returns an empty list (92/ME: 22 blocks, 0
-    // articles). The law it amends is still named, in the clause before the
-    // first instruction, so read it there rather than reporting no law.
-    if (wanted.length === 0) {
-      const fallback = leadingStammnorm(blocks)
-      if (fallback) wanted = [fallback]
-    }
-    // No clause names a law: the title may (`lawsOfTitle`, 14.11.2026).
-    if (wanted.length === 0 && asOf) wanted = (await lawsOfTitle(blocks, asOf)) ?? []
+    const { asOf, text, wanted: named } = await wantedLawsOf(root)
+    const { blocks } = text
+    let wanted = named
 
     // A clause that names the law and cites no Stammnorm the reader can take
     // („Das Sozialversicherungs-Organisationsgesetz in der Fassung des BGBl.

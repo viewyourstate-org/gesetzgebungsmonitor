@@ -27,7 +27,7 @@ import { todayIso } from '#shared/utils/format'
 import { gapDe } from '#shared/utils/gaps'
 import { parliamentAnnex } from '../annex/annexSource'
 import { getRootLawDiff } from '../diff/lawDiffService'
-import { getRootAmendedLaws } from '../lawtext/amendedLawsService'
+import { rootCreatesNewLaw } from '../lawtext/amendedLawsService'
 import { DERIVED_CACHE } from '../cache/base'
 import { keepIncompleteFor, type Gathered } from '../cache/gathered'
 import { DERIVED_ANALYSIS_TTL_S } from '../cache/ttl'
@@ -68,9 +68,9 @@ async function measureAsMoved(gp: string, inr: number): Promise<AsMovedMeasured>
   try {
     const annex = await parliamentAnnex(gp, inr, 'A')
     if (!annex.html && !annex.pdf) return { counts: null, note: 'none-published', reason: null }
-    // Side by side, as the page asks them.
-    const [laws, comparison] = await Promise.all([getRootAmendedLaws(root), getVorlageTextComparison(root)])
-    if (laws.createsNewLaw) return { counts: null, note: 'new-law', reason: null }
+    // Side by side, as the page asks them; of the laws only what `showsAnnex` reads.
+    const [createsNewLaw, comparison] = await Promise.all([rootCreatesNewLaw(root), getVorlageTextComparison(root)])
+    if (createsNewLaw) return { counts: null, note: 'new-law', reason: null }
     if (!comparison.available) return { counts: null, note: 'unreadable', reason: comparison.unavailableReason }
     const counts = annexAsMovedCounts(comparison.rows)
     return { counts, note: counts ? 'counted' : 'no-change', reason: null }

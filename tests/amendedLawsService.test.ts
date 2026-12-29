@@ -38,7 +38,7 @@ function risSearch(...laws: [string, string, string, string, string][]) {
   }))
   return { OgdSearchResult: { OgdDocumentResults: { OgdDocumentReference: refs } } }
 }
-const { getAmendedLaws, getRootAmendedLaws, createsNewLawFrom } = await import('../server/utils/lawtext/amendedLawsService')
+const { getAmendedLaws, getRootAmendedLaws, rootCreatesNewLaw, createsNewLawFrom } = await import('../server/utils/lawtext/amendedLawsService')
 const { parseParliamentHtml } = await import('../server/utils/lawtext/parliamentHtml')
 const { draftArticles } = await import('../server/utils/lawtext/draftArticles')
 const { motionTextOf } = await import('../server/utils/diff/stationDocuments')
@@ -262,6 +262,28 @@ describe('createsNewLaw only on positive evidence (14.11.2026)', () => {
     })
     getMotionTextArticles.mockResolvedValue({ blocks: [], articles: [] } as never)
     expect(await getRootAmendedLaws({ gp: 'XXVI', ityp: 'I', inr: 627 })).toMatchObject({ createsNewLaw: false, laws: [], unread: 'no-text' })
+  })
+
+  it('answers „new law?" alone as the list does, without a lookup per law (`rootCreatesNewLaw`, 29.12.2026)', async () => {
+    const root = { gp: 'XXVII', ityp: 'A' as const, inr: 51 }
+    getGegenstand.mockResolvedValue({ content: { einlangen: '2020-02-14T00:00:00' } } as never)
+    resolveKonsLaw.mockResolvedValue({ gesetzesnummer: '10000138', kurztitel: 'Bundes-Verfassungsgesetz', paragraphs: {} } as never)
+    const cases = [
+      // A Stammgesetz; a law the title names; a text whose law RIS does not hold under the title's name.
+      { text: NEW_LAW, ris: risSearch(), expected: true },
+      { text: BVG_51, ris: risSearch(['10000138', 'Bundes-Verfassungsgesetz', 'B-VG', 'BGBl. Nr.', '1/1930']), expected: false },
+      { text: BVG_51, ris: risSearch(), expected: false },
+    ]
+    for (const { text, ris, expected } of cases) {
+      getRootDraftArticles.mockResolvedValue(text as never)
+      konsJson.mockResolvedValue(ris)
+      resolveKonsLaw.mockClear()
+      getBgblIssueDate.mockClear()
+      expect(await rootCreatesNewLaw(root)).toBe(expected)
+      expect(resolveKonsLaw).not.toHaveBeenCalled()
+      expect(getBgblIssueDate).not.toHaveBeenCalled()
+      expect((await getRootAmendedLaws(root)).createsNewLaw).toBe(expected)
+    }
   })
 
   it('keeps „neues Gesetz" for a Stammgesetz', async () => {

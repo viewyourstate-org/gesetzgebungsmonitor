@@ -51,7 +51,7 @@ vi.mock('../server/utils/parliament/vorlageTexts', () => ({
   getVorlageTextComparison: vi.fn(async (root: ProcedureRoot) => answer('comparison', root, annex.comparison)),
 }))
 vi.mock('../server/utils/lawtext/amendedLawsService', () => ({
-  getRootAmendedLaws: vi.fn(async (root: ProcedureRoot) => ({ createsNewLaw: answer('laws', root, annex.createsNewLaw) })),
+  rootCreatesNewLaw: vi.fn(async (root: ProcedureRoot) => answer('laws', root, annex.createsNewLaw)),
 }))
 
 const { countAfterMovingLive, countAsMovedLive, measureAfterMoving } = await import('../server/utils/parliament/antragAfterMovingLive')

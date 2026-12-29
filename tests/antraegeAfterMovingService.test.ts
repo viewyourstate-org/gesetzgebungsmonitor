@@ -82,7 +82,7 @@ vi.mock('../server/utils/diff/lawDiffService', () => ({
 vi.mock('../server/utils/annex/annexSource', () => ({
   parliamentAnnex: vi.fn(async () => ({ html: sources.annexListed ? { label: 'Textgegenüberstellung', url: 'https://www.parlament.gv.at/dokument/x' } : null, pdf: null })),
 }))
-vi.mock('../server/utils/lawtext/amendedLawsService', () => ({ getRootAmendedLaws: vi.fn(async () => ({ createsNewLaw: false })) }))
+vi.mock('../server/utils/lawtext/amendedLawsService', () => ({ rootCreatesNewLaw: vi.fn(async () => false) }))
 /** One § with a change, after `annexMs`. */
 vi.mock('../server/utils/parliament/vorlageTexts', () => ({
   getVorlageTextComparison: vi.fn(async (root: ProcedureRoot) => {
