@@ -291,6 +291,31 @@ What an entry holds, and the other areas: `docs/decisions.md`.
   | `/daten` | The header's way to the pages about the data, one line each, and no fact of its own |
   | `/feedback` | What readers wrote to the monitor, as rewrites, what became of it, and what changed on the monitor. What is stored and for how long stands on `/datenschutz#feedback` |
   | `/ueber` | What the monitor is, its limits, how to subscribe and support |
+- **The legal pages name the kind, never the inventory** (maintainer). A
+  sentence there says whose data, what kind, what for, from where, to whom
+  and how long, or which publisher under which terms, and the limit that
+  holds. Fields, files, caches, counting keys, durations of settings and the
+  Länder one by one stay out: no law asks for them, and they changed
+  `/datenschutz` and `/quellen` with almost every reader.
+  - **`/datenschutz` changes when the answer to one of these does:** whose
+    personal data, what kind, what for and on which legal basis, from which
+    kind of source, who receives it, how long it is kept, what stays in the
+    reader's browser. Storage that holds no personal data is one sentence
+    under „Hosting".
+  - **`/quellen` changes when** a source comes or goes, its licence or
+    terms change, a publisher excludes or permits something, or the monitor
+    shows as text what it only linked or counted. Not for a new field, page
+    or reader of a source that stands there under the same terms.
+  - **Exact stays what a right turns on:** the publisher's own words for its
+    terms, text shown (by kind of document), what a source excludes or
+    leaves without a licence, who is named, and how long a reader's own
+    words, a mail or a name are kept, as a figure or as an event.
+  - **A „kein" or „nie" stands only where a test, a house rule or a comment
+    at the code that could break it holds it.**
+  - **The test:** a sentence that a refactoring could make untrue, with
+    nothing changed for a person, a publisher or a licence, is too detailed.
+    The detail's home is the code, `/zugriffe` for what is counted, and the
+    credit line at the content.
 - **The Medieninhaber and controller is the Verein** (maintainer). Its name,
   register number, address and board stand once, in
   `app/utils/publisher.ts`; `/impressum#owner` and `/datenschutz#controller`

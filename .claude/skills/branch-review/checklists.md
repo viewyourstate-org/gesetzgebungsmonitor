@@ -128,7 +128,11 @@ bullets of CLAUDE.md in full: each carries its condition.
 - **Legal pages:** could the change make a sentence on `/impressum`,
   `/datenschutz`, `/quellen` or `/ueber` untrue, or leave something unsaid?
   Read the pages and quote the sentence. CLAUDE.md lists the typical
-  causes. Does the change state a fact a second page already states?
+  causes. Does the change state a fact a second page already states? Does
+  an edit to one of them add an item of an inventory (a field, a file, a
+  cache, a duration of a setting, a Land by name) where the page already
+  names the kind (`legal.md`, „The legal pages name the kind, never the
+  inventory")?
 - **Sources and licences:** does a new or changed source carry its licence,
   stated on `/quellen` and at the content, in the terms CLAUDE.md gives per
   source and per kind of data? Is any licence claim broader than that? A

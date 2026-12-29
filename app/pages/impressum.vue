@@ -86,10 +86,7 @@ const boardLine = boardLineOf(PUBLISHER.board)
       <p>
         Betrieb einer nichtkommerziellen Informationsplattform zur
         Gesetzgebung in Österreich: Aufbereitung öffentlich zugänglicher
-        Daten zu Entwürfen des Bundes und der Länder, ihren
-        Begutachtungsfristen und Stellungnahmen, zum weiteren Verlauf bis zur
-        Kundmachung, zum EU-Recht, das sie umsetzen, und zu den Anliegen an
-        den Bund.
+        Daten dazu, wie Gesetze entstehen und wo man sich beteiligen kann.
       </p>
       <p>
         Der Zweck des Vereins, im Wortlaut seiner Statuten (§ 2):

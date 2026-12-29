@@ -12,8 +12,9 @@
  *
  * SWITCHING ONE ON is removing its entry. Everything that says or offers
  * what is read is derived from this list: the lists' gap sentences and
- * filters, their opening lines, `/quellen`, `/datenschutz`. So one line
- * does it, and `tests/closedSources.test.ts` holds it to that. Two things
+ * filters, their opening lines and `/quellen` (`/datenschutz` names no
+ * Land). So one line does it, and `tests/closedSources.test.ts` holds it
+ * to that. Two things
  * it does not do: the cells of `datenlage.ts` say what a source publishes
  * and are read anew by hand, and so is the vision (`visionBestand.ts`,
  * `visionHaekchen.ts`, `WODURCH` in `visionPrompt.ts`). And

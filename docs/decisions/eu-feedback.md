@@ -53,10 +53,10 @@ holds, and the other areas: `docs/decisions.md`.
 
 - **The newest 1,000 are read when the block nears the viewport, more only on
   request, up to 5,000** (`EU_FEEDBACK_AUTO_PAGES`, `EU_FEEDBACK_MAX_PAGES`;
-  `/datenschutz` states it), never with the page or ahead of a reader. A
-  higher automatic limit was rejected: requests grow with the window at 2.5 s
-  a page, and the largest windows are campaigns of persons, who are only
-  counted.
+  the block's „Methode" states it), never with the page or ahead of a
+  reader. A higher automatic limit was rejected: requests grow with the
+  window at 2.5 s a page, and the largest windows are campaigns of persons,
+  who are only counted.
 
 The steps, and what happens when the list moves between two reads:
 `portalFeedback.ts`, `portalService.ts`.

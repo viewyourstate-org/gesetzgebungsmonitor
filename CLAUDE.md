@@ -84,10 +84,15 @@ Why the tool exists and why it should work: `docs/why-this-tool.md`.
 - **Every code change, wherever it is made, is held against the legal
   pages:** `/impressum`, `/datenschutz`, `/quellen` and `/ueber`. If it could
   make a sentence there untrue or leave something unsaid, read the pages and
-  adjust them in the same change. Typical causes: a new or changed source, a
-  field or a name newly shown or withheld, anything stored, cached or
-  counted, a cookie, a third party, hosting, money, a feature added or
-  removed. Each fact stands on one page (`docs/decisions/legal.md`).
+  adjust them in the same change. The pages name the kind, never the
+  inventory, so most changes touch none. What does: a new or changed source
+  or licence, text of a source newly shown, a name newly shown or withheld,
+  a new kind of personal data, purpose, recipient or storage period,
+  anything kept in the reader's browser, a cookie, a third party, hosting,
+  money, a feature a page describes. Not: a new field, cache, file or
+  counting key of a kind the page already names. Each fact stands on one
+  page (`docs/decisions/legal.md`, „The legal pages name the kind, never the
+  inventory").
 - An edit to a legal page is named to the maintainer with its old and new
   wording, never made in passing. What the pages claim in law (a licence, a
   legal basis, who is named) changes only with the maintainer's decision.

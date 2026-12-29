@@ -187,9 +187,13 @@ Work on a local branch (`ship` skill, step 0).
      rule at `EU_READER_VERSION` (`server/utils/eu/readerVersion.ts`).
    - The reader's header describes the page; correct it, with the date.
    - A rule that outlives the fix goes into the area file.
-   - If an address the legal pages show has changed, or a field is newly
-     shown or withheld, name the old and the new wording to the maintainer
-     before editing `/quellen` or its neighbours.
+   - If an address the legal pages show has changed, or the fix changes
+     what they say by its kind (a source or its terms, text newly shown, a
+     name newly shown or withheld), name the old and the new wording to the
+     maintainer before editing `/quellen` or its neighbours. A field more or
+     less of a source that stands there changes no page
+     (`docs/decisions/legal.md`, „The legal pages name the kind, never the
+     inventory").
 5. **Prove it.** Run `pnpm test`, the three typechecks and `pnpm lint`. Then
    read the live page once more through the fixed reader and compare its
    rows with the page as a browser shows it: every draft there, none

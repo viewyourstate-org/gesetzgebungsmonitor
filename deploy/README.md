@@ -148,8 +148,9 @@ ssh $S 'diff /root/Caddyfile.bak /etc/caddy/Caddyfile
   again (`KEPT_LAENDER` says which Länder, and which with documents); of the
   documents it stores no covering letter, no Stellungnahme, no file a Land gives
   no name and nothing a host's `robots.txt` excludes. `/datenschutz`
-  („Hosting") says so. What the store already holds against one of these
-  rules (taken before the rule existed, or before it was widened) the daily
+  („Hosting") says it of the Stellungnahmen. What the store already holds
+  against one of these rules (taken before the rule existed, or before it
+  was widened) the daily
   run leaves alone; its summary line in the journal says how many such files
   there are. After a deploy that adds or widens a rule, list what would go,
   read it, then remove exactly what was listed:
@@ -180,7 +181,7 @@ ssh $S 'diff /root/Caddyfile.bak /etc/caddy/Caddyfile
   After a deploy that takes a Land out of `KEPT_LAENDER`, its rows leave the
   daily lists stored so far in the same two steps, by commands of their own.
   Neither asks a host, and the daily job need not be waited for. Until the
-  second has run, the sentence on `/datenschutz` is not true of the lists:
+  second has run, the lists still hold rows the job no longer keeps:
 
   ```sh
   ssh root@<SERVER_IP> 'runuser -u app -- node /usr/local/lib/begutachtungs-monitor/laender-archive.mjs --prune-lists'

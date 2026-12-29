@@ -9,6 +9,17 @@
  * and what they do not is `/vision`; how names are handled is `/datenschutz#names`.
  * Neither is repeated here.
  *
+ * What is taken is named by its kind, never field by field (29.12.2026,
+ * maintainer; docs/decisions/legal.md, „The legal pages name the kind, never
+ * the inventory"): „Angaben zum Verfahren" and not titles, numbers, dates
+ * and committees, which changed this page with almost every new row of a
+ * detail page. Three things stay exact, because a licence turns on them:
+ * the publisher's own words for its terms, what is shown as text (named by
+ * the kind of document), and what a publisher excludes or leaves without a
+ * licence. That the material is shortened and rearranged is said once, in
+ * the page's first paragraph (CC BY 4.0, 3(a)(1)(B); the Commission's
+ * notice asks for the same), no longer at the two entries of the EU.
+ *
  * Per dataset, never across the board. How each reading came about, so the
  * wording is not levelled again:
  *   - RIS (22.11.2026): the entry names the Land law in force and the
@@ -47,21 +58,12 @@
  *     stated. Wien states CC BY 4.0 for its pages; Tirol's
  *     Verordnungsentwürfe come from data.gv.at under CC BY 4.0. That the
  *     comparisons read the Länder's documents is said once (15.11.2026).
- *     Since 05.12.2026 the paragraph says what is shown and leaves what is
- *     missing of it to the Land's list and the draft's page (until
- *     23.12.2026 to `/datenlage`): „je Land so weit, wie es sie
- *     veröffentlicht" claimed more than the readers do (then no Landtag
- *     steps for Burgenland, Steiermark and Vorarlberg; no Stellungnahmen for
- *     Niederösterreich and Vorarlberg, which publish them), and a second
- *     account of the readers beside theirs drifts. It names the
- *     Ausschussbericht, read as text for Oberösterreich, from 12.12.2026
- *     to 15.12.2026 the text the Landtag passed, read for Tirol until its
- *     Landtag said it does not let programs read its Landtagsevidenz, and
- *     since 17.12.2026 again, read for Steiermark (`LAND_PLENUM_TEXT.stmk`:
- *     the Landtagsbeschluss's „Gesetzestext") and since 26.12.2026 for
- *     Vorarlberg (the „Gesetzesbeschluss" on the page of the
- *     Gesetzesvorhaben) and since 27.12.2026 for Burgenland (the Landtag's
- *     register, `bgldLandtag.ts`), and keeps
+ *     The paragraph says what is shown by its kind and leaves what is
+ *     missing of it to the Land's list and the draft's page: „je Land so
+ *     weit, wie es sie veröffentlicht" claimed more than the readers do,
+ *     and a second account of the readers beside theirs drifts. Which
+ *     document is read as text for which Land stands at the readers
+ *     (`LAND_PLENUM_TEXT`, `LAND_COMMITTEE_TEXT`, `bgldLandtag.ts`). It keeps
  *     „Stellungnahmen verlinkt er beim Land" word for word, because
  *     `docs/decisions/legal.md` rests a rule on that sentence.
  *   - Oberösterreich has an entry of its own since 05.12.2026 (maintainer):
@@ -80,11 +82,10 @@
  *     as „no permission" (maintainer, 05.12.2026). The credit lines name
  *     „Land Oberösterreich" (`landPublisherDe`).
  *   - Volksbegehren (05.12.2026): the entry says what is shown of them,
- *     as the Begutachtung's does; until then it named no field at all.
- *     Since 08.12.2026 also the topics (of every Anliegen) and a
- *     Volksbegehren's Wortlaut, read from its Beilage (not its Begründung),
- *     and the Bundeswahlbehörde's total of the Eintragungen the same Beilage
- *     reprints (`docs/research/volksbegehren-eintragung.md`). No licence is
+ *     as the Begutachtung's does: facts of the procedure, and from the
+ *     Beilage (not its Begründung) the Wortlaut and the Bundeswahlbehörde's
+ *     total of the Eintragungen it reprints
+ *     (`docs/research/volksbegehren-eintragung.md`). No licence is
  *     claimed for the Beilage: the entry says what is shown, not that
  *     Parliament's „freie Werke" covers it.
  *
@@ -232,7 +233,9 @@ const TIROL_VERORDNUNGEN = LAND_ADDRESSES.t.verordnungen
     <p class="mt-3 leading-relaxed text-ink-secondary">
       Alle Daten stammen aus amtlichen Quellen, und jede hat eigene
       Bedingungen. Bei jedem Text auf einer Entwurfsseite steht, woher er
-      stammt; Gliederung und Markierung sind vom Monitor. Was der Bund und die
+      stammt. Der Monitor gibt das Material der Quellen gekürzt und in
+      eigener Darstellung wieder: Gliederung und Markierung sind von ihm.
+      Was der Bund und die
       Länder zu einem Gesetzesentwurf veröffentlichen und was nicht, steht unter
       <NuxtLink :to="VISION_OVERVIEW_PATH" class="link-inline">{{ PAGE_NAME_DE[VISION_GAPS_PATH] }}</NuxtLink>.
     </p>
@@ -243,10 +246,8 @@ const TIROL_VERORDNUNGEN = LAND_ADDRESSES.t.verordnungen
           <dt>Rechtsinformationssystem des Bundes (Bundeskanzleramt)</dt>
           <dd>
             <ExternalLink :href="CC_BY" class="link-inline">CC BY 4.0</ExternalLink>.
-            Entwurfstexte, Vorblätter und Erläuterungen der Ministerien, Beginn und Ende
-            der Begutachtungsfristen,
-            Textgegenüberstellungen, die Regierungsvorlagen der
-            Bundesregierung mit ihren Erläuterungen, geltendes Bundes- und
+            Die Entwürfe der Ministerien mit ihren Dokumenten und Fristen,
+            die Regierungsvorlagen, geltendes Bundes- und
             Landesrecht, das Bundesgesetzblatt und die Landesgesetzblätter.
           </dd>
         </div>
@@ -259,25 +260,17 @@ const TIROL_VERORDNUNGEN = LAND_ADDRESSES.t.verordnungen
             „ohne Lizenzierung frei nutzbar“. Regierungsvorlagen, Anträge
             mit den Textgegenüberstellungen der Parlamentsdirektion dazu,
             Abänderungsanträge, Staatsverträge, Ausschussberichte und
-            Beschlüsse, samt den Abstimmungen nach Klubs, den Klubs, die
-            einen Antrag einbringen, den Themen, die das Parlament Vorlagen
-            und Anträgen zuordnet, und den Wortmeldungen in den Debatten
-            (Name, Klub, Wortmeldungsart). Aus den Berichten der
-            Ausschüsse des Nationalrates liest der Monitor, wie der Ausschuss
-            über eine Vorlage oder einen Initiativantrag und über
-            Abänderungsanträge dazu abgestimmt hat, ob er den Text geändert
-            hat und ob er Auskunftspersonen angehört hat.
+            Beschlüsse: Angaben zu ihrem Verlauf, etwa Schritte,
+            Abstimmungen und Wortmeldungen, und Text aus den Dokumenten.
           </dd>
         </div>
         <div id="parlament-korrespondenz">
           <dt>Parlamentsdirektion: Parlamentskorrespondenz</dt>
           <dd>
             <ExternalLink :href="CC_BY" class="link-inline">CC BY 4.0</ExternalLink>,
-            nach dem Parlament „inklusive Text“. Der Monitor zeigt Datum und
-            Titel der Meldungen über einen Gegenstand an dem Schritt, über
-            den sie berichten, verlinkt den Abschnitt der Meldung zu diesem
-            Gegenstand und zeigt seine Überschrift, wo er eine hat und sie mehr
-            sagt als der Titel.
+            nach dem Parlament „inklusive Text“. Der Monitor zeigt Datum,
+            Titel und Überschriften der Meldungen über einen Gegenstand und
+            verlinkt sie.
           </dd>
         </div>
         <div id="parlament-protokolle">
@@ -303,26 +296,24 @@ const TIROL_VERORDNUNGEN = LAND_ADDRESSES.t.verordnungen
             Ergebnislisten und Geschichtsseiten:
             <ExternalLink :href="CC_BY" class="link-inline">CC BY 4.0</ExternalLink>.
             Petitionen an den Nationalrat und an den Bundesrat und
-            parlamentarische Bürgerinitiativen, samt der Zahl der
-            Unterstützungen, den Themen, die das Parlament ihnen zuordnet,
-            den Wortmeldungen in den Debatten und den überreichenden
-            Abgeordneten. Für Volksbegehren führt das Parlament keinen
+            parlamentarische Bürgerinitiativen, mit Angaben zu ihrem Verlauf
+            und der Zahl der Unterstützungen. Für Volksbegehren führt das Parlament keinen
             eigenen Datensatz und nennt keine Lizenz; der Monitor zeigt von
-            ihnen Titel, Daten, Themen, die Schritte im Nationalrat und die
-            Wortmeldungen in den Debatten, dazu ihren Wortlaut und die Zahl
+            ihnen Angaben zum Verfahren, dazu ihren Wortlaut und die Zahl
             der gültigen Eintragungen, wie sie die Bundeswahlbehörde
             festgestellt hat, aus der Beilage, in der der Nationalrat das
-            Volksbegehren abdruckt. Die Wortmeldungen – wer wann gesprochen
-            hat – übernimmt er als Tatsachen, nicht als Werk.
+            Volksbegehren abdruckt. Die Wortmeldungen in den Debatten über
+            ein Volksbegehren – wer wann gesprochen hat – übernimmt er als
+            Tatsachen, nicht als Werk.
           </dd>
         </div>
         <div id="parlament-begutachtung">
           <dt>Parlamentsdirektion: Begutachtungsverfahren</dt>
           <dd>
-            Keine Open-Data-Lizenz. Der Monitor zeigt Fristen,
-            Geschäftszahlen, die Zahl der Einreichungen, die
-            Kurzinformation des Parlaments zu einem Entwurf und die Themen, die
-            es ihm zuordnet. Im
+            Keine Open-Data-Lizenz. Der Monitor zeigt Angaben zum Verfahren,
+            etwa Fristen, Themen, Geschäftszahlen und die Zahl der
+            Einreichungen, und die Kurzinformation des Parlaments zu einem
+            Entwurf. Im
             Textvergleich zeigt er Gesetzestext und Erläuterungen in der
             Fassung des Parlaments – Dokumente des Ministeriums, die das RIS unter
             CC BY 4.0 führt.
@@ -346,22 +337,16 @@ const TIROL_VERORDNUNGEN = LAND_ADDRESSES.t.verordnungen
 
     <ProseSection id="laender" heading="Länder">
       <p>
-        Von den Seiten der Länder und Landtage zeigt der Monitor Titel und
-        Frist der Entwürfe, wer sie wann beschlossen hat und das
-        Landesgesetzblatt dazu, wo das Land das beim Entwurf nennt, die
-        Schritte im Landtag samt den Abstimmungen und den
-        Abänderungsanträgen (Klub, betroffene Paragraphen, Ergebnis), wo die
-        Quelle sie nennt,
-        von den Initiativanträgen
-        {{ landtageDe(LAND_ANTRAEGE_READ) }}
-        Titel, Nummer, Daten, Stand, Ausschuss und, wo das Register sie nennt,
-        die Klubs, die sie eingebracht haben, und die Namen der Organisationen,
-        die Stellung genommen haben, in Oberösterreich auch
-        die Kurzinformation des Landes und seine Hinweise zu einem Entwurf.
-        Aus Entwurf, Erläuterungen,
-        Textgegenüberstellung, Vorlage, Ausschussbericht und dem Text, den
-        der Landtag beschlossen hat, zeigt er Stellen im Wortlaut, jeweils
-        mit Link auf das Dokument. Stellungnahmen
+        Von den Seiten der Länder und Landtage zeigt der Monitor Angaben zu
+        den Entwürfen, zu ihrem Weg bis zum Landesgesetzblatt und zu den
+        Initiativanträgen
+        {{ landtageDe(LAND_ANTRAEGE_READ) }},
+        etwa Titel, Fristen, Beschlüsse und Abstimmungen, dazu die Namen der
+        Organisationen, die Stellung genommen haben. Aus den amtlichen
+        Texten zu einem Entwurf – dem Entwurf mit Erläuterungen und
+        Textgegenüberstellung, den Dokumenten des Landtags und, wo es eine
+        gibt, der Beschreibung des Landes – zeigt er Stellen im Wortlaut,
+        jeweils mit Link auf die Quelle. Stellungnahmen
         verlinkt er beim Land. Was davon bei einem Land fehlt, steht in
         seiner Liste und auf der Seite des Entwurfs.
       </p>
@@ -412,7 +397,7 @@ const TIROL_VERORDNUNGEN = LAND_ADDRESSES.t.verordnungen
             Aus den Registern der Landtage von
             <template v-for="(land, i) in ANTRAG_REGISTERS" :key="land.name"><template v-if="i">{{ i === ANTRAG_REGISTERS.length - 1 ? ' und ' : ', ' }}</template><ExternalLink :href="land.href" class="link-inline">{{ land.name }}</ExternalLink></template>
             zeigt der Monitor zu jedem Antrag von Abgeordneten, der einen
-            Gesetzesentwurf trägt, Titel, Nummer, Daten, Stand, Ausschuss und
+            Gesetzesentwurf trägt, Angaben zum Antrag und zu seinem Stand und
             die Klubs, wo das Register sie nennt, mit Link auf den Antrag im
             Register. Abgeordnete nennt er nicht, den Text eines Antrags zeigt
             er nicht. Auf data.gv.at steht
@@ -449,9 +434,8 @@ const TIROL_VERORDNUNGEN = LAND_ADDRESSES.t.verordnungen
               (<ExternalLink :href="BGLD_LANDTAG.href" class="link-inline">{{ BGLD_LANDTAG.label }}</ExternalLink>)
               gilt die Antwort nicht; dort steht kein Hinweis auf eine Lizenz (siehe
               <a href="#landtag-antraege" class="link-inline">„Anträge in den Landtagen“</a>).
-              Aus seinem Register liest der Monitor auch, was im Landtag aus
-              einem Gesetzesentwurf wurde: die Regierungsvorlage, den
-              Ausschuss, die Abstimmung und den beschlossenen Text.
+              Aus seinem Register liest der Monitor auch den Weg eines
+              Gesetzesentwurfs durch den Landtag, samt dem beschlossenen Text.
             </template>
           </dd>
         </div>
@@ -512,10 +496,9 @@ const TIROL_VERORDNUNGEN = LAND_ADDRESSES.t.verordnungen
               href="https://eur-lex.europa.eu/content/legal-notice/legal-notice.html?locale=de"
               class="link-inline"
             >rechtlichen Hinweis</ExternalLink>
-            der Public Domain widmet (CC0 1.0). Zu Rechtsakten und Vorschlägen
-            der Kommission: Titel, Nummern, Daten, Fristen, Fundstellen und die
-            Schritte des Verfahrens; zu Richtlinien die Maßnahmen, die
-            Österreich als Umsetzung gemeldet hat. Die Texte der Rechtsakte
+            der Public Domain widmet (CC0 1.0): zu Rechtsakten und Vorschlägen
+            der Kommission, zu ihrem Verfahren und dazu, was Österreich als
+            Umsetzung einer Richtlinie gemeldet hat. Die Texte der Rechtsakte
             verlinkt der Monitor auf
             <ExternalLink :href="EU_ADDRESSES.eurLex.href" class="link-inline">EUR-Lex</ExternalLink>.
           </dd>
@@ -525,10 +508,8 @@ const TIROL_VERORDNUNGEN = LAND_ADDRESSES.t.verordnungen
           <dd>
             <ExternalLink :href="CC_BY" class="link-inline">CC BY 4.0</ExternalLink>
             für Inhalte der Kommission, laut ihrem
-            <ExternalLink href="https://commission.europa.eu/legal-notice_de" class="link-inline">rechtlichen Hinweis</ExternalLink>;
-            der Monitor gibt sie gekürzt und in eigener Darstellung wieder.
-            Vorhaben mit offener Rückmeldefrist und je Vorhaben Titel,
-            Stadium, Art des Rechtsakts, Zeitraum und Zahl der Rückmeldungen,
+            <ExternalLink href="https://commission.europa.eu/legal-notice_de" class="link-inline">rechtlichen Hinweis</ExternalLink>.
+            Angaben zu Vorhaben der Kommission und ihren Rückmeldefristen,
             vom
             <ExternalLink
               :href="EU_ADDRESSES.portal.href"
@@ -544,11 +525,8 @@ const TIROL_VERORDNUNGEN = LAND_ADDRESSES.t.verordnungen
           <dd>
             <ExternalLink :href="CC_BY" class="link-inline">CC BY 4.0</ExternalLink>
             für Inhalte der Europäischen Union, laut ihrem
-            <ExternalLink href="https://european-union.europa.eu/legal-notice_de" class="link-inline">rechtlichen Hinweis</ExternalLink>;
-            der Monitor gibt sie gekürzt und in eigener Darstellung wieder.
-            Titel, Stand, die Tage des Verfahrens, die Zahl der
-            Unterstützungen und die Links zum Sammelsystem und zur Antwort der
-            Kommission, vom
+            <ExternalLink href="https://european-union.europa.eu/legal-notice_de" class="link-inline">rechtlichen Hinweis</ExternalLink>.
+            Angaben zu den Initiativen und ihrem Verfahren, vom
             <ExternalLink :href="EU_ADDRESSES.eci.href" class="link-inline">Register</ExternalLink>.
             Namen von Organisatorinnen, Organisatoren und Geldgebern, Logos
             und die Texte der Initiativen übernimmt der Monitor nicht.

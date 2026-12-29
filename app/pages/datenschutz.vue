@@ -7,6 +7,15 @@
  * describes something this project does not do. A statement claiming
  * processing that does not happen is as wrong as one that conceals some.
  *
+ * It names the kind, never the inventory (29.12.2026, maintainer;
+ * docs/decisions/legal.md, „The legal pages name the kind, never the
+ * inventory"): whose data, what kind, what for, from where, to whom, how
+ * long, and what stays in the reader's browser. Which cache holds which
+ * document of which Land for how long, and the keys the count uses, stand
+ * at the code; `/zugriffe` shows what is counted. A sentence that a
+ * refactoring could make untrue without anything changing for a person is
+ * too detailed for this page.
+ *
  * Evidence for the claims here, so it can be changed along at the next
  * infrastructure change:
  *   - no access logs: the Caddyfile in deploy/bootstrap.sh has no `log`
@@ -15,39 +24,29 @@
  *     the global log filter there (01.12.2026);
  *   - the IP address in memory for a while after the request (01.12.2026):
  *     server/utils/http/rateLimit.ts keeps it (an IPv6 address as its /64)
- *     with a count and a time. A key goes at the first sweep after its budget
- *     has refilled, and since 02.12.2026 a timer sweeps every minute
- *     (server/utils/http/limiters.ts): four minutes at the longest, for
- *     whoever sent feedback, two to three otherwise. So the sentence says
- *     „höchstens wenige Minuten“ since that day (maintainer); „meist“ stood
- *     there while the sweep waited for a request. No figure: it would tie
- *     the page to a setting. A longer budget or interval makes the sentence
- *     untrue (tests/rateLimit.test.ts);
+ *     with a count and a time, and a timer sweeps every minute
+ *     (server/utils/http/limiters.ts): four minutes at the longest. The
+ *     sentence says „höchstens wenige Minuten“ (maintainer) and no figure,
+ *     which would tie the page to a setting. A longer budget or interval
+ *     makes the sentence untrue (tests/rateLimit.test.ts);
  *   - no third parties at runtime: the fonts live in public/fonts, no CDN,
  *     no analytics service;
- *   - page views counted as daily sums and nothing else (30.10.2026):
- *     server/plugins/zaehlung.ts and server/utils/zaehlung/ — the class of
- *     the page, a bot flag from the user agent and the kind of program from
- *     a closed list (`programmArt`, 15.12.2026), the referrer's host; for the
- *     feed and the calendar the subscription (server/utils/zaehlung/abos.ts)
- *     and the subscribers a listed feed service states in its user agent
- *     (`abonnentenLautDienst`, server/utils/zaehlung/bots.ts), never for a
- *     list's feed or calendar (`abonnentenGelten`, abos.ts: every filter is
- *     an address of its own); a list's feed also by each filter value on its own from
- *     a closed set, never the combination (22.12.2026,
- *     `filterZaehlSchluessel`, server/utils/zaehlung/filter.ts), the search
- *     term only as `gesetzt`; no address, no user agent, no cookie is
- *     stored. Files under the
- *     StateDirectory, deploy/infrastructure.md; published whole on
- *     /zugriffe;
+ *   - page views counted as daily sums and nothing else:
+ *     server/plugins/zaehlung.ts and server/utils/zaehlung/. Every key
+ *     comes from a closed set (the class of the page, the subscription, a
+ *     filter value of a list's feed and never the combination, the kind of
+ *     program and its provider); the referrer's host is the one free word;
+ *     the search term counts only as `gesetzt`; of a user agent only what
+ *     is read off it is kept, the kind of program and the subscribers a
+ *     listed feed service states. No address, no user agent, no cookie is
+ *     stored, and the one time a day carries is when it was last written.
+ *     Published on /zugriffe, which says what each figure counts;
  *   - no cookie, and in the browser only the reader's own „Gelesen" marks
- *     (19.12.2026, maintainer; `app/utils/readMarks.ts`). No browser
- *     storage from 10.12.2026 until then: the one cookie, `quellen`, went
- *     with the homepage's Länder chips that set it (22.10.2026 to
- *     10.12.2026). The house rule `no-cookie`
- *     (scripts/rules/houseRules.ts) fails on useCookie, setCookie,
- *     document.cookie, a Set-Cookie header and any browser storage outside
- *     that one file, so the sentence cannot turn untrue unnoticed;
+ *     (19.12.2026, maintainer; `app/utils/readMarks.ts`). The house rule
+ *     `no-cookie` (scripts/rules/houseRules.ts) fails on useCookie,
+ *     setCookie, document.cookie, a Set-Cookie header and any browser
+ *     storage outside that one file, so the sentence cannot turn untrue
+ *     unnoticed;
  *   - „Feedback zum Monitor" (30.11.2026), shown only where the feature is
  *     on (`siteFeedback`): what an entry carries and what it never carries,
  *     shared/utils/siteFeedback.ts and server/utils/siteFeedback/; the days
@@ -63,42 +62,47 @@
  *     section names the AI service because the rewrites go to it, and the
  *     bullet under „Was nicht passiert" carries the exception for the same
  *     reason: both change together. No person is named: it is „jemand aus
- *     dem Verein" (maintainer, 30.11.2026), which stays true whoever reads;
+ *     dem Verein" (maintainer, 30.11.2026), which stays true whoever reads.
+ *     This section stays as detailed as it is: free text a reader writes is
+ *     the one place where the monitor receives personal data it did not
+ *     ask for, publishes a rewrite and sends it out of the EU
+ *     (docs/decisions/legal.md, „What `/datenschutz#feedback` … must say");
  *   - the workshops' video room (23.12.2026, maintainer): a link on
  *     `/workshop` and nothing embedded, its provider in
  *     shared/utils/workshop.ts. That nobody records is the Verein's own
  *     practice, held by no code: a recording needs this sentence changed
  *     first;
  *   - processors and locations: deploy/infrastructure.md;
- *   - the stored lists of Stellungnahmen hold no private person's name
- *     (25.12.2026, maintainer): server/utils/parliament/lastgood.ts writes
- *     what the classifier lets through, and server/plugins/
- *     lastGoodStatements.ts deletes at every start what a newer classifier
- *     withholds. One file per Ministerialentwurf, none for a Land's draft;
- *   - what the maps keep of a draft as a file (25.12.2026, maintainer): the
- *     fact and its fingerprint, server/utils/cache/factStore.ts. The
- *     entries on the server were searched for a person's name that day:
- *     none;
- *   - the daily copy of what some Länder take offline (26.12.2026,
- *     maintainer): which Länder, and which with documents, is `KEPT_LAENDER`
- *     in deploy/bin/laender-archive.mjs; tests/laenderArchive.test.ts holds
- *     the sentence to it. That it stores no Stellungnahme „soweit sie als
- *     solche bezeichnet sind" is `withheldReason` there; the condition stands
- *     under „Hosting" and under „Namen", and both change together;
+ *   - what the server holds of the sources, one sentence under „Hosting":
+ *     the caches and the documents' disk (docs/decisions/foundations.md,
+ *     „Caches and memory"), the last list of Stellungnahmen of each
+ *     Ministerialentwurf (server/utils/parliament/lastgood.ts), the facts
+ *     of the maps (server/utils/cache/factStore.ts), what is read of the
+ *     Landtage of Steiermark and Burgenland (stmkPastStore.ts,
+ *     bgldLandtagStore.ts) and the daily copy of what some Länder take
+ *     offline, which has no expiry (deploy/bin/laender-archive.mjs). The
+ *     two limits the sentence states: no text of a Stellungnahme „soweit
+ *     sie als solche bezeichnet sind" (the documents' disk never holds one,
+ *     and `withheldReason` in the archive job; the condition, because a
+ *     Land lists files without saying what they are), and no private
+ *     person's name in a list stored as a file (lastgood.ts writes what the
+ *     classifier lets through, and server/plugins/lastGoodStatements.ts
+ *     deletes at every start what a newer classifier withholds). „Als
+ *     Datei", because the Länder's pages that list Stellungnahmen lie in
+ *     memory as the Land served them (`fetchLandStatementsPage`,
+ *     server/utils/laender/sources.ts);
  *   - private individuals without names: server/utils/parliament/privacy.ts
  *     for Parliament and the Länder, `namedOrganisationOf` in
- *     server/utils/eu/portalFeedback.ts for the Commission's portal (its
- *     limits and the six hours in memory stood in the Impressum's licence
- *     entry until 16.11.2026), and docs/decisions/anliegen.md, „Who is
- *     named", for who is never named there.
+ *     server/utils/eu/portalFeedback.ts for the Commission's portal, whose
+ *     names stay in memory alone, six hours at most (`FEEDBACK_NAMES_TTL_S`,
+ *     docs/decisions/eu-feedback.md: a figure that stays, because it is how
+ *     long a name is kept), and docs/decisions/anliegen.md, „Who is named",
+ *     for who is never named there.
  * Art 14 (names from the official sources) is the part standard texts do not
  * know at all — here it is the actual content, in one section (`names`),
- * which is also where the pages' „Warum ohne Namen" links lead.
+ * which is also where the pages' „Warum ohne Namen" links lead. Its sources
+ * are named by group and stand one by one on `/quellen`.
  */
-import type { LandCode } from '#shared/types'
-import { listDe } from '#shared/utils/draftList/listDe'
-import { LAND_CODES, LAND_DRAFTS_CLOSED, LAND_NAME } from '#shared/utils/laender'
-import { LAND_ANTRAEGE_READ } from '#shared/utils/landAntraege'
 import { isSiteFeedbackOn, SITE_FEEDBACK_KEEP_DAYS } from '#shared/utils/siteFeedback'
 import { REPORT_LABEL_DE } from '~/utils/contact'
 import { PAGE_NAME_DE } from '#shared/utils/pageNames'
@@ -112,16 +116,6 @@ usePageSeo({
 
 const contact = useContact()
 const siteFeedback = isSiteFeedbackOn(useRuntimeConfig().public.siteFeedback)
-/* The Länder whose own pages name who sent a Stellungnahme, as far as they are read (`LAND_DRAFTS_CLOSED`).
-   Tirol's stand at its Verordnungsentwürfe, which come from data.gv.at: the sentence names that source by itself. */
-const STATEMENT_LANDS: readonly LandCode[] = ['bgld', 'ktn', 'sbg', 'vbg', 'w']
-const statementLands = listDe(STATEMENT_LANDS.filter((land) => !LAND_DRAFTS_CLOSED.includes(land)).map((land) => LAND_NAME[land]))
-/* The Landtage whose pages are read and hold names: four for the drafts'
-   way through the Landtag (Salzburg's its documents), and those whose
-   register of motions is read (`LAND_ANTRAEGE_READ`). */
-const landtageRead = listDe(LAND_CODES
-  .filter((land) => ['bgld', 'ooe', 'sbg', 'stmk'].includes(land) || LAND_ANTRAEGE_READ.includes(land))
-  .map((land) => LAND_NAME[land]))
 </script>
 
 <template>
@@ -176,40 +170,30 @@ const landtageRead = listDe(LAND_CODES
 
     <ProseSection id="zaehlung" heading="Zählung der Seitenaufrufe">
       <p>
-        Der Monitor zählt Seitenaufrufe je Art der Seite und Tag – etwa
-        „Entwürfe des Bundes“, nicht den einzelnen Entwurf; die Entwürfe der
-        Länder zusätzlich je Land –, und er zählt, von
-        welcher Domain ein Besuch kam – die Adresse der verweisenden Seite
-        ohne Pfad, also etwa <code>www.parlament.gv.at</code>, nicht die
-        Unterseite. Abrufe des RSS-Feeds und des Fristen-Kalenders zählt er
-        zusätzlich je Quelle oder Liste, die das Abonnement verfolgt – etwa den
-        Bund, ein Ministerium, ein Land oder die Liste „Entwürfe des Bundes“.
-        Bei Feeds einer gefilterten Liste zählt er
-        außerdem, wie oft jeder gewählte Filterwert abgerufen wurde – etwa
-        „Stellungnahme möglich“ oder ein Thema –, nie die Zusammenstellung
-        eines Abrufs; von einem Suchbegriff nur, dass einer gesetzt war, nie
-        seine Wörter. Gespeichert werden dabei keine IP-Adresse, kein Cookie,
-        keine Gerätemerkmale und keine Kennung, und zu keinem Aufruf ein
-        Zeitpunkt genauer als der Tag. Zu jedem Tag steht nur, wann seine
-        Zahlen zuletzt geschrieben wurden. Einzelne Besuche lassen sich aus
-        den Zahlen nicht rekonstruieren.
+        Der Monitor zählt Abrufe, aber nur als Summen je Tag: wie oft eine Art
+        von Seite – etwa „Entwürfe des Bundes“, nie der einzelne Entwurf –,
+        ein Feed oder ein Kalender abgerufen wurde, von welcher Domain
+        Besuche kamen und welche Art von Programm zugegriffen hat.
+        Zusammengefasst stehen die Zahlen unter
+        <NuxtLink to="/zugriffe" class="link-inline">Zugriffe auf den Monitor</NuxtLink>;
+        dort steht auch, was jede zählt.
       </p>
       <p>
-        Zugriffe bekannter Programme werden getrennt gezählt, je Art des
-        Programms – etwa Suchmaschine, KI-Crawler oder Linkvorschau – und bei
-        bekannten Anbietern je Anbieter, etwa Google oder OpenAI. Ob und von
-        welchem Programm ein Zugriff kommt, erkennt der Server an der
-        Browserangabe (User-Agent), die jede Anfrage mitschickt; sie wird
-        dafür gelesen, aber nicht gespeichert, nur Art und Anbieter aus einer
-        festen Liste. Manche Feeddienste wie Feedly nennen in dieser
-        Angabe, wie viele bei ihnen den Feed abonniert haben; diese Zahl wird je
-        Dienst, Abonnement und Tag gespeichert, die Angabe selbst nicht. Bei
-        den Feeds und Kalendern einer Liste wird auch die Zahl nicht
-        gespeichert.
+        Gespeichert werden dabei keine IP-Adresse, kein Cookie, keine
+        Gerätemerkmale und keine Kennung, und zu keinem Aufruf ein Zeitpunkt
+        genauer als der Tag. Zu jedem Tag steht nur, wann seine Zahlen
+        zuletzt geschrieben wurden. Von der verweisenden Seite bleibt nur die
+        Domain, also etwa <code>www.parlament.gv.at</code>, nicht die
+        Unterseite; von einem Suchbegriff nur, dass einer gesetzt war, nie
+        seine Wörter; von den Filtern eines Feeds jeder Wert für sich, nie
+        ihre Zusammenstellung. Die Browserangabe (User-Agent), an der der
+        Server ein Programm erkennt, wird gelesen und nicht gespeichert, nur
+        was er aus ihr abliest: die Art des Programms, bei bekannten
+        Anbietern den Anbieter und bei Feeddiensten die Zahl der Abonnements,
+        die der Dienst selbst nennt. Einzelne
+        Besuche lassen sich aus den Zahlen nicht rekonstruieren.
       </p>
       <p>
-        Die Zahlen sind öffentlich unter
-        <NuxtLink to="/zugriffe" class="link-inline">Zugriffe auf den Monitor</NuxtLink>.
         Die gespeicherten Zahlen sind keine personenbezogenen Daten. Dass
         Browserangabe und verweisende Adresse während der Anfrage kurz
         ausgewertet werden, gehört zur Verarbeitung beim Aufruf und stützt
@@ -256,17 +240,16 @@ const landtageRead = listDe(LAND_CODES
       <p>
         Feed und Kalender werden bewusst ohne Anmeldung angeboten: Das
         Programm auf dem Gerät ruft die Adresse regelmäßig ab, genau wie
-        eine normale Seite. Es gibt keine Abonnentenliste und keine E-Mail-
-        Adressen. Die Abrufe fließen in die
+        eine normale Seite. Es gibt keine Abonnentenliste und keine
+        E-Mail-Adressen. Die Abrufe fließen in die
         <a href="#zaehlung" class="link-inline">Zählung</a> ein; wie viele
-        Personen abonniert haben, lässt sich daraus nicht ablesen. Gespeichert
-        wird nur, was manche Feeddienste selbst über die Zahl ihrer Abonnements
-        angeben (siehe Zählung).
+        Personen abonniert haben, lässt sich daraus nicht ablesen.
       </p>
       <p>
-        Bei Google Kalender ruft Google die Adresse ab, nicht das eigene
-        Gerät. In ihr stehen die gewählten Filter und, wenn einer gesetzt ist,
-        der Suchbegriff. Es gelten dann die Bestimmungen von Google.
+        Wer über einen Dienst im Netz abonniert, etwa Google Kalender, lässt
+        diesen Dienst die Adresse abrufen, nicht das eigene Gerät. In ihr
+        stehen die gewählten Filter und, wenn einer gesetzt ist, der
+        Suchbegriff. Es gelten dann die Bestimmungen des Dienstes.
       </p>
     </ProseSection>
 
@@ -350,6 +333,11 @@ const landtageRead = listDe(LAND_CODES
       </p>
     </ProseSection>
 
+    <!-- 29.12.2026 (maintainer): what the server holds of the sources is one
+         sentence with its purposes and its two limits. Until then the
+         section listed each cache and file with its Land, its fields and its
+         duration, none of them personal data but for the names, which
+         `#names` covers; the list changed with almost every reader. -->
     <ProseSection id="hosting" heading="Hosting">
       <p>
         Die Website läuft auf einem Server der netcup GmbH (Karlsruhe,
@@ -359,46 +347,17 @@ const landtageRead = listDe(LAND_CODES
         DSGVO und verarbeiten ausschließlich innerhalb der EU.
       </p>
       <p>
-        Eine eigene Datenbank gibt es nicht; die Parlamentsdaten liegen im
-        Arbeitsspeicher des Servers. Veröffentlichte Gesetzes- und
-        Entwurfstexte aus dem Parlament und dem RIS werden zusätzlich bis zu
-        30 Tage auf dem Server zwischengespeichert; Stellungnahmen sind nicht
-        darunter. Dokumente der Länder, die der Monitor liest, hält der
-        Server bis zu einem Tag im Arbeitsspeicher. Was er aus den
-        Antragsregistern der Landtage liest (Nummer, Titel, Daten, Stand,
-        Ausschuss, Klubs, keine Namen), hält er bis zu sechs Stunden, für
-        abgeschlossene Landtagsperioden bis zu zwei Wochen.
-      </p>
-      <p>
-        Vom Parlament bleibt je Ministerialentwurf die zuletzt erfolgreich
-        abgerufene Liste der Stellungnahmen als kleine Datei gespeichert,
-        ohne die Namen von Privatpersonen. Vom Landtag Steiermark bleiben als
-        Datei auf dem Server: aus abgeschlossenen Perioden Titel, Daten,
-        Geschäftszahlen und Dokumentnamen der Entwürfe, Regierungsvorlagen
-        und Landtagsbeschlüsse; aus der laufenden Periode dasselbe von den
-        Regierungsvorlagen, höchstens zwei Wochen lang. Aus dem Register des
-        Burgenländischen Landtags bleiben zu den Regierungsvorlagen für Gesetze
-        auf Dauer als Datei gespeichert: Nummer, Titel, Daten, Ausschuss, die
-        Schritte im Landtag, Links zu den Dokumenten, Abänderungsanträge mit
-        Klub und Ergebnis und die Abstimmung, samt den Namen von Abgeordneten
-        ohne Klub, deren Stimme das Register nennt. Stellungnahmen sind
-        nicht darunter. Als Datei bleibt auch gespeichert, was der Monitor in
-        den Entwürfen des Bundes und der Länder über EU-Recht und in jenen
-        der Länder über Bundesrecht gefunden hat: die genannten Rechtsakte,
-        Links zu den Dokumenten der Entwürfe, Beginn und Ende der
-        Begutachtung und vereinzelt der Satz aus dem Vorblatt zum EU-Recht.
-        Namen von Personen sind nicht darunter. Einmal am Tag legt der Server
-        außerdem eine Kopie ab, aus der keine Seite des Monitors liest: die
-        Listen der Entwürfe aus Niederösterreich, Salzburg, Tirol, Vorarlberg
-        und Wien mit Titeln, Daten, Stand und Links zu den Dokumenten, dazu
-        die Dokumente der Tiroler Verordnungsentwürfe und der Wiener Entwürfe.
-        Der Grund: Salzburg nimmt die Frist eines Entwurfs weg, sobald sie
-        abgelaufen ist, die anderen vier Länder nehmen ganze Entwürfe wieder
-        aus ihren Listen. Die Kopie bleibt ohne Ablaufdatum gespeichert. Nicht
-        als Datei gespeichert werden Begleitschreiben und Stellungnahmen,
-        soweit sie als solche bezeichnet sind, Dateien, denen ein Land keinen
-        Namen gibt, und Dokumente, die die Seite eines Landes vom Abruf durch
-        Programme ausschließt.
+        Eine eigene Datenbank gibt es nicht. Was der Monitor aus den
+        amtlichen Quellen liest – Angaben zu den Verfahren und
+        veröffentlichte Dokumente –, hält der Server im Arbeitsspeicher und
+        zum Teil als Datei, manches ohne Ablaufdatum: damit Seiten schnell
+        antworten, damit der Monitor die Quellen nicht öfter fragt als nötig,
+        damit Seiten auch dann etwas zeigen, wenn eine Quelle nicht
+        antwortet, und damit erhalten bleibt, was eine Quelle wieder aus dem
+        Netz nimmt. Texte von Stellungnahmen speichert er nicht, soweit sie
+        als solche bezeichnet sind, und Listen von Stellungnahmen als Datei
+        nur ohne die Namen von Privatpersonen. Wie der Monitor mit Namen aus
+        den Quellen umgeht, steht im nächsten Abschnitt.
       </p>
       <p>
         Die Zählung der Seitenaufrufe liegt als eine kleine Datei je Tag auf
@@ -414,9 +373,7 @@ const landtageRead = listDe(LAND_CODES
         weiterzuverbreiten:
         <strong class="font-semibold text-ink">Der Monitor nennt keine
           Privatperson, die eine Stellungnahme einbringt.</strong>
-        Ihre Stellungnahmen stehen „Ohne Namen“ und werden gezählt. Dateien,
-        in denen das Land Steiermark Stellungnahmen gesammelt veröffentlicht,
-        öffnet der Monitor nicht; er nennt nur, wie viele es gibt.
+        Ihre Stellungnahmen stehen „Ohne Namen“ und werden gezählt.
       </p>
       <ul>
         <li>
@@ -440,11 +397,9 @@ const landtageRead = listDe(LAND_CODES
           Regierungen, Staatssekretärinnen und Staatssekretäre, die
           Präsidentin oder der Präsident des
           Rechnungshofes, Volksanwältinnen und Volksanwälte. Eigene
-          Handlungen sind eine Wortmeldung in einer Debatte, eine
-          überreichte Petition, die Berichterstattung im Ausschuss eines
-          Landtages und eine Stimme ohne Klub. Was ein Klub gemeinsam tut,
-          steht beim Klub: bei Anträgen und Abänderungsanträgen, wer sie
-          eingebracht hat, und bei Abstimmungen, wie abgestimmt wurde. Der
+          Handlungen sind etwa eine Wortmeldung in einer Debatte oder eine
+          Stimme ohne Klub. Was ein Klub gemeinsam tut, etwa einen Antrag
+          einbringen oder abstimmen, steht beim Klub. Der
           Monitor zählt, reiht und filtert nichts nach Personen.
           Rechtsgrundlage wie oben.
         </li>
@@ -452,45 +407,39 @@ const landtageRead = listDe(LAND_CODES
           Bei Petitionen und Bürgerinitiativen nennt der Monitor nicht, wer
           sie als Erste oder Erster unterzeichnet hat, und die Liste der
           Unterstützenden liest er nicht. Bei Volksbegehren nennt er die
-          Bevollmächtigten und ihre Stellvertretung nicht. Den Wortlaut
-          eines Volksbegehrens zeigt er, wie ihn der Nationalrat in seiner
-          Beilage abdruckt, auch wo er Inhaber öffentlicher Ämter nennt.
-          Wen ein Ausschuss als
-          Auskunftsperson anhört, nennt er nicht; er sagt nur, dass der
-          Ausschuss Auskunftspersonen angehört hat. Den Text des Berichts
-          liest er beim Abruf und speichert ihn nicht.
+          Bevollmächtigten und ihre Stellvertretung nicht. Wen ein Ausschuss
+          als Auskunftsperson anhört, nennt er nicht. Den Text des
+          Ausschussberichts liest er beim Abruf und speichert ihn nicht.
         </li>
         <li>
-          Titel der Parlamentskorrespondenz und die Überschriften ihrer
-          Abschnitte zitiert der Monitor unverändert; sie können Personen nennen, über die das Parlament berichtet, auch
-          solche ohne öffentliches Amt.
+          Titel und Überschriften der Parlamentskorrespondenz zitiert der
+          Monitor unverändert, den Wortlaut eines Volksbegehrens zeigt er,
+          wie ihn der Nationalrat abdruckt. Diese und andere wörtlich
+          übernommene amtliche Texte können Personen nennen, auch solche
+          ohne öffentliches Amt.
         </li>
         <li>
           Wer der Europäischen Kommission eine Rückmeldung gegeben hat, liest
-          der Monitor erst, wenn jemand danach fragt: zunächst die neuesten
-          1.000 Rückmeldungen, weitere nur, wenn jemand sie anfordert,
-          höchstens 5.000 je Frist. Die Namen der
-          Organisationen hält er höchstens sechs Stunden im Arbeitsspeicher
-          und speichert sie nicht.
+          der Monitor erst, wenn die Liste bei jemandem auf der Seite
+          erscheint. Er nennt nur Organisationen; ihre Namen hält er
+          höchstens sechs Stunden im Arbeitsspeicher und speichert sie nicht.
         </li>
         <li>
           Es werden keine Profile gebildet und keine Personen über Verfahren
           hinweg verknüpft. Texte von Stellungnahmen gibt der Monitor nicht
-          wieder. Er speichert auch keine, soweit sie als solche bezeichnet
-          sind.
+          wieder.
         </li>
       </ul>
       <p>
         Weil diese Daten nicht bei den Betroffenen erhoben wurden, gilt
-        Art 14 DSGVO. Sie stammen von der Parlamentsdirektion
+        Art 14 DSGVO. Die Daten stammen aus öffentlich zugänglichen
+        amtlichen Quellen: von der Parlamentsdirektion
         (<ExternalLink
           href="https://www.parlament.gv.at/recherchieren/open-data/"
           class="link-inline"
-        >parlament.gv.at</ExternalLink>), von den Seiten der Länder
-        {{ statementLands }}, der Landtage
-        {{ landtageRead }}, vom Datenportal data.gv.at (Verordnungsentwürfe
-        aus Tirol) und vom Portal „Ihre Meinung zählt“
-        der Europäischen Kommission; die Adressen stehen unter
+        >parlament.gv.at</ExternalLink>), von Ländern und Landtagen und von
+        der Europäischen Kommission. Jede dieser Quellen steht mit ihrer
+        Adresse unter
         <NuxtLink to="/quellen" class="link-inline">Quellen und Lizenzen</NuxtLink>.
       </p>
       <p>
@@ -531,7 +480,7 @@ const landtageRead = listDe(LAND_CODES
 
     <ProseSection id="version" heading="Stand">
       <p>
-        27. Dezember 2026. Ändert sich etwas an der Verarbeitung, wird diese
+        29. Dezember 2026. Ändert sich etwas an der Verarbeitung, wird diese
         Erklärung vorher angepasst.
       </p>
     </ProseSection>

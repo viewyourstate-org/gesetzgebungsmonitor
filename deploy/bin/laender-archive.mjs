@@ -247,8 +247,10 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
  *
  * `documents: false` keeps a Land's rows alone, whatever its list names. A
  * Land is added, or its documents are, only when it drops them and nothing
- * of its own terms stands against a copy; `/datenschutz` („Hosting") names
- * the Länder and changes with this list.
+ * of its own terms stands against a copy. `/datenschutz` („Hosting") says
+ * that such a copy is kept without an expiry and names no Land
+ * (`docs/decisions/legal.md`, „The legal pages name the kind, never the
+ * inventory").
  * @type {Record<string, { documents: boolean }>}
  */
 export const KEPT_LAENDER = {
