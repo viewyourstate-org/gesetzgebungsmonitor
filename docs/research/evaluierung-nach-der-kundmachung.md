@@ -3,8 +3,9 @@
 **Stand:** Erhoben am 29.12.2026. Nichts davon ist gebaut; die Entscheidungen
 stehen aus (Abschnitt 6).
 
-„Nicht belegt" heißt: nicht gelesen oder nicht gefunden, nicht aus dem
-Gedächtnis ergänzt. Zwei Worte vorweg: Die **Folgenabschätzung** nennt vor
+„Nicht geprüft" heißt: nicht gelesen. „Nicht gefunden" heißt: gesucht, wo
+es dabeisteht, und nichts gefunden. Nichts ist aus dem Gedächtnis ergänzt.
+Zwei Worte vorweg: Die **Folgenabschätzung** nennt vor
 dem Beschluss, was eine Regelung erreichen soll; im Bund steht sie im
 Vorblatt eines Entwurfs. Die **Evaluierung** prüft Jahre später, ob das
 eingetreten ist.
@@ -21,10 +22,10 @@ bei Bund, Ländern und EU gleich abbilden lässt?
 
 1. **Im Bund gibt es eine allgemeine Pflicht mit einer Frist:** längstens fünf
    Jahre nach dem Inkrafttreten (§ 18 BHG 2013, § 11 WFA-Grundsatz-Verordnung).
-   Sie gilt aber nur für Vorhaben mit voller Folgenabschätzung. Von 494
-   Entwürfen der Jahre 2024 bis 2026 nennen 163 (33 %) ein Jahr der
-   Evaluierung; 321 haben eine vereinfachte Folgenabschätzung und sind
-   ausgenommen.
+   Sie gilt aber nur für Vorhaben mit voller Folgenabschätzung. Von den 494
+   Entwürfen der Jahre 2024 bis 2026, deren Vorblatt gelesen wurde (512
+   gingen in Begutachtung), nennen 163 (33 %) ein Jahr der Evaluierung; 321
+   haben eine vereinfachte Folgenabschätzung und sind ausgenommen.
 2. **Der geplante Zeitpunkt ließe sich heute zeigen.** Er steht als Zeile im
    Vorblatt, das der Monitor ohnehin liest: „Zeitpunkt der internen
    Evaluierung: 2029".
@@ -32,23 +33,26 @@ bei Bund, Ländern und EU gleich abbilden lässt?
    zuordnen.** Das Bundeskanzleramt stellt je Vorhaben eine Seite auf
    `wirkungsmonitoring.gv.at` und berichtet jährlich dem Budgetausschuss
    (zuletzt 52/BA XXVIII. GP: 67 Vorhaben, davon 9 Bundesgesetze). Kein
-   Eintrag nennt eine Nummer des Bundesgesetzblatts. Das Impressum der Seite
-   erlaubt das Verlinken, die öffentliche Verwendung der Inhalte nur mit
-   Zustimmung.
+   Eintrag hat ein Feld für die Nummer des Bundesgesetzblatts; im Bericht
+   steht bei 17 von 67 eine im Fließtext, teils die eines anderen Gesetzes.
+   Das Impressum der Seite erlaubt das Verlinken mit Quellenhinweis, die
+   öffentliche Verwendung der Inhalte nur mit Zustimmung.
 4. **Daneben stehen Klauseln im Gesetz selbst:** 204 Paragraphen des
    Bundesrechts enthalten „zu evaluieren" (114 davon in 90 Bundesgesetzen),
-   64 in Landesgesetzen. Niemand führt eine Liste dieser Klauseln oder der
-   Berichte dazu.
+   64 in Landesgesetzen. Weder das RIS noch das Parlament führt eine Liste
+   dieser Klauseln oder der Berichte dazu.
 5. **Von den Ländern hat nur die Steiermark eine allgemeine Regel**
    (fünf Jahre, das Jahr steht im Vorblatt). Kärnten bekommt ab 01.01.2027
    eine für die finanziellen Folgen, ohne Frist im Gesetz. Bei den anderen
-   sieben wurde keine gefunden.
+   sieben wurde im RIS keine gefunden; Salzburg verlangt interne
+   Evaluierungen nur für die Kosten neuer Vorhaben.
 6. **Die EU hat die besten Daten.** Der Cellar verknüpft Berichte der
    Kommission mit dem Rechtsakt und kennt die Dokumentart „Evaluierung"; das
    Portal „Ihre Meinung zählt" kennzeichnet Evaluierungen, bei denen man
-   mitreden kann (4 der 35 heute offenen Fenster).
-7. **Nirgends, auch in keinem der angesehenen Staaten, veröffentlicht eine
-   Stelle je Gesetz „fällig, erledigt, offen" als Daten.**
+   mitreden kann (4 der 35 Initiativen mit heute offenem Fenster).
+7. **Gefunden wurde keine Stelle, die je Gesetz „fällig, erledigt, offen"
+   als Daten veröffentlicht,** auch in keinem der betrachteten Staaten; drei
+   davon sind nur aus einer Übersichtsrecherche bekannt.
 
 **Empfehlung:** keine sechste Station, sondern ein eigener Abschnitt
 „Evaluierung" auf der Seite eines Entwurfs oder Gesetzes, der nur dort
@@ -62,11 +66,12 @@ Weiterverwendung hergibt. Gründe: Abschnitt 6.1.
 | Quelle | Was sie erlaubt | Beleg |
 |---|---|---|
 | RIS (Bundes- und Landesrecht, Begutachtungsentwürfe mit Vorblatt) | CC BY 4.0 | wie auf `/quellen` belegt; nichts Neues |
-| Parlament: Liste der Gegenstände, hier die Vorlagen an den Budgetausschuss (`BA`) und die Berichte (`III`) | Ergebnislisten CC BY 4.0, Dokumente laut Parlament freie Werke | wie auf `/quellen` belegt; ob das für einen Bericht des Bundeskanzlers gilt, den das Parlament als Dokument führt: offen (Abschnitt 7) |
-| `wirkungsmonitoring.gv.at` (Bundeskanzleramt) | **Keine offene Lizenz.** Verlinken frei, öffentliche Verwendung nur mit Zustimmung | Impressum, zwei Sätze, siehe unten |
+| Parlament: Liste der Gegenstände, hier die Vorlagen an den Budgetausschuss (`BA`) und die Berichte (`III`) | **Nicht geprüft.** `/quellen` nennt für die Stationen nach der Begutachtung Regierungsvorlagen, Anträge, Abänderungsanträge, Staatsverträge, Ausschussberichte und Beschlüsse; diese beiden Arten nennt die Seite nicht | jede Datensatzseite des Parlaments nennt ihre eigenen Bedingungen (`docs/api-exploration.md`, „Licence of Parliament's data"); vor einer Übernahme ist sie zu lesen (Abschnitt 7) |
+| Land Steiermark: „Vorblatt und Erläuterungen" eines Entwurfs | CC BY 4.0 für die Dokumente der Schnittstelle, laut Eintrag auf data.gv.at; ob das auch für die Entwürfe der Landesregierung gilt, sagt der Eintrag nicht | wie auf `/quellen` belegt; nichts Neues, die Dokumente werden schon gelesen |
+| `wirkungsmonitoring.gv.at` (Bundeskanzleramt) | **Keine offene Lizenz.** Verlinken mit Quellenhinweis frei, öffentliche Verwendung nur mit Zustimmung | Impressum, zwei Sätze, siehe unten |
 | EUR-Lex / Cellar | Metadaten CC0 1.0; Texte werden nicht übernommen | `eu-zyklus.md`, 1.1 |
 | „Ihre Meinung zählt" | CC BY 4.0 für Inhalte der EU; Beiträge Dritter nicht | `eu-zyklus.md`, 1.2 |
-| Budgetdienst des Parlaments, `oeffentlicherdienst.gv.at`, Seiten anderer Staaten | nur gelesen und verlinkt | Lizenz nicht geprüft |
+| Budgetdienst des Parlaments, Seiten anderer Staaten | nur gelesen und verlinkt | Lizenz nicht geprüft |
 
 Das Impressum von `wirkungsmonitoring.gv.at`
 (`https://wirkungsmonitoring.gv.at/impressum/`, gelesen am 29.12.2026) sagt
@@ -76,9 +81,14 @@ wird deutlich hingewiesen." Unter „Urheberrecht": „Eine öffentliche
 Verwendung der Informationen darf nur mit unserer Zustimmung und unter
 Nennung sowie dem eindeutigen Hinweis auf die Quelle erfolgen. Das bloße
 Verlinken auf unsere Inhalte unter gleichzeitigem Quellhinweis steht
-jedermann frei". Der zweite Satz ist die „anderslautende Bestimmung" des
-ersten. Solange niemand zugestimmt hat, wird von dort nichts übernommen,
-auch nicht das Gesamturteil eines Ministeriums; verlinken darf der Monitor.
+jedermann frei". Nach unserer Lesart ist der zweite Satz die „anderslautende
+Bestimmung" des ersten. Wo die Bedingungen eines Herausgebers eine Zustimmung
+verlangen, wird gefragt (`docs/decisions/foundations.md`, „A publisher is
+asked where its terms demand consent"); ob eine solche Klausel jemanden
+bindet, der ihr nie zugestimmt hat, ist offen (`docs/decisions/legal.md`,
+„Open questions"). Bis zu einer Zustimmung wird von dort nichts übernommen,
+auch nicht das Gesamturteil eines Ministeriums; verlinken darf der Monitor,
+mit Quellenhinweis.
 
 Ein Datensatz dazu auf `data.gv.at`: nicht gefunden (eine Websuche, kein
 Beweis, dass es keinen gibt).
@@ -89,8 +99,9 @@ Beweis, dass es keinen gibt).
 |---|---|---|---|
 | RIS, Begutachtungsentwürfe: Vorblatt | das geplante Jahr und die Methode, in Worten des Ministeriums | PDF, wird schon gelesen (`server/utils/wfa/`) | ja: es ist das Vorblatt des Entwurfs |
 | RIS, geltendes Recht | Klauseln im Gesetz („ist … zu evaluieren") | Volltextsuche der OGD-Schnittstelle | ja: der Paragraph selbst |
-| `wirkungsmonitoring.gv.at` | je Vorhaben: Jahr der Evaluierung, Gesamturteil, Ziele mit Kennzahlen, Ist-Werte | WordPress-Seiten; keine Schnittstelle für die Vorhaben gefunden | **nein**: Titel, Finanzjahr, Vorhabensart, keine Nummer des Gesetzblatts, des Entwurfs oder der Vorlage |
-| Parlament, `BA` | der Jahresbericht als ein PDF (52/BA XXVIII: 456 Seiten) | Liste 101, `?json=true` am Gegenstand | nein, wie oben |
+| `wirkungsmonitoring.gv.at` | je Vorhaben: Jahr der Evaluierung, Gesamturteil, Ziele mit Kennzahlen, Ist-Werte | WordPress-Seiten; keine Schnittstelle für die Vorhaben gefunden | **nein**: Titel, Finanzjahr, Vorhabensart; kein Feld für eine Nummer des Gesetzblatts, des Entwurfs oder der Vorlage (an einer Seite gelesen) |
+| Parlament, `BA` | der Jahresbericht als ein PDF (52/BA XXVIII: 456 Seiten) | Liste 101, `?json=true` am Gegenstand | kein Feld; bei 17 von 67 Einträgen steht eine Nummer im Fließtext |
+| Budgetdienst des Parlaments | eine Analyse des Jahresberichts für den Budgetausschuss | Webseite, einmal gelesen | nein |
 | Parlament, `III` | einzelne Evaluierungsberichte, die ein Gesetz verlangt | Liste 101 | nur im Titel, in Worten („gemäß § 12 Stromkostenzuschussgesetz") |
 | Steiermark: „Vorblatt und Erläuterungen" eines Entwurfs | das geplante Jahr | wird schon gelesen | ja |
 | Cellar | Berichte und Evaluierungen der Kommission zu einem Rechtsakt; Fristen des Rechtsakts mit Artikel | SPARQL, wird schon gelesen | **ja**: `resource_legal_based_on_resource_legal` |
@@ -142,7 +153,8 @@ Antworten und die Wortliste gelesen, Angaben zu Personen nicht.
 
 Gezählt an den Vorblättern im lokalen Zwischenspeicher des Monitors, ohne
 neue Abrufe: 505 Dokumente zu 494 Entwürfen, die 2024 bis 2026 in
-Begutachtung gingen (501 mit lesbarem Text).
+Begutachtung gingen (501 mit lesbarem Text). Im RIS stehen für diese Jahre
+512 Entwürfe; bei 18 liegt kein Vorblatt im Zwischenspeicher.
 
 | | Entwürfe |
 |---|---|
@@ -150,11 +162,11 @@ Begutachtung gingen (501 mit lesbarem Text).
 | nur vereinfachte Folgenabschätzung, also ausgenommen | 321 |
 | weder das eine noch das andere gelesen | 10 |
 
-- Die Form ist fest: Überschrift „Interne Evaluierung", dann die Zeile mit
-  dem Jahr, dann „Evaluierungsunterlagen und -methode: …".
-- Die Jahre reichen von 2025 bis 2033; 136 von 170 Nennungen fallen auf 2029
-  bis 2031. Meist liegt das Jahr vier oder fünf Jahre nach der Begutachtung
-  (128 von 170).
+- Fest sind die Überschrift „Interne Evaluierung" und die Zeile mit dem
+  Jahr. Was folgt, ist meist freier Text zu Unterlagen und Methode.
+- Die Jahre reichen von 2025 bis 2033. Von 170 genannten Jahren (je Dokument
+  einmal gezählt) fallen 136 auf 2029 bis 2031. Meist liegt das Jahr vier
+  oder fünf Jahre nach der Begutachtung (128 von 170).
 - Vier Entwürfe nennen mehr als ein Jahr: drei haben mehrere
   Folgenabschätzungen, einer bündelt mehrere Vorhaben in einer.
 - Ältere Entwürfe (2013 bis 2023), deren Evaluierung jetzt fällig wäre, liegen
@@ -164,12 +176,13 @@ Begutachtung gingen (501 mit lesbarem Text).
 
 - **Die Seite.** `wirkungsmonitoring.gv.at` (Bundeskanzleramt,
   Wirkungscontrollingstelle des Bundes) führt je Vorhaben eine Seite mit
-  Ministerium, Jahr der Evaluierung, Gesamturteil (etwa „überwiegend
-  eingetreten"), Finanzjahr, Inkrafttreten, Vorhabensart, Problembeschreibung
+  Ministerium, Jahr der Evaluierung, Gesamturteil (etwa „Vorhaben überwiegend
+  erreicht"), Finanzjahr, Inkrafttreten, Vorhabensart, Problembeschreibung
   und den Zielen mit Kennzahlen (Ausgangs-, Ziel- und Istzustand,
-  Datenquelle). Auf der gelesenen Beispielseite steht kein einziges Mal
-  „BGBl". Die Seite wurde umgebaut: Adressen aus älteren Suchtreffern führen
-  ins Leere.
+  Datenquelle). Auf der gelesenen Beispielseite
+  (`https://wirkungsmonitoring.gv.at/vorhaben-detail/2025-vorhaben-wfa-799`,
+  29.12.2026) steht kein einziges Mal „BGBl". Die Seite wurde umgebaut: Eine
+  Adresse aus einem älteren Suchtreffer führte ins Leere.
 - **Der Bericht.** 52/BA XXVIII. GP, „Bericht über die Wirkungsorientierte
   Folgenabschätzung 2025", eingelangt am 29.05.2026, im Budgetausschuss am
   09.06.2026 dem Unterausschuss zugewiesen. Seine eigenen Zahlen:
@@ -178,19 +191,25 @@ Begutachtung gingen (501 mit lesbarem Text).
   - „Von den für die Evaluierung in Frage kommenden 125 Vorhaben sind nunmehr
     67 Vorhaben (54 %; 2024: 83 %) berichtsrelevant." 59 erfüllten nach dem
     Bericht die Kriterien der vereinfachten Folgenabschätzung und stehen
-    deshalb nicht bei den Ergebnissen.
+    deshalb nicht bei den Ergebnissen. (Die Zahlen des Berichts ergeben
+    zusammen 126, nicht 125.)
   - 2025 waren 342 von 541 Folgenabschätzungen vereinfacht (63 %).
   - Das Gesamturteil der Ministerien: 5 über Plan, 40 zur Gänze, 17
-    überwiegend, 4 teilweise, 1 nicht eingetreten. Bei 34 von 67 sahen sie
-    Verbesserungsbedarf.
-- **Kein Schlüssel.** Ein Eintrag trägt Titel, Finanzjahr und Vorhabensart.
-  Der ganze Bericht nennt „BGBl" 55-mal, nie als Feld eines Eintrags. Ein
-  grober Titelvergleich der 22 Gesetze und Verordnungen von 2025 mit den
-  Entwürfen der Begutachtung fand 6, einen davon falsch. Mehrere Einträge
-  bündeln mehrere Normen, andere betreffen Gesetze ohne Begutachtung. Ein
-  Titelvergleich trägt also keine Zuordnung, schon gar kein „nicht evaluiert"
-  (`docs/decisions/parliament.md`, „Joins").
-- **Was das Parlament damit tut.** Der Budgetdienst schreibt zum Bericht 2024:
+    überwiegend, 4 teilweise, 1 nicht eingetreten. Bei 34 von 67 erkannten
+    sie nach dem Bericht „Verbesserungspotenziale".
+- **Kein Schlüssel.** Ein Eintrag trägt Titel, Finanzjahr und Vorhabensart,
+  aber kein Feld für eine Nummer. Der Bericht nennt „BGBl" 55-mal: 6-mal im
+  vorderen Teil, 16-mal im Anhang und 33-mal im Fließtext von 17 der 67
+  Einträge, teils für die evaluierte Norm, teils für ein anderes Gesetz.
+- **Der Titel trägt keine Zuordnung.** Verglichen wurden die Titelwörter der
+  22 Bundesgesetze (9) und Verordnungen (13) von 2025 mit den 4.610
+  Begutachtungsentwürfen im RIS; die Kandidaten wurden von Hand gelesen. 5 sind plausibel, bei 7 gibt es nur falsche Kandidaten (einer
+  davon mit allen Wörtern), bei 10 keinen. Mehrere Einträge bündeln mehrere
+  Normen, andere betreffen Gesetze ohne Begutachtung. Ein „nicht evaluiert"
+  ließe sich so nie sagen (`docs/decisions/parliament.md`, „Joins").
+- **Was das Parlament damit tut.** Der Budgetdienst schreibt zum Bericht 2024
+  (`https://www.parlament.gv.at/fachinfos/budgetdienst/Bericht-ueber-die-Wirkungsorientierte-Folgenabschaetzung-2024`,
+  29.12.2026):
   „Die Evaluierungen der Vorhaben wurden im Budgetausschuss und im
   Unterausschuss des Budgetausschusses bisher kaum aufgegriffen." Nach
   derselben Seite wurden 2024 103 Folgenabschätzungen (18 %) dem Nationalrat
@@ -210,8 +229,8 @@ eigene Evaluierung an.
 - **Was die 114 betreffen** (von Hand an Textausschnitten gelesen, keine
   Messung): rund 60 das Gesetz selbst, eine seiner Bestimmungen oder eine
   Maßnahme, die es einführt; rund 50 etwas anderes (zehn sind Anlagen der
-  Bundesfinanzgesetze, dazu Pläne, Fonds, Gremien, Lehrgänge). Etwa zehn
-  nennen den Nationalrat als Empfänger. Beispiel: § 28 Abs. 4
+  Bundesfinanzgesetze, dazu Pläne, Fonds, Gremien, Lehrgänge). Rund 15
+  nennen den Nationalrat als Empfänger eines Berichts. Beispiel: § 28 Abs. 4
   HinweisgeberInnenschutzgesetz, „Die Regelungen dieses Bundesgesetzes sind
   im Jahr 2026 […] zu evaluieren".
 - **Die Berichte dazu.** Von 1.688 Berichten an den Nationalrat (`III`,
@@ -234,58 +253,68 @@ eigene Evaluierung an.
 | Burgenland | keine gefunden | 20, davon 7 |
 | Niederösterreich | keine gefunden | 19, davon 4 |
 | Oberösterreich | keine gefunden | 6, davon 1 |
-| Salzburg | keine gefunden | 17, davon 7 |
+| Salzburg | keine für Gesetze gefunden. § 26 Abs. 2 ALHG 2018 verlangt interne Evaluierungen für die Kosten neuer Vorhaben, „sofern die Gewährleistung der Einhaltung der Planungsziele dies geboten erscheinen lässt" | 17, davon 7 |
 | Tirol | keine gefunden | 25, davon 14 |
 | Vorarlberg | keine gefunden | 14, davon 1 |
 | Wien | keine gefunden | 15, davon 7 |
 
 - **„Keine gefunden" ist kein Nein.** Gesucht wurde im Volltext des
-  Landesrechts im RIS nach „evaluier", „interne Evaluierung" und
-  „Folgenabschätzung". Legistische Richtlinien, Erlässe und
-  Geschäftsordnungen der Landesregierungen stehen dort nicht und wurden nicht
-  gelesen.
+  Landesrechts im RIS nach dem Wortstamm „evaluier", für alle neun; unter
+  den Treffern der sieben ist ein einziges Haushaltsgesetz, das Salzburger.
+  Für Steiermark und Kärnten wurde zusätzlich nach „interne Evaluierung" und
+  „Folgenabschätzung" gesucht. Eine breitere Übersichtsrecherche kam für die
+  sieben zum selben Ergebnis; ihre Antworten sind nicht gespeichert.
+  Legistische Richtlinien, Erlässe und Geschäftsordnungen der
+  Landesregierungen stehen nicht im RIS und wurden nicht gelesen.
 - **Steiermark veröffentlicht das Jahr.** Nach § 8 Abs. 1 Z 6 VOWO 2020
   enthält die Folgenabschätzung den „Zeitpunkt der internen Evaluierung", und
   sie ist Teil der Erläuterungen oder ihr Anhang (§ 7 Abs. 4). Im
-  Zwischenspeicher des
-  Monitors nennen 2 von 9 steirischen „Vorblatt und Erläuterungen" ein Jahr
-  (2030, 2032), in derselben Form wie der Bund. Wie beim Bund ist ausgenommen,
-  was nur eine vereinfachte Folgenabschätzung hat (§ 7 Abs. 7).
+  Zwischenspeicher des Monitors nennen 2 von 9 steirischen
+  Erläuterungsdokumenten (8 heißen „Vorblatt und Erläuterungen") ein Jahr
+  (2030, 2032), in derselben Form wie der Bund. Wie beim Bund ist
+  ausgenommen, was nur eine vereinfachte Folgenabschätzung hat (§ 7 Abs. 7).
 - **Wo die steirischen Ergebnisse stehen:** § 9 VOWO 2020 regelt, was der
   Bericht über eine interne Evaluierung enthält. Wo solche Berichte liegen
   und ob der Landtag sie je Gesetz erhält: nicht geprüft.
-- **Klauseln, die das Gesetz selbst meinen** (Auswahl, am RIS gelesen):
-  Burgenland, § 9 Ragweed-Bekämpfungsgesetz („Das Gesetz ist vier Jahre nach
-  seiner Kundmachung insbesondere in Bezug auf seine Wirksamkeit […] zu
-  evaluieren"); Kärnten, K-ROG 2021 (fünf Jahre nach Inkrafttreten),
-  K-ElWOG (2030); Tirol, Kinderbildungs- und Kinderbetreuungsgesetz. Die
-  übrigen betreffen Pläne, Verordnungen oder Konzepte.
+- **Klauseln, die das Gesetz selbst oder einen seiner Teile meinen**
+  (Auswahl, am RIS gelesen; nicht gezählt): Burgenland, § 9
+  Ragweed-Bekämpfungsgesetz („Das Gesetz ist vier Jahre nach seiner
+  Kundmachung insbesondere in Bezug auf seine Wirksamkeit […] zu
+  evaluieren") und § 6 Krähenvögelgesetz (alle sechs Jahre); Kärnten, K-ROG
+  2021 (fünf Jahre nach Inkrafttreten), mit derselben Frist K-AGO, K-GHG und
+  Villacher Stadtrecht, und das Biosphärenpark-Nockberge-Gesetz (spätestens
+  nach 20 Jahren); Tirol, Kinderbildungs- und Kinderbetreuungsgesetz (die
+  Wirkung seiner Förderungen). Andere betreffen Pläne, Verordnungen oder
+  Konzepte.
 - **Ein Register der Evaluierungen** eines Landes oder ein Auftrag an einen
-  Landesrechnungshof, Gesetze auf ihre Wirkung zu prüfen: nicht gefunden.
+  Landesrechnungshof, Gesetze auf ihre Wirkung zu prüfen: nicht gefunden
+  (im RIS, aus der Übersichtsrecherche).
 
 ### 5.6 Die EU
 
 - **Der Cellar hat den Schlüssel.** `cdm:resource_legal_based_on_resource_legal`
   bindet ein Dokument der Kommission an den Rechtsakt, auf dem es beruht. Für
-  die Datenschutz-Grundverordnung sind das genau vier Dokumente der Kommission
-  (COM) und ein Arbeitsdokument. Es gibt die Dokumentarten `EVL` (Evaluierung) und
-  `EVL_SUM_EXE` (ihre Zusammenfassung).
+  die Datenschutz-Grundverordnung sind das genau vier Dokumente der
+  Kommission (COM) und ein Arbeitsdokument. Es gibt die Dokumentarten `EVL`
+  (Evaluierung) und `EVL_SUM_EXE` (ihre Zusammenfassung).
 - **Gemessen an den 128 Rechtsakten der Liste des Monitors:** 24 haben
   mindestens ein solches Dokument (21 einen Bericht, 10 ein Arbeitsdokument,
   2 eine Evaluierung). „Bericht" umfasst auch laufende Berichte, die keine
   Evaluierung sind; sicher eine Evaluierung ist nur `EVL`. Je älter der
   Rechtsakt, desto eher: 2018 und 2019 zusammen 6 von 8, 2024 4 von 55.
 - **Fristen:** 64 der 128 Rechtsakte tragen `resource_legal_date_deadline`,
-  zusammen 209 Tage, jeder mit dem Artikel („siehe Art. 97"). Wofür die Frist
-  gilt, etwa für die Überprüfung durch die Kommission, steht nur im Text des
+  zusammen 202 Fristen, bis auf eine mit dem Artikel, in dem sie steht
+  (Richtlinie (EU) 2022/2041: 15.11.2029, Art. 15). Wofür die Frist gilt,
+  etwa für die Überprüfung durch die Kommission, steht nur im Text des
   Rechtsakts, den der Monitor nicht übernimmt.
 - **Mitreden.** Das Portal führt die Evaluierung als eigene Initiative mit
-  Rückmeldefenster (`isEvaluation: true`). Von den 35 Fenstern, die der
-  Monitor am 29.12.2026 als offen führt, betreffen 4 die Evaluierung eines
-  bestehenden Rechtsakts. Einen Schlüssel zum Rechtsakt gibt es nicht; er
-  steht nur im Titel (`eu-zyklus.md` sagt dasselbe). Die Suche des Portals
-  ließ sich nicht auf Evaluierungen einschränken; wie viele es insgesamt
-  sind, ist nicht gemessen.
+  Rückmeldefenster (`isEvaluation: true`, an einer Initiative gelesen). Von
+  den 35 Initiativen, die der Monitor am 29.12.2026 mit offenem Fenster
+  führt, sind 4 nach ihrem Titel die Evaluierung eines bestehenden
+  Rechtsakts. Einen Schlüssel zum Rechtsakt gibt es nicht; er steht nur im
+  Titel (`eu-zyklus.md` sagt dasselbe). Die Suche des Portals ließ sich
+  nicht auf Evaluierungen einschränken; wie viele es insgesamt sind, ist
+  nicht gemessen.
 - **Ein ganzer Kreis an einem Beispiel:** Verordnung (EU) 2019/1020:
   Evaluierung SWD(2026) 309 vom 09.10.2026, Bericht COM(2026) 676 vom
   16.12.2026, Rückmeldefenster 22.12.2026 bis 23.02.2027.
@@ -296,12 +325,15 @@ Angesehen wurde, ob irgendwo je Gesetz als Daten steht, ob eine Evaluierung
 fällig, erledigt oder offen ist. Gefunden wurde keines.
 
 - **Schweiz:** Das Bundesamt für Justiz führt eine „Übersicht über
-  Evaluationsklauseln im Bundesrecht" (veröffentlicht am 05.02.2026, am
-  Original gelesen): rund 115 Bestimmungen mit Artikel, Erlass und Nummer der
-  Rechtssammlung. Ohne Fälligkeit, ohne Stand, ohne Bericht.
+  Evaluationsklauseln im Bundesrecht" (veröffentlicht am 05.02.2026;
+  `https://www.bj.admin.ch/de/ubersicht-ueber-evaluationsklauseln-im-bundesrecht`,
+  gelesen am 29.12.2026): rund 120 Bestimmungen mit Artikel, Erlass und
+  Nummer der Rechtssammlung. Ohne Fälligkeit, ohne Stand, ohne Bericht.
 - **Australien:** Das Office of Impact Analysis führt eine Liste der
-  fälligen „Post-implementation Reviews" (Stand 25.02.2026, am Original
-  gelesen): fünfzehn offen, drei davon nach eigener Angabe säumig. Ein PDF.
+  fälligen „Post-implementation Reviews" (Stand 25.02.2026;
+  `https://oia.pmc.gov.au/sites/default/files/2026-03/2025-26-pir-required.pdf`,
+  gelesen am 29.12.2026): fünfzehn offen, drei davon nach eigener Angabe
+  säumig. Ein PDF.
 - **Vereinigtes Königreich, Deutschland, OECD:** aus einer
   Übersichtsrecherche, nicht am Original nachgelesen. Das Vereinigte
   Königreich kennt einen Bericht drei bis fünf Jahre nach dem Beschluss, der
@@ -354,9 +386,10 @@ ist. Auf die Evaluierung passt diese Begründung nur halb: Sie betrifft
 dasselbe Gesetz. Was gegen die Station spricht, sind die Daten.
 
 - **A. Sechste Station auf der Leiste.** Sie stünde auf jedem Entwurf. Bei
-  zwei Dritteln der Bundesentwürfe wäre sie „nicht vorgeschrieben", bei
-  Anträgen von Abgeordneten und in sieben Ländern ohne Regel, und bei jedem
-  laufenden Entwurf läge sie vier bis fünf Jahre in der Zukunft. „Erledigt"
+  zwei Dritteln der gelesenen Bundesentwürfe wäre sie „nicht
+  vorgeschrieben", bei Anträgen von Abgeordneten und in sieben Ländern ohne
+  Regel, und bei jedem laufenden Entwurf läge sie vier bis fünf Jahre in der
+  Zukunft. „Erledigt"
   ließe sich nie belegen, weil das Ergebnis keinem Gesetz zuzuordnen ist.
   Aufwand: groß (Leiste, Listen, `/wege`, Legenden, Vorschaubilder) und eine
   Regel, die aufgehoben werden müsste.
@@ -388,15 +421,17 @@ erfasst.
 ### 6.3 Bund: das Ergebnis
 
 - **A. Ein allgemeiner Verweis:** wo das genannte Jahr erreicht ist, ein Satz,
-  wo das Bundeskanzleramt Ergebnisse veröffentlicht, mit Link auf die Seite
-  und auf den Jahresbericht im Parlament. Keine Aussage über dieses Gesetz.
+  wo das Bundeskanzleramt Ergebnisse veröffentlicht, mit Link und
+  Quellenhinweis auf die Seite und auf den Jahresbericht im Parlament. Keine
+  Aussage über dieses Gesetz.
   Aufwand: klein. **Empfohlen, jetzt.**
 - **B. Die Wirkungscontrollingstelle fragen:** ob sie die Nummer des
   Gesetzblatts je Ergebnis veröffentlicht und die Weiterverwendung erlaubt.
   Aufwand: ein Schreiben; das Ergebnis kann niemand zusagen. **Empfohlen,
   daneben:** Es ist das Einzige, was das Ergebnis je Gesetz zeigbar macht.
 - **C. Ergebnisse über den Titel zuordnen** und als Treffer mit Link zum
-  Nachprüfen zeigen. Gemessen: 6 von 22, einer falsch. Nicht empfohlen.
+  Nachprüfen zeigen. Gemessen: 5 von 22 plausibel, bei 7 nur falsche
+  Kandidaten (5.3). Nicht empfohlen.
 
 ### 6.4 Klauseln im Gesetz
 
@@ -407,8 +442,8 @@ erfasst.
   Volltextsuche je Gebietskörperschaft im nächtlichen Lauf. Der nächste
   Schritt nach 6.2.
 - **C. Ein von Hand gelesenes Register** mit Fälligkeit und Bericht. Aufwand:
-  laufend, von Hand; das widerspricht der Bedingung „no upkeep by hand"
-  (`routes.md`). Nicht empfohlen.
+  laufend, von Hand; das widerspricht der Bedingung „no upkeep that somebody
+  has to carry by hand" (`routes.md`). Nicht empfohlen.
 
 ### 6.5 Länder
 
@@ -435,22 +470,24 @@ erfasst.
 - **C. Dazu die Fristen des Rechtsakts.** Der Zweck einer Frist steht nur im
   Text des Rechtsakts. Nicht empfohlen.
 
-### 6.7 Das Zielbild
+### 6.7 Die Vision (`/vision`)
 
 - **A. Unverändert lassen.** Aufwand: keiner.
 - **B. Die Evaluierung in `vision-datenstruktur.md` aufnehmen,** mit den
   vier Angaben aus 5.8. Aufwand: mittel; jede Antwort dort braucht ihren
   Beleg je Land.
 - **C. Nur dieses Memo.** Aufwand: keiner. **Empfohlen, bis 6.3 B beantwortet
-  ist;** die Entscheidung liegt beim Betreuer.
+  ist;** die Entscheidung liegt beim Maintainer.
 
 ## 7. Offene Fragen
 
 - Erlaubt die Wirkungscontrollingstelle die Weiterverwendung der Ergebnisse,
   und kann sie die Nummer des Gesetzblatts je Eintrag veröffentlichen?
-- Ist der Jahresbericht, den das Parlament als Dokument führt, ein freies
-  Werk, aus dem das Gesamturteil eines Ministeriums übernommen werden dürfte?
-  Das hängt an der offenen Lizenzfrage in `docs/decisions/legal.md`.
+- Darf aus dem Jahresbericht, den das Parlament als Dokument führt, das
+  Gesamturteil eines Ministeriums übernommen werden? `/quellen` nennt diese
+  Art von Gegenstand nicht; zuerst ist die Datensatzseite des Parlaments zu
+  lesen. Das ist eine eigene Frage, nicht die offene Lizenzfrage zu den
+  Ministerialentwürfen in `docs/decisions/legal.md`.
 - Wie lautet der Satz bei einer vereinfachten Folgenabschätzung (6.2 B)?
 - Der Bericht 52/BA verweist auf „§ 11a WFA-GV"; in der geltenden Fassung im
   RIS gibt es keinen § 11a, die Ausnahme steht in § 11 Abs. 1a. Vermutlich
@@ -469,6 +506,12 @@ erfasst.
   Websuche, nichts gefunden.
 - Die Gesamtzahl der Evaluierungen auf „Ihre Meinung zählt" und die
   allgemeine Regel der Kommission, wann sie evaluiert.
-- Die Lizenzen von `oeffentlicherdienst.gv.at` und des Budgetdienstes.
+- Die Lizenz der Listen und Dokumente des Parlaments zu Vorlagen an den
+  Budgetausschuss und zu Berichten, und die des Budgetdienstes.
+- Die Seiten des Bundes zur wirkungsorientierten Verwaltung
+  (`oeffentlicherdienst.gv.at`), auf die der Jahresbericht verweist: nicht
+  gelesen.
+- Die Einteilung der Klauseln in den Landesgesetzen: nur die genannte
+  Auswahl ist gelesen.
 - Vereinigtes Königreich, Deutschland und OECD: nicht am Original gelesen.
 - Die Kennzahlen im Vorblatt, an denen die Evaluierung später misst.
