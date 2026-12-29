@@ -6,7 +6,7 @@ import { FACE, FONT, shareSvg } from '../scripts/share/template'
 import { demandPicture, detailPictureSvg, euActPicture, proposalPicture } from '../server/utils/share/detailPicture'
 import { drawPng } from '../server/utils/share/draw'
 import { setInLines } from '../server/utils/share/lines'
-import { CLAIM_DE, DETAIL_HEADLINE, FOOT, LINE_BELOW, PAGE_HEADLINE, PICTURE_COLOR, PICTURE_TILE, pictureSvg } from '../server/utils/share/picture'
+import { DETAIL_HEADLINE, FOOT, LINE_BELOW, PAGE_HEADLINE, PICTURE_COLOR, PICTURE_TILE, pictureSvg } from '../server/utils/share/picture'
 import { successorPath } from '../shared/utils/formerPaths'
 import { SHARE_HEADLINE_DE, SHARE_IMAGE_HEIGHT, SHARE_IMAGE_IDS, SHARE_IMAGE_WIDTH, detailShareImageOf, shareImageIdOf, shareImageOf } from '../shared/utils/shareImages'
 import { SITE_PAGE_TEMPLATES, isSitePage } from '../shared/utils/sitePages'
@@ -91,7 +91,7 @@ describe('the picture of a detail page', () => {
 
   it('says the name, the title and what kind of draft it is, and nothing else', () => {
     expect(texts(detailPictureSvg({ title: 'Klimagesetz – KliG', name: null, below: 'Ministerialentwurf 137/ME' }, FACE)))
-      .toEqual(['Klimagesetz – KliG', 'Ministerialentwurf 137/ME', CLAIM_DE, 'Gesetzgebungsmonitor'].map((t) => t.replace(' –', '\u00A0–')))
+      .toEqual(['Klimagesetz – KliG', 'Ministerialentwurf 137/ME', 'Gesetzgebungsmonitor'].map((t) => t.replace(' –', '\u00A0–')))
   })
 
   it('is headed with the short name, but not with an abbreviation', () => {
@@ -101,7 +101,7 @@ describe('the picture of a detail page', () => {
   })
 
   it('leaves out the office that issues a Verordnung, which would fill it alone', () => {
-    const headed = (title: string) => texts(detailPictureSvg({ title, name: null, below: 'Entwurf' }, FACE)).slice(0, -3).join(' ')
+    const headed = (title: string) => texts(detailPictureSvg({ title, name: null, below: 'Entwurf' }, FACE)).slice(0, -2).join(' ')
     expect(headed('Verordnung der Bundesministerin für Arbeit, Soziales, Gesundheit, Pflege und Konsumentenschutz, mit der die 2. Tierhaltungsverordnung geändert wird'))
       .toBe('Verordnung, mit der die 2. Tierhaltungsverordnung geändert wird')
     expect(headed('Verordnung des Bundesministers für Finanzen über die Geschäftsordnung des Bewertungsbeirates'))

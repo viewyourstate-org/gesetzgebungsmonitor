@@ -1,9 +1,9 @@
 /**
  * The picture of a shared link as SVG: a headline, the lines under it, and at
- * the foot the site's sign with its claim and name, the same on every picture
- * (maintainer, 29.12.2026: what a link is about comes first). The pages' pictures
- * (`scripts/share/template.ts`) and those of the single drafts, laws and
- * petitions (`detailPicture.ts`) are both this.
+ * the foot the site's sign with its name, the same on every picture
+ * (maintainer, 29.12.2026: what a link is about comes first). The pages'
+ * pictures (`scripts/share/template.ts`) and those of the single drafts, laws
+ * and petitions (`detailPicture.ts`) are both this.
  *
  * NO DRAWING BESIDE THE WORDS (maintainer, 29.12.2026). The first version had
  * a sheet on the right with the stations and where one can take part. It was
@@ -49,11 +49,8 @@ const CAPITALS = 0.67
 /** From the headline's last baseline to the first under it. */
 const GAP = 78
 
-/** What the monitor is for, in German the header's „view your state – state your view". It stands beside the name and not under the headline: at a law that is made, nobody has a say any more. */
-export const CLAIM_DE = 'Mitreden und nachverfolgen'
 /** The sign at the foot; no line of the text above reaches it. */
-export const FOOT = { top: 486, tile: 88 } as const
-const BESIDE_TILE = LEFT + FOOT.tile + 24
+export const FOOT = { top: 510, tile: 64 } as const
 
 const escape = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
 
@@ -72,8 +69,7 @@ export function pictureSvg(headline: readonly string[], style: TextStyle, below:
   ${block(headline, first, style, PICTURE_COLOR.ink)}
   ${block(below, first + (headline.length - 1) * style.leading + GAP, LINE_BELOW, PICTURE_COLOR['ink-secondary'])}
   <svg x="${LEFT}" y="${FOOT.top}" width="${FOOT.tile}" height="${FOOT.tile}" viewBox="0 0 100 100">${PICTURE_TILE}</svg>
-  <text x="${BESIDE_TILE}" y="${FOOT.top + 34}" font-size="34" fill="${PICTURE_COLOR['ink-secondary']}">${escape(CLAIM_DE)}</text>
-  <text x="${BESIDE_TILE}" y="${FOOT.top + 80}" font-size="44" fill="${PICTURE_COLOR.ink}">${escape(SITE_NAME)}</text>
+  <text x="${LEFT + FOOT.tile + 20}" y="${FOOT.top + 47}" font-size="44" fill="${PICTURE_COLOR.ink}">${escape(SITE_NAME)}</text>
 </svg>
 `
 }
