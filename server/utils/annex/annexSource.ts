@@ -67,6 +67,13 @@ export const NO_ANNEX = gapDe('unreadable', 'Unter den Dokumenten zu diesem Entw
  * call and the RIS record answers for 109 of 132 drafts on its own. Failures
  * are not caught: a Parliament timeout is not a statement about the draft,
  * and this function's answer is cached for a day.
+ *
+ * WHOSE DOCUMENT THE LINK NAMES. A draft's and a Regierungsvorlage's annex is
+ * the ministry's. An Antrag's is not: Parliament lists it as
+ * „Textgegenüberstellung (Arbeitsdokument ParlDion)", the Parlamentsdirektion's
+ * own, and until 29.12.2026 its link said „des Ministeriums" all the same. So
+ * an Antrag's link carries the title Parliament gives the document, whoever
+ * wrote it.
  */
 export async function parliamentAnnex(
   gp: string,
@@ -83,10 +90,18 @@ export async function parliamentAnnex(
   const of = (type: 'pdf' | 'html'): string | null => group?.formats.find((f) => f.type === type)?.url ?? null
   const pdf = of('pdf')
   const html = of('html')
+  const name = ityp === 'A' ? (group?.title.trim() ?? '') : MINISTRY_ANNEX_AT_PARLIAMENT
   return {
-    pdf: pdf ? { label: 'Textgegenüberstellung des Ministeriums beim Parlament (PDF)', url: pdf } : null,
-    html: html ? { label: 'Textgegenüberstellung des Ministeriums beim Parlament (HTML)', url: html } : null,
+    pdf: pdf ? { label: withFormat(name, 'PDF'), url: pdf } : null,
+    html: html ? { label: withFormat(name, 'HTML'), url: html } : null,
   }
+}
+
+const MINISTRY_ANNEX_AT_PARLIAMENT = 'Textgegenüberstellung des Ministeriums beim Parlament'
+
+/** A document's name with its format: in the bracket the name ends with, else in one of its own. */
+function withFormat(name: string, format: 'PDF' | 'HTML'): string {
+  return name.endsWith(')') ? `${name.slice(0, -1)}, ${format})` : `${name} (${format})`
 }
 
 /**
