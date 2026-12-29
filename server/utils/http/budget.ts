@@ -25,7 +25,7 @@ export const RIS_JOIN_BUDGET_MS = 2_000
  * without a draft each kept a copy, because the first home
  * (`parliament/draftChains.ts`) reads Nitro's auto-imports, which the tools'
  * typecheck does not know. A draft's page waits its own, shorter time for
- * the same map (`parliament/draftDetail.ts`).
+ * the same map (`PAGE_STATION_MAP_BUDGET_MS`, `parliament/draftDetail.ts`).
  */
 export const STATION_MAP_BUDGET_MS = 2_500
 

@@ -103,7 +103,7 @@ import { articlesWithSections } from './articleSectionsService'
  * pays for the next visitor. Warm it is 8 ms, and the current GP is prewarmed
  * anyway, so the branch that matters most is the one that is never cold.
  */
-const STATION_MAP_BUDGET_MS = 2_000
+const PAGE_STATION_MAP_BUDGET_MS = 2_000
 /**
  * How long the Kundmachung's issue date may take — one cached RIS record
  * (`bgbl-dokument`, the same the station map reads for the list's „Neu"
@@ -554,7 +554,7 @@ export async function getDraftDetail(
     // every "no Regierungsvorlage" sentence below. Auto-imported
     // from ./stationMap for the same reason as the RIS map above: an
     // explicit import would be a cycle.
-    withinBudget(getStationMapForGp(gp).then(coverageWitnessOf), STATION_MAP_BUDGET_MS),
+    withinBudget(getStationMapForGp(gp).then(coverageWitnessOf), PAGE_STATION_MAP_BUDGET_MS),
     // Whether this draft's GP is over is decided against the running one
     // (24 h leaf cache; the fallback value can only err towards "läuft").
     getCurrentGp(),
