@@ -5,7 +5,6 @@ import { REPORT_LABEL_DE } from '~/utils/contact'
 import { PAGE_NAME_DE } from '#shared/utils/pageNames'
 import { REPOSITORY_ISSUES_URL } from '#shared/utils/repository'
 import { PUBLISHER } from '~/utils/publisher'
-import { BUND_DRAFTS_PATH, LEVEL_PAGE_NAME_DE } from '#shared/utils/levelPaths'
 
 usePageSeo({
   title: PAGE_NAME_DE['/ueber'],
@@ -215,7 +214,11 @@ const contact = useContact()
          absence. The figures stand on /genauigkeit (the comparisons, since
          19.11.2026), the legal sentence on /impressum#unofficial; none is
          repeated here. The counts of the assignments stood on /datenlage
-         until 23.12.2026. -->
+         until 23.12.2026. 29.12.2026: the second paragraph names what is
+         derived by its kind (assignments, comparisons, counts), no longer
+         each list and page that shows one; every new comparison had
+         lengthened it (docs/decisions/legal.md, „The legal pages name the
+         kind, never the inventory"). -->
     <ProseSection id="reliability" heading="Wie verlässlich die Angaben sind">
       <p>
         Fristen, Zahlen und Dokumente übernimmt der Monitor aus den
@@ -228,18 +231,12 @@ const contact = useContact()
         </template>
       </p>
       <p>
-        Was der Monitor selbst ableitet, sagt er dazu: welche
-        Regierungsvorlage oder welcher Antrag und welche Kundmachung zu
-        einem Entwurf gehören und zu welchem Landesgesetz ein Antrag im
-        Landtag führte,
-        wo die Quelle es nicht nennt oder ihre Angabe nicht zum Entwurf
-        passt, die Textvergleiche, die Zählungen auf der Seite
-        <NuxtLink to="/zahlen" class="link-inline">Begutachtung im Bund in Zahlen</NuxtLink>
-        und, in der Liste
-        <NuxtLink :to="BUND_DRAFTS_PATH" class="link-inline">{{ LEVEL_PAGE_NAME_DE[BUND_DRAFTS_PATH] }}</NuxtLink>,
-        die Zählung dessen, was ein Antrag bei seiner Einbringung am
-        geltenden Recht ändert und was sich seither an seinem Gesetzestext
-        geändert hat.
+        Was der Monitor selbst ableitet, sagt er dazu: die Zuordnungen –
+        etwa welche Regierungsvorlage, welcher Antrag oder welche
+        Kundmachung zu einem Entwurf gehört, wo die Quelle es nicht nennt
+        oder ihre Angabe nicht zum Entwurf passt –, die Textvergleiche und
+        die Zählungen, etwa auf der Seite
+        <NuxtLink to="/zahlen" class="link-inline">Begutachtung im Bund in Zahlen</NuxtLink>.
         Unter jedem
         solchen Abschnitt steht, was vom Monitor stammt, und „Methode“ öffnet
         dort, wie es entsteht. Eine fehlende
