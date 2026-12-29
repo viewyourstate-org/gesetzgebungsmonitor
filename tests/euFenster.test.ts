@@ -174,7 +174,7 @@ describe('the list on /eu-recht', () => {
       '19498|OPC_LAUNCHED', '17873|OPC_LAUNCHED', '17873|PLANNING_WORKFLOW',
     ])
     expect(v.tabs!.alle[0]).toMatchObject({
-      path: '/eu/initiativen/19295',
+      to: '/eu/initiativen/19295',
       stage: 'Entwurf eines Rechtsakts',
       act: 'Durchführungsverordnung',
       // The draft list's box: the days left, the day with its weekday, the tone of the Frist (the clock is set to TODAY).

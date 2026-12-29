@@ -836,7 +836,7 @@ describe('contrast of the marks (WCAG 1.4.11: 3:1)', () => {
     return (hi + 0.05) / (lo + 0.05)
   }
 
-  /** Every ground the strip can lie on (`EntryWay`): a white row or the page, at rest and hovered. */
+  /** Every ground the strip can lie on (`EntryPathLine`): a white row or the page, at rest and hovered. */
   const hover = Number(/--color-hover: color-mix\(in srgb, var\(--color-ink\) (\d+)%/.exec(theme)![1]) / 100
   const grounds = [token('surface'), token('page')].flatMap((g) => [g, over(token('ink'), hover, g)])
   /** The colour that sets a mark off its ground: its border, else its filling. */

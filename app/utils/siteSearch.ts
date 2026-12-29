@@ -49,7 +49,7 @@ export interface SearchHit {
   /** What it is and which one: „Ministerialentwurf 132/ME", „Öffentliche Konsultation · Richtlinie". */
   detail: string | null
   state: EntryState
-  /** The row's way: `EntryView.path`, on the EU's rows `way`. */
+  /** The row's way: its `path`, on a draft's row and on the EU's alike. */
   path?: EntryPath | null
 }
 
@@ -191,8 +191,8 @@ export interface EuSearchAnswer {
   hits: SearchHit[] | null
 }
 
-const hit = (r: { key: string; path: string; state: EntryState; way: EntryPath | null }, title: string, detail: string | null): SearchHit =>
-  ({ key: r.key, to: r.path, href: null, title, detail, state: r.state, path: r.way })
+const hit = (r: { key: string; to: string; state: EntryState; path: EntryPath | null }, title: string, detail: string | null): SearchHit =>
+  ({ key: r.key, to: r.to, href: null, title, detail, state: r.state, path: r.path })
 
 /** „Jetzt offen: Rückmeldung an die Kommission" — its default tab, „Alle". */
 export function fensterSearch(view: EuFensterView | null, q: string): EuSearchAnswer {

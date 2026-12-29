@@ -6,7 +6,7 @@ import type { EntryState } from '~/utils/entryView'
  * Zone 4 — „wo steht es", as ONE box of two lines: the state, and beneath it
  * what pins it down. A third where a citation carries its day (18.12.2026).
  * The way to it, the strip of dots with the marked station's name and „Neu",
- * stands at the row's top left and not in this box (`EntryWay`, 27.12.2026,
+ * stands at the row's top left and not in this box (`EntryPathLine`, 27.12.2026,
  * maintainer): the box says the state and nothing else.
  *
  * ONE COMPONENT FOR EVERY STATE. It replaces `DeadlineBlock`, `StationBlock`

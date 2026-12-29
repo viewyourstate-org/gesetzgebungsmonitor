@@ -531,7 +531,7 @@ function chainState(chain: DraftChain, deadline: string | null, today: string): 
  * Begutachtung and on a Vorlage's own row too. From 03.10.2026 the chip
  * said it in one string („Neu: Begutachtung"), in zone 2; since 27.12.2026
  * it is the bare word beside the station's name at the row's top left
- * (`EntryWay`), and which name that is depends on the row's dot
+ * (`EntryPathLine`), and which name that is depends on the row's dot
  * (`standLineOf`). So this carries the event, not a finished label. A bare
  * „Neu" without a station stood on the Begutachtung and the open Vorlage
  * until 03.10.2026.

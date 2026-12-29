@@ -5,7 +5,7 @@ import { RAIL_DOT_SMALL, RAIL_SEGMENT_SMALL } from '~/utils/railMarks'
 /**
  * How far a row's item got and which way it took: the rail of its page
  * (`SpineRail`) lying down, 8 px a dot, without facts or links, and one
- * name: the marked dot's, which `EntryWay` sets beside the strip
+ * name: the marked dot's, which `EntryPathLine` sets beside the strip
  * (27.12.2026). The row is the link, and the box at its right says the
  * state in words (`EntryState`).
  *
@@ -24,7 +24,7 @@ const marks = computed(() => props.path.map((dot, i) => {
 </script>
 
 <template>
-  <!-- Where it stands on its line is the line's business (`EntryWay`). -->
+  <!-- Where it stands on its line is the line's business (`EntryPathLine`). -->
   <div class="flex shrink-0">
     <span class="flex items-center" aria-hidden="true">
       <template v-for="m in marks" :key="m.id">

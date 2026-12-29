@@ -50,7 +50,7 @@ const loadingNow = computed(() => !!props.state && 'loading' in props.state)
     <ul v-else role="list" class="divide-y divide-hairline">
       <li v-for="row in rows" :key="row.key">
         <NuxtLink
-          :to="row.path"
+          :to="row.to"
           class="group flex flex-col gap-3 px-4 py-3 hover:bg-hover md:flex-row md:items-center md:gap-4"
         >
           <div class="flex min-w-0 flex-1 flex-col">
@@ -64,7 +64,7 @@ const loadingNow = computed(() => !!props.state && 'loading' in props.state)
             </p>
             <!-- The way at the row's top left, above the title to the eye and
                  directly before the Stand in the DOM (`EntryItem` says why). -->
-            <EntryWay :path="row.way" class="order-first mb-1" />
+            <EntryPathLine :path="row.path" class="order-first mb-1" />
           </div>
           <p class="hidden w-40 shrink-0 text-sm text-ink-secondary md:block">
             <span class="sr-only">{{ DE.said.stage }}: </span>{{ row.stage }}

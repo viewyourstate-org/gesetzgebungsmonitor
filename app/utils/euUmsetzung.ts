@@ -40,7 +40,8 @@ export type EuUmsetzungCell = EuCountCell
 export interface EuUmsetzungRowView {
   key: string
   label: string
-  path: string
+  /** The monitor's page of the directive; `to`, as every list's row names it (`EntryView`). */
+  to: string
   /** What the official title says after the name and date; null without a title. */
   subject: string | null
   /** What the monitor found: the drafts of its window that implement the directive. */
@@ -49,8 +50,8 @@ export interface EuUmsetzungRowView {
   measures: EuUmsetzungCell
   /** The deadline in the lists' state box: grey on every row, a date and nothing else. */
   state: EntryState
-  /** The stations of the directive's page (`entryPath.ts`), at the row's top left, above its title (`EntryWay`). */
-  way: EntryPath
+  /** The stations of the directive's page (`entryPath.ts`), at the row's top left, above its title (`EntryPathLine`). */
+  path: EntryPath
   /** For the sort: the ISO deadline. */
   deadline: string
   /** A delegated or implementing directive of the Commission: behind the chip, off by default. */
@@ -138,12 +139,12 @@ function rowOf(r: EuUmsetzungRow): EuUmsetzungRowView {
   return {
     key: r.celex,
     label: r.label,
-    path: r.path,
+    to: r.path,
     subject,
     drafts,
     measures,
     state: { label: DE.state.label, detail: DE.state.detail(formatDateDe(r.deadline)), tone: 'inactive', actionable: false },
-    way: pathOfEuAct({ kind: 'richtlinie', title: r.title, commission }),
+    path: pathOfEuAct({ kind: 'richtlinie', title: r.title, commission }),
     deadline: r.deadline,
     commission,
     haystack: [r.label, subject ?? '', r.celex].join(' '),

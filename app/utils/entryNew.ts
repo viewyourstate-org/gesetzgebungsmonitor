@@ -1,6 +1,6 @@
 /**
  * „Neu" on a list's row, and the line at the row's top left it stands on
- * (`EntryWay`): the strip of dots, the station's name, the chip.
+ * (`EntryPathLine`): the strip of dots, the station's name, the chip.
  *
  * TWO RULES NAME A ROW'S STATION, AND THEY DIFFER. The list's (`DraftStation`,
  * the tabs) counts what happened: a draft whose Vorlage arrived stands at
@@ -13,7 +13,7 @@
  * its own word (`standLineOf`), because „Neu" beside „Landesgesetzblatt"
  * would say a law was published that the Landtag has only passed.
  *
- * A module of its own: `EntryWay` stands on rows no list's bundle draws, and
+ * A module of its own: `EntryPathLine` stands on rows no list's bundle draws, and
  * `entryView.ts` is a list's bundle. Pure: no Nuxt auto-imports.
  */
 import type { DraftStation } from '#shared/types'

@@ -13,7 +13,7 @@ import { keepDashWithPrecedingWord } from '~/utils/typography'
  *   1 Titel · 2 Kennung · 3 Stellungnahmen · 4 Stand
  *
  * Above the title stands the way the entry took, the strip of station dots
- * with the marked station's name (`EntryWay`); it belongs to zone 4, whose
+ * with the marked station's name (`EntryPathLine`); it belongs to zone 4, whose
  * box says where that way stands.
  *
  * Dense (`md+`): zone 1 and 2 stacked in the flexible left block, 3 and 4 as
@@ -46,7 +46,7 @@ import { keepDashWithPrecedingWord } from '~/utils/typography'
  *
  * NOT IN THIS ROW ANY MORE: the start date („in Begutachtung seit
  * 27.08.2026"). It supported no decision a list makes — „ist das neu" is the
- * „Neu" mark (beside the way above the title since 27.12.2026, `EntryWay`), how long a Frist ran is a detail-page fact, and how old a
+ * „Neu" mark (beside the way above the title since 27.12.2026, `EntryPathLine`), how long a Frist ran is a detail-page fact, and how old a
  * closed Verfahren is stands in zone 4. It was also the asymmetry Manu
  * measured: the dense ME row had dropped it long ago while the RIS row kept
  * it. The rule that replaces it is worth more than the token: **dates live
@@ -306,14 +306,14 @@ const externalHost = computed(() => {
 
       <!-- THE WAY, AT THE ROW'S TOP LEFT (27.12.2026, maintainer): the strip
            of dots, the name of the station its yellow dot marks, and „Neu"
-           behind that name (`EntryWay`). Above the title to the eye
+           behind that name (`EntryPathLine`). Above the title to the eye
            (`order-first`) and after the Kennung in the DOM, directly before
            the Stand it leads to: a screen reader that jumps from heading to
            heading and reads on hears the title, what the entry is, how far
            it got and where it stands, in that order. Only on a row that has
            a Stand: where a list leaves the Stand out, the row says what the
            entry is and nothing about where it stands. -->
-      <EntryWay v-if="entry.state" :path="entry.path" :new-mark="entry.newMark" class="order-first" />
+      <EntryPathLine v-if="entry.state" :path="entry.path" :new-mark="entry.newMark" class="order-first" />
     </div>
 
     <!-- THE STAND FIRST, THE NUMBER BELOW IT — top right on the card, the

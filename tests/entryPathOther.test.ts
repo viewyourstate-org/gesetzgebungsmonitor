@@ -270,11 +270,11 @@ describe('an EU act', () => {
 
   it('comes with the rows of the map and of the open deadlines', () => {
     const act = { ...actHead('richtlinie', TITLE['parlament-rat']), counts: { bund: 1, laender: 0 }, lands: [] }
-    expect(euActsRows({ acts: [act] })[0]!.way).toEqual(pathOfEuAct(act))
+    expect(euActsRows({ acts: [act] })[0]!.path).toEqual(pathOfEuAct(act))
     const row = { celex: act.celex, form: 'delegierte-richtlinie', label: act.label, title: TITLE.kommission, path: act.path, deadline: '2027-01-01', otherDeadlines: [], drafts: 0 }
     const view = euUmsetzungView({ rows: [row], window: { from: '2024-10-24', to: null }, gp: 'XXVIII', builtAt: null } as unknown as Parameters<typeof euUmsetzungView>[0], TODAY)
     const rows = view.tabs ? [...view.tabs.laufend, ...view.tabs.abgelaufen] : []
-    expect(rows.map((r) => drawn(r.way))).toEqual(['X-*'])
+    expect(rows.map((r) => drawn(r.path))).toEqual(['X-*'])
   })
 })
 
@@ -293,9 +293,9 @@ describe('an initiative of the Commission', () => {
     for (const i of list) {
       const stations = pageFrom(i.actType, i.windows)
       for (const row of rows.filter((r) => r.key.startsWith(`${i.id}|`))) {
-        expectWithinEu(row.way, stations)
+        expectWithinEu(row.path, stations)
         // A Konsultation the portal does not hold for this kind of act is unknown here, and no station there.
-        expect(row.way.filter((d) => !stations.some((s) => s.id === d.id)).every((d) => d.id === 'konsultation' && d.state === 'unknown')).toBe(true)
+        expect(row.path.filter((d) => !stations.some((s) => s.id === d.id)).every((d) => d.id === 'konsultation' && d.state === 'unknown')).toBe(true)
       }
     }
   })
@@ -324,7 +324,7 @@ describe('a European Citizens\' Initiative', () => {
     const { entries } = parseEciList(json('eu-eci/search-ongoing-de-2026-12-25') as Record<string, unknown>)
     const view = euEciListView({ initiatives: entries.map((e) => ({ ...e, deadline: '2027-11-13', details: 'gelesen' as const })), counts: null, registerUrl: '' })
     expect(view.rows).toHaveLength(13)
-    expect(view.rows!.every((r) => r.way !== null)).toBe(true)
+    expect(view.rows!.every((r) => r.path !== null)).toBe(true)
     expect(pathOfEci({ status: 'ANSWERED' })).toBeNull()
   })
 })

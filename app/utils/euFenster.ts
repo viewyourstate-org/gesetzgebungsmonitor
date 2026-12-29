@@ -110,8 +110,8 @@ export const EU_FENSTER_DE = DE
 export interface EuFensterRowView {
   /** Initiative and stage: unique, as an initiative has each stage once. */
   key: string
-  /** The monitor's page of the initiative. */
-  path: string
+  /** The monitor's page of the initiative; `to`, as every list's row names it (`EntryView`). */
+  to: string
   title: string
   /** „Das Portal führt den Titel bisher nur auf Englisch" where the German title is missing; null otherwise. */
   titleNote: string | null
@@ -121,8 +121,8 @@ export interface EuFensterRowView {
   act: string | null
   /** The closing day in the lists' state box: the days left, the day, and the tone of a Frist that is close — as a draft's row. */
   state: EntryState
-  /** The stations of the initiative's page (`entryPath.ts`), at the row's top left, above its title (`EntryWay`): the same on both rows of an initiative with two windows. */
-  way: EntryPath
+  /** The stations of the initiative's page (`entryPath.ts`), at the row's top left, above its title (`EntryPathLine`): the same on both rows of an initiative with two windows. */
+  path: EntryPath
   tab: Exclude<EuFensterTab, 'alle'> | null
   /** For the sort: the ISO closing day; null where none. */
   end: string | null
@@ -137,7 +137,7 @@ function rowOf(i: EuOpenInitiative, w: EuWindow): EuFensterRowView {
   return {
     key: `${i.id}|${w.stage}`,
     // The reader takes only numbers the address can carry (`parseOpenWindows`).
-    path: euInitiativePath(i.id)!,
+    to: euInitiativePath(i.id)!,
     title,
     titleNote: i.title && !i.titleIsGerman ? DE.englishTitle : null,
     stage,
@@ -146,7 +146,7 @@ function rowOf(i: EuOpenInitiative, w: EuWindow): EuFensterRowView {
     state: w.end
       ? { label: fristLabel(w.end, true), detail: `bis ${formatDateWeekdayDe(w.end)}`, tone: deadlineTone(w.end, true), actionable: true }
       : { label: DE.state.open, detail: DE.state.noEnd, tone: 'neutral', actionable: true },
-    way: pathOfEuInitiative({
+    path: pathOfEuInitiative({
       track: euInitiativeTrackOf(i.actType),
       directive: isDirective(i.actType),
       consulting: i.windows.some((o) => CONSULTATION_STAGES.has(o.stage)),

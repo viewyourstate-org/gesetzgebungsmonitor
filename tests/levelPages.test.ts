@@ -243,7 +243,7 @@ describe('a preview', () => {
     expect(p.rows.map((h) => h.title)).toEqual(['Vorhaben 2', 'Vorhaben 4', 'Vorhaben 3'])
     expect(p.total).toBe(euFensterView(r).counts.alle)
     expect(p.total).toBe(4)
-    expect(p.rows.every((h) => h.path.startsWith('/eu/initiativen/'))).toBe(true)
+    expect(p.rows.every((h) => h.to.startsWith('/eu/initiativen/'))).toBe(true)
   })
 
   it('of the windows: the page cap said, none in words, a portal not read a failure', () => {

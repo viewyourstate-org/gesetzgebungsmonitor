@@ -106,8 +106,8 @@ export const EU_ECI_LIST_DE = DE
 
 export interface EuEciRowView {
   key: string
-  /** The monitor's page of the initiative. */
-  path: string
+  /** The monitor's page of the initiative; `to`, as every list's row names it (`EntryView`). */
+  to: string
   title: string
   /** „Titel in der Originalsprache" where the register has no German one; null otherwise. */
   titleNote: string | null
@@ -115,8 +115,8 @@ export interface EuEciRowView {
   supporters: EuCountCell
   /** The last day in the lists' state box, as a draft's open Frist; a plain box where it could not be read. */
   state: EntryState
-  /** The stations of the initiative's page (`entryPath.ts`), at the row's top left, above its title (`EntryWay`). */
-  way: EntryPath | null
+  /** The stations of the initiative's page (`entryPath.ts`), at the row's top left, above its title (`EntryPathLine`). */
+  path: EntryPath | null
   /** The gap sentence where the day could not be read; null otherwise. */
   gap: string | null
   /** For the sort: the ISO last day; null where none. */
@@ -133,7 +133,7 @@ function rowOf(r: EciOpenRow): EuEciRowView | null {
   const pending = r.details === 'ausstehend'
   return {
     key: `${r.year}/${r.number}`,
-    path,
+    to: path,
     title: r.title ?? DE.untitled(r.reference),
     titleNote: r.title && !r.titleIsGerman ? DE.originalTitle : null,
     supporters: r.supporters !== null ? { ...countCell(r.supporters, DE.supporters(r.supporters)), value: formatNumberDe(r.supporters) } : wordCell(DE.supportersNone, DE.supportersNoneSaid),
@@ -141,7 +141,7 @@ function rowOf(r: EciOpenRow): EuEciRowView | null {
     state: r.deadline
       ? { label: fristLabel(r.deadline, true), detail: `bis ${formatDateWeekdayDe(r.deadline)}`, tone: deadlineTone(r.deadline, true), actionable: true }
       : { label: pending ? DE.state.pending : DE.state.unread, detail: null, tone: 'neutral', actionable: true },
-    way: pathOfEci(r),
+    path: pathOfEci(r),
     gap: r.deadline ? null : pending ? DE.pending : DE.unreadDay,
     end: r.deadline ?? null,
     supportersCount: r.supporters,

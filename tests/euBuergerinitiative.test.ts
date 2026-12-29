@@ -418,7 +418,7 @@ describe('the list of initiatives in collection', () => {
       row({ year: 2025, number: 4, deadline: null, details: 'ungelesen' }),
     ]))
     expect(v.rows!.map((r) => r.key)).toEqual(['2026/1', '2026/2', '2026/3', '2025/4', '2026/10'])
-    expect(v.rows![0]).toMatchObject({ path: '/eu/buergerinitiativen/2026/1', gap: null })
+    expect(v.rows![0]).toMatchObject({ to: '/eu/buergerinitiativen/2026/1', gap: null })
   })
 
   it('lets the reader order by last day, title or supporters, each reversible; a missing day or count last both ways', () => {

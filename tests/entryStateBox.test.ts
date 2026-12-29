@@ -1,6 +1,6 @@
 /**
  * The strip, the name of the station its yellow dot marks and the chip „Neu"
- * (`standLineOf`), at the top left of a list's row (`EntryWay`); the Stand
+ * (`standLineOf`), at the top left of a list's row (`EntryPathLine`); the Stand
  * box at the row's right holds none of them (`EntryState`).
  *
  * The list's rule says what is new and the page rail's which dot is marked,
@@ -213,7 +213,7 @@ describe('„Neu" beside the name of the marked station', () => {
   })
 
   it('is heard as one sentence with the name it speaks of, and as its own where it does not, by the line and not by its wording', () => {
-    const way = readFileSync(new URL('../app/components/entry/EntryWay.vue', import.meta.url), 'utf8').split('<template>')[1]!
+    const way = readFileSync(new URL('../app/components/entry/EntryPathLine.vue', import.meta.url), 'utf8').split('<template>')[1]!
     expect(way).toContain(`{{ line.isNameNew ? ': ' : '. ' }}`)
     expect(way).not.toMatch(/line\.chip ===/)
   })
@@ -246,11 +246,12 @@ describe('where a row says it', () => {
     expect(hitOfEntry(v)).not.toHaveProperty('newMark')
     const template = read('app/components/entry/EntryItem.vue').split('<template>').slice(1).join('')
     expect(template.match(/newMark/g)).toHaveLength(1)
-    expect(template).toMatch(/<EntryWay [^>]*:new-mark=/)
+    expect(template).toMatch(/<EntryPathLine [^>]*:new-mark=/)
     expect(template).toMatch(/<EntryState :state="entry\.state" \/>/)
-    expect(read('app/components/entry/EntryState.vue')).not.toMatch(/path|new-?mark/i)
+    // Neither as a prop nor in the template; the comment may name the line that has them (`EntryPathLine`).
+    expect(read('app/components/entry/EntryState.vue')).not.toMatch(/\bpath\b|new-?mark/i)
     const hits = read('app/components/search/SearchHitList.vue')
-    expect(hits).toMatch(/<EntryWay :path="row\.hit\.path"/)
+    expect(hits).toMatch(/<EntryPathLine :path="row\.hit\.path"/)
     expect(hits).not.toMatch(/new-?mark/i)
   })
 })
@@ -262,7 +263,7 @@ describe('where a row says it', () => {
 describe('contrast of the chip and the name, computed from the tokens', () => {
   const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
   const theme = read('app/assets/css/theme.css')
-  const way = read('app/components/entry/EntryWay.vue')
+  const way = read('app/components/entry/EntryPathLine.vue')
 
   // As in `entryPath.test.ts`, which computes the strip's marks.
   type Rgb = readonly [number, number, number]
@@ -281,7 +282,7 @@ describe('contrast of the chip and the name, computed from the tokens', () => {
     return (hi + 0.05) / (lo + 0.05)
   }
 
-  /** The row's own ground (`EntryWay`): a white row or the page, at rest and hovered. */
+  /** The row's own ground (`EntryPathLine`): a white row or the page, at rest and hovered. */
   const hover = Number(/--color-hover: color-mix\(in srgb, var\(--color-ink\) (\d+)%/.exec(theme)![1]) / 100
   const grounds = [['surface', token('surface')] as const, ['page', token('page')] as const]
     .flatMap(([name, rgb]) => [{ name, rgb }, { name: `${name}, hovered`, rgb: over(token('ink'), hover, rgb) }])

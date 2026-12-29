@@ -67,7 +67,7 @@ const rows = computed(() => props.hits.map((hit) => {
           <slot name="evidence" :hit="row.hit" />
           <!-- The way at the row's top left, above the title to the eye and
                directly before the Stand in the DOM (`EntryItem` says why). -->
-          <EntryWay :path="row.hit.path" class="order-first mb-1" />
+          <EntryPathLine :path="row.hit.path" class="order-first mb-1" />
         </div>
         <div class="flex sm:entry-col-state sm:justify-end">
           <EntryState :state="row.hit.state" />
