@@ -15,7 +15,7 @@ import { ANTRAG_AFTER_MOVING } from '../server/utils/parliament/antragAfterMovin
 vi.stubGlobal('defineCachedFunction', (fn: unknown) => fn)
 vi.stubGlobal('DERIVED_CACHE', '/derived')
 
-const LIVE: AfterMoving = { kind: 'compared', to: 'plenum', unitsMoved: 2, unitsNow: 5, inserted: 3, changed: 0, editorial: 0, removed: 0, lawsDropped: 0, lawsAdded: 0, insertedBy: { ausschuss: 3, plenum: 0 }, unit: 'anweisung' }
+const LIVE: AfterMoving = { kind: 'compared', to: 'plenum', unitsMoved: 2, inserted: 3, changed: 0, editorial: 0, removed: 0, lawsDropped: 0, lawsAdded: 0, insertedBy: { ausschuss: 3, plenum: 0 }, unit: 'anweisung' }
 
 const state = {
   rows: [] as unknown[],
@@ -209,7 +209,7 @@ describe('getAntraege: the file for the past, live for the rest', () => {
  * for both is 6 s from the records on.
  */
 describe('getAntraege: the two parts of a live count', () => {
-  const SINCE = { kind: 'compared', to: 'plenum', unitsMoved: 2, unitsNow: 4, inserted: 2 }
+  const SINCE = { kind: 'compared', to: 'plenum', unitsMoved: 2, inserted: 2 }
   const AS_MOVED = { inserted: 0, removed: 0, changed: 1, editorial: 0, withheld: 0, unchecked: 0, unconfirmed: 0 }
   /** The rows as the list has them once its wait is over, by number. */
   const answered = async (gp = 'XXVII') => {

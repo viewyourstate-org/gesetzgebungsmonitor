@@ -114,7 +114,7 @@ describe('measureAfterMoving: the steps the script and the list share', () => {
       { ausschuss: toShared(m.at.ausschuss), plenum: toShared(m.at.plenum), bgbl: toShared(m.at.bgbl) },
       toShared(m.committeeToPlenary!),
     ))
-    expect(m.fact).toMatchObject({ kind: 'compared', to: 'plenum', unitsMoved: 2, unitsNow: 6, inserted: 4, insertedBy: { ausschuss: 3, plenum: 1 } })
+    expect(m.fact).toMatchObject({ kind: 'compared', to: 'plenum', unitsMoved: 2, inserted: 4, insertedBy: { ausschuss: 3, plenum: 1 } })
   })
 
   it('asks no committee-to-plenary pair where the committee published no changed text', async () => {
@@ -301,7 +301,7 @@ describe('outcomeOfDiff', () => {
   it('maps onto the fact as the shared rule reads it', () => {
     const o = outcomeOfDiff(diff('antrag', 'bgbl', { total: 4, inserted: 1 }), 'antrag', 'bgbl')
     const absent = { kind: 'absent', reason: '–' } as const
-    expect(afterMovingFromOutcomes({ ausschuss: absent, plenum: absent, bgbl: o }, null)).toMatchObject({ kind: 'compared', to: 'bgbl', unitsMoved: 3, unitsNow: 4, inserted: 1 })
+    expect(afterMovingFromOutcomes({ ausschuss: absent, plenum: absent, bgbl: o }, null)).toMatchObject({ kind: 'compared', to: 'bgbl', unitsMoved: 3, inserted: 1 })
   })
 
   it('counts another text in a dropped one\'s place as the comparison names it, a change', () => {

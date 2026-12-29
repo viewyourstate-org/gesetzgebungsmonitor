@@ -25,7 +25,7 @@ describe('afterMovingOf', () => {
       { ausschuss: compared({ total: 123, inserted: 120, changed: 1, removed: 1 }), plenum: compared({ total: 124, inserted: 121, changed: 2, removed: 1 }), bgbl: compared({ total: 124, inserted: 121, changed: 2, removed: 1 }) },
       compared({ total: 123, inserted: 1, changed: 1 }),
     )
-    expect(f).toMatchObject({ kind: 'compared', to: 'bgbl', unitsMoved: 3, unitsNow: 123, inserted: 121, changed: 2, removed: 1, insertedBy: { ausschuss: 120, plenum: 1 }, unit: 'anweisung' })
+    expect(f).toMatchObject({ kind: 'compared', to: 'bgbl', unitsMoved: 3, inserted: 121, changed: 2, removed: 1, insertedBy: { ausschuss: 120, plenum: 1 }, unit: 'anweisung' })
   })
 
   it('gives the plenary the new units where the committee published no changed text', () => {
@@ -40,7 +40,7 @@ describe('afterMovingOf', () => {
 
   it('counts the laws the later text no longer carries among the units as moved (76/A XXVIII)', () => {
     const f = afterMovingOf({ ausschuss: compared({ total: 11, inserted: 8, removed: 3, fromLaws: [2, 2] }), plenum: absent(), bgbl: compared({ total: 11, inserted: 8, removed: 3, fromLaws: [2, 2] }) }, null)
-    expect(f).toMatchObject({ unitsMoved: 5, unitsNow: 8, lawsDropped: 2 })
+    expect(f).toMatchObject({ unitsMoved: 5, lawsDropped: 2 })
   })
 
   it('says „Paragraphen" where the text is no Novelle', () => {
@@ -64,7 +64,7 @@ describe('afterMovingOf', () => {
 })
 
 describe('unchangedSinceMoved', () => {
-  const base = { kind: 'compared' as const, to: 'bgbl' as const, unitsMoved: 3, unitsNow: 3, inserted: 0, changed: 0, editorial: 0, removed: 0, lawsDropped: 0, lawsAdded: 0, insertedBy: { ausschuss: 0, plenum: 0 }, unit: 'anweisung' as const }
+  const base = { kind: 'compared' as const, to: 'bgbl' as const, unitsMoved: 3, inserted: 0, changed: 0, editorial: 0, removed: 0, lawsDropped: 0, lawsAdded: 0, insertedBy: { ausschuss: 0, plenum: 0 }, unit: 'anweisung' as const }
   it('holds only where nothing at all was changed', () => {
     expect(unchangedSinceMoved(base)).toBe(true)
     expect(unchangedSinceMoved({ ...base, inserted: 1, changed: 4 })).toBe(false)
@@ -75,8 +75,8 @@ describe('unchangedSinceMoved', () => {
 })
 
 describe('the row\'s two lines', () => {
-  const base = { kind: 'compared' as const, to: 'bgbl' as const, unitsMoved: 3, unitsNow: 123, inserted: 121, changed: 2, editorial: 0, removed: 1, lawsDropped: 0, lawsAdded: 0, insertedBy: { ausschuss: 120, plenum: 1 }, unit: 'anweisung' as const }
-  const unchanged = { ...base, unitsMoved: 4, unitsNow: 4, inserted: 0, changed: 0, removed: 0, insertedBy: { ausschuss: 0, plenum: 0 } }
+  const base = { kind: 'compared' as const, to: 'bgbl' as const, unitsMoved: 3, inserted: 121, changed: 2, editorial: 0, removed: 1, lawsDropped: 0, lawsAdded: 0, insertedBy: { ausschuss: 120, plenum: 1 }, unit: 'anweisung' as const }
+  const unchanged = { ...base, unitsMoved: 4, inserted: 0, changed: 0, removed: 0, insertedBy: { ausschuss: 0, plenum: 0 } }
   const rowOf = (f: AfterMoving) => {
     const row = afterMovingRowDe(f)!
     return { ...row, pills: afterMovingPills(row) }
@@ -97,7 +97,7 @@ describe('the row\'s two lines', () => {
     expect(rowOf({ ...base, unit: 'paragraph' }).moved).toBe('Paragraphen bei der Einbringung:\u00A03')
   })
   it('shows units in and out that cancel', () => {
-    expect(rowOf({ ...base, unitsMoved: 6, unitsNow: 6, inserted: 6, changed: 0, removed: 4 }).pills).toEqual([
+    expect(rowOf({ ...base, unitsMoved: 6, inserted: 6, changed: 0, removed: 4 }).pills).toEqual([
       pill('inserted', '6\u00A0neu'),
       pill('removed', '4\u00A0entfallen'),
     ])
@@ -254,14 +254,13 @@ describe('the file', () => {
     expect(periodsSpanDe(['XXVIII', 'XXVI', 'XXVII'])).toBe('die XXVI. bis XXVIII. GP')
     expect(periodsSpanDe(['XXVIII', 'XXVII'])).toBe('die XXVII. und XXVIII. GP')
   })
-  it('keeps every entry whole: what the later text holds beside the new units came from the text as moved', () => {
+  it('keeps every entry whole: what was changed or dropped stood in the text as moved', () => {
     for (const [gp, period] of Object.entries(ANTRAG_AFTER_MOVING)) {
       expect(period!.initiativantrag, gp).toBeDefined()
       for (const [kind, run] of Object.entries(period!)) {
         expect(run.measured, `${gp} ${kind}`).toMatch(/^\d{4}-\d{2}-\d{2}$/)
         for (const [inr, f] of Object.entries(run.entries)) {
           if (f.kind !== 'compared') continue
-          expect(f.unitsNow - f.inserted, `${inr} ${kind} ${gp}`).toBeLessThanOrEqual(f.unitsMoved)
           expect(f.changed + f.editorial + f.removed, `${inr} ${kind} ${gp}`).toBeLessThanOrEqual(f.unitsMoved)
           // A committee's motion is the committee's text: nothing new can come from a committee after it.
           if (kind === 'ausschussantrag') expect(f.insertedBy.ausschuss, `${inr} d.B. ${gp}`).toBe(0)

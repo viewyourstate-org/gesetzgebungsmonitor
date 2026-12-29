@@ -575,7 +575,7 @@ describe('„Zuletzt Gesetz geworden": every new law of the Bund (19.12.2026)', 
   })
 
   it('says why a shown decided row has no line, and says nothing where every row has one', () => {
-    const counted = { kind: 'compared', to: 'plenum', unitsMoved: 2, unitsNow: 5, inserted: 3, changed: 0, editorial: 0, removed: 0, lawsDropped: 0, lawsAdded: 0, insertedBy: { ausschuss: 3, plenum: 0 }, unit: 'anweisung' } as const
+    const counted = { kind: 'compared', to: 'plenum', unitsMoved: 2, inserted: 3, changed: 0, editorial: 0, removed: 0, lawsDropped: 0, lawsAdded: 0, insertedBy: { ausschuss: 3, plenum: 0 }, unit: 'anweisung' } as const
     const a = (second: AntragRow['afterMoving']) => anträge([
       antrag(1, { state: 'decided', date: '2026-12-01', afterMoving: counted }),
       antrag(2, { state: 'decided', date: '2026-12-02', afterMoving: second }),
@@ -589,7 +589,7 @@ describe('„Zuletzt Gesetz geworden": every new law of the Bund (19.12.2026)', 
   // blocks of the section, and the credit with its Methode was computed over
   // the decided Anträge alone (branch review, 28.12.2026).
   it('credits the two lines where a row of either block carries them', () => {
-    const counted = { kind: 'compared', to: 'bgbl', unitsMoved: 2, unitsNow: 5, inserted: 3, changed: 0, editorial: 0, removed: 0, lawsDropped: 0, lawsAdded: 0, insertedBy: { ausschuss: 3, plenum: 0 }, unit: 'anweisung' } as const
+    const counted = { kind: 'compared', to: 'bgbl', unitsMoved: 2, inserted: 3, changed: 0, editorial: 0, removed: 0, lawsDropped: 0, lawsAdded: 0, insertedBy: { ausschuss: 3, plenum: 0 }, unit: 'anweisung' } as const
     const enactedWith = (afterMoving: AntragRow['afterMoving'], over: Partial<AntragRow> = {}) => bundEnactedPreview({
       drafts: ready(drafts([])),
       laws: ready(laws([law(104, { kind: 'antrag', inr: 1163, citation: '1163/A' })])),

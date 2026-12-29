@@ -93,8 +93,6 @@ export type AfterMoving =
     to: AfterMovingStation
     /** Units as moved: every unit of the left side, the laws only it carries included. */
     unitsMoved: number
-    /** Units of the later text the comparison holds. */
-    unitsNow: number
     /** „neu", „geändert" without the editorial ones, „redaktionell", „entfallen" — the pills' counts. */
     inserted: number
     changed: number
@@ -201,7 +199,6 @@ export function afterMovingOf(
     kind: 'compared',
     to: latest,
     unitsMoved: s.total - s.inserted + o.lawsOnlyInFrom.units,
-    unitsNow: s.total - s.removed,
     inserted: s.inserted,
     changed: s.changed - s.editorial,
     editorial: s.editorial,

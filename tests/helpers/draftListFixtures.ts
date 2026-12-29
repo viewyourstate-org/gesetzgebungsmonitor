@@ -355,7 +355,7 @@ function lawsAnswer(query: Record<string, unknown>, state: DataState): FederalLa
 }
 
 const compared = (inserted: number, changed: number): AfterMoving => ({
-  kind: 'compared', to: 'bgbl', unitsMoved: 4, unitsNow: 4 + inserted, inserted, changed, editorial: 0, removed: 0, lawsDropped: 0, lawsAdded: 0, insertedBy: { ausschuss: inserted, plenum: 0 }, unit: 'paragraph',
+  kind: 'compared', to: 'bgbl', unitsMoved: 4, inserted, changed, editorial: 0, removed: 0, lawsDropped: 0, lawsAdded: 0, insertedBy: { ausschuss: inserted, plenum: 0 }, unit: 'paragraph',
 })
 const antrag = (gp: string, inr: number, over: Partial<AntragRow>): AntragRow => ({
   kind: 'initiativantrag',
