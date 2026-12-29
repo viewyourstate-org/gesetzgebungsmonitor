@@ -85,6 +85,7 @@
     "feedback:month": "vite-node scripts/feedback/month.ts --",
     "feedback:browser-check": "vite-node scripts/feedback/browserCheck.ts --",
     "feedback:rewrite-bench": "vite-node scripts/feedback/bench.ts --",
+    "share:images": "vite-node -c vitest.config.ts scripts/share/render.ts --",
     "postinstall": "nuxt prepare"
   },
   "dependencies": {

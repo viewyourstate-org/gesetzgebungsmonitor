@@ -167,6 +167,7 @@ describe('klassifiziere', () => {
       '/apple-touch-icon.png',
       '/robots.txt',
       '/og.png',
+      '/og/vision.png',
       '/sitemap.xml',
       '/entwuerfe/_payload.json',
       '/irgendwas.css',

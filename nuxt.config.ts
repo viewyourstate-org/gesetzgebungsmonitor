@@ -252,7 +252,7 @@ export default defineNuxtConfig({
       ],
       link: [
         // § on the marker-yellow tile — the one identity mark (also the
-        // header brand and the og:image). The § is the Source Serif 4
+        // header brand and the share pictures). The § is the Source Serif 4
         // SemiBold glyph of the header, as a path: an SVG favicon that names
         // a font renders in whatever serif the visitor happens to have.
         // `favicon.svg` is the source; the .ico (16/32/48, the 16 with a

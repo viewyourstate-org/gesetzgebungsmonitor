@@ -215,6 +215,7 @@ function isExcluded(path: string): boolean {
     path === '/apple-touch-icon.png' ||
     path === '/robots.txt' ||
     path === '/og.png' ||
+    path.startsWith('/og/') ||
     path === '/sitemap.xml' ||
     path.endsWith('/_payload.json')
   )

@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { de } from '@nuxt/ui/locale'
 import { SITE_NAME } from '#shared/utils/siteName'
+import { SHARE_IMAGE_HEIGHT, SHARE_IMAGE_WIDTH, shareImageOf } from '~/utils/shareImages'
 
 const route = useRoute()
 const { siteUrl } = useRuntimeConfig().public
+const shareImage = computed(() => shareImageOf(route.path))
 
 useHead({
   titleTemplate: (title) =>
@@ -14,17 +16,18 @@ useHead({
 })
 
 // Site-wide share defaults; each page sets its own ogTitle/ogDescription
-// (`usePageSeo`), and home and the detail pages a preview of their own.
+// (`usePageSeo`), and home and the detail pages a preview of their own. The
+// picture follows from the address alone.
 useSeoMeta({
   ogSiteName: SITE_NAME,
   ogLocale: 'de_AT',
   ogType: 'website',
   // Same URL as the canonical: a share of a filtered list unfurls as the list.
   ogUrl: () => `${siteUrl}${route.path}`,
-  ogImage: `${siteUrl}/og.png`,
-  ogImageWidth: 1200,
-  ogImageHeight: 630,
-  ogImageAlt: `${SITE_NAME} – Was wurde aus den Stellungnahmen?`,
+  ogImage: () => `${siteUrl}${shareImage.value.path}`,
+  ogImageWidth: SHARE_IMAGE_WIDTH,
+  ogImageHeight: SHARE_IMAGE_HEIGHT,
+  ogImageAlt: () => shareImage.value.alt,
   twitterCard: 'summary_large_image',
 })
 </script>
