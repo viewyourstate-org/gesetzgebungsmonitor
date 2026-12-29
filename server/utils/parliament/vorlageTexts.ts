@@ -104,6 +104,8 @@ export const getVorlageTextComparison = defineCachedFunction(
       if (!parsed || parsed.rows.length === 0) {
         return emptyComparison(who, gapDe('unreadable', `Die Textgegenüberstellung ${what} ließ sich nicht auslesen.`), null, annex.pdf)
       }
+      // Named by what the document is, read from its content, whatever the item: Parliament's own title of an
+      // Antrag's is the same words (`parliamentAnnex`), a Regierungsvorlage's link would say „des Ministeriums".
       const source = parlDion ? { label: 'Textgegenüberstellung (Arbeitsdokument ParlDion)', url: annex.html!.url } : annex.html!
       chosen = { parsed, source, publisher: 'parlament', readFrom: 'table', droppedPages: 0 }
     }

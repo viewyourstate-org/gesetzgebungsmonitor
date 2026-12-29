@@ -37,6 +37,8 @@ const { getVorlageExplanations, getVorlageTextComparison } = await import('../se
 
 const root = (ityp: 'I' | 'A', inr: number) => ({ gp: 'XXVIII', ityp, inr })
 const PDF = { label: 'Textgegenüberstellung des Ministeriums beim Parlament (PDF)', url: 'https://www.parlament.gv.at/dokument/x.pdf' }
+/** An Antrag's, under the title Parliament gives it (`parliamentAnnex`). */
+const ANTRAG_PDF = { label: 'Textgegenüberstellung (Arbeitsdokument ParlDion, PDF)', url: 'https://www.parlament.gv.at/dokument/a.pdf' }
 /** Parliament's record of the item with these document groups. */
 const record = (...groups: [string, ...('PDF' | 'HTML')[]][]) =>
   ({ content: { documents: groups.map(([title, ...types]) => ({ title, documents: types.map((type) => ({ link: `/dokument/XXVIII/I/1/${title}.${type.toLowerCase()}`, type })) })) } }) as never
@@ -50,12 +52,12 @@ beforeEach(() => {
 
 describe('the Vorlage’s Textgegenüberstellung where none can be read', () => {
   it('keeps an Antrag’s PDF-only annex unread, and says so', async () => {
-    parliamentAnnex.mockResolvedValue({ pdf: PDF, html: null })
+    parliamentAnnex.mockResolvedValue({ pdf: ANTRAG_PDF, html: null })
     const out = await getVorlageTextComparison(root('A', 101))
     expect(out.available).toBe(false)
     expect(lead(out.unavailableReason)).toBe('outOfScope')
     expect(out.unavailableReason).toContain('nur als PDF')
-    expect(out.pdf).toEqual(PDF)
+    expect(out.pdf).toEqual(ANTRAG_PDF)
     expect(annexFromParliamentPdf).not.toHaveBeenCalled()
   })
 

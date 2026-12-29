@@ -87,10 +87,11 @@ export async function parliamentAnnex(
   // titled „Textgegenüberstellung" exactly, so it costs nothing here, and two
   // vocabularies that drift apart are the expensive kind of difference.
   const group = pickTextComparisons(mapDocuments(detail.content?.documents), (d) => d.title)[0]
-  const of = (type: 'pdf' | 'html'): string | null => group?.formats.find((f) => f.type === type)?.url ?? null
+  if (!group) return { pdf: null, html: null }
+  const of = (type: 'pdf' | 'html'): string | null => group.formats.find((f) => f.type === type)?.url ?? null
   const pdf = of('pdf')
   const html = of('html')
-  const name = ityp === 'A' ? (group?.title.trim() ?? '') : MINISTRY_ANNEX_AT_PARLIAMENT
+  const name = ityp === 'A' ? group.title.trim() : MINISTRY_ANNEX_AT_PARLIAMENT
   return {
     pdf: pdf ? { label: withFormat(name, 'PDF'), url: pdf } : null,
     html: html ? { label: withFormat(name, 'HTML'), url: html } : null,
