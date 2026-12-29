@@ -505,8 +505,8 @@ export const VISION_EIGENES: Readonly<Record<VisionStelle, Eigenes>> = {
   stmk: {
     heute: {
       entwurf: 'Register des Landtags und PDF', stellungnahmen: 'Register des Landtags', vorlage: 'Register des Landtags und Word', gesetzblatt: null, antrag: 'Register des Landtags und Word', verfahren: 'Eigenes Register des Landtags', beschluss: 'Word oder PDF',
-      'aeltere-texte': 'Entwürfe gibt es nach Angabe des Landes seit November 2000, die älteren auf seiner Website, die neueren im Register des Landtags. Vorlagen stehen dort mindestens seit Juni 2015',
-      'aeltere-verfahren': 'Das Register des Landtags reicht mindestens bis Juni 2015 zurück',
+      'aeltere-texte': 'Entwürfe gibt es nach Angabe des Landes seit November 2000, die älteren auf seiner Website, die neueren seit Juni 2008 im Register des Landtags. Vorlagen stehen dort mindestens seit Herbst 2005',
+      'aeltere-verfahren': 'Das Register des Landtags reicht mindestens bis Herbst 2005 zurück',
     },
     kaestchen: {
       'entwurf.ende': ['ja', 'Steht beim Entwurf, auch nach dem Ende.'],
@@ -518,8 +518,8 @@ export const VISION_EIGENES: Readonly<Record<VisionStelle, Eigenes>> = {
       'antrag.gesetz': ['fehlt', 'Nur im Text des Antrags. Das Feld dafür ist nicht immer ausgefüllt.'],
       'antrag.ergebnis': ['ja', 'Im Beschluss unter derselben Nummer. Beim Antrag selbst steht nur „Abgeschlossen“.'],
       ...LANDTAG_LIZENZ,
-      'aeltere-texte.daten': ['fehlt', 'Eine Schnittstelle des Landtags gibt sie je Gesetzgebungsperiode auf einmal aus. Gelesen haben wir sie zurück bis Juni 2015. Ältere Entwürfe haben wir nur auf der Website des Landes gefunden.'],
-      'aeltere-verfahren.daten': ['ja', 'Eine Schnittstelle des Landtags gibt sie je Gesetzgebungsperiode auf einmal aus. Gelesen haben wir sie zurück bis Juni 2015.'],
+      'aeltere-texte.daten': ['fehlt', 'Eine Schnittstelle des Landtags gibt sie je Gesetzgebungsperiode auf einmal aus. Gelesen haben wir Entwürfe zurück bis Juni 2008 und Vorlagen bis Herbst 2005. Ältere Entwürfe haben wir nur auf der Website des Landes gefunden.'],
+      'aeltere-verfahren.daten': ['ja', 'Eine Schnittstelle des Landtags gibt sie je Gesetzgebungsperiode auf einmal aus. Gelesen haben wir sie zurück bis Herbst 2005.'],
     },
   },
   t: {

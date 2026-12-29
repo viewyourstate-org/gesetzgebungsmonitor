@@ -31,7 +31,8 @@ const LAND_DRAFT_NUMBER: Readonly<Record<LandCode, RegExp>> = {
   ooe: /^(?:20\d{2}-\d{1,6}|v\d{1,9})$/,
   sbg: /^\d{1,9}$/,
   // The UUID of its page in the Landtag's PALLAST, a closed period's with its key before it, `18-…` (`steiermark.ts`).
-  stmk: /^(?:1[78]-)?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
+  // The two archives before June 2015, `15-…` and `16-…`, write 32 hex digits, upper case and unbroken.
+  stmk: /^(?:(?:1[78]-)?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|1[56]-[0-9A-F]{32})$/,
   // The Landtag's year and number, `2026-722`, or a Verordnung's own.
   t: new RegExp(`^20\\d{2}-\\d{1,5}$|${TIROL_VO_NUMBER_RE.source}`),
   // The id of its documents' folder, `34682067` (`vorarlberg.ts`).

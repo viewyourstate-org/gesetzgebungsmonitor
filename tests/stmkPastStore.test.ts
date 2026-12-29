@@ -8,7 +8,7 @@ import { stmkPastDrafts, stmkPastMaxAgeMs, stmkPastStore } from '../server/utils
 
 const period = STMK_PERIODS.find((p) => p.key === '18')!
 const DAY = 24 * 60 * 60 * 1000
-const refs = ['00000000-0000-4000-8000-000000000001', '00000001-0000-4000-8000-000000000002', '00000002-0000-4000-8000-000000000003']
+const refs = ['00000000-0000-4000-8000-000000000001', '00000000-0001-4000-8000-000000000002', '00000000-0002-4000-8000-000000000003']
 const draft = (ref: string): LandConsultation => ({
   id: `stmk-18-${ref}`, land: 'stmk', kind: 'gesetz', title: `Entwurf ${ref}`, startedAt: '2023-01-01', deadline: '2023-02-01', url: 'u', documents: [], active: false,
 })
@@ -69,6 +69,8 @@ describe('stmkPastDrafts', () => {
     asked = []
     await stmkPastDrafts(refs, period, read, stmkPastStore, () => t0 + 90 * DAY + 1)
     expect(asked).toEqual([refs[0]])
+    // The ids of the two oldest archives open with the same eight digits.
+    expect(['3ABCFC6C125F6BA2E0530B16010A0287', '3ABCFC6C13AC6BA2E0530B16010A0287'].map((r) => stmkPastMaxAgeMs(r) / DAY)).toEqual([113, 176])
   })
 
   it('trusts no file of another version, and no entry that is not the draft', async () => {

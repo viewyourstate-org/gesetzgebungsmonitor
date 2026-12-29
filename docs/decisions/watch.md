@@ -103,6 +103,8 @@ by** is what would tell us in production:
 | `texts/salzburgMotions.ts` | A committee's report brings a motion in new words: its line is missing, beside others or alone. The three outcomes and the §§ fall back to a gap | – |
 | `salzburg.ts` grouping | An annex titled anew („… - Anlage/TGÜ") becomes a draft of its own | – |
 | `steiermark.ts` `STATEMENT_WORD_RE`, `OFFICIAL_RE` | A changed scheme of labels miscounts Stellungnahmen (no submitter's title is shown: an unknown label is „Weitere Beilage"); without `datEvaluation` running drafts turn `fristUnknown` | – |
+| `steiermark.ts` `stmkEarlyBeilageOf` | The field of a file's name renamed: a submitter's own wording („Gesetzesentwurf“) stands among the documents of a draft before June 2015 | – |
+| `stmkLandtag.ts` `parseStmkBeschluss` | The head of a Beschluss written otherwise: the sitting and its day drop out, and without the day no Landesgesetzblatt is found | – |
 | `stmkLandtag.ts` `LAW_TEXT_RE` | The Beilage „Gesetzestext" renamed: the step loses its link, and the text the Landtag passed drops out of the comparison | – |
 | `tirol.ts` Verordnungen (data.gv.at) | A renamed keyword or office shortens the list | – |
 | `wien.ts` | Files no longer named `<number>s<n>.pdf`: zero Stellungnahmen | – |

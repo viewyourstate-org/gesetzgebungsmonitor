@@ -160,7 +160,8 @@ report carries the law text: `LAND_COMMITTEE_TEXT` in
 
 Its way through the Landtag, by a join of the monitor's own:
 `stmkLandtag.ts`, `stmkPastStore.ts`. Its law texts are Word documents:
-`text/docxText.ts`.
+`text/docxText.ts`. The days of a Begutachtung before June 2015, from the
+Land's cover letter: `stmkLetter.ts`.
 
 ### Tirol
 

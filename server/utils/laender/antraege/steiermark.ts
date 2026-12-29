@@ -274,9 +274,9 @@ export function stmkAntragOf(row: StmkAntragRow, detail: StmkAntragDetail, steps
 
 /* ------------------------------ periods ------------------------------ */
 
-/** A PALLAST period (`STMK_PERIODS`) by the calendar's number (`LAND_PERIODS.stmk`); undefined where PALLAST has none. */
+/** A PALLAST period (`STMK_PERIODS`) by the calendar's number (`LAND_PERIODS.stmk`); undefined where PALLAST has none, or one whose motions are not read (`StmkPeriod.early`). */
 export function stmkPeriodOf(id: number): StmkPeriod | undefined {
-  return STMK_PERIODS.find((p) => romanToInt(p.gp) === id)
+  return STMK_PERIODS.find((p) => !p.early && romanToInt(p.gp) === id)
 }
 
 /** The Landtag period a day falls in; null before the calendar. */

@@ -286,8 +286,9 @@ const LAND_STATE: Record<LandCode, Record<CoverageRow, StateAndText>> = {
     // datenlage-pruefung.md, read 14.11.2026: listed with Geschäftszahl, Frist and documents.
     verordnungen: ['publishedNone', 'das Land führt sie auf seiner „Plattform Landesrecht“ seit 2008; der Monitor liest nur das System des Landtags'],
     // datenlage-pruefung.md, read 14.11.2026: the Land's „Plattform Landesrecht" keeps
-    // Gesetzesentwürfe from November 2000; June 2015 is where the monitor's reading starts.
-    archive: ['publishedPart', 'das Land führt Gesetzesentwürfe seit November 2000; der Monitor liest die seit Juni 2015'],
+    // Gesetzesentwürfe from November 2000; June 2008 is where the Landtag's system starts, which the
+    // monitor reads („Nachprüfung 29.12.2026").
+    archive: ['publishedPart', 'das Land führt Gesetzesentwürfe seit November 2000; der Monitor liest die seit Juni 2008'],
     // The interface left the Frist out on 07.12.2026 and delivers it by 14.12.2026
     // (`datEvaluation` in 3 of 3 drafts read, one of the closed XVII. GP among them; the live
     // list then held every draft of the current period with its Frist, datenlage-pruefung.md,
@@ -516,9 +517,9 @@ const LAND_VOTE: Record<LandCode, StateAndText> = {
   // the chain finds under the Vorlage's EZ (`stmkLandtag.ts`), gives the vote — „Der Beschluss
   // wurde einstimmig angenommen." (EZ 363/3), „… mehrheitlich (mit den Stimmen von FPÖ und ÖVP)
   // angenommen." per part of the law where the Landtag voted the parts apart (EZ 1409/6). On the
-  // draft's page only, as the Beschluss. Both recorded Beschlüsse are read (17.12.2026), the
-  // rest is not measured. Until then „publishedNone": landtagsregister.md,
-  // „Abstimmungen" (05.12.2026), the stenographic protocol gives it too.
+  // draft's page only, as the Beschluss. Of 34 Beschlüsse of 2006 to 2026 (29.12.2026) the 11
+  // before 2012 name no vote, 22 of the 23 since are read. Until 17.12.2026 „publishedNone":
+  // landtagsregister.md, „Abstimmungen" (05.12.2026), the stenographic protocol gives it too.
   stmk: ['published', 'im Beschluss des Landtags in PALLAST: „einstimmig“ oder mit den Klubs, die zustimmen, bei getrennter Abstimmung je Teil des Gesetzes; der Monitor liest sie, wo er den Beschluss zum Entwurf findet'],
   // `tirol.ts` (`tirolCommitteeVote`): the Landtagsevidenz gives the vote in the committee's
   // row only, 22 of 26 Gesetzesvorlagen in the cache; its plenary rows carry none (0 of 20).

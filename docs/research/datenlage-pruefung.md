@@ -1,6 +1,6 @@
 # Datenlage: was die Länder veröffentlichen, an den Quellen geprüft
 
-**Erhoben vom 14.11. bis 23.12.2026.** Was daraus folgte, steht je Land und
+**Erhoben vom 14.11. bis 29.12.2026.** Was daraus folgte, steht je Land und
 Schritt in `shared/utils/datenlage.ts`; eine Zelle dort nennt die Erhebung, auf
 der sie ruht. Hier stehen die Belege, die Wortlaute der Impressen und, am
 Ende, was offen ist. Die Seite `/datenlage`, für die geprüft wurde, gibt es
@@ -21,7 +21,7 @@ Länder); gelesen am 14.11.2026.
 |---|---|
 | Vorarlberg · Archiv, Weg, Kundmachung, Texte | Gelesen: Das Land führt je Gesetzesvorhaben eine eigene Seite, verzeichnet unter „Laufende und kürzlich abgeschlossene Gesetzesvorhaben" (`vorarlberg.at/laufende-gesetzesvorhaben`): 10 laufende, 21 abgeschlossene. Dort stehen „Regierungsvorlage 50/2025 – Teil A, Teil B", „Gesetzesbeschluss 50/2025" und „Landesgesetzblatt Nr. 37/2025 vom 15. Juli 2025". Ein Entwurf mit Fristende 20.11.2023 steht dort samt Dokumenten. Wie lange „kürzlich" reicht, sagt das Land nicht. Nur die Seite der laufenden Begutachtungen verliert einen Entwurf mit dem Fristende. |
 | Vorarlberg · Stellungnahmen | Gelesen: Auf der Seite des Vorhabens stehen „Externe Stellungnahmen" als Dateien (Vergabenachprüfungsgesetz, Fristende 10.11.2026: vier). Das Land schreibt, Stellungnahmen würden auf seiner Homepage veröffentlicht, die von natürlichen Personen nur mit Einwilligung. |
-| Steiermark · Archiv | Gelesen: Die „Plattform Landesrecht" des Landes nennt für Gesetzesentwürfe ein Archiv von November 2000 bis 16.12.2019 und die laufende Periode. Die Grenze Juni 2015 ist die des Monitors. |
+| Steiermark · Archiv | Gelesen: Die „Plattform Landesrecht" des Landes nennt für Gesetzesentwürfe ein Archiv von November 2000 bis 16.12.2019 und die laufende Periode. Der Monitor liest das System des Landtags, das im Juni 2008 beginnt („Nachprüfung 29.12.2026", unten). |
 | Steiermark · Verordnungsentwürfe | Gelesen: Das Land führt sie auf der „Plattform Landesrecht" ab 2008 (Archiv August 2004 bis 2007) mit Geschäftszahl, Fristende und Dokumenten; die Liste zeigte 43 Einträge. |
 | Steiermark · Stellungnahmen | Gelesen: „Alle Stellungnahmen zu Entwürfen werden gemäß Art. 68 Abs. 4 L-VG veröffentlicht"; bei Verordnungen „nach Ablauf der Begutachtungsfrist vollständig und unverändert" (§ 2 Abs. 4 Volksrechtegesetz). |
 | Burgenland · Textgegenüberstellung | Gemessen: Sechs Gesetzesentwürfe tragen eine (Fristenden 21.06.2022 bis 30.09.2024; fünf als eigenes Dokument, einer im Sammeldokument), von 130 im Zeitraum der GP XXVII. Im Zeitraum der GP XXVI keiner von 71, der GP XXVIII keiner von 40. Am 27.12.2026 nachgesehen: Von 40 Entwürfen seit Oktober 2024 ließen sich 39 öffnen, keiner trägt eine; ein Leser für die sechs lohnt nicht. |
@@ -265,8 +265,7 @@ Land um Zustimmung oder um die Liste als offene Daten.
 
 **Nicht geprüft:** die Liste selbst (Zahl der Einträge, Felder); sie wird erst
 nach einer Zustimmung abgerufen. Ob PALLAST Begutachtungen vor der XVII. GP in
-einem weiteren Archiv führt; danach wäre der Landtag zu fragen, nicht zu
-suchen.
+einem weiteren Archiv führt: ja, siehe „Nachprüfung 29.12.2026" unten.
 
 ## Nachprüfung 14.12.2026: jede Zelle der Entwürfe
 
@@ -366,6 +365,40 @@ es nicht, weil die Vorlage ein Jahr später stark geändert kam; dort entscheide
 nun die Adresse. Beim Wettunternehmergesetz von 2019 (19719) findet die
 Titelsuche kein Landesgesetzblatt, also auch keine Vorlage, die sie lesen
 könnte.
+
+## Nachprüfung 29.12.2026: Steiermarks Entwürfe vor Juni 2015
+
+PALLAST führt sie: 82 Begutachtungen in der XVI. GP (`pallast-16-p`), 35 in der
+XV. (`pallast-15-p`), keine in der XIV. Zwei der XV. sind doppelt eingetragen;
+es bleiben 115, die erste vom 03.06.2008. Dieselbe Schnittstelle, dieselbe
+Lizenz (CC BY 4.0) wie die jüngeren. Der Monitor liest sie seither.
+
+**Beginn und Frist stehen nicht im Register,** nur im Begutachtungsschreiben,
+das den Dokumenten beiliegt. Jedes wurde gelesen und mit dem Ergebnis des
+Lesers verglichen: 108 nennen Beginn und Frist, eines nur die Frist. Bei den
+übrigen sechs fehlt das Schreiben (3), ist es ein Scan ohne Text (2) oder gehört
+es zu einem anderen Gesetz (1, Jagdgesetz 2014). Der einzige Tag, den das
+Register nennt (`tsApproval`), ist nicht der Beginn; er liegt später, manchmal
+über ein Jahr.
+
+**Vorlagen und Beschlüsse** reichen im selben System bis zum Beginn der XV. GP
+zurück (Herbst 2005).
+
+**Das RIS hält die alten Fassungen nicht.** Landesrecht der Steiermark, das
+seit etwa Mitte 2013 geändert wurde, führt es auch in der Fassung davor; bei
+früheren Änderungen fehlt sie meist (8.738 Dokumente zum Stichtag im Jahr 2005,
+14.118 im Juli 2013, danach gleichbleibend). Auch deshalb zeigt der Monitor aus
+den 79 Textgegenüberstellungen dieser Entwürfe nur 309 Paragraphen und hält
+1.282 zurück, jeden mit seinem Grund, die Hälfte wegen der fehlenden Fassung.
+
+**Vom Entwurf zur Vorlage:** 80 der 115 Entwürfe finden ihre Regierungsvorlage
+über Geschäftszahl und Titel. Bei 34 dieser Vorlagen liegt der Gesetzestext
+nicht als Dokument bei, sondern steht im Text der Vorlage selbst; den liest der
+Monitor noch nicht. Die 43 Gesetzestexte, die den Vorlagen der XV. und XVI. GP
+beiliegen, liest er alle; die drei übrigen Vorlagen stehen in der XVII. GP. Von
+15 gezogenen Beschlüssen der beiden Perioden liest er 14 Gesetzestexte; der eine
+ist ein altes Word-Dokument (.doc) vom Jänner 2006, als noch kein Entwurf im
+System stand. Eine Abstimmung nennt keiner der 11 gezogenen Beschlüsse vor 2012.
 
 ## Offen
 

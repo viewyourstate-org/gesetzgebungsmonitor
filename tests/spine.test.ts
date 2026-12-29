@@ -827,6 +827,9 @@ describe('landStations — a Land\'s draft', () => {
     expect(list[4]!.source).toMatchObject({ lead: 'unsere Suche findet nicht jede –', label: 'im RIS nachsehen' })
     expect(list[4]!.source?.href).toMatch(/Bundesland=K%C3%A4rnten$/)
     expect(landStatusDe(land({ stage: decided }))).toBe('Im Landtag beschlossen')
+    // Begun before RIS holds authentic Landesgesetzblätter (Steiermark's archives to June 2015): never searched, so no miss.
+    const early = landStations(land({ land: 'stmk', stage: decided, lgblSearch: 'vor-ris' }))[4]!
+    expect(early).toMatchObject({ state: 'current', facts: ['vor 2015, nicht im RIS durchsuchbar'], source: { lead: null, label: 'im RIS nachsehen' } })
 
     const tabled = stage({ station: 'rv', detail: 'beschlossen am 17.06.2024', date: '2024-06-17', joined: true })
     const rows = landStations(land({ land: 'ktn', stage: tabled }))

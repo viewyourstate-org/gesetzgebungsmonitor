@@ -10,7 +10,8 @@
  *
  * WHAT IS KEPT: the draft as the list shows it (title, dates, the names and
  * links of its documents). No Stellungnahme: they are read with the draft's
- * own page and never stored.
+ * own page and never stored. Of the cover letter, which dates a draft of the
+ * two oldest archives (`stmkLetter.ts`), its two days alone.
  *
  * READ AGAIN after 90 to 179 days, the day fixed by the draft's id, so a
  * document PALLAST withdraws does not stay linked for good and no day asks
@@ -30,7 +31,8 @@ import type { StmkBeschluss, StmkEntwurf, StmkLandtagRow, StmkVorlage } from './
 /**
  * Bump with any change to what `parseStmkDraft` says of a draft — its
  * kind (`draftKindOfTitle`), its documents and their links
- * (`documentLink`), what counts as a Stellungnahme, the id.
+ * (`documentLink`), what counts as a Stellungnahme, the id — or to what is
+ * read of a cover letter (`stmkLetterDays`).
  */
 export const STMK_PAST_READER_VERSION = 2 // 26.12.2026: no submitter's name among the documents (`stmkBeilageOf`)
 
@@ -44,9 +46,9 @@ export const stmkPastStore = createFactStore<LandConsultation>({
   keyPattern: /^\d{2}$/,
 })
 
-/** How long a stored draft is trusted: 90 days and up to 89 more, spread by its id. */
+/** How long a stored draft is trusted: 90 days and up to 89 more, spread by its id: by digits 9 to 12, since the first eight are the same for a whole one of the oldest archives. */
 export function stmkPastMaxAgeMs(ref: string): number {
-  return (90 + (Number.parseInt(ref.slice(0, 8), 16) || 0) % 90) * DAY_MS
+  return (90 + (Number.parseInt(ref.replaceAll('-', '').slice(8, 12), 16) || 0) % 90) * DAY_MS
 }
 
 /**
@@ -97,6 +99,9 @@ export async function stmkPastDrafts(
  * `parseStmkBeschluss`).
  */
 // 2: a Vorlage's Erläuterungen (17.12.2026). 3: a Beschluss's vote, by Klub (`stmkVoteOf`, 17.12.2026).
+// Still 3 on 29.12.2026, when `parseStmkBeschluss` read the older heads: a closed period's Beschlüsse
+// moved to a key of their own (`beschluss-<uuid>`) instead, so only they are read again, one by one as a
+// draft's page asks, and not the hundreds of searches, Begutachtungen and Vorlagen beside them.
 export const STMK_LANDTAG_READER_VERSION = 3
 
 /** What is kept: a period's search for one type, or one document as the chain reads it — no name of a person; a Beschluss's vote by Klub only. */
@@ -107,13 +112,14 @@ export type StmkLandtagFact = StmkLandtagRow[] | StmkEntwurf | StmkVorlage | Stm
  * (`<stateDir>/stmk-landtag/<period>.json`, the current period's
  * `aktuell.json`): a closed period's two searches under
  * `suche-<TYPE>`, each Begutachtung's Geschäftszahl under
- * `entwurf-<uuid>`, each Vorlage and Beschluss under its UUID. A closed
+ * `entwurf-<uuid>`, each Vorlage under its UUID, each Beschluss a draft's
+ * page asked for under `beschluss-<uuid>`. A closed
  * period's for good: its Landtag files nothing more, and a reader version
  * bumped reads it all again. The current period's documents for one to two
  * weeks (`stmkCurrentMaxAgeMs`), and no longer on disk either: every read
  * of its file drops what has expired, and what a period since closed left
  * there; its searches are never kept here — they grow.
- * Read once, about 500 requests at PALLAST's pace, in the background
+ * Read once, some 900 requests at PALLAST's pace, in the background
  * (`stmkLandtagIndex` in `sources.ts`), each fact saved as it arrives, so
  * a fill a restart or a block breaks off goes on where it stopped.
  */

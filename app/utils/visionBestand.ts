@@ -297,8 +297,8 @@ export const VISION_BESTAND: Readonly<Record<VisionStelle, VisionBestand>> = {
   stmk: {
     stationen: {
       entwurf: {
-        dokumente: ['ja', 'Dort stehen Entwürfe mindestens ab 2017, außerdem auf der Website des Landes.'],
-        auffindbar: ['ja', 'Nach Angabe des Landes seit November 2000.'],
+        dokumente: ['ja', 'Dort stehen Entwürfe seit Juni 2008, außerdem auf der Website des Landes.'],
+        auffindbar: ['ja', 'Nach Angabe des Landes seit November 2000, im Register des Landtags seit Juni 2008.'],
         ereignis: ['ja', 'Beginn und Ende der Frist.'],
         text: ['ja', 'Als PDF.'],
         zusammenhang: ['ja', 'Die Folgenabschätzung nennt das EU-Recht, das umgesetzt wird.'],
@@ -311,7 +311,7 @@ export const VISION_BESTAND: Readonly<Record<VisionStelle, VisionBestand>> = {
       },
       vorlage: {
         dokumente: ['ja', 'Im Register des Landtags.'],
-        auffindbar: ['ja', 'Dort mindestens seit Juni 2015.'],
+        auffindbar: ['ja', 'Dort mindestens seit Herbst 2005.'],
         ereignis: ['ja', 'Tag der Einbringung.'],
         text: ['ja', 'Als Word-Dokument.'],
         zusammenhang: ['fehlt', 'Entwurf und Vorlage nennen einander nicht.'],
@@ -319,7 +319,7 @@ export const VISION_BESTAND: Readonly<Record<VisionStelle, VisionBestand>> = {
       },
       parlament: {
         dokumente: ['ja', 'Ausschussbericht, Beschluss und Stenographisches Protokoll.'],
-        auffindbar: ['ja', 'Im Register des Landtags, mindestens seit Juni 2015.'],
+        auffindbar: ['ja', 'Im Register des Landtags, Beschlüsse mindestens seit Herbst 2005.'],
         ereignis: ['ja', 'Tag und Abstimmung nach Klubs.'],
         text: ['ja', 'Dem Beschluss liegt der beschlossene Text bei. Bei einem von 17 Beschlüssen, die wir gelesen haben, fehlt er.'],
         zusammenhang: ['ja', 'Vorlage, Bericht und Beschluss tragen dieselbe Nummer.'],

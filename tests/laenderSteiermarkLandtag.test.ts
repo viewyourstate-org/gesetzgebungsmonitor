@@ -23,6 +23,7 @@ import { UpstreamHttpError, UpstreamUnreachableError } from '../server/utils/ups
 import { LandSiteBlockedError } from '../server/utils/laender/session'
 import {
   STMK_CHAIN_GAP_DE,
+  isLawVorlageRow,
   lgblOfBeschluss,
   parseStmkBeschluss,
   parseStmkEntwurf,
@@ -238,6 +239,35 @@ describe('the Landtag\'s documents', () => {
       expect(of('Der Beschluss wurde mehrheitlich (mit den Stimmen von FPÖ , ÖVP und KPÖ) angenommen .')).toBe('Mehrheitlich (mit den Stimmen von FPÖ, ÖVP und KPÖ)')
     })
 
+    it('reads the forms of the older periods (29.12.2026)', () => {
+      expect(of('Der Beschluss wurde einstimmig gefasst.')).toBe('Einstimmig')
+      expect(of('Der Beschluss wurde mehrheitlich (mit den Stimmen von SPÖ, ÖVP, FPÖ und GRÜNE) gefasst.')).toBe('Mehrheitlich (mit den Stimmen von SPÖ, ÖVP, FPÖ und GRÜNE)')
+      // The part of the law before „wurde" (EZ 413, 09.06.2020).
+      expect(of('Der Beschluss - hinsichtlich Art. 1 - wurde einstimmig angenommen. Der Beschluss - hinsichtlich Art. 2 - wurde mehrheitlich (mit den Stimmen von ÖVP , SPÖ , FPÖ , KPÖ und NEOS ) angenommen.'))
+        .toBe('Hinsichtlich Art. 1 einstimmig; hinsichtlich Art. 2 mehrheitlich (mit den Stimmen von ÖVP, SPÖ, FPÖ, KPÖ und NEOS)')
+    })
+
+    it('is not misled by the law\'s own text, where the head carries it (EZ 1477 and 1649, 29.12.2026)', () => {
+      const law = 'Beschlüsse werden mit einfacher Mehrheit gefasst; Stimmenthaltung ist unzulässig. Das Nähere hat die Landesregierung zu bestimmen."'
+      expect(of(`${law} Der Beschluss wurde mehrheitlich (mit den Stimmen von SPÖ und ÖVP) gefasst.`)).toBe('Mehrheitlich (mit den Stimmen von SPÖ und ÖVP)')
+      // A vote in another form before the sentence read is still half a vote.
+      expect(of('Hinsichtlich § 3 mehrheitlich (SPÖ und ÖVP). Der Beschluss wurde einstimmig gefasst.')).toBeNull()
+      expect(of('Der Beschluss wurde einstimmig gefasst. § 3 mit den meisten Stimmen.')).toBeNull()
+    })
+
+    it('tells a head that names no vote from one in a form not read (29.12.2026)', () => {
+      const old2006 = STMK_PERIODS.find((p) => p.gp === 'XV')!
+      const beschluss = (attachmentProposal: string) => parseStmkBeschluss({ uuid: 'u', type: { value: 'BESCHLUSS' }, ez: 210, oz: 3, subject: 'Gesetz', attachmentProposal }, 'u', old2006)
+      // As the Beschluss of 17.01.2006 heads itself, the space before the dot included; it has no day of filing.
+      const old = beschluss('<p>EZ/OZ 210/3</p><p>Landtagsbeschluss Nr. 89</p><p>4 . Landtagssitzung, XV. Gesetzgebungsperiode , Dienstag, 17.01.2006</p><p>Gesetz vom ......., mit dem das Landes-Reisegebührengesetz geändert wird.</p><p>Der Steiermärkische Landtag hat beschlossen:</p>')
+      expect(old).toMatchObject({ number: '89', sitting: '4. Landtagssitzung', date: '2006-01-17', vote: null, voteUnnamed: true })
+      const unread = beschluss('<p>53 . Landtagssitzung, XVI. Gesetzgebungsperiode , Dienstag, 10.03.2015</p><p>Der Beschluss wurde mehrheitlich gefasst. hinsichtlich § 13 - mehrheitlich (SPÖ und ÖVP)</p>')
+      expect(unread.vote).toBeNull()
+      expect(unread.voteUnnamed).toBeUndefined()
+      // No head at all proves nothing.
+      expect(beschluss('').voteUnnamed).toBeUndefined()
+    })
+
     it('reads nothing it does not recognise, and never a person: the page keeps its gap', () => {
       for (const vote of [
         // No vote sentence at all.
@@ -249,6 +279,10 @@ describe('the Landtag\'s documents', () => {
         // A person in the Klubs' place, or in the part of the law.
         'Der Beschluss wurde mehrheitlich (mit den Stimmen von FPÖ, ÖVP und Abg. Muster) angenommen.',
         'Der Beschluss wurde - hinsichtlich des Antrags von Abg. Muster - einstimmig angenommen.',
+        'Der Beschluss - hinsichtlich des Antrags von Abg. Muster - wurde einstimmig angenommen.',
+        'Der Beschluss wurde einstimmig angenommen. Der Beschluss - hinsichtlich des Antrags von Abg. Muster - wurde einstimmig angenommen.',
+        // The parts told after the sentence (EZ 3133, 10.03.2015).
+        'Der Beschluss wurde mehrheitlich gefasst. hinsichtlich § 13 - mehrheitlich (SPÖ und ÖVP) ohne §§ 13 und 32 - mehrheitlich (SPÖ, ÖVP, GRÜNE und KPÖ)',
         // Against, or with the votes against named: not of the forms read.
         'Der Beschluss wurde mehrheitlich (mit den Stimmen von FPÖ und ÖVP gegen die Stimmen von SPÖ) angenommen.',
         // One part read, another not: nothing, never half a vote.
@@ -280,6 +314,9 @@ describe('the match of a Begutachtung to its Vorlage', () => {
   it('reads the Geschäftszahl as Akt and Stück, and every Akt a Vorlage lists', () => {
     expect(stmkGz('ABT03VD-1957/2012-113')).toEqual({ akt: 'ABT03VD-1957/2012', stueck: 113 })
     expect(stmkGz('ABT13-12.00-32/2004-598')).toEqual({ akt: 'ABT13-12.00-32/2004', stueck: 598 })
+    // Two spellings of one Akt, and the comma of 2009 (EZ 2673/1, EZ 3289/1).
+    expect(stmkGz('FA10A-50 Be 1/2008-111')?.akt).toBe(stmkGz('FA10A-50Be1/2008-118')?.akt)
+    expect(stmkAkten('FA1F-32.13-12/2007-335, FA13B-12.00-127/2009, A14-72-1/2009-57').map((a) => a.akt)).toEqual(['FA1F-32.13-12/2007', 'A14-72-1/2009'])
     expect(stmkGz(null)).toBeNull()
     expect(stmkGz('ohne Stück')).toBeNull()
     // Read off EZ 590/1 and EZ 4032/1 (XVII., XVIII. period, the measurement of 17.12.2026); an entry without a Stück matches nothing.
@@ -317,6 +354,29 @@ describe('the match of a Begutachtung to its Vorlage', () => {
     const both = index([vorlage363(), vorlage1409()])
     expect(stmkVorlageOf(seveso(), both)).toEqual({ state: 'gefunden', vorlage: vorlage363(), check: 'gleich', route: 'beide' })
     expect(stmkVorlageOf(stkbbg(), both)).toEqual({ state: 'gefunden', vorlage: vorlage1409(), check: 'gleich', route: 'beide' })
+  })
+
+  it('takes a title for the same where only one side carries the Novelle\'s own name, and two names for two Novellen (29.12.2026)', () => {
+    const law = 'mit dem das Steiermärkische Pflichtschulorganisations-Ausführungsgesetz 2000 geändert wird'
+    const d = entwurf('d', 'ABT06-03.00-37/2012-87', '2012-12-19', `Entwurf eines Gesetzes, ${law}`)
+    const v = vorlage('v', 1867, 'ABT06-366/2013-40', '2013-04-10', `Gesetz, ${law} (StPOG-Novelle 2013)`)
+    expect(stmkVorlageOf(d, index([v], [d]))).toMatchObject({ state: 'gefunden', route: 'titel', vorlage: { ref: 'v' } })
+    const named = { ...d, title: `${d.title} (StPOG-Novelle 2012)` }
+    expect(stmkVorlageOf(named, index([v], [named])).state).toBe('keine')
+    // Any other bracket is the law's: „(StPOG)" tells one from another.
+    const bracket = { ...v, title: `Gesetz, ${law} (StPOG)` }
+    expect(stmkVorlageOf(d, index([bracket], [d])).state).toBe('keine')
+  })
+
+  it('reads no answer to a Beschluss, no report and no petition for a law (29.12.2026)', () => {
+    const law = (title: string) => isLawVorlageRow({ title })
+    expect(law('Beschluss des Landtages Nr. 1262 betreffend die Novelle zum Steiermärkischen Jugendschutzgesetz')).toBe(false)
+    expect(law('Landtagsbeschluss Nr. 1205, Einl.Zahl 2467/5, betreffend gesetzliche Grundlagen')).toBe(false)
+    expect(law('Dritter Tätigkeitsbericht 2015/2016 zum Steiermärkischen Frauenförderungsgesetz 2010')).toBe(false)
+    expect(law('Petitionen nach dem Volksrechtegesetz')).toBe(false)
+    expect(law('Grazer Altstadterhaltungsgesetz 2008 - GAEG 2008')).toBe(true)
+    expect(law('Novellierung des Landes- und Gemeinde-Verwaltungsabgabengesetzes 1968')).toBe(true)
+    expect(law('Gesetz über den Bericht an den Landtag')).toBe(true)
   })
 
   it('takes none filed before the draft, of another Akt and another title, or of a foreign title', () => {
@@ -379,11 +439,11 @@ describe('the match of a Begutachtung to its Vorlage', () => {
   })
 
   it('gives a Vorlage of two sibling Begutachtungen to the one whose title grades better, and to neither where alike', () => {
-    // ABT06-530/2020-23 (KBBG) and -31 (KBFG), both 28.02.2023; Vorlagen EZ 3034/1 (-59) and 3035/1 (-60), titled here with a bracket the drafts lack.
+    // ABT06-530/2020-23 (KBBG) and -31 (KBFG), both 28.02.2023; Vorlagen EZ 3034/1 (-59) and 3035/1 (-60), titled here with the law's short form, which the drafts lack, so that the Akt alone decides.
     const kbbg = entwurf('a', 'ABT06-530/2020-23', '2023-02-28', 'Entwurf eines Gesetzes, mit dem das Steiermärkische Kinderbildungs- und -betreuungsgesetz 2019 geändert wird')
     const kbfg = entwurf('b', 'ABT06-530/2020-31', '2023-02-28', 'Entwurf eines Gesetzes, mit dem das Steiermärkische Kinderbetreuungsförderungsgesetz 2019 geändert wird')
-    const v59 = vorlage('x', 3034, 'ABT06-530/2020-59', '2023-04-28', 'Gesetz, mit dem das Steiermärkische Kinderbildungs- und -betreuungsgesetz 2019 geändert wird (StKBBG-Novelle 2023)')
-    const v60 = vorlage('y', 3035, 'ABT06-530/2020-60', '2023-04-28', 'Gesetz, mit dem das Steiermärkische Kinderbetreuungsförderungsgesetz 2019 geändert wird (StKBFG-Novelle 2023)')
+    const v59 = vorlage('x', 3034, 'ABT06-530/2020-59', '2023-04-28', 'Gesetz, mit dem das Steiermärkische Kinderbildungs- und -betreuungsgesetz 2019 geändert wird (StKBBG)')
+    const v60 = vorlage('y', 3035, 'ABT06-530/2020-60', '2023-04-28', 'Gesetz, mit dem das Steiermärkische Kinderbetreuungsförderungsgesetz 2019 geändert wird (StKBFG)')
     const all = index([v59, v60], [kbbg, kbfg])
     expect(stmkVorlageOf(kbbg, all)).toMatchObject({ state: 'gefunden', route: 'akt', vorlage: { ez: 3034 } })
     expect(stmkVorlageOf(kbfg, all)).toMatchObject({ state: 'gefunden', route: 'akt', vorlage: { ez: 3035 } })

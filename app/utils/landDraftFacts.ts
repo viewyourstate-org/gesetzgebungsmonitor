@@ -103,6 +103,10 @@ export const LAND_GAP_ROWS_DE = {
   documentsUnreadAfter: (n: number) => `. Der Monitor kennt ${n === 1 ? 'seine Bezeichnung' : 'ihre Bezeichnungen'} nicht.`,
   /** The Frist stood on the page of the draft's first law, which the Land took off its list (Vorarlberg, `fristGap: 'firstLaw'`). */
   fristOnFirstLaw: (placed: boolean) => `sie stand auf der Seite des ersten Gesetzes aus diesem Entwurf, die das Land nicht mehr führt.${placed ? ' In der Liste steht der Entwurf beim Tag seiner Kundmachung.' : ''}`,
+  /** Steiermark's archives to June 2015, where only the cover letter names the days (`fristGap: 'letterUnread' | 'noLetter'`). */
+  fristInLetterUnread: 'Beginn und Frist konnte der Monitor aus dem Begutachtungsschreiben, das unter den Dokumenten steht, nicht auslesen.',
+  fristWithoutLetter: 'das Register des Landtags nennt weder Beginn noch Frist, und ein Begutachtungsschreiben, das sie nennt, liegt dem Entwurf nicht bei.',
+  listedByOnlyDay: ' In der Liste steht der Entwurf bei dem einzigen Tag, den das Register nennt.',
   stageUnknown: 'was aus dem Entwurf wurde.',
   furtherLaw: 'Weiteres Gesetz aus diesem Entwurf',
   furtherLawNotCompared: 'der Vergleich mit diesem Gesetz. Der Monitor vergleicht den Entwurf nur mit dem ersten.',
@@ -186,7 +190,10 @@ export function landFristGapRows(
 ): LandGapRow[] | null {
   if (d.deadline || landFristElsewhere(d)) return null
   if (d.fristGap === 'firstLaw') return [{ key: 'frist', title: DE.frist, gap: { kind: 'notPublished', text: DE.fristOnFirstLaw(!!d.placedAt) } }]
-  const frist = (text: string): LandGapRow => ({ key: 'frist', title: DE.frist, gap: { kind: 'notPublished', text } })
+  const frist = (text: string, kind: GapKind = 'notPublished'): LandGapRow => ({ key: 'frist', title: DE.frist, gap: { kind, text } })
+  const listed = d.placedAt ? DE.listedByOnlyDay : ''
+  if (d.fristGap === 'letterUnread') return [frist(DE.fristInLetterUnread + listed, 'unreadable')]
+  if (d.fristGap === 'noLetter') return [frist(DE.fristWithoutLetter + listed)]
   // Tirol's Verordnungen: the register they are published in has no field for the Frist.
   if (d.fristUnknown) {
     return [

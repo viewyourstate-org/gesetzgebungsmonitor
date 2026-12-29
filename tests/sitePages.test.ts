@@ -62,6 +62,7 @@ describe('isSitePage', () => {
       '/laender/kaernten/entwuerfe/lt12-34-2026', '/laender/vorarlberg/entwuerfe/123456',
       '/laender/burgenland/entwuerfe/0123456789abcdef0123456789abcdef',
       '/laender/steiermark/entwuerfe/18-0123abcd-0123-abcd-0123-0123456789ab',
+      '/laender/steiermark/entwuerfe/16-0123ABCD0123ABCD01230123456789AB',
       '/laender/steiermark/antraege/xix-1784-1',
       '/laender/salzburg/gesetze/2026/57', '/laender/niederoesterreich/gesetze/2025/4',
       '/eu/richtlinien/2022/2555', '/eu/vorschlaege/2026/780', '/eu/initiativen/13192',

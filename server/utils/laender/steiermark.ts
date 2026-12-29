@@ -45,11 +45,31 @@
  *
  * EACH LANDTAG PERIOD IS A SYSTEM OF ITS OWN on the same host — XIX. GP
  * (since 18.12.2024) at `/pallast-p/`, XVIII. at `/pallast-18-p/`, XVII. at
- * `/pallast-17-p/` — with the same interface (`STMK_PERIODS`). The monitor
- * reads these three, back to June 2015, where RIS's Landesgesetzblatt
- * begins too. Measured 07.12.2026: 40, 82 and 90 drafts.
+ * `/pallast-17-p/`, XVI. and XV. at `/pallast-16-p/` and `/pallast-15-p/` —
+ * with the same interface (`STMK_PERIODS`). Measured 07. and 29.12.2026: 40,
+ * 82, 90, 82 and 35 drafts, the first of June 2008; the XIV. holds none.
  *
- * WHAT IS MISSING besides: anything before June 2015, and Verordnungen,
+ * THE TWO OLDEST ARCHIVES (29.12.2026, `StmkPeriod.early`; XV. and XVI. GP,
+ * June 2008 to June 2015) answer in the same form with other contents, every
+ * one of their 117 drafts read, two of them filed twice (`filedAgain`):
+ * - a document's id is 32 hex digits, a Beilage's a number (`EARLY_ID`);
+ * - NEITHER START NOR FRIST: `tsSubmit` and `datEvaluation` are missing. What
+ *   they have, `tsApproval`, is a later day, by months at times: the
+ *   Bezirksbehörden-Reorganisationsgesetz carries 21.12.2011, its
+ *   Stellungnahmen are of August and September. Both days stand in the
+ *   Land's cover letter, a Beilage, which is read for them (`stmkLetter.ts`)
+ *   when the period is read into the store: 108 of 115 name both, one the
+ *   Frist alone. The other six have no letter (3), a scanned one (2) or
+ *   another law's (1); `tsApproval` places them (`placedAt`);
+ * - A BEILAGE'S LABEL can be the submitter alone („Gemeindebund"), or call a
+ *   Ministerium's or department's own draft „Gesetzesentwurf": the file's
+ *   name is read with it (`stmkEarlyBeilageOf`).
+ * The list stands without these two where they do not answer
+ * (`unreadEntries` in `sources.ts`).
+ *
+ * WHAT IS MISSING besides: anything before June 2008, which the Land keeps
+ * on its own website and lets nobody store without its consent
+ * (`docs/research/datenlage-pruefung.md`, 13.12.2026), and Verordnungen,
  * which the Landtag does not receive. A Begutachtung links nothing after
  * it — no Vorlage, no Beschluss. The monitor joins them itself, through
  * the same interface (`stmkLandtag.ts`, 17.12.2026: the Vorlage by the
@@ -83,7 +103,7 @@ import { draftKindOfTitle, landDate } from './draftKind'
 import { LandSourceError } from './gate'
 import { pauseFile } from './pauseFile'
 import { SitePacer, documentLink, documentLinkParts } from './session'
-import { STATEMENT_WORD_RE, landStatement, submitterOfLabel } from './statements'
+import { STATEMENT_WORD_RE, landStatement, namedSubmitter, submitterOfLabel } from './statements'
 
 export const STMK_ORIGIN = 'https://pallast2.stmk.gv.at'
 
@@ -118,6 +138,15 @@ export interface StmkPeriod {
   key: string
   gp: string
   base: string
+  /** One of the two oldest archives, whose answers have another form („THE TWO OLDEST ARCHIVES" in the module's head). */
+  early?: true
+  /**
+   * Begutachtungen the Land filed a second time, under the same
+   * Geschäftszahl with the same letter: the first is left out, or each would
+   * stand twice in the lists and the two would take the Vorlage from each
+   * other (`stmkVorlageOf`).
+   */
+  filedAgain?: readonly string[]
 }
 
 /** The periods read, the current first (see the module's head). */
@@ -125,8 +154,25 @@ export const STMK_PERIODS: readonly StmkPeriod[] = [
   { key: '', gp: 'XIX', base: `${STMK_ORIGIN}/pallast-p` },
   { key: '18', gp: 'XVIII', base: `${STMK_ORIGIN}/pallast-18-p` },
   { key: '17', gp: 'XVII', base: `${STMK_ORIGIN}/pallast-17-p` },
+  { key: '16', gp: 'XVI', base: `${STMK_ORIGIN}/pallast-16-p`, early: true },
+  { key: '15', gp: 'XV', base: `${STMK_ORIGIN}/pallast-15-p`, early: true, filedAgain: [
+    '3ABDB52EC6847D34E0530B16010A4E6B', // the Geodateninfrastrukturgesetz 2010, five days later in the same archive
+    '3ABDB52EC9D87D34E0530B16010A4E6B', // the 9. STLAO-Novelle of September 2010, in the next period's, with its Stellungnahmen
+  ] },
 ]
 const CURRENT = STMK_PERIODS[0]!
+
+/**
+ * The periods whose Begutachtungen and Vorlagen are searched together for
+ * the way through the Landtag (`stmkLandtagIndexOf`): those since June 2015,
+ * and, apart, the two oldest archives with the period after them, since a
+ * Vorlage can follow in the next one. Apart, because the first is needed at
+ * once after a deploy and the second takes over an hour to read the first time.
+ */
+export const STMK_INDEX_PERIODS = { alle: STMK_PERIODS.filter((p) => !p.early), archiv: STMK_PERIODS.filter((p) => p.early || p.key === '17') } as const
+export type StmkIndexName = keyof typeof STMK_INDEX_PERIODS
+/** The index a draft of this period is looked up in. */
+export const stmkIndexOf = (period: StmkPeriod): StmkIndexName => (period.early ? 'archiv' : 'alle')
 
 /** The web list a reader is sent to — a page for people; the monitor reads the interface. */
 export function stmkListUrl(period: StmkPeriod = CURRENT): string {
@@ -135,8 +181,17 @@ export function stmkListUrl(period: StmkPeriod = CURRENT): string {
 export const STMK_LIST = stmkListUrl()
 
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
-const UUID_RE = new RegExp(`^${UUID}$`)
-export const STMK_NUMBER_RE = new RegExp(`^(?:(${STMK_PERIODS.filter((p) => p.key).map((p) => p.key).join('|')})-)?(${UUID})$`)
+/** The two oldest archives number a document with 32 hex digits, upper case and unbroken; as written, since PALLAST answers to no other case. */
+const EARLY_ID = '[0-9A-F]{32}'
+const keysOf = (early: boolean) => STMK_PERIODS.filter((p) => p.key && !!p.early === early).map((p) => p.key).join('|')
+export const STMK_NUMBER_RE = new RegExp(`^(?:(?:(${keysOf(false)})-)?(${UUID})|(${keysOf(true)})-(${EARLY_ID}))$`)
+
+const REF_RE = new RegExp(`^${UUID}$`)
+const EARLY_REF_RE = new RegExp(`^${EARLY_ID}$`)
+/** Whether `ref` can be a document's id in this period. */
+export function isStmkRef(ref: string, period: StmkPeriod): boolean {
+  return (period.early ? EARLY_REF_RE : REF_RE).test(ref)
+}
 
 /** A draft's number: its UUID, after its period's key where that is a closed one. */
 export function stmkNumber(ref: string, period: StmkPeriod = CURRENT): string {
@@ -147,7 +202,7 @@ export function stmkNumber(ref: string, period: StmkPeriod = CURRENT): string {
 export function stmkPartsOf(number: string): { period: StmkPeriod; ref: string } | null {
   const m = STMK_NUMBER_RE.exec(number)
   if (!m) return null
-  return { period: STMK_PERIODS.find((p) => p.key === (m[1] ?? ''))!, ref: m[2]! }
+  return { period: STMK_PERIODS.find((p) => p.key === (m[1] ?? m[3] ?? ''))!, ref: (m[2] ?? m[4])! }
 }
 
 /** A draft's web page: its link on the monitor, and the page its documents' links name. */
@@ -268,7 +323,7 @@ export function parseStmkRows(json: unknown, period: StmkPeriod = CURRENT): Stmk
   return json.map((row) => {
     if (!isRecord(row) || typeOf(row) !== BEGUTACHTUNG) throw new LandSourceError('stmk', `${period.gp}: Suche liefert anderes als Begutachtungsverfahren`)
     const ref = typeof row.uuid === 'string' ? row.uuid : ''
-    if (!UUID_RE.test(ref)) throw new LandSourceError('stmk', `${period.gp}: Zeile ohne UUID`)
+    if (!isStmkRef(ref, period)) throw new LandSourceError('stmk', `${period.gp}: Zeile ohne UUID`)
     return { ref, title: typeof row.subject === 'string' ? clean(row.subject) : '' }
   })
 }
@@ -281,7 +336,7 @@ export function stmkRowsOf(json: unknown, period: StmkPeriod = CURRENT): StmkRow
   const rows = parseStmkRows(json, period)
   if (!rows.length) throw new LandSourceError('stmk', `${period.gp}: Suche ohne Begutachtung`)
   if (new Set(rows.map((r) => r.ref)).size !== rows.length) throw new LandSourceError('stmk', `${period.gp}: Begutachtung doppelt in der Suche`)
-  return rows
+  return rows.filter((r) => !period.filedAgain?.includes(r.ref))
 }
 
 /** A period's search, whole (`stmkRowsOf` checks it). */
@@ -335,9 +390,45 @@ export function stmkBeilageOf(label: string): StmkBeilage {
   return OFFICIAL_RE.test(label) && !SENT_IN_RE.test(label) ? 'document' : 'unnamed'
 }
 
+/** The cover letter, under the names it has: „Versendeschreiben", in the two oldest archives „Versendschreiben" or „Bekanntmachung" too. */
+const LETTER_RE = /versende?schreiben|bekanntmachung/i
+
+/** A label of the two oldest archives that is nothing but the submitter, by the short forms the classifier does not know: „TV Bad Gams", „LK Stmk.", „BMLVS". A letter asking for more time is no Stellungnahme. */
+const SUBMITTER_ALONE_RE = /^(?:TV|LK|RH|BH|TKZ|BM\p{Lu}+|(?:National|Natur)park|Sicherheitsdirektion)(?!\p{L})(?!.*fristverl)/iu
+
+/** The archive's own short form in a file's name: „PHG_StN Caritas.pdf". */
+const STN_RE = /(?<!\p{L})StN(?!\p{L})/u
+
+/**
+ * What a Beilage of the two oldest archives is (29.12.2026, every label of
+ * their 117 drafts read). Its label alone does not tell: a submitter's own
+ * draft stands there as „Gesetzesentwurf", the Caritas's as
+ * „Textgegenüberstellung", a Stellungnahme as „Gemeindebund". So the file's
+ * name is read too, which says Stellungnahme in the first two cases and in
+ * part of the third. A name of the submitter is shown only where the
+ * classifier knows it for an organisation's, as everywhere.
+ *
+ * An „Anlage" is the Land's only where its file is called so as well (one,
+ * „Dienstrechts Novelle 2014_Anlage.pdf"); the other four came with the
+ * Stellungnahme above them. In doubt a Beilage is nobody's document: what is
+ * taken for the Land's is opened and read.
+ */
+export function stmkEarlyBeilageOf(label: string, filename: string): StmkBeilage {
+  const what = stmkBeilageOf(label)
+  const file = filename.replace(/_/g, ' ')
+  const fileIsStatement = STATEMENT_WORD_RE.test(file) || STN_RE.test(file)
+  const attached = /^(?:Anlage|Beilage)/i.test(label)
+  if (what === 'document') return fileIsStatement || (attached && !/Anlage/i.test(file)) ? 'unnamed' : 'document'
+  if (what !== 'unnamed' || attached) return what
+  // „Anschreiben“ is not the Land's: it brings the Landesschulrat's Stellungnahme, which stands beside it (three drafts, 2012 and 2013).
+  if (LETTER_RE.test(label) || LETTER_RE.test(file)) return 'document'
+  return fileIsStatement || SUBMITTER_ALONE_RE.test(label) || SUBMITTER_ALONE_RE.test(file) || namedSubmitter(label) !== null ? 'statement' : 'unnamed'
+}
+
 interface StmkAttachment {
   uuid: string
   label: string
+  filename: string
   mimeType: string | null
 }
 
@@ -345,7 +436,7 @@ function attachmentsOf(json: Record<string, unknown>): StmkAttachment[] {
   const list = Array.isArray(json.attachments) ? json.attachments : []
   return list.flatMap((a) => {
     if (!isRecord(a) || typeof a.uuid !== 'string' || typeof a.label !== 'string' || !clean(a.label)) return []
-    return [{ uuid: a.uuid, label: clean(a.label), mimeType: typeof a.mimeType === 'string' ? a.mimeType : null }]
+    return [{ uuid: a.uuid, label: clean(a.label), filename: typeof a.filename === 'string' ? clean(a.filename) : '', mimeType: typeof a.mimeType === 'string' ? a.mimeType : null }]
   })
 }
 
@@ -360,7 +451,7 @@ export function stmkUnlabelledAttachment(json: Record<string, unknown>, name: st
   const list = Array.isArray(json.attachments) ? json.attachments : []
   for (const a of list) {
     if (!isRecord(a) || typeof a.uuid !== 'string' || (typeof a.label === 'string' && clean(a.label))) continue
-    if (typeof a.filename === 'string' && clean(a.filename) === name) return { uuid: a.uuid, label: name, mimeType: typeof a.mimeType === 'string' ? a.mimeType : null }
+    if (typeof a.filename === 'string' && clean(a.filename) === name) return { uuid: a.uuid, label: name, filename: name, mimeType: typeof a.mimeType === 'string' ? a.mimeType : null }
   }
   return undefined
 }
@@ -380,10 +471,11 @@ export function parseStmkDraft(json: unknown, ref: string, period: StmkPeriod = 
   const documents: LandDocument[] = []
   const statements: LandStatement[] = []
   let bundles = 0
-  for (const [i, { label }] of attachmentsOf(json).entries()) {
-    const what = stmkBeilageOf(label)
+  for (const [i, { label, filename }] of attachmentsOf(json).entries()) {
+    const what = period.early ? stmkEarlyBeilageOf(label, filename) : stmkBeilageOf(label)
     if (what === 'bundle') bundles++
-    else if (what === 'statement') statements.push(landStatement(submitterOfLabel(label), null, url, statements.length + 1))
+    // A label of the two oldest archives can be the submitter alone.
+    else if (what === 'statement') statements.push(landStatement(period.early && !STATEMENT_WORD_RE.test(label) ? label : submitterOfLabel(label), null, url, statements.length + 1))
     else if (what === 'document') documents.push({ title: label, url: documentLink(url, label) })
     else documents.push({ title: UNNAMED_BEILAGE_DE, url: `${url}#beilage-${i + 1}` })
   }
@@ -397,12 +489,44 @@ export function parseStmkDraft(json: unknown, ref: string, period: StmkPeriod = 
       deadline,
       // Without the Frist a current draft is neither open nor closed; a closed period's is closed, the gap ours.
       ...(deadline ? {} : period.key ? { fristGap: 'outOfScope' as const } : { fristUnknown: 'outOfScope' as const }),
+      // The two oldest archives date nothing but this, some day after the Begutachtung (`stmkDated` lays its days on).
+      ...(period.early && typeof json.tsApproval === 'string' ? { placedAt: landDate(json.tsApproval.split(' ')[0]!) ?? undefined } : {}),
       url,
       documents,
       active: false,
     },
     statements,
     bundles,
+  }
+}
+
+/**
+ * A draft of the two oldest archives with the days its cover letter names
+ * (`stmkLetterDays`; `days` null where the Land filed no letter). Without a
+ * Frist `placedAt` alone places it in a period, and `fristGap` says whether
+ * the letter is missing or was not read.
+ */
+export function stmkDated(draft: LandConsultation, days: Pick<LandConsultation, 'startedAt' | 'deadline'> | null): LandConsultation {
+  const { fristGap: _, placedAt, ...rest } = draft
+  if (days?.deadline) return { ...rest, ...days }
+  return { ...rest, fristGap: days ? 'letterUnread' : 'noLetter', ...(placedAt ? { placedAt } : {}) }
+}
+
+/** The cover letter among a draft's Beilagen, by its label before its file's name; null where the Land filed none. */
+export function stmkLetterOf(json: unknown): Pick<StmkAttachment, 'uuid' | 'label'> | null {
+  const letters = isRecord(json) ? attachmentsOf(json).filter((a) => stmkEarlyBeilageOf(a.label, a.filename) === 'document') : []
+  return letters.find((a) => LETTER_RE.test(a.label)) ?? letters.find((a) => LETTER_RE.test(a.filename)) ?? null
+}
+
+/** The cover letter's bytes, for a draft of the two oldest archives; null where there is none, or PALLAST's answer holds none. */
+export async function readStmkLetter(json: unknown, ref: string, period: StmkPeriod): Promise<Uint8Array | null> {
+  const letter = stmkLetterOf(json)
+  if (!letter) return null
+  const answer = await stmkJson(stmkAttachmentUrl(ref, letter.uuid, period), undefined, ATTACHMENT_POLICY)
+  try {
+    return stmkAttachmentBytes(answer).bytes
+  } catch {
+    return null
   }
 }
 
@@ -414,7 +538,7 @@ function documentParts(url: string): { period: StmkPeriod; ref: string; label: s
     const prefix = `${period.base}/pub/document?ref=`
     if (!parts.page.startsWith(prefix)) continue
     const ref = parts.page.slice(prefix.length)
-    return UUID_RE.test(ref) ? { period, ref, label: parts.label } : null
+    return isStmkRef(ref, period) ? { period, ref, label: parts.label } : null
   }
   return null
 }
@@ -473,6 +597,7 @@ export async function stmkDocumentBytes(url: string): Promise<Uint8Array> {
   const draft = await answersHeld.of(detailUrl, () => stmkJson(detailUrl))
   const attachment = isRecord(draft) ? attachmentsOf(draft).find((a) => a.label === parts.label) ?? stmkUnlabelledAttachment(draft, parts.label) : undefined
   if (!attachment) throw new Error(`Dokument „${parts.label}" nicht bei der Begutachtung`)
+  if (parts.period.early && isRecord(draft) && typeOf(draft) === BEGUTACHTUNG && stmkEarlyBeilageOf(attachment.label, attachment.filename) !== 'document') throw new Error('Steiermark: eine Stellungnahme wird nicht gelesen')
   const { bytes, mimeType } = stmkAttachmentBytes(await stmkJson(stmkAttachmentUrl(parts.ref, attachment.uuid, parts.period), undefined, ATTACHMENT_POLICY))
   if (!stmkReadableBeilage(bytes, mimeType)) throw new Error(`Dokument „${parts.label}" ist weder PDF noch Word-Dokument (${mimeType ?? '?'})`)
   return bytes

@@ -43,7 +43,8 @@ export interface LandConsultation {
   /**
    * Where the Land dates neither the start nor the Frist of a closed
    * Begutachtung (Kärnten's archive, 23.10.2026): the first date its own
-   * record holds after it — the Regierungsvorlage's. It places the draft in
+   * record holds after it — the Regierungsvorlage's, or in Steiermark's two
+   * oldest archives the one day they keep (`stmkDated`). It places the draft in
    * a period (`landDraftDate`) and is shown nowhere as a date of the
    * Begutachtung.
    */
@@ -90,10 +91,13 @@ export interface LandConsultation {
    * is published where the monitor does not read (Steiermark's closed
    * periods: on the Landtag's page, not in PALLAST's interface, 07.12.2026).
    * `firstLaw`: it stood on the page of the draft's first law, which the
-   * Land no longer shows (Vorarlberg, `furtherLaws`). Without either, a
-   * closed draft without a Frist is the Land's gap.
+   * Land no longer shows (Vorarlberg, `furtherLaws`). `letterUnread` and
+   * `noLetter`: only the Land's cover letter names the days (Steiermark's two
+   * oldest archives, 29.12.2026), and the monitor read none from it, or the
+   * Land filed none. Without any of these, a closed draft without a Frist
+   * is the Land's gap.
    */
-  fristGap?: 'outOfScope' | 'firstLaw'
+  fristGap?: 'outOfScope' | 'firstLaw' | 'letterUnread' | 'noLetter'
   /** Where the draft is read: the Land's own page, or its first document. */
   url: string
   /**
@@ -291,6 +295,8 @@ export interface LandUnreadEntry {
   state: 'unavailable' | 'unreadable'
   /** Set where it is no single entry but the Land's archive of drafts of this kind (Oberösterreich's Verordnungen, 26.12.2026). */
   archiveOf?: LandDraftKind
+  /** An archive that ends: the last ISO date a draft of it can have begun. A list of later days lacks nothing without it. */
+  until?: string
 }
 
 /**
@@ -505,8 +511,8 @@ export interface LandLandtag {
   motions: LandProcedureStep[]
   /** The same where they were read one by one (Salzburg); `motions` is then empty. */
   amendments?: LandAmendment[]
-  /** The Beschluss: its date and the vote, the record's text after „Antrag angenommen"; `refused` where it voted the Vorlage down. */
-  decision: { date: string | null; vote: string | null; refused?: true } | null
+  /** The Beschluss: its date and the vote, the record's text after „Antrag angenommen"; `refused` where it voted the Vorlage down; `voteUnnamed` where the Beschluss itself, read, names no vote (Steiermark before 2012). */
+  decision: { date: string | null; vote: string | null; refused?: true; voteUnnamed?: true } | null
   /** `ris`: the Landtag's record shows no Beschluss yet, and the day is RIS's about the Landesgesetzblatt (Burgenland, 27.12.2026); so it stands without a vote (`landVoteGapDe`). */
   decisionFrom?: 'ris'
   /**

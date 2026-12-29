@@ -1,6 +1,7 @@
 #!/usr/bin/env vite-node
 /**
- * Steiermark's chain over every draft of the three periods (17.12.2026):
+ * Steiermark's chain over every draft of its five periods (17.12.2026; the
+ * two oldest since 29.12.2026):
  * which Begutachtung finds its Regierungsvorlage by the production's rule
  * (`stmkVorlageFinds` in `server/utils/laender/stmkLandtag.ts`), and with
  * what title check.
@@ -10,7 +11,9 @@
  * THE FILL. Everything the index reads (`stmkLandtagIndexOf`): per period
  * the searches for Begutachtungen and Vorlagen, the answer of every
  * Begutachtung and of every Vorlage whose title names a law
- * (`isLawVorlageRow`) — some 500 requests, one every ten seconds
+ * (`isLawVorlageRow`), and for a draft of the two oldest archives its cover
+ * letter, which dates it (`stmkLetterDays`; `letters/<GP>-<ref>.pdf`) — some
+ * 1,000 requests, one every ten seconds
  * (`STMK_PACER`'s pace), through `scripts/lib/http.ts`. Each answer lands in
  * the cache directory (default `$HARNESS_CACHE/stmk-chain`, `.harness-cache`
  * when unset) as it comes, and nothing on disk is asked again: a run broken
@@ -36,15 +39,25 @@
  * Vorlage is given to two drafts. By the Akt alone 156 would, one of them the
  * wrong one.
  *
+ * MEASURED 29.12.2026 over the XV. and XVI. period: 80 of 115 find their
+ * Vorlage (both routes 26, the title alone 26, the Akt alone 28), 25 none, 4
+ * carry no readable Geschäftszahl, 6 no day their Begutachtung began; every
+ * pair and every draft without one read by hand. Of the 80, seven and one
+ * more of the XVIII. period came by a Novelle's name set aside, by the
+ * spaces and by the commas in a Geschäftszahl; one draft had taken the
+ * answer to a Beschluss for its Vorlage until those were left out.
+ *
  * Never a Stellungnahme: Begutachtungen and Vorlagen are asked for their
- * own answers only, never for a Beilage.
+ * own answers, and of the Beilagen for the cover letter alone.
  */
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { argPair } from '../lib/args'
 import { getJson } from '../lib/http'
 import { draftKindOfTitle } from '../../server/utils/laender/draftKind'
-import { STMK_PERIODS, droppedConnection, stmkDetailUrl, stmkSearchBody, stmkSearchUrl, type StmkLandtagType, type StmkPeriod } from '../../server/utils/laender/steiermark'
+import { STMK_INDEX_PERIODS, STMK_PERIODS, droppedConnection, parseStmkDraft, stmkAttachmentBytes, stmkAttachmentUrl, stmkDetailUrl, stmkIndexOf, stmkLetterOf, stmkSearchBody, stmkSearchUrl, type StmkIndexName, type StmkLandtagType, type StmkPeriod } from '../../server/utils/laender/steiermark'
+import { stmkLetterDays } from '../../server/utils/laender/stmkLetter'
+import { pagesOfBytes } from '../../server/utils/laender/texts/read'
 import {
   parseStmkEntwurf,
   parseStmkVorlage,
@@ -55,6 +68,10 @@ import {
   stmkLandtagRowsOf,
   stmkTitleCheck,
   stmkVorlageFinds,
+  type StmkEntwurf,
+  type StmkLandtagReads,
+  type StmkVorlage,
+  type StmkVorlageFind,
 } from '../../server/utils/laender/stmkLandtag'
 import { UpstreamHttpError } from '../../server/utils/upstream/fetch'
 
@@ -75,6 +92,11 @@ async function cached(file: string, ask: () => Promise<unknown>): Promise<unknow
   const path = join(cache, file)
   if (!existsSync(path) && seed && existsSync(join(seed, file))) copyFileSync(join(seed, file), path)
   if (existsSync(path)) return JSON.parse(readFileSync(path, 'utf8')) as unknown
+  return paced(file, ask, (answer) => writeFileSync(path, JSON.stringify(answer)))
+}
+
+/** One request at PALLAST's pace, its answer kept by `keep`. */
+async function paced(file: string, ask: () => Promise<unknown>, keep: (answer: unknown) => void): Promise<unknown> {
   if (asked >= maxRequests) throw new NotFetched(file)
   const wait = last + PACE_MS - Date.now()
   if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait))
@@ -82,7 +104,7 @@ async function cached(file: string, ask: () => Promise<unknown>): Promise<unknow
   last = Date.now()
   try {
     const answer = await ask()
-    writeFileSync(path, JSON.stringify(answer))
+    keep(answer)
     return answer
   } catch (err) {
     // A block is PALLAST's word: no further request, from this run or the next minutes'.
@@ -112,12 +134,38 @@ const search = (period: StmkPeriod, type: StmkLandtagType) =>
   cached(`search-${period.gp}-${type}.json`, () => withResets(() => getJson(stmkSearchUrl(period), { ...opts, method: 'POST', body: stmkSearchBody(type) })))
 const record = (period: StmkPeriod, ref: string) => cached(`doc-${period.gp}-${ref}.json`, () => withResets(() => getJson(stmkDetailUrl(ref, period), opts)))
 
-const index = await stmkLandtagIndexOf({
+/** The day the match starts from for a draft of the two oldest archives, from its cover letter, as production has it (`STMK_LANDTAG_READS`). */
+async function letterDay(period: StmkPeriod, ref: string): Promise<string | null> {
+  const json = await record(period, ref)
+  const letter = stmkLetterOf(json)
+  if (!letter) return null
+  const path = join(cache, 'letters', `${period.gp}-${ref}.pdf`)
+  if (!existsSync(path)) await paced(path, () => withResets(() => getJson(stmkAttachmentUrl(ref, letter.uuid, period), opts)), (answer) => writeFileSync(path, stmkAttachmentBytes(answer).bytes))
+  const days = stmkLetterDays((await pagesOfBytes(new Uint8Array(readFileSync(path)))).join('\n'), { ...parseStmkEntwurf(json, ref, period), filedAt: parseStmkDraft(json, ref, period)?.draft.placedAt ?? null })
+  return days.startedAt ?? days.deadline
+}
+mkdirSync(join(cache, 'letters'), { recursive: true })
+
+const reads: StmkLandtagReads = {
   rows: async (period, type) => stmkLandtagRowsOf(await search(period, type), type, period),
-  entwurf: async (period, ref) => parseStmkEntwurf(await record(period, ref), ref, period),
+  entwurf: async (period, ref) => {
+    const entwurf = parseStmkEntwurf(await record(period, ref), ref, period)
+    return period.early ? { ...entwurf, startedAt: await letterDay(period, ref) } : entwurf
+  },
   vorlage: async (period, ref) => parseStmkVorlage(await record(period, ref), ref, period),
-}, STMK_PERIODS, (err) => err instanceof NotFetched)
-const finds = stmkVorlageFinds(index)
+}
+/** Each draft once, from the index production looks it up in. */
+const index = { entwuerfe: [] as StmkEntwurf[], vorlagen: [] as StmkVorlage[], missing: 0 }
+const finds: Record<string, StmkVorlageFind> = {}
+for (const name of Object.keys(STMK_INDEX_PERIODS) as StmkIndexName[]) {
+  const one = await stmkLandtagIndexOf(reads, STMK_INDEX_PERIODS[name], (err) => err instanceof NotFetched)
+  const mine = (d: { period: string }) => stmkIndexOf(STMK_PERIODS.find((p) => p.key === d.period)!) === name
+  const found = stmkVorlageFinds(one)
+  for (const e of one.entwuerfe.filter(mine)) finds[stmkEntwurfKey(e)] = found[stmkEntwurfKey(e)]!
+  index.entwuerfe.push(...one.entwuerfe.filter(mine))
+  index.vorlagen.push(...one.vorlagen.filter(mine))
+  index.missing += one.missing
+}
 
 const today = new Date().toISOString().slice(0, 10)
 const gpOf = (key: string) => STMK_PERIODS.find((p) => p.key === key)!.gp

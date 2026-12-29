@@ -75,6 +75,13 @@ describe('landFristGapRows — no Frist the Land names: the gap in the Frist’s
     expect(landFristGapRows(draft({ startedAt: '2026-11-20', fristGap: 'outOfScope' }))).toBeNull()
   })
 
+  it('says of Steiermark’s oldest archives whether the letter was not read or is not there', () => {
+    const [unread] = landFristGapRows(draft({ fristGap: 'letterUnread', placedAt: '2013-02-07' }))!
+    expect(unread!.gap).toEqual({ kind: 'unreadable', text: 'Beginn und Frist konnte der Monitor aus dem Begutachtungsschreiben, das unter den Dokumenten steht, nicht auslesen. In der Liste steht der Entwurf bei dem einzigen Tag, den das Register nennt.' })
+    const [none] = landFristGapRows(draft({ fristGap: 'noLetter', placedAt: '2014-02-25' }))!
+    expect(none!.gap).toMatchObject({ kind: 'notPublished', text: expect.stringContaining('ein Begutachtungsschreiben, das sie nennt, liegt dem Entwurf nicht bei') })
+  })
+
   it('keeps what the Land gives and ends in the Frist’s row', () => {
     // Tirol's register: the day it was published there.
     expect(keys(landFristGapRows(draft({ fristUnknown: 'notPublished', startedAt: '2026-11-20' })))).toEqual([

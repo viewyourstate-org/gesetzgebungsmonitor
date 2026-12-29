@@ -17,10 +17,12 @@
  * (ABT04-6767/2014: Vorlagen of Stück 104, 120 and 126).
  *
  * THE MATCH RULE (`stmkVorlageOf`, 17.12.2026, rule 3, on the full read of
- * the three periods the same day). Two routes, each on its own:
+ * the XVII. to XIX. period the same day). Two routes, each on its own:
  *  - BY TITLE: the first law Vorlage filed after the Begutachtung began,
  *    within 365 days, whose title equals the draft's once both are
- *    normalised (`stmkTitleKey`). Two filed the same day: no answer.
+ *    normalised (`stmkTitleKey`), or but for the Novelle's own name where
+ *    only one of them carries it (`sameTitle`). Two filed the same day: no
+ *    answer.
  *  - BY AKT: a Vorlage one of whose Akten is the draft's, filed after the
  *    Begutachtung began, its title not foreign (`stmkTitleCheck`), and no
  *    other Begutachtung of that Akt begun between the two. Ordered by day,
@@ -60,13 +62,19 @@
  * Begutachtungen and for Vorlagen, whole, the answer of every Begutachtung
  * (its Geschäftszahl) and of every Vorlage whose title names a law
  * (`isLawVorlageRow`) — the rule needs every Begutachtung of an Akt, and
- * the rows carry no Geschäftszahl. Once: about 500 requests at PALLAST's
- * pace, kept on disk (`stmkPastStore.ts`), read in the background
- * (`sources.ts`), never inside a page's request. The title tells a law, not
+ * the rows carry no Geschäftszahl. Once: some 900 requests for the five
+ * periods, at PALLAST's pace, kept on disk (`stmkPastStore.ts`), read in the
+ * background (`sources.ts`), never inside a page's request. The title tells a law, not
  * PALLAST's search flag `indOnlyLaws`: it drops real law Vorlagen, three in
  * the XVII. period (17.12.2026). Every draft's find is
  * worked out once per index (`stmkVorlageFinds`), and the lists and the
  * pages look it up. The Beschluss is read when a draft's page asks for it.
+ *
+ * NOT READ: the law text of a Vorlage that has no Beilage for it. Before
+ * 2013 it often stands in the answer's own text (`attachmentProposal`, HTML
+ * after „Der Landtag wolle beschließen"): 34 of the 80 Vorlagen found for the
+ * drafts of the XV. and XVI. period (29.12.2026). The page says it did not
+ * find the Vorlage's text.
  *
  * Pure: no Nitro, so the tests and scripts run it.
  */
@@ -79,7 +87,7 @@ import { landDate } from './draftKind'
 import { lgblWords, type LgblEntry } from './lgblSearch'
 import { documentLink } from './session'
 import { documentStep, landDocumentName } from './documentName'
-import { StmkNotJsonError, stmkDraftUrl, type StmkLandtagType, type StmkPeriod } from './steiermark'
+import { StmkNotJsonError, isStmkRef, stmkDraftUrl, type StmkLandtagType, type StmkPeriod } from './steiermark'
 
 /** A Landtag document's row in the search: no Geschäftszahl, no date. */
 export interface StmkLandtagRow {
@@ -88,8 +96,6 @@ export interface StmkLandtagRow {
   oz: number | null
   title: string
 }
-
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -110,28 +116,28 @@ export function stmkLandtagRowsOf(json: unknown, type: StmkLandtagType, period: 
   const rows = json.map((row) => {
     if (!isRecord(row) || typeOf(row) !== type) throw new LandSourceError('stmk', `${period.gp}: Suche nach ${type} liefert anderes`)
     const ref = typeof row.uuid === 'string' ? row.uuid : ''
-    if (!UUID_RE.test(ref)) throw new LandSourceError('stmk', `${period.gp}: ${type} ohne UUID`)
+    if (!isStmkRef(ref, period)) throw new LandSourceError('stmk', `${period.gp}: ${type} ohne UUID`)
     return { ref, ez: intOf(row.ez), oz: intOf(row.oz), title: typeof row.subject === 'string' ? clean(row.subject) : '' }
   })
   if (!rows.length) throw new LandSourceError('stmk', `${period.gp}: Suche ohne ${type}`)
   if (new Set(rows.map((r) => r.ref)).size !== rows.length) throw new LandSourceError('stmk', `${period.gp}: ${type} doppelt in der Suche`)
-  return rows
+  return rows.filter((r) => !period.filedAgain?.includes(r.ref))
 }
 
-/** „ABT03VD-1957/2012-113" → the Akt and its Stück; null where it is not of that form. */
+/** „ABT03VD-1957/2012-113" → the Akt and its Stück, without the spaces one document sets and another not („FA10A-50 Be 1/2008-111"); null where it is not of that form. */
 export function stmkGz(gz: string | null | undefined): { akt: string; stueck: number } | null {
   const m = /^\s*(\S.*?\/\d{4})-(\d{1,4})\s*$/.exec(gz ?? '')
-  return m ? { akt: m[1]!, stueck: Number(m[2]) } : null
+  return m ? { akt: m[1]!.replace(/\s+/g, ''), stueck: Number(m[2]) } : null
 }
 
 /**
  * Every Akt a Geschäftszahl names: „ABT03VD-304114/2021-12;
  * ABT04-1654/2014-1297; … ABT07-632756/2022; …" → each Akt with its
  * Stück. An entry without a Stück („ABT07-632756/2022") matches no draft
- * and is left out.
+ * and is left out. In 2009 a comma stands between them (EZ 3289/1).
  */
 export function stmkAkten(gz: string | null | undefined): { akt: string; stueck: number }[] {
-  return (gz ?? '').split(/\s*;\s*/).flatMap((entry) => {
+  return (gz ?? '').split(/\s*[;,]\s*/).flatMap((entry) => {
     const one = stmkGz(entry)
     return one ? [one] : []
   })
@@ -252,16 +258,37 @@ export interface StmkBeschluss {
   sitting: string | null
   title: string
   lawText: string | null
-  /** How the Landtag voted, by Klub (`stmkVoteOf`); null where the head says it in a form not read. */
+  /** How the Landtag voted, by Klub (`stmkVoteOf`); null where the head says it in a form not read, or not at all (`voteUnnamed`). */
   vote: string | null
+  /** The head names no vote (`STMK_VOTE_WORD`), as none did before 2012: nothing to read, so the page says so. */
+  voteUnnamed?: true
 }
 
 /**
  * The Klubs as the Beschlüsse of the Landtag Steiermark name them in a vote
  * („mit den Stimmen von FPÖ, ÖVP und Grüne"; EZ 1409/6, 07.07.2026) — the
- * six of the XIX. period, the plural of the Grünen beside the form read.
+ * six of the XIX. period, the plural of the Grünen beside the form read, and
+ * „GRÜNE" as the XVI. period writes them (EZ 1290, 19.06.2012).
  */
-const STMK_VOTE_KLUBS: ReadonlySet<string> = new Set(['FPÖ', 'ÖVP', 'SPÖ', 'KPÖ', 'NEOS', 'Grüne', 'Grünen'])
+const STMK_VOTE_KLUBS: ReadonlySet<string> = new Set(['FPÖ', 'ÖVP', 'SPÖ', 'KPÖ', 'NEOS', 'Grüne', 'Grünen', 'GRÜNE'])
+
+/**
+ * The words of a vote: outside the sentences read they mean a form not
+ * read; nowhere in the head, that it names no vote. Bare „Stimme" only
+ * after the first such sentence: before it an older head can carry the
+ * whole law, which says „bestimmen" or „Stimmenthaltung" (EZ 1649 and 1477
+ * of the XVI. period).
+ */
+const STMK_VOTE_WORD = /einstimmig|mehrheitlich|mehrstimmig|mit den Stimmen|abgelehnt|angenommen/i
+const STMK_VOTE_WORD_AFTER = /Stimme/i
+
+/*
+ * One sentence of a vote. „gefasst" till 2016 at least, „angenommen" since
+ * 2017 at the latest; the part of the law stands after „wurde" (EZ 1409/6)
+ * or before it („Der Beschluss - hinsichtlich Art. 1 - wurde einstimmig
+ * angenommen.", EZ 413, 09.06.2020).
+ */
+const STMK_VOTE_SENTENCE = /Der Beschluss\s+(?:([-–]\s*hinsichtlich\s[^.]*?(?:\.\s*\d[^.]*?)*[-–])\s*)?wurde\s+(.+?)\s+(?:angenommen|gefasst)\s*\./g
 
 /*
  * The words of a part of the law a split vote names („hinsichtlich Artikel 1
@@ -278,7 +305,7 @@ function stmkKlubsOf(list: string): string | null {
   return klubs.length === 1 ? klubs[0]! : `${klubs.slice(0, -1).join(', ')} und ${klubs.at(-1)}`
 }
 
-/** One „Der Beschluss wurde … angenommen." of the head → its vote in the Beschluss's words; null where it is not of a form read. */
+/** One sentence of the head (`STMK_VOTE_SENTENCE`), its part of the law first → its vote in the Beschluss's words; null where it is not of a form read. */
 function stmkVotePartOf(body: string): string | null {
   const m = /^(?:[-–]\s*hinsichtlich\s+(.+?)\s*[-–]\s*)?(?:(einstimmig)|mehrheitlich\s*\(\s*mit den Stimmen von\s+(.+?)\s*\))$/.exec(body.trim())
   if (!m) return null
@@ -307,12 +334,11 @@ function stmkVotePartOf(body: string): string | null {
  * person's name.
  */
 export function stmkVoteOf(head: string): string | null {
-  const sentences = [...head.matchAll(/Der Beschluss wurde\s+(.+?)\s+angenommen\s*\./g)]
+  const sentences = [...head.matchAll(STMK_VOTE_SENTENCE)]
   if (!sentences.length) return null
-  const parts = sentences.map((m) => stmkVotePartOf(m[1]!))
+  const parts = sentences.map((m) => stmkVotePartOf(`${m[1] ?? ''} ${m[2]!}`))
   if (parts.some((p) => p === null)) return null
-  const rest = head.replace(/Der Beschluss wurde\s+(.+?)\s+angenommen\s*\./g, ' ')
-  if (/einstimmig|mehrheitlich|mehrstimmig|Stimme|abgelehnt|angenommen/i.test(rest)) return null
+  if (STMK_VOTE_WORD.test(head.replace(STMK_VOTE_SENTENCE, ' ')) || STMK_VOTE_WORD_AFTER.test(head.slice(sentences[0]!.index).replace(STMK_VOTE_SENTENCE, ' '))) return null
   const vote = parts.join('; ')
   return vote.charAt(0).toUpperCase() + vote.slice(1)
 }
@@ -326,7 +352,8 @@ export function stmkVoteOf(head: string): string | null {
 export function parseStmkBeschluss(json: unknown, ref: string, period: StmkPeriod): StmkBeschluss {
   if (!isRecord(json) || json.uuid !== ref || typeOf(json) !== 'BESCHLUSS') throw new LandSourceError('stmk', `kein Beschluss: ${ref}`)
   const head = typeof json.attachmentProposal === 'string' ? clean(decodeEntities(json.attachmentProposal.replace(/<[^>]+>/g, ' '))) : ''
-  const sitting = /(\d{1,3}\.\s*Landtagssitzung)\b/.exec(head)
+  // „20. Landtagssitzung"; „4 . Landtagssitzung" in every head read of 2006 to 2023 (29.12.2026).
+  const sitting = /(\d{1,3})\s*\.\s*Landtagssitzung\b/.exec(head)
   const sittingDay = sitting ? /(\d{2}\.\d{2}\.\d{4})/.exec(head.slice(sitting.index))?.[1] : undefined
   return {
     ref,
@@ -335,10 +362,11 @@ export function parseStmkBeschluss(json: unknown, ref: string, period: StmkPerio
     oz: intOf(json.oz),
     date: (sittingDay ? landDate(sittingDay) : null) ?? dayOf(json.tsSubmit),
     number: /Landtagsbeschluss\s+Nr\.\s*(\d+)/.exec(head)?.[1] ?? null,
-    sitting: sitting ? sitting[1]!.replace(/\s+/g, ' ') : null,
+    sitting: sitting ? `${sitting[1]}. Landtagssitzung` : null,
     title: typeof json.subject === 'string' ? clean(json.subject) : '',
     lawText: lawTextLabel(json),
     vote: stmkVoteOf(head),
+    ...(head && !STMK_VOTE_WORD.test(head) ? { voteUnnamed: true as const } : {}),
   }
 }
 
@@ -363,9 +391,18 @@ export function parseStmkEntwurf(json: unknown, ref: string, period: StmkPeriod)
   }
 }
 
-/** A Vorlage row worth its answer: one whose title names a law (see the module's head). */
-export function isLawVorlageRow(row: StmkLandtagRow): boolean {
-  return /gesetz/i.test(row.title)
+/**
+ * A Vorlage that names a law and brings none (29.12.2026): the
+ * Landesregierung's answer to a Beschluss of the Landtag („Beschluss des
+ * Landtages Nr. 1262 betreffend die Novelle zum Steiermärkischen
+ * Jugendschutzgesetz", EZ 3347/1 of 2009, filed in the Akt of that
+ * Novelle's draft, which took it for its Vorlage), a report, a petition.
+ */
+const NO_LAW_VORLAGE_RE = /^(?:(?:Landtags)?beschluss|(?:\p{L}+ )?\p{L}*bericht|petition(?:en)?|entschließungsantr[aä]ge?)(?!\p{L})/iu
+
+/** A Vorlage row worth its answer: one whose title names a law (see the module's head) and is a law's (`NO_LAW_VORLAGE_RE`). */
+export function isLawVorlageRow(row: Pick<StmkLandtagRow, 'title'>): boolean {
+  return /gesetz/i.test(row.title) && !NO_LAW_VORLAGE_RE.test(row.title)
 }
 
 /** What the match reads, every period's (`stmkLandtagIndexOf`). */
@@ -449,6 +486,27 @@ export function stmkTitleKey(title: string): string {
     .trim()
 }
 
+/** A Novelle's own name after the law's: „… geändert wird (StPEG-Novelle 2013)", „(8. LAKG-Novelle)". */
+const NOVELLE_NAME_RE = /\s*\([^()]*novelle[^()]*\)\s*\.?\s*$/iu
+
+/** A title for the title route: its key (`stmkTitleKey`), the key without the Novelle's own name, and whether it carries one. */
+interface TitleKeys { whole: string; bare: string; named: boolean }
+
+function titleKeysOf(title: string): TitleKeys {
+  const without = title.replace(NOVELLE_NAME_RE, '')
+  return { whole: stmkTitleKey(title), bare: stmkTitleKey(without), named: without !== title }
+}
+
+/**
+ * Whether the title route takes two titles for one law's: equal, or equal
+ * but for the Novelle's own name, which only one of them carries
+ * (29.12.2026: the four school laws' drafts of 19.12.2012 have none, their
+ * Vorlagen „(StPEG-Novelle 2013)"). Two names that differ are two Novellen.
+ */
+function sameTitle(a: TitleKeys, b: TitleKeys): boolean {
+  return a.whole === b.whole || (a.named !== b.named && a.bare === b.bare)
+}
+
 /** How long after a Begutachtung began the title route looks for its Vorlage (measured lag: median 62 days, 90 % within 148). */
 export const STMK_TITLE_ROUTE_DAYS = 365
 
@@ -491,7 +549,7 @@ function memo<T>(of: (s: string) => T): (s: string) => T {
  */
 interface Prepared {
   index: StmkLandtagIndex
-  key: (title: string) => string
+  title: (title: string) => TitleKeys
   words: (title: string) => Set<string>
   akten: (gz: string | null) => Set<string>
   /** Per Vorlage, the Begutachtungen whose title route takes it. */
@@ -500,7 +558,7 @@ interface Prepared {
 
 function prepare(index: StmkLandtagIndex): Prepared {
   const akten = memo((gz) => new Set(stmkAkten(gz).map((a) => a.akt)))
-  const p: Prepared = { index, key: memo(stmkTitleKey), words: memo(stmkTitleWords), akten: (gz) => akten(gz ?? ''), claims: new Map() }
+  const p: Prepared = { index, title: memo(titleKeysOf), words: memo(stmkTitleWords), akten: (gz) => akten(gz ?? ''), claims: new Map() }
   for (const e of index.entwuerfe) {
     const v = e.startedAt ? byTitle(e, p) : null
     if (v && !Array.isArray(v)) p.claims.set(v.ref, new Set([...(p.claims.get(v.ref) ?? []), e.ref]))
@@ -525,11 +583,11 @@ function earliest(vorlagen: readonly StmkVorlage[]): RouteAnswer {
  * and -32, one Vorlage EZ 1923/1).
  */
 function byTitle(draft: Draft, p: Prepared): RouteAnswer {
-  const key = p.key(draft.title)
+  const own = p.title(draft.title)
   const start = draft.startedAt!
-  const again = p.index.entwuerfe.filter((e) => e.ref !== draft.ref && e.startedAt !== null && e.startedAt > start && p.key(e.title) === key)
+  const again = p.index.entwuerfe.filter((e) => e.ref !== draft.ref && e.startedAt !== null && e.startedAt > start && sameTitle(p.title(e.title), own))
   return earliest(p.index.vorlagen.filter((v) => v.submittedAt && v.submittedAt > start && daysBetween(start, v.submittedAt) <= STMK_TITLE_ROUTE_DAYS &&
-    p.key(v.title) === key && !again.some((e) => e.startedAt! < v.submittedAt!)))
+    sameTitle(p.title(v.title), own) && !again.some((e) => e.startedAt! < v.submittedAt!)))
 }
 
 const GRADE: Record<StmkTitleCheck, number> = { gleich: 2, aehnlich: 1, fremd: 0 }
@@ -779,5 +837,5 @@ export function stmkChainOf(
   const stage: LandStage = lgbl
     ? { station: 'bgbl', label: 'Kundgemacht', detail: lgbl.nr, date: lgbl.datum, url: lgbl.url, via: 'suche', unique: true, certainBy: 'beschluss' }
     : { station: 'parlament', label: 'Im Landtag beschlossen', detail: null, date: b.date, joined: true }
-  return { procedure, stage, landtag: { committee: null, subcommittee: false, report: null, motions: [], decision: { date: b.date, vote: b.vote } }, gap: null, lgblUnread: index === null }
+  return { procedure, stage, landtag: { committee: null, subcommittee: false, report: null, motions: [], decision: { date: b.date, vote: b.vote, ...(b.voteUnnamed ? { voteUnnamed: true as const } : {}) } }, gap: null, lgblUnread: index === null }
 }

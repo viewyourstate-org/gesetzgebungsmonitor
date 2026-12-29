@@ -547,7 +547,9 @@ export function lgblByBeschlussDe(land: LandCode): string | null {
  *    whose report RIS does not link (6 of 374 laws with a linked Vorlage).
  *  - `stmk` — the vote is read from the head of the Beschluss the monitor
  *    found in PALLAST (`stmkVoteOf`, 17.12.2026); a Beschluss stands on the
- *    draft's page only once read, so a missing vote is one in a form not read.
+ *    draft's page only once read, so a missing vote is one in a form not read;
+ *    or `stmkUnnamed`, a Beschluss that names none, as those before 2012
+ *    (29.12.2026): „ooe"'s case, the protocols are not read.
  *  - `bgld` — the register of the Landtag gives the vote at the Beschluss
  *    (`bgldVoteOf`; 141 of 141 read, 27.12.2026): one in a form not read, or
  *    `bgldNoBeschluss`, a law already in RIS whose Beschluss the register
@@ -566,6 +568,7 @@ const LAND_VOTE_GAP_DE = {
   sbgUnread: gapDe('unreadable', 'Wie der Salzburger Landtag abgestimmt hat, las der Monitor aus dem Bericht des Ausschusses nicht heraus.'),
   sbgFailed: gapDe('unavailable', 'Den Bericht des Ausschusses, aus dem der Monitor die Abstimmung des Salzburger Landtags liest, konnte er nicht laden.'),
   stmk: gapDe('unreadable', 'Wie der Landtag Steiermark abgestimmt hat, las der Monitor aus dem Beschluss nicht heraus.'),
+  stmkUnnamed: gapDe('outOfScope', 'Eine Abstimmung nennt der Beschluss des Landtags Steiermark nicht, und dessen Wortprotokolle liest der Monitor nicht.'),
   bgld: gapDe('unreadable', 'Wie der Burgenländische Landtag abgestimmt hat, las der Monitor aus dem Register des Landtags nicht heraus.'),
   bgldNoBeschluss: gapDe('outOfScope', 'Wie der Burgenländische Landtag abgestimmt hat, liest der Monitor aus dem Register des Landtags; dort steht zu dieser Regierungsvorlage kein Beschluss.'),
   bgldRegister: gapDe('unavailable', 'das Register des Burgenländischen Landtags, aus dem der Monitor die Abstimmung liest. Er liest es nach und nach ein.'),
@@ -593,6 +596,7 @@ export function landVoteGapDe(land: LandCode, landtag: Pick<LandLandtag, 'report
   if (fromRis) return landtag.decision?.date ? g.ris(LAND_LANDTAG_DE[land]) : g.other(LAND_LANDTAG_DE[land])
   if (land === 't') return landtag.committeeVote ? g.t : g.tNoCommittee
   if (land === 'bgld' && landtag.decisionFrom === 'ris') return g.bgldNoBeschluss
+  if (land === 'stmk' && landtag.decision?.voteUnnamed) return g.stmkUnnamed
   if (land === 'ooe' || land === 'ktn' || land === 'stmk' || land === 'bgld') return g[land]
   return g.other(LAND_LANDTAG_DE[land])
 }

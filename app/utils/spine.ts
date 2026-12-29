@@ -1818,6 +1818,9 @@ function risLgblSearchUrl(land: LandCode): string {
   return `https://www.ris.bka.gv.at/Ergebnis.wxe?Abfrage=LgblAuth&Bundesland=${encodeURIComponent(LAND_NAME[land])}`
 }
 
+/** The Landesgesetzblatt of a draft begun before RIS holds authentic ones (`lgblSearch: 'vor-ris'`): never searched, so no miss. */
+const BEFORE_RIS_DE = 'vor 2015, nicht im RIS durchsuchbar'
+
 /**
  * The last row where the Land records nothing after the Begutachtung, and
  * the monitor searched the Landesgesetzblatt itself (`matchLgbl`).
@@ -1870,7 +1873,7 @@ function searchedRow(
       // Before 2015 RIS holds no authentic Landesgesetzblatt to search.
       return {
         state: 'open',
-        facts: ['vor 2015, nicht im RIS durchsuchbar'],
+        facts: [BEFORE_RIS_DE],
         source: { lead: null, href: ris, label: 'im RIS nachsehen' },
       }
     case 'nicht-abrufbar':
@@ -2050,7 +2053,9 @@ function landRows(
       if (id === 'bgbl') {
         return d.lgblSearch === 'nicht-abrufbar'
           ? { ...unread, joinEnd: true }
-          : { state: 'current', joinEnd: true, facts: ['keine Kundmachung gefunden'], source: { lead: 'unsere Suche findet nicht jede –', ...ris } }
+          : d.lgblSearch === 'vor-ris'
+            ? { state: 'current', joinEnd: true, facts: [BEFORE_RIS_DE], source: { lead: null, ...ris } }
+            : { state: 'current', joinEnd: true, facts: ['keine Kundmachung gefunden'], source: { lead: 'unsere Suche findet nicht jede –', ...ris } }
       }
       const gap = chainGap?.station === 'parlament' ? chainGap.kind : null
       const fact = gap === 'unavailable'

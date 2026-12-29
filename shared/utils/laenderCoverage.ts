@@ -32,7 +32,7 @@ export type CoverageRow = (typeof COVERAGE_ROWS)[number]
  */
 const LAND_LIST_GAP_DE: Readonly<Partial<Record<LandCode, string | readonly string[]>>> = {
   noe: gapDe('notPublished', 'abgeschlossene Entwürfe. Niederösterreich zeigt einen Entwurf nur, solange seine Begutachtung läuft.'),
-  stmk: gapDe('outOfScope', 'Gesetzesentwürfe der Steiermark vor Juni 2015 und Verordnungsentwürfe. Der Monitor liest diese Entwürfe noch nicht.'),
+  stmk: gapDe('outOfScope', 'Gesetzesentwürfe der Steiermark vor Juni 2008 und Verordnungsentwürfe. Der Monitor liest diese Entwürfe noch nicht.'),
   // Two gaps with two owners. The Land's: on 26.12.2026 its list held every law from LGBl. Nr. 29/2025 on.
   vbg: [
     gapDe('notPublished', 'Gesetzesentwürfe aus Vorarlberg, deren Vorhaben länger abgeschlossen ist. Das Land Vorarlberg führt nur laufende und kürzlich abgeschlossene Gesetzesvorhaben; wie lange, sagt es nicht.'),

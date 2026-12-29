@@ -101,6 +101,8 @@ describe('a Landtag\'s vote the monitor does not have', async () => {
     // Steiermark (17.12.2026): the vote is read from the Beschluss's head, and a Beschluss stands
     // only once read, so one without its vote is a head in a form not read (`stmkVoteOf`).
     expect(landVoteGapDe('stmk', none, false)).toBe('Nicht lesbar: Wie der Landtag Steiermark abgestimmt hat, las der Monitor aus dem Beschluss nicht heraus.')
+    // One that names no vote, as those before 2012 (29.12.2026): nothing was there to read.
+    expect(landVoteGapDe('stmk', { ...none, decision: { date: '2006-01-17', vote: null, voteUnnamed: true } }, false)).toBe('Nicht im Monitor: Eine Abstimmung nennt der Beschluss des Landtags Steiermark nicht, und dessen Wortprotokolle liest der Monitor nicht.')
   })
 
   it('says per Land on what a Landesgesetzblatt found by the Beschluss\'s day rests (17.12.2026)', async () => {

@@ -958,8 +958,8 @@ fetched.
 ## Steiermark: PALLAST's REST interface
 
 The document system of Steiermark's Landtag, with an instance per period on
-`https://pallast2.stmk.gv.at`: `pallast-p` (XIX. GP), `pallast-18-p`,
-`pallast-17-p`. The reader is `server/utils/laender/steiermark.ts`. **At most
+`https://pallast2.stmk.gv.at`: `pallast-p` (XIX. GP), `pallast-18-p` back to
+`pallast-15-p`. The reader is `server/utils/laender/steiermark.ts`. **At most
 one request every ten seconds:** the operator asks for one every 5 to 10, and
 faster reading meets the bot filter (403). The web pages and `robots.txt`
 always answer 403 to a program.
@@ -985,6 +985,14 @@ Other types: `REGIERUNGSVORLAGE` and `BESCHLUSS`; a search by Einlagezahl is
 - `uuid` is the `ref` of the web page (`/pub/document?ref={uuid}`), and a file's
   `label` is the name shown there. The label of a Stellungnahme names its
   submitter.
+- **The XV. and XVI. GP answer with other contents** (29.12.2026, all 35 and 82
+  Begutachtungen read): a document's id is 32 upper-case hex digits, a file's a
+  number; `tsSubmit` and `datEvaluation` are missing. `tsApproval` is not the
+  start of the Begutachtung but a later day, by over a year at times. Start and Frist
+  stand in the cover letter alone, one of the files. A file's label can be its
+  submitter alone, or „Gesetzesentwurf" for a submitter's own draft. A Vorlage
+  often has no „Gesetzestext" among its files: the law then stands in
+  `attachmentProposal`, as HTML.
 - Connections drop now and then without an HTTP answer; a retry succeeds.
 - **Licence:** the interface's own description states none; the Landtag's entry
   on data.gv.at puts it under **CC BY 4.0**.

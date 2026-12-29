@@ -150,6 +150,9 @@ const DAY_MS = 86_400_000
  */
 const ONE_DRAFT_PER_LGBL: readonly LandCode[] = ['ooe']
 
+/** Whether a draft's Landesgesetzblatt is no other draft's (`ONE_DRAFT_PER_LGBL`), so that a search without all of its kind can give it another's. */
+export const oneDraftPerLgbl = (d: Pick<LandConsultation, 'land' | 'kind'>): boolean => d.kind === 'verordnung' && ONE_DRAFT_PER_LGBL.includes(d.land)
+
 interface Claim { entry: LgblEntry; f1: number; candidates: number }
 
 /** A draft in the search: its reference day, its claim, and the Landesgesetzblätter another draft holds (`settleDoubleClaims`). */
@@ -273,7 +276,7 @@ export function matchLgbl(
     const taken = new Set<string>()
     searched.push({ draft, ref, claim: bestFor(draft, index, ref, taken), taken })
   }
-  settleDoubleClaims(searched.filter((s) => s.draft.kind === 'verordnung' && ONE_DRAFT_PER_LGBL.includes(s.draft.land)), index)
+  settleDoubleClaims(searched.filter((s) => oneDraftPerLgbl(s.draft)), index)
 
   for (const { draft, ref, claim } of searched) {
     if (claim) {
