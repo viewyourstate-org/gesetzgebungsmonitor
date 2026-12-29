@@ -276,12 +276,15 @@ describe('createsNewLaw only on positive evidence (14.11.2026)', () => {
     ]
     for (const { text, ris, expected } of cases) {
       getRootDraftArticles.mockResolvedValue(text as never)
+      konsJson.mockReset()
       konsJson.mockResolvedValue(ris)
       resolveKonsLaw.mockClear()
       getBgblIssueDate.mockClear()
       expect(await rootCreatesNewLaw(root)).toBe(expected)
       expect(resolveKonsLaw).not.toHaveBeenCalled()
       expect(getBgblIssueDate).not.toHaveBeenCalled()
+      // A text that amends by its own words is no new law whatever RIS holds: its title is not searched there.
+      if (text === BVG_51) expect(konsJson).not.toHaveBeenCalled()
       expect((await getRootAmendedLaws(root)).createsNewLaw).toBe(expected)
     }
   })

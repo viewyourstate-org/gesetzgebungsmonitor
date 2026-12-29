@@ -198,13 +198,12 @@ export function createsNewLawFrom(text: DraftText, lawCount: number): boolean {
 }
 
 /**
- * The laws the item's own text names as the ones it changes, before any of
- * them is looked up in RIS, with the text and the day the lookups ask for.
- * The first half of `readAmendedLaws`, on its own since 29.12.2026 for the
- * one question that needs no more (`rootCreatesNewLaw`). Nothing is caught
- * here either: a failure is not an answer (`readAmendedLaws`).
+ * The item's own proposal: its text, and the day the lookups in RIS ask
+ * for. The opening of `readAmendedLaws`, on its own since 29.12.2026 for
+ * the one question that often needs no more (`rootCreatesNewLaw`). Nothing
+ * is caught here either: a failure is not an answer (`readAmendedLaws`).
  */
-async function wantedLawsOf(root: ProcedureRoot): Promise<{ asOf: string | null; text: DraftText; wanted: WantedLaw[] }> {
+async function proposalOf(root: ProcedureRoot): Promise<{ asOf: string | null; text: DraftText }> {
   const { gp, inr } = root
   const isMe = root.ityp === 'ME'
   // A draft missing from its own GP's list is an answer (`asOf` stays
@@ -224,7 +223,16 @@ async function wantedLawsOf(root: ProcedureRoot): Promise<{ asOf: string | null;
   // A motion of the Bundesrat that files its text as „Gesetzesantrag" or
   // „Antrag" instead of „Gesetzestext" (`motionTextOf`, 14.11.2026).
   if (!isMe && root.ityp === 'I' && text.blocks.length === 0) text = await getMotionTextArticles(root)
-  const { blocks, articles } = text
+  return { asOf, text }
+}
+
+/**
+ * The laws a proposal names as the ones it changes, before any of them is
+ * resolved in RIS: in its Artikel, else in the clause before the first
+ * instruction, else in its title. Only the last asks RIS, a search by name
+ * per law of the title (`lawsOfTitle`, cached as `law-by-name`).
+ */
+async function wantedLawsIn({ blocks, articles }: DraftText, asOf: string | null): Promise<WantedLaw[]> {
   let wanted: WantedLaw[] = articles.filter((a) => a.amends).map((a) => ({ title: a.title, bgbl: a.bgbl, clause: a.clause, number: a.number }))
 
   // A single-law Novelle prints no "Artikel" line, and its
@@ -239,20 +247,24 @@ async function wantedLawsOf(root: ProcedureRoot): Promise<{ asOf: string | null;
   }
   // No clause names a law: the title may (`lawsOfTitle`, 14.11.2026).
   if (wanted.length === 0 && asOf) wanted = (await lawsOfTitle(blocks, asOf)) ?? []
-  return { asOf, text, wanted }
+  return wanted
 }
 
 /**
  * Whether the item makes a new law: `createsNewLaw` of the list below, for a
  * caller that needs that answer alone (the live count of an Antrag's first
  * line, `antragAfterMovingLive.ts`). Every named law becomes a row of the
- * list, so „no law named" is „no row", and the answer is the same one; what
- * it leaves out is a lookup in RIS per law, for names, links and the last
- * amendment. Not cached: its two reads are, and its caller keeps its result.
+ * list, so „no law named" is „no row", and the answer is the same one.
+ *
+ * What it leaves out: the lookup in RIS per law, for names, links and the
+ * last amendment, and the laws themselves wherever the text alone says no
+ * (`createsNewLawFrom` is false with no law once the text amends by its own
+ * words), which spares the title's search by name. Not cached: its reads
+ * are, and its caller keeps its result.
  */
 export async function rootCreatesNewLaw(root: ProcedureRoot): Promise<boolean> {
-  const { text, wanted } = await wantedLawsOf(root)
-  return createsNewLawFrom(text, wanted.length)
+  const { asOf, text } = await proposalOf(root)
+  return createsNewLawFrom(text, 0) && (await wantedLawsIn(text, asOf)).length === 0
 }
 
 /**
@@ -273,9 +285,9 @@ export async function rootCreatesNewLaw(root: ProcedureRoot): Promise<boolean> {
 const readAmendedLaws = defineCachedFunction(
   async (root: ProcedureRoot): Promise<AmendedLawsResponse> => {
     const { gp, inr } = root
-    const { asOf, text, wanted: named } = await wantedLawsOf(root)
+    const { asOf, text } = await proposalOf(root)
     const { blocks } = text
-    let wanted = named
+    let wanted = await wantedLawsIn(text, asOf)
 
     // A clause that names the law and cites no Stammnorm the reader can take
     // („Das Sozialversicherungs-Organisationsgesetz in der Fassung des BGBl.
