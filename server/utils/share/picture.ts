@@ -1,6 +1,7 @@
 /**
- * The picture of a shared link as SVG: the site's mark and name, a headline,
- * the lines under it, and nothing else. The pages' pictures
+ * The picture of a shared link as SVG: a headline, the lines under it, and at
+ * the foot the site's sign with its claim and name, the same on every picture
+ * (maintainer, 29.12.2026: what a link is about comes first). The pages' pictures
  * (`scripts/share/template.ts`) and those of the single drafts, laws and
  * petitions (`detailPicture.ts`) are both this.
  *
@@ -38,15 +39,21 @@ export interface TextStyle extends Space { leading: number }
 /** One size for every page's headline and one for every single item's (maintainer). Its title is not ours to shorten, so it gets a smaller one and a third line. */
 export const PAGE_HEADLINE: TextStyle = { size: 88, leading: 98, width: WIDTH, lines: 2 }
 export const DETAIL_HEADLINE: TextStyle = { size: 64, leading: 74, width: WIDTH, lines: 3 }
-/** Three lines for what an EU act is about, which stands under its number. */
-export const LINE_BELOW: TextStyle = { size: 40, leading: 52, width: WIDTH, lines: 3 }
+/** Three lines for what an EU act is about, which stands under its number. A phone shows the picture at a quarter of its width, so it is no smaller than this. */
+export const LINE_BELOW: TextStyle = { size: 48, leading: 58, width: WIDTH, lines: 3 }
 
-/** Where the headline's capitals begin: right under the name (maintainer). */
-const TOP = 185
+/** Where the headline's capitals begin. */
+const TOP = 76
 /** The height of the face's capitals, as a share of its size. */
 const CAPITALS = 0.67
 /** From the headline's last baseline to the first under it. */
-const GAP = 72
+const GAP = 78
+
+/** What the monitor is for, in German the header's „view your state – state your view". It stands beside the name and not under the headline: at a law that is made, nobody has a say any more. */
+export const CLAIM_DE = 'Mitreden und nachverfolgen'
+/** The sign at the foot; no line of the text above reaches it. */
+export const FOOT = { top: 486, tile: 88 } as const
+const BESIDE_TILE = LEFT + FOOT.tile + 24
 
 const escape = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
 
@@ -62,10 +69,11 @@ export function pictureSvg(headline: readonly string[], style: TextStyle, below:
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${SHARE_IMAGE_WIDTH}" height="${SHARE_IMAGE_HEIGHT}" viewBox="0 0 ${SHARE_IMAGE_WIDTH} ${SHARE_IMAGE_HEIGHT}" font-family="'${PICTURE_FONT}', Georgia, serif" font-weight="600">
   <rect width="${SHARE_IMAGE_WIDTH}" height="${SHARE_IMAGE_HEIGHT}" fill="${PICTURE_COLOR.page}"/>
   <rect width="${SHARE_IMAGE_WIDTH}" height="12" fill="${PICTURE_COLOR.mark}"/>
-  <svg x="${LEFT}" y="64" width="64" height="64" viewBox="0 0 100 100">${PICTURE_TILE}</svg>
-  <text x="${LEFT + 84}" y="109" font-size="40" fill="${PICTURE_COLOR.ink}">${escape(SITE_NAME)}</text>
   ${block(headline, first, style, PICTURE_COLOR.ink)}
   ${block(below, first + (headline.length - 1) * style.leading + GAP, LINE_BELOW, PICTURE_COLOR['ink-secondary'])}
+  <svg x="${LEFT}" y="${FOOT.top}" width="${FOOT.tile}" height="${FOOT.tile}" viewBox="0 0 100 100">${PICTURE_TILE}</svg>
+  <text x="${BESIDE_TILE}" y="${FOOT.top + 34}" font-size="34" fill="${PICTURE_COLOR['ink-secondary']}">${escape(CLAIM_DE)}</text>
+  <text x="${BESIDE_TILE}" y="${FOOT.top + 80}" font-size="44" fill="${PICTURE_COLOR.ink}">${escape(SITE_NAME)}</text>
 </svg>
 `
 }

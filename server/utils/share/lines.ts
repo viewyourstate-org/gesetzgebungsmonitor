@@ -22,8 +22,8 @@ const LOOSE_END = /(?:[\s,;:]|\s[–—-])+$/
 
 const NO_BREAK_SPACE = '\u00A0'
 
-/** Inside „(EU) 2016/679" and „(EG) Nr. 663/2009": the number of an act stays on one line. */
-const IN_NUMBER = /(?<=\((?:EU|EG|EWG|Euratom)\)|\bNr\.) (?=Nr\.|\d)/g
+/** Inside „(EU) 2016/679", „(EG) Nr. 663/2009", „BGBl. I Nr. 44/2025" and „des Landes Salzburg": a number and a name stay on one line. */
+const TOGETHER = /(?<=\((?:EU|EG|EWG|Euratom)\)|\bNr\.|\b[BL]GBl\.(?: I+)?) (?=Nr\.|\d|I+ Nr\.)|(?<=\bdes) (?=Landes \p{Lu}|Bundes(?![\p{L}-]))|(?<=\bdes Landes) (?=\p{Lu})/gu
 
 /** A quotation mark of any kind at the start of a word, and any other one. The apostrophe is none. */
 const OPENING_MARK = /(?<=^|[\s(])["„“”»«]/g
@@ -85,7 +85,7 @@ function evenLines(text: string, { size, width }: Space, face: Face): string[] |
 export function setInLines(text: string, space: Space, face: Face, { quoted = false } = {}): string[] | null {
   const marked = quoted ? inMarks : (t: string) => t
   // A spaced dash stays with the word before it, as on the page (`keepDashWithPrecedingWord`).
-  const clean = text.normalize('NFC').trim().replace(/\s+/g, ' ').replace(/ ([–—-]) /g, `${NO_BREAK_SPACE}$1 `).replace(IN_NUMBER, NO_BREAK_SPACE)
+  const clean = text.normalize('NFC').trim().replace(/\s+/g, ' ').replace(/ ([–—-]) /g, `${NO_BREAK_SPACE}$1 `).replace(TOGETHER, NO_BREAK_SPACE)
   if (!clean || !face.covers(marked(clean))) return null
   const whole = evenLines(marked(clean), space, face)
   if (!whole || whole.length <= space.lines) return whole

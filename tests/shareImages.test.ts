@@ -6,7 +6,7 @@ import { FACE, FONT, shareSvg } from '../scripts/share/template'
 import { demandPicture, detailPictureSvg, euActPicture, proposalPicture } from '../server/utils/share/detailPicture'
 import { drawPng } from '../server/utils/share/draw'
 import { setInLines } from '../server/utils/share/lines'
-import { DETAIL_HEADLINE, PICTURE_COLOR, PICTURE_TILE } from '../server/utils/share/picture'
+import { CLAIM_DE, DETAIL_HEADLINE, FOOT, LINE_BELOW, PAGE_HEADLINE, PICTURE_COLOR, PICTURE_TILE, pictureSvg } from '../server/utils/share/picture'
 import { successorPath } from '../shared/utils/formerPaths'
 import { SHARE_HEADLINE_DE, SHARE_IMAGE_HEIGHT, SHARE_IMAGE_IDS, SHARE_IMAGE_WIDTH, detailShareImageOf, shareImageIdOf, shareImageOf } from '../shared/utils/shareImages'
 import { SITE_PAGE_TEMPLATES, isSitePage } from '../shared/utils/sitePages'
@@ -91,17 +91,17 @@ describe('the picture of a detail page', () => {
 
   it('says the name, the title and what kind of draft it is, and nothing else', () => {
     expect(texts(detailPictureSvg({ title: 'Klimagesetz – KliG', name: null, below: 'Ministerialentwurf 137/ME' }, FACE)))
-      .toEqual(['Gesetzgebungsmonitor', 'Klimagesetz – KliG', 'Ministerialentwurf 137/ME'].map((t) => t.replace(' –', '\u00A0–')))
+      .toEqual(['Klimagesetz – KliG', 'Ministerialentwurf 137/ME', CLAIM_DE, 'Gesetzgebungsmonitor'].map((t) => t.replace(' –', '\u00A0–')))
   })
 
   it('is headed with the short name, but not with an abbreviation', () => {
-    const headed = (title: string, name: string) => texts(detailPictureSvg({ title, name, below: 'Entwurf' }, FACE))[1]
+    const headed = (title: string, name: string) => texts(detailPictureSvg({ title, name, below: 'Entwurf' }, FACE))[0]
     expect(headed('Verordnung, mit der etwas geregelt wird (Hebeanlagenverordnung 2027)', 'Hebeanlagenverordnung 2027')).toBe('Hebeanlagenverordnung 2027')
     expect(headed('Bundesstraßennotfallgesetz (BStNG)', 'BStNG')).toBe('Bundesstraßennotfallgesetz')
   })
 
   it('leaves out the office that issues a Verordnung, which would fill it alone', () => {
-    const headed = (title: string) => texts(detailPictureSvg({ title, name: null, below: 'Entwurf' }, FACE)).slice(1, -1).join(' ')
+    const headed = (title: string) => texts(detailPictureSvg({ title, name: null, below: 'Entwurf' }, FACE)).slice(0, -3).join(' ')
     expect(headed('Verordnung der Bundesministerin für Arbeit, Soziales, Gesundheit, Pflege und Konsumentenschutz, mit der die 2. Tierhaltungsverordnung geändert wird'))
       .toBe('Verordnung, mit der die 2. Tierhaltungsverordnung geändert wird')
     expect(headed('Verordnung des Bundesministers für Finanzen über die Geschäftsordnung des Bewertungsbeirates'))
@@ -148,9 +148,11 @@ describe('the picture of a detail page', () => {
     expect(lines('Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamten')).toBeNull()
   })
 
-  it('keeps the number of an act on one line', () => {
+  it('keeps the number of an act and the name of a Land on one line', () => {
     const set = lines('Änderung der Verordnungen (EU) 2016/679, (EU) 2016/1036, (EG) Nr. 663/2009')!
     for (const line of set) expect(line).not.toMatch(/(?:\((?:EU|EG)\)|Nr\.)$/)
+    const below = setInLines('Gesetz des Landes Niederösterreich, LGBl. Nr. 7/2026', LINE_BELOW, FACE)
+    expect(below?.map((line) => line.replaceAll('\u00A0', ' '))).toEqual(['Gesetz des Landes Niederösterreich,', 'LGBl. Nr. 7/2026'])
   })
 
   it('quotes a demand, also where it is cut, and makes its own marks single', () => {
@@ -184,6 +186,15 @@ describe('the picture of a detail page', () => {
     expect(proposalPicture('Vorschlag für eine VERORDNUNG DES RATES zur Vereinfachung (Digital-Omnibus-Verordnung)', 'Digital-Omnibus-Verordnung'))
       .toMatchObject({ name: 'Digital-Omnibus-Verordnung', below: 'Vorschlag der Europäischen Kommission' })
     expect(proposalPicture('Proposal for a COUNCIL DIRECTIVE', null)).toMatchObject({ title: 'Proposal for a COUNCIL DIRECTIVE', below: 'Vorschlag der Europäischen Kommission' })
+  })
+
+  it('ends above the sign at the foot, however many lines it takes', () => {
+    const full = (n: number) => Array.from({ length: n }, () => 'g')
+    for (const style of [PAGE_HEADLINE, DETAIL_HEADLINE]) {
+      const baselines = [...pictureSvg(full(style.lines), style, full(LINE_BELOW.lines)).matchAll(/y="(\d+)" font-size="\d+" fill="[^"]*">g</g)].map(([, y]) => Number(y))
+      expect(baselines).toHaveLength(style.lines + LINE_BELOW.lines)
+      expect(Math.max(...baselines) + LINE_BELOW.size / 4).toBeLessThan(FOOT.top)
+    }
   })
 
   it('keeps every line inside the picture', () => {
