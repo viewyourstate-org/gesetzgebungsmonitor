@@ -15,6 +15,21 @@
 export const RIS_JOIN_BUDGET_MS = 2_000
 
 /**
+ * How long a list waits for the period's station map (`getStationMapForGp`)
+ * before answering without it: 2,5 s. Warm the map costs 8 ms, cold 35 s
+ * (GP XXVII); there is nothing in between that a value in between would
+ * save, so this is an emergency brake and not a test of patience. The build
+ * carries on and fills the cache for the next request.
+ *
+ * Here since 29.12.2026: the lists of drafts, of Anträge and of the laws
+ * without a draft each kept a copy, because the first home
+ * (`parliament/draftChains.ts`) reads Nitro's auto-imports, which the tools'
+ * typecheck does not know. A draft's page waits its own, shorter time for
+ * the same map (`parliament/draftDetail.ts`).
+ */
+export const STATION_MAP_BUDGET_MS = 2_500
+
+/**
  * Waits at most `ms` for `promise`, then answers `null`.
  *
  * The promise is deliberately NOT aborted when the budget runs out: it is

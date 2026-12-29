@@ -12,13 +12,7 @@
  */
 import type { ChainCoverage, DraftChain, DraftSummary } from '#shared/types'
 import { chainCoverageOf, mayClaimOutcome } from '#shared/utils/draftStations'
-import { withinBudget } from '../http/budget'
-
-/** How long a list waits for the station map before answering without it.
- *  2,5 s: warm the map costs 8 ms, cold 35 s — there is nothing in between
- *  that a value in between would save, so this is an emergency brake and not
- *  a test of patience. */
-export const STATION_MAP_BUDGET_MS = 2_500
+import { STATION_MAP_BUDGET_MS, withinBudget } from '../http/budget'
 
 /** A period's chains by `inr`, as the station map has them. */
 export type ChainMap = Record<number, DraftChain>

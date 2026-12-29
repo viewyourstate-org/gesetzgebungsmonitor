@@ -29,7 +29,7 @@ import type { AntraegeResponse, AntragKind, DraftChain } from '#shared/types'
 import type { AntragListRow } from './list101'
 import { gpHasEnded, periodAgainstSource } from '#shared/utils/gp'
 import { todayIso } from '#shared/utils/format'
-import { withinBudget } from '../http/budget'
+import { STATION_MAP_BUDGET_MS, withinBudget } from '../http/budget'
 import { mapWithConcurrency } from '../pool'
 import { pickBgblIForItem } from '../ris/bgblVorlage'
 import { getBgblTeil1Year } from '../ris/bgblService'
@@ -50,8 +50,6 @@ import { getStationMapForGp } from './stationMap'
 const READ_CONCURRENCY = 4
 /** How long the list waits for the records before it answers with what came. */
 const READ_BUDGET_MS = 20_000
-/** How long it waits for the station map whose draft rows name the carried Anträge (`api/drafts`'s brake). */
-const STATION_MAP_BUDGET_MS = 2_500
 /** How long it waits for the period's count of Stellungnahmen (one read of list 142, `getAntragStatementCounts`). */
 const COUNTS_BUDGET_MS = 8_000
 /**

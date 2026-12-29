@@ -32,7 +32,7 @@ import { DERIVED_CACHE } from '../cache/base'
 import { keepIncompleteFor, type Gathered } from '../cache/gathered'
 import { staleWithin } from '../cache/stale'
 import { DAY_STALE_S } from '../cache/ttl'
-import { settleWithinBudget } from '../http/budget'
+import { STATION_MAP_BUDGET_MS, settleWithinBudget } from '../http/budget'
 import { getAntraegeForGp, getDraftsForGp, getGegenstand, getItemsForGp } from '../parliament/drafts'
 import { getStationMapForGp } from '../parliament/stationMap'
 import { getBgblTeil1Year } from './bgblService'
@@ -59,12 +59,6 @@ const INCOMPLETE_TTL_MS = 10 * 60 * 1000
  * Nitro hands every concurrent caller the same pending call.
  */
 const PENDING_TTL_MS = 5_000
-/**
- * How long the station maps may take. They are prewarmed for the running
- * period and the one before; cold, GP XXVII costs 35 s, and the
- * chip must not wait that long — the build carries on and fills the cache.
- */
-const STATION_MAP_BUDGET_MS = 2_500
 
 /**
  * The committee check (10.11.2026): one detail record per `none` candidate
