@@ -83,9 +83,62 @@ describe('Wien — the page as served on 14.12.2026, one title set as a paragrap
   })
 
   it('refuses an entry with the documents of two drafts: two drafts read as one', () => {
-    const folded = fixture('wien-2026-12-14.html').replace(/<p><strong>(Gesetz, mit dem das Gesetz über die Einhebung)/, '<p>$1')
+    // A title in a shape the reader does not know.
+    const page = fixture('wien-2026-12-14.html')
+    const folded = page.replace(/<p><strong>(Gesetz, mit dem das Gesetz über die Einhebung[^<]*)<\/strong><\/p>/, '<div>$1</div>')
+    expect(folded).not.toBe(page)
     expect(() => parseWienList(folded)).toThrow(LandEntryError)
     expect(() => parseWienList(folded)).toThrow(/Dokumenten zweier Entwürfe/)
+  })
+})
+
+describe('Wien — the page as served on 29.12.2026, one title set as a plain paragraph', () => {
+  // The Dienstgeberabgabe draft's title had lost its bold too, so it read as part of the
+  // Reinhaltegesetz above it, and the two draft numbers made all of Wien „Nicht lesbar".
+  const page = fixture('wien-2026-12-29.html')
+  const entries = parseWienList(page)
+
+  it('reads every entry, running and ended', () => {
+    expect(entries.map((e) => e.draft.id)).toEqual(['w-2026012', 'w-2026011', 'w-2026010', 'w-2026009', 'w-2026008', 'w-2026007'])
+  })
+
+  it('gives the entry under the plain paragraph its own title, Frist, document, address and Stellungnahmen', () => {
+    const dienstgeber = entries.find((e) => e.draft.id === 'w-2026008')!
+    expect(dienstgeber.draft).toMatchObject({
+      title: 'Gesetz, mit dem das Gesetz über die Einhebung einer Dienstgeberabgabe geändert wird',
+      startedAt: '2026-10-01',
+      deadline: '2026-10-12',
+      url: 'https://www.wien.gv.at/pdf/ma53/lgbl-entwurf/2026008.pdf',
+    })
+    expect(dienstgeber.address).toBe('finanzangelegenheiten@ma05.wien.gv.at')
+    expect(dienstgeber.statementsUrl).toBe('https://www.wien.gv.at/recht/landesgesetze-entwuerfe-stellungnahmen#dienstgeberabgabe')
+  })
+
+  it('reads a version\'s „Stand" in front of its link too', () => {
+    const reinhalte = entries.find((e) => e.draft.id === 'w-2026009')!
+    expect(reinhalte.draft.documents).toEqual([
+      { title: 'Entwurf, Stand 15.09.2026', date: '2026-09-15', url: 'https://www.wien.gv.at/pdf/ma53/lgbl-entwurf/2026009.pdf' },
+      { title: 'Entwurf, Stand 07.11.2026', date: '2026-11-07', url: 'https://www.wien.gv.at/pdf/ma53/lgbl-entwurf/2026009-07112026.pdf' },
+    ])
+    expect(reinhalte.draft.url).toMatch(/2026009-07112026\.pdf$/)
+    expect(reinhalte.statementsUrl).toBe('https://www.wien.gv.at/recht/landesgesetze-entwuerfe-stellungnahmen#reinhaltegesetz')
+  })
+
+  it('takes no empty paragraph for a title: Wien\'s editor leaves some behind', () => {
+    const list = '</h4><ul><li>Auflagefrist: 09.10.2026'
+    const spaced = page.replace(list, '</h4><p><a\nhref="mailto:post@ma22.wien.gv.at"></a></p><ul><li>Auflagefrist: 09.10.2026')
+    expect(spaced).not.toBe(page)
+    expect(parseWienList(spaced).map((e) => e.draft.id)).toEqual(entries.map((e) => e.draft.id))
+  })
+
+  it('refuses a note between a title and its Frist, instead of taking the note for the title', () => {
+    const noted = page.replace('</h4><ul><li>Auflagefrist: 09.10.2026', '</h4><p>Neue Fassung</p><ul><li>Auflagefrist: 09.10.2026')
+    expect(noted).not.toBe(page)
+    expect(() => parseWienList(noted)).toThrow(LandEntryError)
+  })
+
+  it('refuses the page without one of its two sections', () => {
+    expect(() => parseWienList(page.replace('id="abgelaufene-begutachtungsverfahren"', ''))).toThrow(LandSourceError)
   })
 })
 

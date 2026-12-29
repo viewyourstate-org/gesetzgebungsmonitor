@@ -8,9 +8,10 @@
  * it is gone — from Wien's site and so from the monitor's, which answers 410
  * with that sentence (`isWienNumber`). Per entry, a heading and a list: the
  * title, „Auflagefrist: TT.MM.JJJJ bis TT.MM.JJJJ" (start AND end, unlike
- * Salzburg's list), one or more versions („Entwurf, Stand …"), the address
- * of the Magistratsabteilung that takes Stellungnahmen, and — once there are
- * some — a link to them on the page of Stellungnahmen.
+ * Salzburg's list), one or more versions („Entwurf, Stand …", or „Stand …:
+ * Entwurf", seen 29.12.2026), the address of the Magistratsabteilung that
+ * takes Stellungnahmen, and — once there are some — a link to them on the
+ * page of Stellungnahmen.
  *
  * The relaunch (noticed 30.10.2026) moved the page from
  * `/recht/landesrecht-wien/begutachtung/` — whose address now ends in a
@@ -27,10 +28,10 @@
  * Withdrawn entries may stand in the source as HTML comments; they are
  * stripped before anything is read.
  *
- * An entry's title is an `<h4>`; on 14.12.2026 one stood as a bold paragraph
- * instead, and was read as part of the entry above it, its PDF on that
- * draft's page. Such a paragraph counts as a title where the Frist follows
- * it (`PARAGRAPH_TITLE_RE`).
+ * An entry's title is an `<h4>`; one stood as a bold paragraph on
+ * 14.12.2026 and as a plain one on 29.12.2026, and was read as part of the
+ * entry above it. A paragraph counts as a title where the Frist follows it
+ * (`PARAGRAPH_TITLE_RE`).
  *
  * THE GATE. No stated count; the page is held to its two section headings,
  * and every entry to a Frist, the PDFs of one draft number and an address. One that fails
@@ -51,19 +52,20 @@ export const WIEN_NUMBER_RE = /^(20\d{2})(\d{3})$/
 const SECTION_RUNNING = 'id="laufende-begutachtungsverfahren"'
 const SECTION_ENDED = 'id="abgelaufene-begutachtungsverfahren"'
 const FRIST_RE = /Auflagefrist:\s*(\d{1,2})\.(\d{1,2})\.(\d{4})\s*bis\s*(\d{1,2})\.(\d{1,2})\.(\d{4})/
-/** A version of the draft: its PDF, and the „Stand" after the link where there are several. */
-const PDF_RE = /<a\s+href="([^"]*\/lgbl-entwurf\/(\d{7})[^"/]*\.pdf)"[^>]*>[^<]*<\/a>(?:\s*,\s*Stand\s*(\d{1,2})\.(\d{1,2})\.(\d{4}))?/g
+/** A version of the draft: its PDF, and where there are several the „Stand" in front of the link (29.12.2026) or after it. */
+const PDF_RE = /(?:Stand\s*(?<before>\d{1,2}\.\d{1,2}\.\d{4})\s*:\s*)?<a\s+href="(?<href>[^"]*\/lgbl-entwurf\/(?<number>\d{7})[^"/]*\.pdf)"[^>]*>[^<]*<\/a>(?:\s*,\s*Stand\s*(?<after>\d{1,2}\.\d{1,2}\.\d{4}))?/g
 const RECIPIENT_RE = /Stellungnahme an (?:die |den |das )?([^:<]+?):\s*<a\s+href="mailto:([^"?]+)"/
 const STATEMENTS_LINK_RE = /<a\s+href="([^"]*landesgesetze-entwuerfe-stellungnahmen[^"]*)"/
 const END_RE = /<h2>Eingebrachte Gesetzesentw/
 /**
- * An entry's title set as a bold paragraph instead of an `<h4>` (seen
- * 14.12.2026, the Dienstgeberabgabe draft), recognised only where its list
- * opens with the Frist, so no other bold paragraph becomes an entry. The
- * title never leaves its paragraph: a bold note higher up the page must not
- * reach down to the next title.
+ * An entry's title set as a paragraph instead of an `<h4>` (the
+ * Dienstgeberabgabe draft: bold on 14.12.2026, plain on 29.12.2026),
+ * recognised only where its list opens with the Frist, so no other paragraph
+ * becomes an entry. The title never leaves its paragraph: a note higher up
+ * the page must not reach down to the next title. A note between an `<h4>`
+ * and its list leaves that heading without a Frist, and the gate refuses it.
  */
-const PARAGRAPH_TITLE_RE = /<p>\s*(<strong>(?:(?!<\/?p[\s>]|<h\d)[\s\S])*?<\/strong>)\s*<\/p>(?=\s*<ul>\s*<li>\s*Auflagefrist:)/g
+const PARAGRAPH_TITLE_RE = /<p>((?:(?!<\/?p[\s>]|<h\d)[\s\S])*)<\/p>(?=\s*<ul>\s*<li>\s*Auflagefrist:)/g
 
 function text(html: string): string {
   return decodeEntities(html.replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim()
@@ -85,7 +87,9 @@ export interface WienEntry {
 
 /** The page → every entry still on it, running and ended. */
 export function parseWienList(html: string): WienEntry[] {
-  const page = html.replace(/<!--[\s\S]*?-->/g, '').replace(PARAGRAPH_TITLE_RE, '<h4>$1</h4>')
+  const page = html.replace(/<!--[\s\S]*?-->/g, '')
+    // An empty paragraph is a leftover of Wien's editor, no title.
+    .replace(PARAGRAPH_TITLE_RE, (paragraph: string, title: string) => text(title) ? `<h4>${title}</h4>` : paragraph)
   const start = page.indexOf(SECTION_RUNNING)
   if (start < 0 || !page.includes(SECTION_ENDED)) {
     throw new LandSourceError('w', 'Seite ohne die Abschnitte „Laufend" und „Abgelaufen"')
@@ -106,18 +110,20 @@ export function parseWienList(html: string): WienEntry[] {
     // Every version of a draft carries its number (`2026003-05052026.pdf`); PDFs of two
     // numbers under one title are two drafts read as one, and the second's PDF would
     // stand on the first's page. Refused, never shown (14.12.2026).
-    if (new Set(pdfs.map((p) => p[2])).size > 1) {
+    if (new Set(pdfs.map((p) => p.groups!.number)).size > 1) {
       throw new LandEntryError('w', `Eintrag „${title.slice(0, 40)}" mit Dokumenten zweier Entwürfe`)
     }
     const documents: LandDocument[] = pdfs.map((p) => {
-      const date = p[3] ? isoOf(p[3], p[4]!, p[5]!) : null
+      const stand = p.groups!.before ?? p.groups!.after
+      const [d, m, y] = stand?.split('.') ?? []
+      const date = d && m && y ? isoOf(d, m, y) : null
       return {
         title: pdfs.length > 1 && date ? `Entwurf, Stand ${date.split('-').reverse().join('.')}` : 'Entwurf',
-        url: safeExternalUrl(new URL(decodeEntities(p[1]!), WIEN_LIST).href)!,
+        url: safeExternalUrl(new URL(decodeEntities(p.groups!.href!), WIEN_LIST).href)!,
         date,
       }
     })
-    const number = pdfs[0]![2]!
+    const number = pdfs[0]!.groups!.number!
     const kind: LandDraftKind = /^Verordnung\b/.test(title) ? 'verordnung' : 'gesetz'
     const statementsHref = STATEMENTS_LINK_RE.exec(block)?.[1]
     entries.push({
