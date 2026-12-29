@@ -1,6 +1,13 @@
 {
   "changes": [
     {
+      "id": "landesgesetzblaetter-vor-2015",
+      "day": "2026-12-30",
+      "title": "Länder: Landesgesetzblätter aus der Zeit vor 2015",
+      "text": "Ältere Entwürfe aus dem Burgenland, aus Salzburg und der Steiermark bekamen den Link zu ihrem Landesgesetzblatt im RIS, auch wenn es vor 2015 erschienen ist; bei rund 40 Salzburger Entwürfen stand bis dahin ein späteres Gesetz mit ähnlichem Titel. Die Seiten der Landesentwürfe bekamen alle Stationen bis zum Landesgesetzblatt, auch jene, zu denen der Monitor nichts weiß.",
+      "where": "/laender/salzburg"
+    },
+    {
       "id": "steiermark-entwuerfe-seit-2008",
       "day": "2026-12-29",
       "title": "Steiermark: Gesetzesentwürfe seit Juni 2008",
@@ -32,7 +39,7 @@
       "id": "burgenland-entwurf-landesgesetzblatt",
       "day": "2026-12-27",
       "title": "Burgenland: vom Entwurf zum Landesgesetzblatt",
-      "text": "Die Seiten der burgenländischen Entwürfe bekamen den Vergleich mit dem Landesgesetzblatt: was sich seit der Begutachtung am Text geändert hat, bei Gesetzen und Verordnungen. Verglichen wird, wo das Rechtsinformationssystem das Landesgesetzblatt führt, also seit 2015.",
+      "text": "Die Seiten der burgenländischen Entwürfe bekamen den Vergleich mit dem Landesgesetzblatt: was sich seit der Begutachtung am Text geändert hat, bei Gesetzen und Verordnungen. Verglichen wird mit Landesgesetzblättern ab 2015.",
       "where": "/laender/burgenland"
     },
     {
