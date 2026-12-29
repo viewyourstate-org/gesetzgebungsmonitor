@@ -154,7 +154,7 @@ describe('files that bundle Stellungnahmen (Steiermark, 14.12.2026)', () => {
     expect(begutachtung(1, 8)).toContain('1 Stellungnahme und 8 Sammeldateien veröffentlicht')
     expect(begutachtung(0, 1)).toContain('1 Sammeldatei veröffentlicht')
     expect(begutachtung(3, 0)).toContain('3 Stellungnahmen veröffentlicht')
-    expect(begutachtung(0, 0)).toContain('keine veröffentlicht')
+    expect(begutachtung(0, 0)).toContain('keine Stellungnahmen veröffentlicht')
   })
 })
 

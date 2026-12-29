@@ -583,7 +583,7 @@ export interface LandDraftDetail {
    * its Landtag's site), or later than the draft (Vorarlberg's, on the page
    * the Land opens per Gesetzesvorhaben). Null where
    * `statements` says it all; with it, `statements` is null and the page
-   * says this sentence instead of „keine veröffentlicht".
+   * says this sentence instead of „keine Stellungnahmen veröffentlicht".
    */
   statementsGap: string | null
   /**

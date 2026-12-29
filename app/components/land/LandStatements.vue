@@ -38,7 +38,7 @@ const props = defineProps<{
   /**
    * Why there are none to show although the Land may publish some, where
    * the monitor does not read them (`LandDraftDetail.statementsGap`):
-   * said instead of „keine veröffentlicht", which would be untrue.
+   * said instead of „keine Stellungnahmen veröffentlicht", which would be untrue.
    */
   statementsGap?: string | null
   /** Where the Land publishes them, as a row of a frame (`LandDraftDetail.statementsElsewhere`), in place of `statementsGap`. */
@@ -132,7 +132,7 @@ const shownAs = computed<StatementsShown>(() => {
          (`RvStatements`): the card that would hold the rows holds the
          sentence, and the Land's publication rule under it. -->
     <!-- Files that bundle Stellungnahmen (Steiermark, 14.12.2026) are never opened and so never
-         counted: alone, they take the rows' place instead of „keine veröffentlicht"; beside
+         counted: alone, they take the rows' place instead of „keine Stellungnahmen veröffentlicht"; beside
          listed ones, the box's head (`docs/decisions/ui.md`, „Where a list says what it lacks"). -->
     <ListBox v-else-if="!shownAs.statements.length && !statementBundles">
       <ListBoxNotice

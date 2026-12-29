@@ -806,8 +806,8 @@ describe('landStations — a Land\'s draft', () => {
   it('counts the published Stellungnahmen, and says nothing where none are published', () => {
     expect(landStations(land(), 10)[1]!.facts.at(-1)).toBe('10 Stellungnahmen veröffentlicht')
     expect(landStations(land(), 1)[1]!.facts.at(-1)).toBe('1 Stellungnahme veröffentlicht')
-    expect(landStations(land(), 0)[1]!.facts.at(-1)).toBe('keine veröffentlicht')
-    expect(landStations(land({ active: true }), 0)[1]!.facts.at(-1)).toBe('noch keine veröffentlicht')
+    expect(landStations(land(), 0)[1]!.facts.at(-1)).toBe('keine Stellungnahmen veröffentlicht')
+    expect(landStations(land({ active: true }), 0)[1]!.facts.at(-1)).toBe('noch keine Stellungnahmen veröffentlicht')
     // The length alone: the Regelfall is the Bund's, no Land's (29.11.2026).
     expect(stationFacts(landStations(land(), null)[1]!)).toEqual(['05.01.–16.02.2026', 'Frist 6 Wochen'])
   })

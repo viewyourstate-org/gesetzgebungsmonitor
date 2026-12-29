@@ -2112,7 +2112,7 @@ function landRows(
     : bundleCount && !statementCount
       ? `${bundles} veröffentlicht`
       : statementCount === 0
-        ? d.active ? 'noch keine veröffentlicht' : 'keine veröffentlicht'
+        ? d.active ? 'noch keine Stellungnahmen veröffentlicht' : 'keine Stellungnahmen veröffentlicht'
         : `${formatNumberDe(statementCount)} ${statementCount === 1 ? 'Stellungnahme' : 'Stellungnahmen'}${bundleCount ? ` und ${bundles}` : ''} veröffentlicht`
   const frist: RailLine = d.deadline
     ? fristLineDe(d.startedAt, d.deadline, d.active, false)
