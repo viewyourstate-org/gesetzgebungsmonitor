@@ -99,6 +99,31 @@ describe('matchLgbl — the rule', () => {
     expect(r.get('sbg-1')).toMatchObject({ stage: { unique: false } })
   })
 
+  it('takes for a year\'s Verordnung the Landesgesetzblatt of that year, never the next one\'s', () => {
+    const of = (nr: string, rest: string, datum: string) => lgbl({ nr, typ: 'Kundmachung', titel: `Kundmachung über die Höhe der Mindeststandards der Bedarfsorientierten Mindestsicherung und von prozentuellen Beträgen davon ${rest}`, datum })
+    const mindest = (year: number) => draft({ id: `sbg-${year}`, kind: 'verordnung', startedAt: `${year - 1}-10-21`, title: `Verordnung der Salzburger Landesregierung über die Höhe der Mindeststandards der Bedarfsorientierten Mindestsicherung und von prozentuelle Beträgen davon im Jahr ${year}` })
+    // As RIS holds them: the older collection writes „- 2014", without the word.
+    const r = match([mindest(2018), mindest(2019)], [
+      of('LGBl. Nr. 97/2017', '- 2018', '2017-12-20'),
+      of('LGBl. Nr. 94/2018', 'im Jahr 2019', '2018-12-23'),
+    ])
+    expect(r.get('sbg-2018')).toMatchObject({ stage: { detail: 'LGBl. Nr. 97/2017', unique: true } })
+    expect(r.get('sbg-2019')).toMatchObject({ stage: { detail: 'LGBl. Nr. 94/2018' } })
+    expect(match([mindest(2018)], [of('LGBl. Nr. 94/2018', 'im Jahr 2019', '2018-12-23')]).get('sbg-2018')).toEqual({ state: 'nicht-gefunden' })
+    // A title that names no year is no other year's, and its own date is none.
+    const plain = draft({ kind: 'verordnung', title: 'Kundmachung über die im Jahr 2025 an den SAGES zu leistenden Landes- und Gemeindebeiträge' })
+    const sages = lgbl({ nr: 'LGBl. Nr. 7/2026', typ: 'Kundmachung', titel: 'Kundmachung der Salzburger Landesregierung vom 2. Jänner 2026 über die an den SAGES zu leistenden Landes- und Gemeindebeiträge', datum: '2026-01-02' })
+    expect(match([plain], [sages]).get('sbg-1')).toMatchObject({ stage: { detail: 'LGBl. Nr. 7/2026' } })
+  })
+
+  it('reads no year into a law\'s name: a later novella drops it, another keeps it', () => {
+    const r = match([draft({ kind: 'verordnung', title: 'Verordnung, mit der die Öffnungszeitenverordnung 2008 geändert wird' })], [
+      lgbl({ nr: 'LGBl. Nr. 77/2025', typ: 'Verordnung', titel: 'Änderung Öffnungszeitenverordnung', datum: '2025-03-03' }),
+      lgbl({ nr: 'LGBl. Nr. 21/2026', typ: 'Verordnung', titel: 'Verordnung, mit der Öffnungszeitenverordnung 2008 geändert wird', datum: '2026-02-20' }),
+    ])
+    expect(r.get('sbg-1')).toMatchObject({ stage: { detail: 'LGBl. Nr. 77/2025' } })
+  })
+
   it('looks only after the start and within two years, and only at the right type', () => {
     const title = 'Verordnung, mit der die Seenschutzverordnung geändert wird'
     const r = match([draft({ kind: 'verordnung', title })], [

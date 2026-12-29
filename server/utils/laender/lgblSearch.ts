@@ -25,7 +25,9 @@
  *   draft has a Frist. Asked of the rest it removes right finds: Burgenland
  *   issues Verordnungen before its own Frist ends, and Salzburg's register
  *   dates some drafts after their law's Beschluss.
- *
+ * - A draft „für das Jahr 2017" is carried out by the Landesgesetzblatt of
+ *   that year, never by the next one's (30.12.2026, `draftYear`): the same
+ *   Verordnung comes every year, and years are no distinctive words.
  * - Where the Land says so little that a wrong find cannot be told
  *   (Oberösterreich's Verordnungen, 26.12.2026), one Landesgesetzblatt
  *   carries out one draft (`ONE_DRAFT_PER_LGBL`).
@@ -95,10 +97,12 @@ burgenländische burgenländischen burgenländisches burgenland bgld nö nieder�
 steiermärkische steiermärkischen steiermärkisches steiermark stmk vorarlberger vorarlberg landesregierung landeshauptmannes landeshauptfrau landeshauptmann land landes
 inkl textgegenüberstellung tgü erläuterungen novelle betreffend durch`.split(/\s+/))
 
+const TITLE_DATE_RE = new RegExp(`\\bvom \\d{1,2}\\. (?:${MONTHS}) \\d{4}`, 'giu')
+
 /** The title reduced to what can match: no date, no years, no punctuation. */
 export function lgblNorm(title: string): string {
   return title.toLowerCase()
-    .replace(new RegExp(`\\bvom \\d{1,2}\\. (?:${MONTHS}) \\d{4}`, 'gu'), ' ')
+    .replace(TITLE_DATE_RE, ' ')
     .replace(/\b(?:der|des) (?:oö\. |salzburger |wiener |tiroler |kärntner |burgenländischen |nö |steiermärkischen |vorarlberger )?landesregierung\b/gu, ' ')
     .replace(/\b(?:entwurf|begutachtung)\b/gu, ' ')
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
@@ -112,6 +116,19 @@ export function lgblNorm(title: string): string {
 export function lgblWords(title: string): Set<string> {
   return new Set(lgblNorm(title).split(' ').filter((w) => w.length > 1 && !STOP.has(w)))
 }
+
+/** The years a title names, its own date's left out. */
+const titleYears = (title: string): string[] => title.replace(TITLE_DATE_RE, ' ').match(/\b(?:19|20)\d\d\b/g) ?? []
+
+/**
+ * The year a draft is for, where its title says „Jahr 2017": Salzburg and
+ * Burgenland set the same contributions and rates anew each year, under one
+ * title. A year without the word is a law's name („Gemeindewahlordnung
+ * 1998") or wanders („Novelle 2024" → „2025") and tells nothing: held
+ * against all 3,526 drafts of Salzburg, Steiermark and Burgenland, any year
+ * changed thirteen finds, two of them for the worse.
+ */
+const draftYear = (title: string): string | null => /\bJahr(?:e|es)? ((?:19|20)\d\d)\b/u.exec(title)?.[1] ?? null
 
 /** Whether a Landesgesetzblatt is about the draft's matter: at least half of the draft's distinctive words stand in its title. */
 export function sameMatter(draftTitle: string, lgblTitle: string): boolean {
@@ -207,12 +224,17 @@ function bestForWords(words: Set<string>, draft: LandConsultation, index: readon
   let best: Claim | null = null
   let candidates = 0
   let setAside = false
+  const year = draftYear(draft.title)
+  const draftYears = titleYears(draft.title)
   for (const e of index) {
     if (!TYPES[draft.kind].has(e.entry.typ)) continue
     const at = Date.parse(e.entry.datum)
     if (at < from || at > to) continue
+    const ofYear = year !== null && e.years.includes(year)
+    if (year !== null && !ofYear && e.years.some((y) => !draftYears.includes(y))) continue
     let shared = 0
-    for (const w of words) if (e.words.has(w)) shared++
+    // The older collection writes the year without the word („… davon - 2014").
+    for (const w of words) if (e.words.has(w) || (ofYear && w === 'jahr')) shared++
     if (shared / words.size < MIN_CONTAINMENT - 1e-9) continue
     // Passed before its Begutachtung ended, a law is not this draft's (see above).
     if (e.decidedAt !== null && draft.deadline !== null && e.decidedAt <= draft.deadline) {
@@ -264,7 +286,7 @@ function settleDoubleClaims(searched: readonly Searched[], index: readonly Index
   }
 }
 
-interface IndexedEntry { entry: LgblEntry; words: Set<string>; decidedAt: string | null }
+interface IndexedEntry { entry: LgblEntry; words: Set<string>; years: string[]; decidedAt: string | null }
 
 /**
  * The day a draft's search starts from, or null where no search can answer:
@@ -287,7 +309,7 @@ export function matchLgbl(
 ): Map<string, LgblResult> {
   const results = new Map<string, LgblResult>()
   if (!lgbl.length) return results
-  const index: IndexedEntry[] = lgbl.map((entry) => ({ entry, words: lgblWords(entry.titel), decidedAt: lawDecidedAt(entry) }))
+  const index: IndexedEntry[] = lgbl.map((entry) => ({ entry, words: lgblWords(entry.titel), years: titleYears(entry.titel), decidedAt: lawDecidedAt(entry) }))
   const risSince = lgbl.reduce((min, e) => (e.datum < min ? e.datum : min), lgbl[0]!.datum)
 
   const searched: Searched[] = []
