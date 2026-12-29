@@ -344,12 +344,8 @@ function withheldLinkDe(to: 'zur Regierungsvorlage' | 'zum Initiativantrag'): st
           <!-- A missing link proves no absence: the sentence names what RIS lacks and takes no lead word. -->
           <GapNote v-if="law.route && !law.route.url && withheldLinkDe('zum Initiativantrag')" kind="outOfScope" :text="withheldLinkDe('zum Initiativantrag')!" class="text-ink-secondary" />
           <p v-else-if="law.route && !law.route.url" class="text-ink-secondary">Der Initiativantrag ist im RIS nicht verlinkt.</p>
-          <!-- What RIS does not name is the source's gap (`GapNote`). -->
-          <GapNote v-if="!law.route && lgblNotInRis" kind="outOfScope" :text="LAND_GAP_ROWS_DE.routeNotInRis" class="text-ink-secondary" />
-          <GapNote v-else-if="!law.route && lgblOlder" kind="outOfScope" :text="LAND_GAP_ROWS_DE.routeNotInOlder(authenticFrom)" class="text-ink-secondary" />
-          <GapNote v-else-if="!law.route" kind="notPublished" class="text-ink-secondary">
-            Ob das Gesetz als Regierungsvorlage oder als Initiativantrag in den Landtag kam, nennt das RIS {{ land === 'w' ? 'nur bei Initiativanträgen' : 'für dieses Gesetz nicht' }}.
-          </GapNote>
+          <!-- RIS does not name it, the Landtag's register does: the monitor's gap, as at the vote (`landVoteGapDe`). -->
+          <GapNote v-if="!law.route" kind="outOfScope" :text="lgblNotInRis ? LAND_GAP_ROWS_DE.routeNotInRis : lgblOlder ? LAND_GAP_ROWS_DE.routeNotInOlder(authenticFrom) : LAND_GAP_ROWS_DE.routeNotNamed(land)" class="text-ink-secondary" />
         </template>
         <template #value-ausschuss>
           <p v-if="landtag?.committee">

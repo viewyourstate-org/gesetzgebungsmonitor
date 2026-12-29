@@ -84,6 +84,7 @@ export const LAND_GAP_ROWS_DE = {
   decisionDayAfterLgbl: 'der Tag des Beschlusses. Das Land nennt einen, der nach der Kundmachung liegt.',
   /** A Landesgesetzblatt from before RIS's authentic ones (`LandStage.older`): `year` is the first of those. */
   routeNotInOlder: (year: string) => `ob das Gesetz als Regierungsvorlage oder als Initiativantrag in den Landtag kam. Bei Landesgesetzblättern von vor ${year} nennt es das Rechtsinformationssystem nicht.`,
+  routeNotNamed: (land: LandCode) => `ob das Gesetz als Regierungsvorlage oder als Initiativantrag in den Landtag kam. Das Rechtsinformationssystem nennt es ${land === 'w' ? 'nur bei Initiativanträgen' : 'für dieses Gesetz nicht'}.`,
   olderNotCompared: (year: string) => `der Vergleich mit dem Entwurf. Mit Landesgesetzblättern von vor ${year} vergleicht der Monitor nicht.`,
   /** A Landesgesetzblatt the Land names and RIS does not hold: what the page then lacks, each in its place. */
   routeNotInRis: 'ob das Gesetz als Regierungsvorlage oder als Initiativantrag in den Landtag kam. Der Monitor liest es im Rechtsinformationssystem, und dort steht dieses Landesgesetzblatt nicht.',

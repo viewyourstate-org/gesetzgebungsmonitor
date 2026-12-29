@@ -1970,7 +1970,7 @@ const stoppedAt = (chainGap: LandChainGap | null): string | null => (chainGap &&
  * it: whose gap it is, or that the monitor's own join found none. Where the
  * join stopped, „Die Regierungsvorlage" says why, by the same lead word.
  */
-function unknownVorlage(d: LandRailDraft, chainGap: LandChainGap | null, gap: GapKind): Station {
+function unknownVorlage(d: Pick<LandConsultation, 'land'>, chainGap: LandChainGap | null, gap: GapKind): Station {
   const fact = chainGap?.station === 'rv' ? stoppedAt(chainGap) ?? 'keine gefunden' : GAP_LEAD_DE[gap]
   return { id: 'rv', name: 'Regierungsvorlage', state: 'unknown', facts: [fact], source: { lead: null, ...landtagLookup(d.land) }, comparison: null }
 }
@@ -2037,9 +2037,7 @@ function landRows(d: LandRailDraft, record: LandRailRecord): Station[] {
   if (enacted && s && s !== 'unknown' && s.detail) {
     const lgbl = { decidedAt: enacted.decidedAt, nr: s.detail, date: s.date }
     if (enacted.by !== 'landtag') return [...head, lgblRow(lgbl)]
-    // The section „Im Landtag" says it with the same lead word (`Eingebracht`).
-    const routeGap = isOlderLgbl(d.land, s.detail) ? 'outOfScope' : 'notPublished'
-    return [...head, ...wayToLgbl({ ...lgbl, route: enacted.route }, { comparisons, vote, unnamed: unknownVorlage(d, chainGap, routeGap) })]
+    return [...head, ...wayToLgbl({ ...lgbl, route: enacted.route }, { comparisons, vote, unnamed: unknownVorlage(d, chainGap, 'outOfScope') })]
   }
   // Found by the title search, which knows nothing of the way there; RIS did not answer for it.
   if (gesetz && s && s !== 'unknown' && s.station === 'bgbl' && s.via === 'suche' && !vorlageKnown) {
@@ -2157,8 +2155,8 @@ interface WayContext {
   /** The Vorlage's number where the Landtag's own record names it; else the row has RIS's. */
   vorlage?: string | null
   vote?: string | null
-  /** A draft's row where RIS does not say how it came to the Landtag; a law's page has none („Im Landtag" says so). */
-  unnamed?: Station
+  /** The row where RIS does not say how the law came to the Landtag. The Landtag's register does: the monitor's gap, as „Eingebracht" under „Im Landtag" has it. */
+  unnamed: Station
 }
 
 /**
@@ -2179,7 +2177,7 @@ function wayToLgbl(law: EnactedLaw, { comparisons, vorlage = null, vote = null, 
         facts: kept(vorlage ?? (r.number ? landRouteNumberDe(r.number) : null)),
         comparison: comparisons.some(([a, b]) => a === 'entwurf' && b === 'rv') ? { id: 'begutachtung', question: lawStationPairQuestion('me', 'rv') } : null,
       }]
-    : unnamed ? [unnamed] : []
+    : [unnamed]
   return [
     ...way,
     {
@@ -2201,7 +2199,9 @@ function wayToLgbl(law: EnactedLaw, { comparisons, vorlage = null, vote = null, 
  * name, as on the Bund's page of a law without a Begutachtung), the
  * Landtag's Beschluss, the Landesgesetzblatt — after a first station
  * „Begutachtung" that says what is known about one, pale where nothing or
- * nothing certain is (`landLawBegutachtungFacts`). No Entwurf row.
+ * nothing certain is (`landLawBegutachtungFacts`). No Entwurf row. Where RIS
+ * does not state the route (Tirol, Kärnten, Niederösterreich,
+ * Oberösterreich), the row names both: no draft says it was a Vorlage.
  */
 export function landLawStations(
   law: Pick<LandLaw, 'land' | 'route' | 'decidedAt' | 'nr' | 'date' | 'begutachtung' | 'registerCovers' | 'registerUnreadable'>,
@@ -2216,6 +2216,10 @@ export function landLawStations(
       ...begutachtungStation(b.facts, !b.pale ? 'walked' : law.begutachtung.kind === 'none' ? 'not-walked' : 'unknown'),
       ...(draft ? { followUp: { before: 'zum Entwurf ', links: [{ href: draft.path, label: `„${landShortTitle(draft.title) ?? draft.title}“` }], after: '' } } : {}),
     },
-    ...wayToLgbl(law, { comparisons, vorlage: steps.find((s) => s.station === 'rv')?.documentName?.number }),
+    ...wayToLgbl(law, {
+      comparisons,
+      vorlage: steps.find((s) => s.station === 'rv')?.documentName?.number,
+      unnamed: { ...unknownVorlage(law, null, 'outOfScope'), name: 'Regierungsvorlage oder Initiativantrag' },
+    }),
   ]
 }

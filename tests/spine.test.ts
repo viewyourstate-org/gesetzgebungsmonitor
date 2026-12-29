@@ -798,8 +798,8 @@ describe('landStations — a Land\'s draft', () => {
     ])
     expect(way({ ...enacted, route: { kind: 'vorlage', number: '143', url: null } })[0]).toEqual(['Regierungsvorlage', 'done', 'Nr. 143'])
     expect(way({ ...enacted, route: { kind: 'antrag', number: '143', url: null } })[0]).toEqual(['Initiativantrag', 'done', 'Nr. 143'])
-    // RIS names the route of its authentic ones, and says nothing here: the lead word of the row „Eingebracht" below.
-    expect(landStations(land({ stage: { ...found, detail: 'LGBl. Nr. 30/2026', older: undefined } }), { enacted })[2]!.facts).toEqual(['Nicht veröffentlicht'])
+    // An authentic one whose route RIS does not name is the monitor's gap too: the Landtag's register has it.
+    expect(landStations(land({ stage: { ...found, detail: 'LGBl. Nr. 30/2026', older: undefined } }), { enacted })[2]!.facts).toEqual(['Nicht im Monitor'])
     // RIS did not answer for it.
     expect(way()).toMatchObject([['Regierungsvorlage', 'unknown', 'Gerade nicht abrufbar'], ['Landtag', 'done', 'beschlossen'], ['Landesgesetzblatt', 'done', '18.12.2013', 'LGBl. Nr. 92/2013']])
   })

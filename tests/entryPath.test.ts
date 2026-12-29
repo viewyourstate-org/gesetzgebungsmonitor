@@ -678,6 +678,13 @@ describe('a Land\'s law without a draft', () => {
     expect(drawn(pathOfLandLaw(landLaw()))).toBe('o X-X-*')
   })
 
+  it('keeps the way to the Landtag as a station where RIS does not state it', () => {
+    const law = landLaw({ land: 't', route: null, begutachtung: { kind: 'silent', reason: 'unsupported' } })
+    expect(landLawStations(law).slice(1).map((s) => [s.id, s.state])).toEqual([['rv', 'unknown'], ['parlament', 'done'], ['bgbl', 'done']])
+    expect(landLawStations(law)[1]).toMatchObject({ name: 'Regierungsvorlage oder Initiativantrag', facts: ['Nicht im Monitor'], source: { label: 'beim Landtag nachsehen' } })
+    expect(entryPathDe(pathOfLandLaw(law))).toBe('Erreicht: Landtag, Landesgesetzblatt. Unbekannt: Begutachtung, Regierungsvorlage oder Initiativantrag.')
+  })
+
   it('says „Unbekannt" at its Begutachtung until the documents that decide it are read', () => {
     for (const reason of ['pending', 'unread'] as const) {
       const path = pathOfLandLaw(landLaw({ begutachtung: { kind: 'silent', reason } }))

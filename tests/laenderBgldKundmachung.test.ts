@@ -281,7 +281,7 @@ describe('the page of a draft whose Land names its Landesgesetzblatt', () => {
 
   it('marks no Vorlage as reached that no source names', () => {
     expect(afterFrist(enacted({ from: 'land', route: null }), { ...stage, date: null })).toEqual([
-      ['Regierungsvorlage', 'unknown', ['Nicht veröffentlicht']],
+      ['Regierungsvorlage', 'unknown', ['Nicht im Monitor']],
       ['Landtag', 'done', ['24.04.2025', 'beschlossen']],
       ['Landesgesetzblatt', 'done', ['LGBl. Nr. 19/2025']],
     ])
