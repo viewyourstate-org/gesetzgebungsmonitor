@@ -549,7 +549,9 @@ export function lgblByBeschlussDe(land: LandCode): string | null {
  *    found in PALLAST (`stmkVoteOf`, 17.12.2026); a Beschluss stands on the
  *    draft's page only once read, so a missing vote is one in a form not read;
  *    or `stmkUnnamed`, a Beschluss that names none, as those before 2012
- *    (29.12.2026): „ooe"'s case, the protocols are not read.
+ *    (29.12.2026): „ooe"'s case, the protocols are not read; or
+ *    `stmkRegister`, as Burgenland's. A law whose Beschluss was not found
+ *    there has RIS's day alone (`LandLandtag.decisionFrom`): `ris`.
  *  - `bgld` — the register of the Landtag gives the vote at the Beschluss
  *    (`bgldVoteOf`; 141 of 141 read, 27.12.2026): one in a form not read, or
  *    `bgldNoBeschluss`, a law already in RIS whose Beschluss the register
@@ -558,6 +560,8 @@ export function lgblByBeschlussDe(land: LandCode): string | null {
  *  - `ris` — a record of RIS's fields (a Landesgesetz without a draft,
  *    `LandLawPage`; a draft of Burgenland without the register, `LandEnacted`):
  *    RIS gives the day of the Beschluss and no vote.
+ *  - `thisLaw` — a law from before the register the monitor reads, with the
+ *    Land's own day (Burgenland before 2015).
  */
 const LAND_VOTE_GAP_DE = {
   ooe: gapDe('outOfScope', 'Eine Abstimmung nennt das Verzeichnis des Oö. Landtags bei diesem Beschluss nicht, und seine Wortprotokolle liest der Monitor nicht.'),
@@ -568,24 +572,28 @@ const LAND_VOTE_GAP_DE = {
   sbgUnread: gapDe('unreadable', 'Wie der Salzburger Landtag abgestimmt hat, las der Monitor aus dem Bericht des Ausschusses nicht heraus.'),
   sbgFailed: gapDe('unavailable', 'Den Bericht des Ausschusses, aus dem der Monitor die Abstimmung des Salzburger Landtags liest, konnte er nicht laden.'),
   stmk: gapDe('unreadable', 'Wie der Landtag Steiermark abgestimmt hat, las der Monitor aus dem Beschluss nicht heraus.'),
+  stmkRegister: gapDe('unavailable', 'die Beschlüsse des Landtags Steiermark, aus denen der Monitor die Abstimmung liest. Er liest sie nach und nach ein.'),
   stmkUnnamed: gapDe('outOfScope', 'Eine Abstimmung nennt der Beschluss des Landtags Steiermark nicht, und dessen Wortprotokolle liest der Monitor nicht.'),
   bgld: gapDe('unreadable', 'Wie der Burgenländische Landtag abgestimmt hat, las der Monitor aus dem Register des Landtags nicht heraus.'),
   bgldNoBeschluss: gapDe('outOfScope', 'Wie der Burgenländische Landtag abgestimmt hat, liest der Monitor aus dem Register des Landtags; dort steht zu dieser Regierungsvorlage kein Beschluss.'),
   bgldRegister: gapDe('unavailable', 'das Register des Burgenländischen Landtags, aus dem der Monitor die Abstimmung liest. Er liest es nach und nach ein.'),
   sbgNoReport: gapDe('outOfScope', 'Wie der Salzburger Landtag abgestimmt hat, liest der Monitor aus dem Bericht des Ausschusses; einen solchen verknüpft das Rechtsinformationssystem bei diesem Gesetz nicht.'),
   ris: (landtag: string) => gapDe('outOfScope', `Wie ${landtag} abgestimmt hat, liest der Monitor bei diesem Gesetz nicht: Das Rechtsinformationssystem nennt nur den Tag des Beschlusses.`),
+  thisLaw: (landtag: string) => gapDe('outOfScope', `Wie ${landtag} abgestimmt hat, liest der Monitor bei diesem Gesetz nicht.`),
   other: (landtag: string) => gapDe('outOfScope', `Wie ${landtag} abgestimmt hat, liest der Monitor nicht.`),
 } as const
 
 /**
  * The sentence for a Beschluss without its vote (`LAND_VOTE_GAP_DE`), from
- * the Land's own record or from RIS's fields (`fromRis`), and for Salzburg
- * from the report where RIS links one. `registerUnread`: RIS's fields stand
- * in for a register that is not read yet (Burgenland).
+ * the Landtag's record, RIS's fields or the Land's line under the draft
+ * (`from`), and for Salzburg from the report where RIS links one.
+ * `registerUnread`: RIS's fields stand in for a register that is not read
+ * yet (Burgenland, Steiermark).
  */
-export function landVoteGapDe(land: LandCode, landtag: Pick<LandLandtag, 'report' | 'reportRead' | 'committeeVote' | 'decision' | 'decisionFrom'>, fromRis: boolean, registerUnread = false): string {
+export function landVoteGapDe(land: LandCode, landtag: Pick<LandLandtag, 'report' | 'reportRead' | 'committeeVote' | 'decision' | 'decisionFrom'>, from: 'landtag' | 'ris' | 'land', registerUnread = false): string {
   const g = LAND_VOTE_GAP_DE
-  if (land === 'bgld' && registerUnread) return g.bgldRegister
+  if (registerUnread && (land === 'bgld' || land === 'stmk')) return land === 'bgld' ? g.bgldRegister : g.stmkRegister
+  if (from === 'land') return g.thisLaw(LAND_LANDTAG_DE[land])
   if (land === 'sbg') {
     // Read without a vote, not loaded, or never tried (a law page from RIS alone).
     if (landtag.reportRead === true) return g.sbgUnread
@@ -593,7 +601,7 @@ export function landVoteGapDe(land: LandCode, landtag: Pick<LandLandtag, 'report
     return landtag.report?.url ? g.ris(LAND_LANDTAG_DE[land]) : g.sbgNoReport
   }
   // RIS's day, where it gives one; without it the sentence names no source that gives the day.
-  if (fromRis) return landtag.decision?.date ? g.ris(LAND_LANDTAG_DE[land]) : g.other(LAND_LANDTAG_DE[land])
+  if (from === 'ris' || (land === 'stmk' && landtag.decisionFrom === 'ris')) return landtag.decision?.date ? g.ris(LAND_LANDTAG_DE[land]) : g.other(LAND_LANDTAG_DE[land])
   if (land === 't') return landtag.committeeVote ? g.t : g.tNoCommittee
   if (land === 'bgld' && landtag.decisionFrom === 'ris') return g.bgldNoBeschluss
   if (land === 'stmk' && landtag.decision?.voteUnnamed) return g.stmkUnnamed
@@ -611,20 +619,8 @@ export function landVoteGapDe(land: LandCode, landtag: Pick<LandLandtag, 'report
  */
 export const LAND_NAMES_LGBL: readonly LandCode[] = ['bgld', 'ooe']
 
-/* What the strip on a Land's row can prove against its page (`pathOfLand` in `app/utils/entryPath.ts`): the three lists below. */
-
-/** Whose own record follows a Gesetz through the Landtag: a row of theirs without a stage was read without that record. */
+/** Whose own record follows a Gesetz through the Landtag: a row of theirs without a stage was read without that record (`pathOfLand` in `app/utils/entryPath.ts`). */
 export const RECORDS_LANDTAG: readonly LandCode[] = ['ooe', 'vbg']
-
-/** Whose page of a Gesetz looks up the Landtag itself (`LandReader.chain`); a row of the list has it only once the Landtag's register was read (`listStages`). */
-export const PAGE_READS_LANDTAG: readonly LandCode[] = ['bgld', 'stmk']
-
-/**
- * Whose page of a Gesetz may draw more of the way to the Landesgesetzblatt
- * than the row has: Burgenland's from RIS (`LandEnacted`), Steiermark's from
- * the Landtag's documents, Salzburg's once the texts decided the find.
- */
-export const PAGE_ADDS_WAY: readonly LandCode[] = [...PAGE_READS_LANDTAG, 'sbg']
 
 /** The Länder whose register gives some Beschlüsse without the text the Landtag passed: Burgenland, 13 of 141 since 2022 (27.12.2026). */
 const LAND_PASSED_TEXT_PARTIAL: readonly LandCode[] = ['bgld']
@@ -633,9 +629,11 @@ const LAND_PASSED_TEXT_PARTIAL: readonly LandCode[] = ['bgld']
  * Whether a draft's page has no comparison after its Vorlage although the
  * Landtag passed it: the register lists no text as passed, and no
  * Kundmachung stands in for it yet. The page then says so under „Im Landtag".
+ * Only of a record that is the register's own (`from`): RIS's fields and the
+ * Land's line under a draft before 2022 were never searched for a text.
  */
-export function landPassedTextMissing(land: LandCode, landtag: LandLandtag | null, comparisons: readonly (readonly [LandTextStation, LandTextStation])[]): boolean {
-  return LAND_PASSED_TEXT_PARTIAL.includes(land) &&
+export function landPassedTextMissing(land: LandCode, landtag: LandLandtag | null, comparisons: readonly (readonly [LandTextStation, LandTextStation])[], from: 'landtag' | 'ris' | 'land' | 'project'): boolean {
+  return from === 'landtag' && LAND_PASSED_TEXT_PARTIAL.includes(land) &&
     !!landtag?.decision && !landtag.decision.refused && landtagPairOf(comparisons) === null
 }
 

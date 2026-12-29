@@ -39,7 +39,7 @@ const INDEX: LgblEntry[] = [
 ]
 
 const { fetchLgblIndex } = vi.hoisted(() => ({ fetchLgblIndex: vi.fn<() => Promise<unknown>>() }))
-vi.mock('../server/utils/laender/lgblIndex', () => ({ fetchLgblIndex, lgblRecord: vi.fn() }))
+vi.mock('../server/utils/laender/lgblIndex', () => ({ fetchLgblIndex, fetchDraftLgblIndex: fetchLgblIndex, olderDecidedAt: vi.fn(async () => null), lgblRecord: vi.fn() }))
 vi.mock('../server/utils/laender/texts/kundmachung', () => ({
   RESOLVED: {},
   resolveKundmachung: vi.fn(async () => ({ value: null, complete: true })),

@@ -161,10 +161,10 @@ const LAND_STEPS: LandProcedureStep[] = [
 ]
 const land = (o: Partial<LandConsultation> = {}) => ({ land: 'ooe', kind: 'gesetz', active: false, startedAt: '2026-01-05', deadline: '2026-02-16', ...o }) as const
 const landDrafts = (): RailFacts[][] => LAND_STAGES.flatMap((s) => [
-  landStations(land({ stage: s }), 10),
-  landStations(land({ stage: s }), null, LAND_STEPS),
-  landStations(land({ stage: s, startedAt: null, active: true }), null, LAND_STEPS),
-  landStations(land({ stage: s, furtherLaws: [{ title: 'Gesetz', url: 'https://example.org/2', vorlage: null, stage: stage('bgbl', { detail: 'LGBl. Nr. 73/2026', date: '2026-12-04' }) }] }), null, LAND_STEPS),
+  landStations(land({ stage: s }), { statementCount: 10 }),
+  landStations(land({ stage: s }), { steps: LAND_STEPS }),
+  landStations(land({ stage: s, startedAt: null, active: true }), { steps: LAND_STEPS }),
+  landStations(land({ stage: s, furtherLaws: [{ title: 'Gesetz', url: 'https://example.org/2', vorlage: null, stage: stage('bgbl', { detail: 'LGBl. Nr. 73/2026', date: '2026-12-04' }) }] }), { steps: LAND_STEPS }),
 ])
 
 const landLaws = (): RailFacts[][] => (['vorlage', 'antrag', null] as const).flatMap((kind) => [LAND_STEPS, []].map((steps) => landLawStations({

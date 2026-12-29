@@ -168,7 +168,7 @@ const ANSWERS: Record<string, (...args: never[]) => Promise<unknown>> = {
 vi.stubGlobal('defineCachedFunction', <A extends unknown[], T>(fn: (...args: A) => Promise<T>, opts: { name: string }) =>
   (...args: A): Promise<T> => (ANSWERS[opts.name] ? ANSWERS[opts.name]!(...args as unknown as never[]) as Promise<T> : fn(...args)))
 vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('nothing is fetched here') }))
-vi.mock('../server/utils/laender/lgblIndex', () => ({ fetchLgblIndex: async () => [{ nr: 'LGBl. Nr. 1/2015', titel: 'Gesetz über etwas anderes', typ: 'Landesgesetz', datum: '2015-01-02', url: null }], lgblRecord: vi.fn() }))
+vi.mock('../server/utils/laender/lgblIndex', () => ({ fetchDraftLgblIndex: async () => [{ nr: 'LGBl. Nr. 1/2015', titel: 'Gesetz über etwas anderes', typ: 'Landesgesetz', datum: '2015-01-02', url: null }], lgblRecord: vi.fn() }))
 vi.mock('../server/utils/laender/texts/kundmachung', () => ({ RESOLVED: {}, resolveKundmachung: vi.fn() }))
 const { readLaenderInWindow } = await import('../server/utils/laender/sources')
 

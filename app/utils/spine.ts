@@ -45,7 +45,7 @@
  * (the amended laws, the Regierungsvorlage's own Stellungnahmen count), so
  * the values are handed in rather than guessed or fetched here.
  */
-import { GAP_LEAD_DE, gapLabelDe } from '#shared/utils/gaps'
+import { GAP_LEAD_DE, gapLabelDe, splitGap, type GapKind } from '#shared/utils/gaps'
 import type { BgblOutcome, BundesratDecisionKind, BundesratObjection, DraftDetail, EnactmentInfo, LandChainGap, LandCode, LandConsultation, LandEnacted, LandLaw, LandProcedureStep, LandTextStation, LawStationId, MotionPath, MotionRecord, RecordedVote, RisConsultation, VorlageDetail } from '#shared/types'
 import { carriesDraft, motionComparedOnDraftRoot, routeWordDe } from '#shared/utils/motionPath'
 import { isMiterledigt, mergedDe, mergedWithCitation } from '#shared/utils/miterledigung'
@@ -54,6 +54,8 @@ import { finalDecisionOf, objectionUnresolved, promulgationState } from '#shared
 import { STATUS_AT_BUNDESRAT } from '#shared/utils/draftStations'
 import { PARLIAMENT_COMPARISON_QUESTION, UPSTREAM_AUSSCHUSS_TITLE, UPSTREAM_PLENUM_TITLE, landStationPairQuestion, lawStationPairQuestion } from '#shared/utils/lawStations'
 import type { SourceEntry } from '#shared/utils/provenance'
+import { LGBL_AUTHENTIC_FROM, isOlderLgbl } from '#shared/utils/lgblCollections'
+import { landtagRegisterAddress } from '#shared/utils/quellenAdressen'
 import { LAND_NAME, furtherLawsDe, landRouteNumberDe, landShortTitle, landStageGapKind, landtagPairOf, severalLgbl, stageLawsDe } from '#shared/utils/laender'
 import { SECOND_ROUND_CLAUSE, SECOND_ROUND_FROM } from '#shared/utils/secondRound'
 import { draftFristStart } from '#shared/utils/fristStart'
@@ -1813,17 +1815,31 @@ export function landStatusDe(d: Pick<LandConsultation, 'active' | 'stage' | 'kin
   return s.joined ? 'Regierungsvorlage beschlossen' : 'Im Landtag'
 }
 
-/** Where a reader checks a Land's Landesgesetzblatt for themselves. */
-function risLgblSearchUrl(land: LandCode): string {
-  return `https://www.ris.bka.gv.at/Ergebnis.wxe?Abfrage=LgblAuth&Bundesland=${encodeURIComponent(LAND_NAME[land])}`
-}
-
-/** The Landesgesetzblatt of a draft begun before RIS holds authentic ones (`lgblSearch: 'vor-ris'`): never searched, so no miss. */
-const BEFORE_RIS_DE = 'vor 2015, nicht im RIS durchsuchbar'
+/** A place on the web where a reader looks for what a row does not have (`Station.source`). */
+type Lookup = Omit<NonNullable<Station['source']>, 'lead'>
 
 /**
- * The last row where the Land records nothing after the Begutachtung, and
- * the monitor searched the Landesgesetzblatt itself (`matchLgbl`).
+ * RIS's list of the Land's Landesgesetzblätter: the authentic ones, or the
+ * collection from before (`LGBL_AUTHENTIC_FROM`). A law comes months after
+ * its draft, so for a Begutachtung of the last half year before the change
+ * it is the later one.
+ */
+function risLookup(d: Pick<LandConsultation, 'land' | 'startedAt' | 'deadline' | 'placedAt'>): Lookup {
+  const older = (spanInDays(d.deadline ?? d.startedAt ?? d.placedAt, LGBL_AUTHENTIC_FROM[d.land]) ?? 0) > 183
+  return { href: `https://www.ris.bka.gv.at/Ergebnis.wxe?Abfrage=${older ? 'Lgbl' : 'LgblAuth'}&Bundesland=${encodeURIComponent(LAND_NAME[d.land])}`, label: 'im RIS nachsehen' }
+}
+
+/** The register of the Land's Landtag, for the Vorlage the monitor does not have. */
+const landtagLookup = (land: LandCode): Lookup => ({ href: landtagRegisterAddress(land).href, label: 'beim Landtag nachsehen' })
+
+/** Why a Landesgesetzblatt with a like title is not this draft's (`texts/kundmachung.ts`): RIS links it to another Vorlage, or, before it linked any, its own text is another. */
+const refutedDe = (land: LandCode, nr: string | undefined): string =>
+  `${nr ?? 'Das Landesgesetzblatt gleichen Titels'} hat einen ähnlichen Titel, ${nr && isOlderLgbl(land, nr) ? '' : 'seine Regierungsvorlage '}aber einen anderen Text –`
+
+/**
+ * The last row where no record of the Landtag leads to it: a
+ * Landesgesetzblatt the Land names or the monitor found, else what the
+ * monitor's own search found out (`matchLgbl`).
  *
  * The asymmetry of the Bund's Verordnungen (`regulationStations`): a find
  * stands as done, with the number and the date, and the section below says
@@ -1835,14 +1851,12 @@ function searchedRow(
   noteHref: string | null,
 ): Pick<Station, 'state' | 'day' | 'facts' | 'source' | 'followUp'> {
   const s = d.stage
-  if (s && s !== 'unknown' && s.via === 'suche') {
-    return { state: 'done', day: dayDe(s.date), facts: kept(s.detail) }
-  }
+  if (s && s !== 'unknown' && s.station === 'bgbl') return { state: 'done', day: dayDe(s.date), facts: kept(s.detail) }
   if (d.active) return { state: 'open', facts: ['ausstehend'] }
-  const ris = risLgblSearchUrl(d.land)
+  const ris = risLookup(d)
   // Without a Frist the Begutachtung may still run: a miss is „noch keine", and not where the draft stands.
   if (d.fristUnknown && d.lgblSearch === 'nicht-gefunden') {
-    return { state: 'open', facts: ['noch keine Kundmachung gefunden'], source: { lead: null, href: ris, label: 'im RIS nachsehen' } }
+    return { state: 'open', facts: ['noch keine Kundmachung gefunden'], source: { lead: null, ...ris } }
   }
   switch (s === 'unknown' ? 'nicht-abrufbar' : d.lgblSearch) {
     case 'nicht-gefunden':
@@ -1854,7 +1868,7 @@ function searchedRow(
       return {
         state: 'current',
         facts: ['keine Kundmachung gefunden'],
-        source: { lead: 'unsere Suche findet nicht jede –', href: ris, label: 'im RIS nachsehen' },
+        source: { lead: 'unsere Suche findet nicht jede –', ...ris },
       }
     case 'widerlegt':
       // The search found one with a like title, and the texts say it is not
@@ -1863,71 +1877,68 @@ function searchedRow(
       return {
         state: 'current',
         facts: ['keine Kundmachung gefunden'],
-        source: {
-          lead: `${d.lgblRefuted ?? 'Das Landesgesetzblatt gleichen Titels'} hat einen ähnlichen Titel, seine Regierungsvorlage aber einen anderen Text –`,
-          href: ris,
-          label: 'im RIS nachsehen',
-        },
+        source: { lead: refutedDe(d.land, d.lgblRefuted), ...ris },
       }
     case 'vor-ris':
-      // Before 2015 RIS holds no authentic Landesgesetzblatt to search.
-      return {
-        state: 'open',
-        facts: [BEFORE_RIS_DE],
-        source: { lead: null, href: ris, label: 'im RIS nachsehen' },
-      }
+      // Begun before the first Landesgesetzblatt the monitor searches: not searched, so no miss.
+      return { state: 'open', facts: [GAP_LEAD_DE.outOfScope], source: { lead: null, ...ris } }
     case 'nicht-abrufbar':
-      return { state: 'open', facts: [gapLabelDe('Stand', landStageGapKind(d.stageGap))], source: { lead: null, href: ris, label: 'im RIS nachsehen' } }
+      return { state: 'open', facts: [gapLabelDe('Stand', landStageGapKind(d.stageGap))], source: { lead: null, ...ris } }
     default: {
       // Not searched (`lgblSearchDay`): the Land gives no date to search from. A date that stands elsewhere is no such gap of the Land.
       const undated = !d.startedAt && !d.deadline && !d.placedAt && d.fristUnknown !== 'outOfScope' && d.fristGap !== 'outOfScope'
       return {
         state: 'open',
         facts: [GAP_LEAD_DE.outOfScope],
-        source: { lead: undated ? 'das Land nennt kein Datum, und unsere Suche braucht eines –' : null, href: ris, label: 'im RIS nachsehen' },
+        source: { lead: undated ? 'das Land nennt kein Datum, und unsere Suche braucht eines –' : null, ...ris },
       }
     }
   }
 }
 
+/** What a page knows of a draft past its row (`LandDraftDetail`); a list's row passes none of it. */
+export interface LandRailRecord {
+  /** The Land's published Stellungnahmen; null where it publishes none or its page could not be read: the row then says nothing rather than „keine". */
+  statementCount?: number | null
+  /** The Land's files that bundle Stellungnahmen (`LandDraftDetail.statementBundles`, 14.12.2026): named beside the count, never added to it. */
+  bundleCount?: number
+  /** The record, its station steps tagged: dates the rows before the furthest. */
+  steps?: readonly LandProcedureStep[] | null
+  /** The comparisons the page has (`LandDraftDetail.comparisons`): the Vorlage carries the step after the Begutachtung, the Landtag the committee's (Oberösterreich) or the way to the Kundmachung (Salzburg). */
+  comparisons?: readonly (readonly [LandTextStation, LandTextStation])[]
+  /** Where the monitor's own join stopped (`LandDraftDetail.chainGap`): whether its search did not answer, found several or found none. */
+  chainGap?: LandChainGap | null
+  /** How the draft was enacted, by RIS's fields about its Landesgesetzblatt or the Land's line under it (`LandDraftDetail.enacted`): no Vorlage is marked reached that neither names; a Verordnung passes no Landtag. */
+  enacted?: LandEnacted | null
+  /** The plenary's vote in the record's words (`LandLandtag.decision`). */
+  vote?: string | null
+  /** Where on the page the Land's remark on the draft stands, if it has one (`LandDraftDetail.landNote`). */
+  noteHref?: string | null
+}
+
+type LandRailDraft = Pick<LandConsultation, 'land' | 'kind' | 'active' | 'startedAt' | 'deadline' | 'placedAt' | 'stage' | 'stageGap' | 'lgblSearch' | 'lgblRefuted' | 'fristUnknown' | 'fristGap' | 'furtherLaws'>
+
 /**
  * The bar for a Land's draft, on every Land's page.
  *
- * Where a record of the Landtag stands behind the draft: the Bund's five
- * stations with „Landtag" in place of „Parlament" and „Landesgesetzblatt" in
- * place of „Bundesgesetzblatt". The record is the Land's own (Oberösterreich's
- * Gesetze), or — for a Kundmachung the texts decided — what RIS links to that
- * Landesgesetzblatt: its Regierungsvorlage, the committee's report, the
- * Beschluss (Salzburg, `salzburgLandtag`, 23.10.2026; until then the bar drew
- * three rows over a page with sections for all five). The stage names the
- * furthest station; `steps`, the record with its station steps tagged, dates
- * the rows before it.
+ * A GESETZ HAS THE BUND'S FIVE STATIONS, with „Landtag" in place of
+ * „Parlament" and „Landesgesetzblatt" in place of „Bundesgesetzblatt",
+ * whatever is known of them (30.12.2026). A Verordnung has
+ * three: it passes no Landtag. Until then a Gesetz had five only where a
+ * record of the Landtag stood behind it, and a bar that went from the
+ * Begutachtung to the Landesgesetzblatt read as though there were nothing
+ * between.
  *
- * Elsewhere three rows, the third the monitor's own search of the
- * Landesgesetzblatt (`searchedRow`): a find, or which kind of miss, with
- * the Land's hit list in RIS to check it (verified 22.10.2026: it filters by
- * Bundesland). Not two rows — a bar that stops at the Begutachtung claims
- * the procedure ends there. A find of the title search alone never unlocks
- * the five rows: nothing then says there was a Vorlage.
- *
- * A row carries a comparison where the page has it (`comparisons`, the
- * server's `LandDraftDetail.comparisons`): the Vorlage the step after the
- * Begutachtung, the Landtag the committee's (Oberösterreich) or the way to
- * the Kundmachung (Salzburg). `statementCount` is the Land's published
- * Stellungnahmen; null where the Land publishes none or its page could not
- * be read — then the row says nothing rather than „keine". `bundleCount` the
- * Land's files that bundle Stellungnahmen (`LandDraftDetail.statementBundles`,
- * 14.12.2026): named beside the count, never added to it. `chainGap` where
- * the monitor's own join stopped (`LandDraftDetail.chainGap`, Steiermark):
- * the Landtag's row says whether its search did not answer, found several
- * or found none.
- *
- * `enacted` where the Land names the Landesgesetzblatt under the draft and
- * nothing of the way there (Burgenland, 26.12.2026): a law then has the rows
- * of a law's page (`wayToLgbl`), so no Vorlage is marked reached that RIS
- * does not name; a Verordnung passes no Landtag and has the
- * Landesgesetzblatt alone. `noteHref`: where on the page the Land's remark
- * on the draft stands, if it has one (`LandDraftDetail.landNote`).
+ *  - A record of the Landtag (Oberösterreich's, Vorarlberg's, the monitor's
+ *    joins, what RIS links to a Kundmachung the texts decided): the stage
+ *    names the furthest station, the steps date the rows before it.
+ *  - A Landesgesetzblatt found, and no record of the way there
+ *    (`wayToLgbl`): a law passed the Landtag, so that one is reached; the
+ *    Vorlage is, where RIS names it, else unknown.
+ *  - Neither (`unfollowedWay`): the Vorlage and the Landtag are unknown and
+ *    say whose gap that is, the Landesgesetzblatt what the monitor's own
+ *    search found out (`searchedRow`), with the Land's list in RIS to check
+ *    it. The mark stays on the Begutachtung, the last station known.
  *
  * A stage nobody can say (`'unknown'`) over a record that holds steps keeps
  * those steps as reached, and the first row without one says whose gap it is
@@ -1938,28 +1949,51 @@ function searchedRow(
  * them (`furtherLawsDe`) on a line of its own at the row where the first
  * stands (`docs/decisions/ui.md`).
  */
-export function landStations(
-  d: LandRailDraft,
-  ...rest: [statementCount?: number | null, steps?: readonly LandProcedureStep[] | null, comparisons?: readonly (readonly [LandTextStation, LandTextStation])[], bundleCount?: number, chainGap?: LandChainGap | null, enacted?: LandEnacted | null, noteHref?: string | null]
-): Station[] {
-  const rows = landRows(d, ...rest)
+export function landStations(d: LandRailDraft, record: LandRailRecord = {}): Station[] {
+  const rows = landRows(d, record)
   const further = d.active ? null : furtherLawsDe(d)
   const at = further ? markedStation(rows) : null
   return rows.map((s) => (further && s.id === at ? { ...s, ...lined([...stationLines(s), { day: null, facts: [further] }]) } : s))
 }
 
-type LandRailDraft = Pick<LandConsultation, 'land' | 'active' | 'startedAt' | 'deadline' | 'placedAt' | 'stage' | 'stageGap' | 'lgblSearch' | 'lgblRefuted' | 'fristUnknown' | 'fristGap' | 'furtherLaws'>
+/** „einstimmig beschlossen": how the plenary voted, where the record's words open with it. The whole vote stands under „Im Landtag". */
+function beschlossenDe(vote: string | null | undefined): string {
+  const how = /^(?:einstimmig|mehrstimmig|mehrheitlich)\b/i.exec(vote ?? '')?.[0].toLowerCase()
+  return how ? `${how} beschlossen` : 'beschlossen'
+}
 
-function landRows(
-  d: LandRailDraft,
-  statementCount: number | null = null,
-  steps: readonly LandProcedureStep[] | null = null,
-  comparisons: readonly (readonly [LandTextStation, LandTextStation])[] = [],
-  bundleCount = 0,
-  chainGap: LandChainGap | null = null,
-  enacted: LandEnacted | null = null,
-  noteHref: string | null = null,
-): Station[] {
+/** Whose gap it is that the monitor's join stopped (`LandDraftDetail.chainGap`), by the lead word of its sentence; null where it searched and found none. */
+const stoppedAt = (chainGap: LandChainGap | null): string | null => (chainGap && splitGap(chainGap.text)?.lead) ?? null
+
+/**
+ * The Vorlage of a Gesetz where no record names it, with the way to look for
+ * it: whose gap it is, or that the monitor's own join found none. Where the
+ * join stopped, „Die Regierungsvorlage" says why, by the same lead word.
+ */
+function unknownVorlage(d: LandRailDraft, chainGap: LandChainGap | null, gap: GapKind): Station {
+  const fact = chainGap?.station === 'rv' ? stoppedAt(chainGap) ?? 'keine gefunden' : GAP_LEAD_DE[gap]
+  return { id: 'rv', name: 'Regierungsvorlage', state: 'unknown', facts: [fact], source: { lead: null, ...landtagLookup(d.land) }, comparison: null }
+}
+
+/** The rows after the Begutachtung of a Gesetz of which the monitor knows no later station: pending while the Frist runs, else unknown. */
+function unfollowedWay(d: LandRailDraft, chainGap: LandChainGap | null, lgbl: Pick<Station, 'state' | 'day' | 'facts' | 'source' | 'followUp'>): Station[] {
+  const names = { rv: 'Regierungsvorlage', parlament: 'Landtag', bgbl: 'Landesgesetzblatt' } as const
+  if (d.active) {
+    return (['rv', 'parlament', 'bgbl'] as const).map((id) => ({ id, name: names[id], state: 'open', facts: id === 'rv' ? ['ausstehend'] : [], comparison: null }))
+  }
+  const gap = d.stage === 'unknown' ? landStageGapKind(d.stageGap) : 'outOfScope'
+  return [
+    unknownVorlage(d, chainGap, gap),
+    // The join looks for the Beschluss under the Vorlage: where it stopped there, this row has the same reason.
+    { id: 'parlament', name: names.parlament, state: 'unknown', facts: [stoppedAt(chainGap) ?? GAP_LEAD_DE[gap]], comparison: null },
+    { id: 'bgbl', name: names.bgbl, comparison: null, ...lgbl, state: 'unknown' },
+  ]
+}
+
+function landRows(d: LandRailDraft, record: LandRailRecord): Station[] {
+  const { statementCount = null, bundleCount = 0, comparisons = [], chainGap = null, enacted = null, vote = null, noteHref = null } = record
+  const steps = record.steps ?? []
+  const gesetz = d.kind === 'gesetz'
   const bundles = bundleCount === 1 ? '1 Sammeldatei' : `${formatNumberDe(bundleCount)} Sammeldateien`
   // Without a Frist the Begutachtung may still run: „noch keine", as the list on the page has it (`LandDraftPage`).
   const count = statementCount === null
@@ -1999,16 +2033,22 @@ function landRows(
   ]
 
   const s = d.stage
+  const vorlageKnown = steps.some((st) => st.station === 'rv')
   if (enacted && s && s !== 'unknown' && s.detail) {
-    const lgbl = { route: enacted.route, decidedAt: enacted.decidedAt, nr: s.detail, date: s.date }
-    return [...head, ...(enacted.by === 'landtag' ? wayToLgbl(lgbl, comparisons) : [lgblRow(lgbl)])]
+    const lgbl = { decidedAt: enacted.decidedAt, nr: s.detail, date: s.date }
+    if (enacted.by !== 'landtag') return [...head, lgblRow(lgbl)]
+    // The section „Im Landtag" says it with the same lead word (`Eingebracht`).
+    const routeGap = isOlderLgbl(d.land, s.detail) ? 'outOfScope' : 'notPublished'
+    return [...head, ...wayToLgbl({ ...lgbl, route: enacted.route }, { comparisons, vote, unnamed: unknownVorlage(d, chainGap, routeGap) })]
   }
-  const linkedByRis = !!s && s !== 'unknown' && s.via === 'suche' && s.certainBy !== undefined && (steps?.some((st) => st.station === 'rv') ?? false)
+  // Found by the title search, which knows nothing of the way there; RIS did not answer for it.
+  if (gesetz && s && s !== 'unknown' && s.station === 'bgbl' && s.via === 'suche' && !vorlageKnown) {
+    return [...head, ...wayToLgbl({ route: null, decidedAt: steps.find((st) => st.station === 'parlament')?.date ?? null, nr: s.detail ?? '', date: s.date }, { comparisons, vote, unnamed: unknownVorlage(d, chainGap, 'unavailable') })]
+  }
   const order: StationId[] = ['rv', 'parlament', 'bgbl']
-  const lastStep = s === 'unknown' ? Math.max(...(steps ?? []).map((st) => (st.station ? order.indexOf(st.station) : -1)), -1) : -1
-  if (s === undefined || (s === 'unknown' && lastStep < 0) || (s !== 'unknown' && s?.via === 'suche' && !linkedByRis)) {
-    return [...head, { id: 'bgbl', name: 'Landesgesetzblatt', comparison: null, ...searchedRow(d, noteHref) }]
-  }
+  const lastStep = s === 'unknown' ? Math.max(...steps.map((st) => (st.station ? order.indexOf(st.station) : -1)), -1) : -1
+  if (!gesetz) return [...head, { id: 'bgbl', name: 'Landesgesetzblatt', comparison: null, ...searchedRow(d, noteHref) }]
+  if (s === undefined || (s === 'unknown' && lastStep < 0)) return [...head, ...unfollowedWay(d, chainGap, searchedRow(d, noteHref))]
 
   const known = s === 'unknown' ? null : s
   const reached = known ? order.indexOf(known.station) : lastStep
@@ -2017,7 +2057,7 @@ function landRows(
      Vorlage says how it stood to the Frist, in the Bund row's words — a
      Vorlage before the Fristende is the finding, not its date. */
   const reachedFacts = (id: StationId): RailLine => {
-    const step = steps?.find((st) => st.station === id)
+    const step = steps.find((st) => st.station === id)
     // A refused Vorlage's stage is dated by the Beschluss, not by its arrival.
     const date = step?.date ?? (id === known?.station && !known.refused ? known.date : null)
     if (id === 'rv') {
@@ -2025,21 +2065,20 @@ function landRows(
       // Salzburg's Vorlage is known by its Beilage, Vorarlberg's by its number, not by the day of arrival.
       return { day: dayDe(date), facts: kept(date ? span : step?.documentName?.number ?? null) }
     }
-    // A Beschluss the Land records without its day (Vorarlberg) is still said.
-    if (id === 'parlament' && step && !date) return { day: null, facts: ['beschlossen'] }
+    if (id === 'parlament') return { day: dayDe(date), facts: [beschlossenDe(vote ?? (id === known?.station ? known.detail : null))] }
     return { day: id === 'bgbl' && severalLgbl(d) ? null : dayDe(date), facts: kept(id === known?.station ? stageLawsDe(d) : null) }
   }
   const after = (id: StationId): Pick<Station, 'state' | 'day' | 'facts' | 'source' | 'joinEnd'> => {
     const i = order.indexOf(id)
     if (i <= reached) return { state: 'done', ...reachedFacts(id) }
-    if (d.active) return { state: 'open', facts: [] }
+    if (d.active) return { state: 'open', facts: i === reached + 1 ? ['ausstehend'] : [] }
     /* The Landtag voted the Vorlage down: the text stands there, and what
        lies behind it was not reached, by the Landtag's own record. No
        `joinEnd`: nothing here is unknown. Until 29.12.2026 the
        Landesgesetzblatt behind it was drawn and said as „unbekannt". */
     if (known?.refused) return i === reached + 1 ? { state: 'current', day: dayDe(known.date), facts: ['abgelehnt'] } : { state: 'never', facts: [] }
     if (i > reached + 1) return { state: 'open', facts: [] }
-    const ris = { href: risLgblSearchUrl(d.land), label: 'im RIS nachsehen' }
+    const ris = risLookup(d)
     if (!known && s === 'unknown') {
       return { state: 'current', joinEnd: true, facts: [gapLabelDe('Stand', landStageGapKind(d.stageGap))], source: { lead: null, ...ris } }
     }
@@ -2054,7 +2093,7 @@ function landRows(
         return d.lgblSearch === 'nicht-abrufbar'
           ? { ...unread, joinEnd: true }
           : d.lgblSearch === 'vor-ris'
-            ? { state: 'current', joinEnd: true, facts: [BEFORE_RIS_DE], source: { lead: null, ...ris } }
+            ? { state: 'current', joinEnd: true, facts: [GAP_LEAD_DE.outOfScope], source: { lead: null, ...ris } }
             : { state: 'current', joinEnd: true, facts: ['keine Kundmachung gefunden'], source: { lead: 'unsere Suche findet nicht jede –', ...ris } }
       }
       const gap = chainGap?.station === 'parlament' ? chainGap.kind : null
@@ -2112,41 +2151,47 @@ type EnactedLaw = Pick<LandLaw, 'route' | 'decidedAt' | 'nr'> & { date: string |
 const lgblRow = (law: Pick<EnactedLaw, 'nr' | 'date'>): Station =>
   ({ id: 'bgbl', name: 'Landesgesetzblatt', state: 'done', day: dayDe(law.date), facts: kept(law.nr), comparison: null })
 
+/** What the way to the Landesgesetzblatt has beside RIS's fields. */
+interface WayContext {
+  comparisons: readonly (readonly [LandTextStation, LandTextStation])[]
+  /** The Vorlage's number where the Landtag's own record names it; else the row has RIS's. */
+  vorlage?: string | null
+  vote?: string | null
+  /** A draft's row where RIS does not say how it came to the Landtag; a law's page has none („Im Landtag" says so). */
+  unnamed?: Station
+}
+
 /**
  * The rows between the Begutachtung and the Landesgesetzblatt of a law that
- * stands in it: how it came to the Landtag, where RIS states it (no row
- * where it does not; „Im Landtag" says so), the Beschluss, the
- * Kundmachung. For the page of a law without a draft and for a draft whose
- * Land names its Landesgesetzblatt (`LandEnacted`). `vorlage`: the Vorlage's
- * number where the Landtag's own record names it; else the row has RIS's.
+ * stands in it: how it came to the Landtag, the Beschluss, the Kundmachung.
+ * For the page of a law without a draft and for a draft whose
+ * Landesgesetzblatt is known (`LandEnacted`). That it was „beschlossen" the
+ * law itself proves; the day stands where a source gives it.
  */
-function wayToLgbl(
-  law: EnactedLaw,
-  comparisons: readonly (readonly [LandTextStation, LandTextStation])[],
-  vorlage: string | null = null,
-): Station[] {
-  const out: Station[] = []
+function wayToLgbl(law: EnactedLaw, { comparisons, vorlage = null, vote = null, unnamed }: WayContext): Station[] {
   const r = law.route
-  if (r) {
-    out.push({
-      id: 'rv',
-      name: r.kind === 'vorlage' ? 'Regierungsvorlage' : 'Initiativantrag',
-      state: 'done',
-      facts: kept(vorlage ?? (r.number ? landRouteNumberDe(r.number) : null)),
-      comparison: null,
-    })
-  }
   const toLgbl = landFirstTextToLgbl(comparisons)
-  out.push({
-    id: 'parlament',
-    name: 'Landtag',
-    state: 'done',
-    day: dayDe(law.decidedAt),
-    facts: law.decidedAt ? ['beschlossen'] : [],
-    comparison: toLgbl ? { id: 'parlament', question: lawStationPairQuestion(toLgbl === 'antrag' ? 'antrag' : 'rv', 'bgbl') } : null,
-  })
-  out.push(lgblRow(law))
-  return out
+  const way: Station[] = r
+    ? [{
+        id: 'rv',
+        name: r.kind === 'vorlage' ? 'Regierungsvorlage' : 'Initiativantrag',
+        state: 'done',
+        facts: kept(vorlage ?? (r.number ? landRouteNumberDe(r.number) : null)),
+        comparison: comparisons.some(([a, b]) => a === 'entwurf' && b === 'rv') ? { id: 'begutachtung', question: lawStationPairQuestion('me', 'rv') } : null,
+      }]
+    : unnamed ? [unnamed] : []
+  return [
+    ...way,
+    {
+      id: 'parlament',
+      name: 'Landtag',
+      state: 'done',
+      day: dayDe(law.decidedAt),
+      facts: [beschlossenDe(vote)],
+      comparison: toLgbl ? { id: 'parlament', question: lawStationPairQuestion(toLgbl === 'antrag' ? 'antrag' : 'rv', 'bgbl') } : null,
+    },
+    lgblRow(law),
+  ]
 }
 
 /**
@@ -2171,6 +2216,6 @@ export function landLawStations(
       ...begutachtungStation(b.facts, !b.pale ? 'walked' : law.begutachtung.kind === 'none' ? 'not-walked' : 'unknown'),
       ...(draft ? { followUp: { before: 'zum Entwurf ', links: [{ href: draft.path, label: `„${landShortTitle(draft.title) ?? draft.title}“` }], after: '' } } : {}),
     },
-    ...wayToLgbl(law, comparisons, steps.find((s) => s.station === 'rv')?.documentName?.number),
+    ...wayToLgbl(law, { comparisons, vorlage: steps.find((s) => s.station === 'rv')?.documentName?.number }),
   ]
 }

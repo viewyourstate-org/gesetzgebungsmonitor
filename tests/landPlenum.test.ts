@@ -207,7 +207,7 @@ describe('the Plenarfassung on the page', () => {
       { label: 'Regierungsvorlage, GZ 396/2026, eingebracht', documentName: { label: 'Regierungsvorlage, GZ 396/2026' }, date: '2026-06-03', url: null, station: 'rv' },
       { label: 'Annahme im Landtag', date: '2026-07-01', url: null, station: 'parlament' },
     ]
-    const rail = landStations(land, 2, steps, [['entwurf', 'rv'], ['rv', 'plenum'], ['entwurf', 'lgbl']])
+    const rail = landStations(land, { statementCount: 2, steps, comparisons: [['entwurf', 'rv'], ['rv', 'plenum'], ['entwurf', 'lgbl']] })
     expect(rail.find((r) => r.name === 'Landtag')?.comparison).toEqual({ id: 'parlament', question: 'Was der Landtag an der Regierungsvorlage geändert hat' })
   })
 
@@ -236,14 +236,16 @@ describe('the Plenarfassung on the page', () => {
   it('misses a comparison after the Vorlage only where neither text can be held against it (Burgenland)', () => {
     const landtag = (decision: LandLandtag['decision']) => ({ committee: null, subcommittee: false, report: null, motions: [], decision }) as LandLandtag
     const passed = landtag({ date: '2026-06-25', vote: null })
-    expect(landPassedTextMissing('bgld', passed, [['entwurf', 'rv']])).toBe(true)
-    expect(landPassedTextMissing('bgld', passed, [['entwurf', 'rv'], ['rv', 'plenum']])).toBe(false)
-    expect(landPassedTextMissing('bgld', landtag({ date: '2026-06-25', vote: null, refused: true }), [['entwurf', 'rv']])).toBe(false)
-    expect(landPassedTextMissing('bgld', landtag(null), [['entwurf', 'rv']])).toBe(false)
+    expect(landPassedTextMissing('bgld', passed, [['entwurf', 'rv']], 'landtag')).toBe(true)
+    expect(landPassedTextMissing('bgld', passed, [['entwurf', 'rv'], ['rv', 'plenum']], 'landtag')).toBe(false)
+    expect(landPassedTextMissing('bgld', landtag({ date: '2026-06-25', vote: null, refused: true }), [['entwurf', 'rv']], 'landtag')).toBe(false)
+    expect(landPassedTextMissing('bgld', landtag(null), [['entwurf', 'rv']], 'landtag')).toBe(false)
     // The Kundmachung stands in once it is there.
-    expect(landPassedTextMissing('bgld', passed, [['entwurf', 'rv'], ['rv', 'lgbl'], ['entwurf', 'lgbl']])).toBe(false)
+    expect(landPassedTextMissing('bgld', passed, [['entwurf', 'rv'], ['rv', 'lgbl'], ['entwurf', 'lgbl']], 'landtag')).toBe(false)
     // Of another Land's register it is not known that it leaves the text out.
-    expect(landPassedTextMissing('stmk', passed, [['entwurf', 'rv']])).toBe(false)
+    expect(landPassedTextMissing('stmk', passed, [['entwurf', 'rv']], 'landtag')).toBe(false)
+    // The Land's line of 2013, and RIS's fields: no register was read, so none lacks the text.
+    for (const from of ['land', 'ris'] as const) expect(landPassedTextMissing('bgld', passed, [], from)).toBe(false)
     expect(landCommitteeSentenceDe('bgld', 'none')).toMatch(/^Was Ausschuss und Landtag geändert haben, zeigen wir hier nicht/)
   })
 

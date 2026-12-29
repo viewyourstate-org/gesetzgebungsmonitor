@@ -41,6 +41,10 @@
  *   Salzburg „drafts" claiming one LGBl were one draft filed as twelve
  *   annexes — `salzburgDrafts`.)
  *
+ * It searches both of RIS's collections (`fetchDraftLgblIndex`); the older
+ * one, up to 2013 or 2014, holds short titles, and a miss there says as
+ * little as elsewhere.
+ *
  * What it cannot see: the same law amended twice inside the window takes
  * the earlier Kundmachung (both oracle errors). Hence the asymmetry the
  * page keeps, as for the Bund's Verordnungen: a find stands with
@@ -59,8 +63,10 @@ export interface LgblEntry {
   titel: string
   /** ISO date of the Kundmachung. */
   datum: string
-  /** The ELI link RIS gives. */
+  /** The ELI link RIS gives; an older one's document page. */
   url: string | null
+  /** From RIS's collection of the not authentic ones (`fetchDraftLgblIndex`): number, day, short title and text, and no draft is compared with it. */
+  older?: true
   /** A law's further fields — route, Beschluss, materials (`lawMetaOf`, 10.11.2026); absent on Verordnungen. */
   meta?: LgblLawMeta
 }
@@ -69,7 +75,7 @@ export interface LgblEntry {
 export type LgblResult =
   | { state: 'gefunden'; stage: LandStage }
   | { state: 'nicht-gefunden' }
-  /** Begun before the authentic Landesgesetzblatt in RIS (2015; Wien 2014). */
+  /** Begun before the first Landesgesetzblatt searched: a miss proves nothing. */
   | { state: 'vor-ris' }
 
 const WINDOW_DAYS = 730
@@ -127,6 +133,21 @@ const LAW_DATE_RE = new RegExp(`^\\s*(?:Landes)?(?:verfassungs)?gesetz\\s+vom\\s
 export function titleDecisionDate(title: string): string | null {
   const m = LAW_DATE_RE.exec(title)
   return m ? landDate(`${m[1]}. ${m[2]} ${m[3]}`) : null
+}
+
+const DAY_IN_TEXT_RE = new RegExp(`(?:Verfassungsgesetz|Landesverfassungsgesetz|Gesetz)\\s+vom\\s+(\\d{1,2})\\.\\s*(${MONTHS})\\s+(\\d{4})`, 'iu')
+
+/**
+ * The day of the Beschluss off a Landesgesetzblatt's text, which opens with
+ * the law's full title, for one whose RIS record names none in a field or in
+ * its short title (30.12.2026: the older collection's, 53 of 54 texts read).
+ * The first day named, and only one in the year before the Kundmachung: a
+ * law that amends another names that one's day too.
+ */
+export function textDecisionDate(text: string, promulgated: string): string | null {
+  const m = DAY_IN_TEXT_RE.exec(text)
+  const day = m ? landDate(`${m[1]}. ${m[2]} ${m[3]}`) : null
+  return day && day <= promulgated && Date.parse(promulgated) - Date.parse(day) <= 366 * DAY_MS ? day : null
 }
 
 /**
@@ -290,6 +311,7 @@ export function matchLgbl(
           url: claim.entry.url,
           via: 'suche',
           unique: claim.candidates === 1,
+          ...(claim.entry.older ? { older: true as const } : {}),
         },
       })
     } else {

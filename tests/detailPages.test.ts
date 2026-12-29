@@ -158,7 +158,7 @@ const LAW = {
 }
 /** Kärnten's join found the Vorlage and no Beschluss: past the Landtag the rail draws the way as unknown (`joinEnd`). */
 const JOIN_ENDS = landStations({
-  land: 'ktn', active: false, startedAt: '2026-01-10', deadline: '2026-02-20',
+  land: 'ktn', kind: 'gesetz', active: false, startedAt: '2026-01-10', deadline: '2026-02-20',
   stage: { station: 'rv', label: 'Regierungsvorlage', detail: null, date: '2026-04-22', url: null, joined: true },
 } as unknown as LandConsultation)
 /** The Begutachtung cannot be told, the Regierungsvorlage was not on its way. */

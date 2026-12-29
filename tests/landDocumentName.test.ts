@@ -95,8 +95,8 @@ describe('where the name is printed', () => {
   })
 
   it('the rail\'s undated Vorlage is known by its number', () => {
-    const draft = { land: 'ooe', active: false, startedAt: null, deadline: null, stage: { station: 'rv', label: 'Regierungsvorlage', detail: null, date: null } } as const
-    expect(landStations(draft, null, [reworded]).find((s) => s.id === 'rv')?.facts).toEqual(['Beilage 980/2024'])
+    const draft = { land: 'ooe', kind: 'gesetz', active: false, startedAt: null, deadline: null, stage: { station: 'rv', label: 'Regierungsvorlage', detail: null, date: null } } as const
+    expect(landStations(draft, { steps: [reworded] }).find((s) => s.id === 'rv')?.facts).toEqual(['Beilage 980/2024'])
   })
 
   /* Burgenland's register numbers a Vorlage „Zahl 22 - 1992", RIS „1421" (27.12.2026). The rail of a draft whose
@@ -106,8 +106,8 @@ describe('where the name is printed', () => {
     const route = { kind: 'vorlage', number: '1421', url: null } as const
     const stage: LandStage = { station: 'bgbl', label: 'Kundgemacht', detail: 'LGBl. Nr. 39/2024', date: '2024-07-01', url: null }
     const enacted: LandEnacted = { from: 'ris', by: 'landtag', decidedAt: '2024-06-13', route }
-    const draft = { land: 'bgld', active: false, startedAt: null, deadline: '2024-04-01', stage } as const
-    expect(landStations(draft, null, register, [], 0, null, enacted).find((s) => s.id === 'rv')?.facts).toEqual(['Nr. 1421'])
+    const draft = { land: 'bgld', kind: 'gesetz', active: false, startedAt: null, deadline: '2024-04-01', stage } as const
+    expect(landStations(draft, { steps: register, enacted }).find((s) => s.id === 'rv')?.facts).toEqual(['Nr. 1421'])
     const law = { land: 'sbg', route, decidedAt: '2024-06-13', nr: 'LGBl. Nr. 39/2024', date: '2024-07-01', begutachtung: { kind: 'consulted', by: 'heading' }, registerCovers: false } as const
     expect(landLawStations(law, register).find((s) => s.id === 'rv')?.facts).toEqual(['Zahl 22 - 1992'])
     expect(landLawStations(law).find((s) => s.id === 'rv')?.facts).toEqual(['Nr. 1421'])

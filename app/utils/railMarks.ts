@@ -93,8 +93,8 @@ interface RailStep {
   /** Whether its dot is filled, where a rail's rule for that is narrower than `reached` (`spineMarks`). */
   filled?: boolean
   trail?: Station['trail']
-  /** Not reached, and past where the monitor follows the text (`beyondJoinEnd`): the way into it is unknown. */
-  beyondJoin?: boolean
+  /** Nobody can tell whether the text got here: the monitor has no record of it (state `unknown`), or stopped following the text before it (`beyondJoinEnd`). The way in and the way out are unknown. */
+  unknown?: boolean
 }
 
 /**
@@ -106,14 +106,14 @@ interface RailStep {
  * colour, because „ohne Begutachtung" is a fact of the procedure and no
  * reproach, and on the card neither says it alone: the facts do.
  *
- * Unknown too is the way into a station past the row where the monitor
- * stopped following the text (`Station.joinEnd`): until 28.12.2026 it was
- * pale there, a station not reached, while the row of a list drew the same
- * station as unknown.
+ * Unknown too is the way into and out of a station the monitor has no record
+ * of, or one past the row where it stopped following the text
+ * (`Station.joinEnd`): until 28.12.2026 it was pale there, a station not
+ * reached, while the row of a list drew the same station as unknown.
  */
 function segmentInto(step: RailStep, next: RailStep): RailSegment {
   if (step.trail === 'not-walked') return 'pale'
-  if (step.trail === 'unknown' || next.beyondJoin) return 'unknown'
+  if (step.trail === 'unknown' || step.unknown || next.unknown) return 'unknown'
   return next.reached ? 'walked' : 'pale'
 }
 
@@ -145,7 +145,7 @@ export function spineMarks(stations: Station[], anchors?: Partial<Record<Station
     reached: state === 'done' || state === 'current',
     filled: state === 'done',
     trail,
-    beyondJoin: beyondJoinEnd(stations, i),
+    unknown: state === 'unknown' || beyondJoinEnd(stations, i),
   })))
 }
 

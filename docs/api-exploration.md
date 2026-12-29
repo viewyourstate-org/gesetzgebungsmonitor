@@ -764,7 +764,7 @@ year has two digits and the suffix varies, so search for the number alone. Hits
 of the `Typ` `Vertrag …` and `Vereinbarung …` list acts without transposing
 them, and an ordinary law can merely mention one (`transposesAct`).
 
-### LrKons and LgblAuth
+### LrKons, LgblAuth and Lgbl
 
 The Länder's law in force and their Landesgesetzblätter, under `Landesrecht`.
 Parameters as in BrKons and BgblAuth, plus one flag per Land,
@@ -786,6 +786,23 @@ curl -s "https://data.bka.gv.at/ris/api/v2.6/Landesrecht?Applikation=LrKons&Bund
   the block `Kundmachungsdatum`. Whether a law names its Vorlage, Antrag,
   Ausschussbericht or „Materialien" differs per Land, and an absent field says
   nothing (`LgblLawMeta` and `routeOf` in `server/utils/laender/landLaws.ts`).
+- **A second collection holds the Landesgesetzblätter from before the
+  authentic ones:** `Applikation=Lgbl` („Landesgesetzblatt nicht
+  authentisch"), up to 2013 for Kärnten, Steiermark, Tirol and Wien and up to
+  2014 for the others (`LGBL_AUTHENTIC_FROM`). `LgblAuth` answers a search of
+  those years with zero hits and no word of the other. It has none of Wien's,
+  and Niederösterreich's stand apart in `LgblNO`. `VonKundmachungsdatum` cuts
+  it by day. Read 30.12.2026 for Burgenland, Salzburg and Steiermark:
+  - Its fields are few: `Lgbl.Fundstelle` („LGBl. Nr. 190/2013 Stück 38",
+    Salzburg's „LGBl Nr 93/2014"), `Lgbl.Typ`, a short `Kurztitel`, the
+    `Kundmachungsdatum`. No Beschluss, no Vorlage, no ELI; the day of the
+    Beschluss stands in the text's first line only.
+  - `Typ` is no proof: ten of Burgenland's Verordnungen are filed as laws.
+  - Some numbers stand twice, once under another one's document, and a few
+    carry a day of another year than their number (`olderEntryOf`,
+    `oncePerNumber` in `server/utils/laender/lgblIndex.ts`).
+  - The address its data gives is that of the files; a reader's page is
+    `Dokument.wxe?Abfrage=Lgbl&Dokumentnummer=…`.
 - **Titles are untidy:** they can start with a space or contain a line feed;
   Kärnten's Kurztitel carry the abbreviation, Tirol puts „Tiroler" last. An old
   version carries the law's present name.

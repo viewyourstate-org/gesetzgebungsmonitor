@@ -14,6 +14,11 @@
  *    text. The candidates are those of the same kind within two years whose
  *    titles nearly equal the find, and the one that holds the draft wins.
  *
+ *  - One from before RIS's authentic Landesgesetzblätter names no
+ *    Regierungsvorlage either (30.12.2026): a Gesetz of then is decided as a
+ *    Verordnung is, by the Landesgesetzblatt's own text, and refuted by it as
+ *    a Vorlage refutes.
+ *
  * Null: nothing is certain, and nothing is compared against it.
  */
 import type { LandCode, LandConsultation, LandKundmachungCertainty, LandLandtag, LandProcedureStep } from '#shared/types'
@@ -24,8 +29,8 @@ import { staleWithin } from '../../cache/stale'
 import { SETTLED_STALE_S, SETTLED_TTL_S } from '../../cache/ttl'
 import { upstreamText } from '../../upstream/fetch'
 import { amendmentChain, followsOn, lastAmendments } from '../amendmentChain'
-import { fetchLgblIndex, lgblFullText, lgblRecord, type LgblRecord } from '../lgblIndex'
-import { lgblWords } from '../lgblSearch'
+import { fetchDraftLgblIndex, lgblFullText, lgblRecord, olderRecord, type LgblRecord } from '../lgblIndex'
+import { lgblWords, type LgblEntry } from '../lgblSearch'
 import { containedIn, MIN_SHINGLES, pickByVorlage, SAME_TITLE_JACCARD, shingles, titleJaccard, VORLAGE_CONTAINED } from '../vorlageMatch'
 import { salzburgDraftsNamed } from '../salzburg'
 import { draftSource, landPdfBytes, pagesOfBytes, pdfLinks, readLgbl, TEXT_POLICY, type ReadText } from './read'
@@ -92,24 +97,31 @@ function soft<T>(reads: Reads, read: Promise<T>, empty: T): Promise<T> {
   })
 }
 
-async function resolveVerordnung(land: LandCode, startedAt: string, titleNr: string, draft: ReadText, reads: Reads): Promise<Decision | null> {
-  const index = await fetchLgblIndex(land)
-  const found = index.find((e) => e.nr === titleNr)
-  if (!found) return null
+/** A draft's title find, and the Landesgesetzblätter of its kind within two years whose titles nearly equal it: each with the share of the draft its text holds. */
+async function scoredByWording(land: LandCode, index: readonly LgblEntry[], found: LgblEntry, startedAt: string, own: ReadonlySet<string>, reads: Reads): Promise<{ candidate: LgblRecord | null; share: number }[]> {
   const until = `${Number(startedAt.slice(0, 4)) + 2}${startedAt.slice(4)}`
   const words = lgblWords(found.titel)
   const candidates = index
     .filter((e) => e.typ === found.typ && e.datum >= startedAt && e.datum <= until && titleJaccard(lgblWords(e.titel), words) >= SAME_TITLE_JACCARD)
     .slice(0, MAX_CANDIDATES)
-  const own = shingles(lawText(draft))
-  if (own.size < MIN_SHINGLES) return null
-  const scored = await Promise.all(candidates.map(async (e) => {
-    const record = await soft(reads, lgblRecord(land, e.nr), null)
+  return Promise.all(candidates.map(async (e) => {
+    const record = e.older ? olderRecord(e) : await soft(reads, lgblRecord(land, e.nr), null)
     const xml = record?.xmlUrl ? await soft(reads, upstreamText(record.xmlUrl, TEXT_POLICY), '') : ''
     return { candidate: record, share: containedIn(own, shingles(xml.replace(/<[^>]+>/g, ' '))) }
   }))
+}
+
+/** By the Landesgesetzblatt's own text: a Verordnung's, and a Gesetz's from before RIS links the Vorlage. Only a Gesetz's is refuted by it, as by its Vorlage (`REFUTED_BELOW`). */
+async function resolveByWording(land: LandCode, kind: LandConsultation['kind'], startedAt: string, titleNr: string, draft: ReadText, reads: Reads): Promise<Decision | 'widerlegt' | null> {
+  const index = await fetchDraftLgblIndex(land)
+  const found = index.find((e) => e.nr === titleNr)
+  const own = shingles(lawText(draft))
+  if (!found || own.size < MIN_SHINGLES) return null
+  const scored = await scoredByWording(land, index, found, startedAt, own, reads)
   const winner = pickByVorlage(scored)
-  return winner ? { record: winner, certainBy: 'wortlaut' } : null
+  if (winner) return { record: winner, certainBy: 'wortlaut' }
+  const refuted = kind === 'gesetz' && reads.complete && draft.units?.length && scored.every((s) => s.candidate?.xmlUrl && s.share < REFUTED_BELOW)
+  return refuted ? 'widerlegt' : null
 }
 
 /**
@@ -187,14 +199,14 @@ async function resolve(land: LandCode, draft: LandConsultation, reads: Reads): P
   const source = draftSource(draft.documents, '')
   if (!source) return null
   const text = await source.read()
-  const found = draft.kind === 'verordnung'
-    ? await resolveVerordnung(land, draft.startedAt, stage.detail, text, reads)
+  const found = draft.kind === 'verordnung' || stage.older
+    ? await resolveByWording(land, draft.kind, draft.startedAt, stage.detail, text, reads)
     : await resolveGesetz(land, draft.id.slice(land.length + 1), draft.startedAt, stage.detail, stage.unique === true, text, reads)
   if (!found || found === 'widerlegt') return found
   return {
     ...found,
     searched: found.record.nr !== stage.detail ? stage.detail : null,
-    landtag: land === 'sbg' ? await soft(reads, salzburgLandtag(found.record, reads), null) : null,
+    landtag: land === 'sbg' && !found.record.older ? await soft(reads, salzburgLandtag(found.record, reads), null) : null,
   }
 }
 

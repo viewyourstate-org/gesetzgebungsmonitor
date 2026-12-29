@@ -36,10 +36,10 @@ export interface LandStationInput {
    */
   page?: 'draft' | 'law'
   /**
-   * How a draft was enacted, where its Land names the Landesgesetzblatt under
-   * it and nothing of the way there (`LandDraftDetail.enacted`, 26.12.2026):
-   * a law's chapters are then a law page's, with no reached station
-   * inferred; a Verordnung passed no Landtag.
+   * How a draft was enacted, where its Landesgesetzblatt is known and nothing
+   * of the way there (`LandDraftDetail.enacted`): a law's chapters are then a
+   * law page's, with no reached station inferred; a Verordnung passed no
+   * Landtag.
    */
   enacted?: Pick<LandEnacted, 'by' | 'from'> | null
   /**
@@ -98,12 +98,13 @@ export function landStationView(input: LandStationInput): LandStationView {
   const isLaw = page === 'law' || input.enacted?.by === 'landtag'
   const noLandtag = !!input.enacted && !isLaw
   const rvStep = steps.find((st) => st.station === 'rv') ?? null
-  /* Whether the rail (`landStations`) shows the stations after the
-     Begutachtung: wherever the Land's record or join gives one; a find of
-     the title search alone shows only the Landesgesetzblatt, unless RIS
-     links it to the Vorlage the record lists. Each station the rail then
-     marks reached has its section here. */
-  const railShowsStations = s !== null && !noLandtag && (s.via !== 'suche' || (s.certainBy !== undefined && rvStep !== null))
+  /* Whether a record of the way behind the stage marks the stations before
+     it reached (`landStations`): wherever the Land's record or join gives
+     one; a find of the title search where a record lists its Vorlage. Of a
+     find without one RIS says how it was enacted (`LandEnacted`), and it has
+     a law's chapters. Each station the rail marks reached has its section
+     here; one it has as unknown says so there, with the way to look. */
+  const railShowsStations = s !== null && !noLandtag && (s.via !== 'suche' || rvStep !== null)
   const reachedWithoutStep = !isLaw && !rvStep && railShowsStations
   const landtagDecided = isLaw || (railShowsStations && (s.station === 'parlament' || s.station === 'bgbl'))
   return {

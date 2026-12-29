@@ -18,6 +18,13 @@
  *
  * What a line replaced becomes is the monitor's finding (`via: 'suche'`),
  * and the page says which number the Land names (`LandStage.named`).
+ *
+ * BEFORE 2015 THE LINE STANDS UNCHALLENGED (30.12.2026). RIS holds each of
+ * the 385 it names in its older collection, under short titles
+ * („Landesbeamten-Besoldungsnovelle 2013") that say too little to be held
+ * against a draft's: `betterThanNamed` would replace eight of them, each by
+ * a wrong one of 2015. Its type is no proof either; ten Verordnungen are
+ * filed as laws. RIS gives the day of the Kundmachung and the page of it.
  */
 import type { LandEnacted, LandLandtag, LandLawRoute, LandProcedureStep, LandStage } from '#shared/types'
 import type { BgldEntry, BgldOutcome } from './burgenland'
@@ -46,11 +53,11 @@ export function bgldDecidedAt(e: LgblEntry): string | null {
 }
 
 /**
- * RIS's index of Burgenland's Landesgesetzblatt begins with this year (every
- * one of the 714 numbers the archive names from it on is there, none of the
- * 385 before; 26.12.2026). A number of an earlier year is the Land's alone; a
- * later one RIS does not have is a misprint or newer than the index held,
- * and no proof that RIS lacks it.
+ * RIS's authentic Landesgesetzblätter of Burgenland begin with this year:
+ * every one of the 714 numbers the archive names from it on is there
+ * (26.12.2026). One RIS does not have is a misprint or newer than the index
+ * held, and no proof that RIS lacks it. An earlier number without an entry
+ * in the older collection is the Land's alone.
  */
 const RIS_FROM = 2015
 
@@ -97,7 +104,7 @@ function betterThanNamed(title: string, named: LgblEntry, hit: LgblEntry | null,
 
 /** The stage of a draft whose Landesgesetzblatt is known: RIS's day and address where RIS holds it, else the Land's own file. */
 function stageOf(nr: string, ris: LgblEntry | null, url: string | null): LandStage {
-  return { station: 'bgbl', label: 'Kundgemacht', detail: nr, date: ris?.datum ?? null, url: ris?.url ?? url }
+  return { station: 'bgbl', label: 'Kundgemacht', detail: nr, date: ris?.datum ?? null, url: ris?.url ?? url, ...(ris?.older ? { older: true as const } : {}) }
 }
 
 /**
@@ -105,9 +112,12 @@ function stageOf(nr: string, ris: LgblEntry | null, url: string | null): LandSta
  * it. A Verordnung's stands in its title only, which can be wrong too
  * (LGBl. Nr. 10/2024 is dated a year early): where title and line differ,
  * three of 408, the later one that is not after the Kundmachung; the line
- * where both are.
+ * where both are. The older collection's titles name no day: the line's
+ * stands, or none where it is after the Kundmachung (seven of 385, the
+ * wrong year mostly).
  */
-function decidedAtOf(outcome: BgldOutcome, ris: LgblEntry | null): string {
+function decidedAtOf(outcome: BgldOutcome, ris: LgblEntry | null): string | null {
+  if (ris?.older) return outcome.decidedAt <= ris.datum ? outcome.decidedAt : null
   const inRis = ris && bgldDecidedAt(ris)
   if (!ris || !inRis) return outcome.decidedAt
   if (isLawEntry(ris)) return inRis
@@ -122,8 +132,8 @@ function decidedAtOf(outcome: BgldOutcome, ris: LgblEntry | null): string {
  */
 function enactedOf(outcome: BgldOutcome, ris: LgblEntry | null): Omit<BgldStand, 'stage'> {
   const decidedAt = decidedAtOf(outcome, ris)
-  const from = ris ? 'ris' as const : 'land' as const
-  const by = ris && isLawEntry(ris) ? 'landtag' : outcome.organ
+  const from = ris && !ris.older ? 'ris' as const : 'land' as const
+  const by = ris && !ris.older && isLawEntry(ris) ? 'landtag' : outcome.organ
   if (by !== 'landtag') return { enacted: { from, by, decidedAt, route: null }, procedure: null, landtag: null }
   const route: LandLawRoute | null = ris?.meta ? routeOf('bgld', ris.meta) : null
   const record = risLawRecord({ route, decidedAt, nr: outcome.nr, date: ris?.datum ?? null, url: ris?.url ?? outcome.url }, ris?.meta ?? null)
@@ -158,7 +168,7 @@ export function bgldStands(entries: readonly BgldEntry[], index: readonly LgblEn
     const hit = search?.state === 'gefunden' && search.stage.detail ? byNr.get(search.stage.detail) ?? null : null
     const law = draft.kind === 'gesetz'
     const sameDay = (byDay.get(outcome.decidedAt) ?? []).filter((e) => isLawEntry(e) === law)
-    const better = ris ? betterThanNamed(draft.title, ris, hit, sameDay) : null
+    const better = ris && !ris.older ? betterThanNamed(draft.title, ris, hit, sameDay) : null
     // The search's own find keeps what the search knows of it: whether it was the only candidate (`LandStage.unique`).
     const unique = better && better === hit && search?.state === 'gefunden' ? search.stage.unique : undefined
     stands[draft.id] = better

@@ -135,6 +135,38 @@ describe('bgldStands — the Land\'s line held against RIS', () => {
   const law = (nr: string, titel: string, datum: string): LgblEntry => ({ nr, typ: 'Landesgesetz', titel, datum, url: null, meta: noFields })
   const vo = (nr: string, titel: string, datum: string): LgblEntry => ({ nr, typ: 'Verordnung', titel, datum, url: null })
 
+  const older = (nr: string, titel: string, datum: string, typ = 'Landesgesetz'): LgblEntry => ({ nr, typ, titel, datum, url: `https://www.ris.bka.gv.at/${nr.replace(/\D+/g, '-')}`, older: true })
+
+  it('takes day and page of a Landesgesetzblatt from before 2015 from RIS\'s older collection, and the rest from the line', () => {
+    const line = { nr: 'LGBl. Nr. 57/2013', decidedAt: '2013-07-11', url: 'https://apps.bgld.gv.at/57.pdf' }
+    const s = stand(entry({ title: 'Entwurf eines Gesetzes, mit dem das Landesbeamten-Dienstrechtsgesetz 1997 geändert wird', line }), [older('LGBl. Nr. 57/2013', 'Landesbeamten-Besoldungsnovelle 2013', '2013-09-05')])!
+    expect(s.stage).toEqual({ station: 'bgbl', label: 'Kundgemacht', detail: 'LGBl. Nr. 57/2013', date: '2013-09-05', url: 'https://www.ris.bka.gv.at/-57-2013', older: true })
+    expect(s.enacted).toEqual({ from: 'land', by: 'landtag', decidedAt: '2013-07-11', route: null })
+  })
+
+  it('never replaces such a line, whatever its short title says and another\'s fits', () => {
+    const title = 'Entwurf eines Gesetzes, mit dem das Burgenländische Baugesetz 1997 geändert wird'
+    const s = stand(entry({ title, line: { nr: 'LGBl. Nr. 11/2013', decidedAt: '2012-12-13' } }), [
+      older('LGBl. Nr. 11/2013', 'Bgld. Bauprodukte- und Marktüberwachungsgesetz', '2013-02-14'),
+      law('LGBl. Nr. 19/2025', `Gesetz vom 24. April 2025, ${title.slice(title.indexOf('mit dem'))}`, '2025-05-02'),
+    ])
+    expect(stageOf(s)).toMatchObject({ detail: 'LGBl. Nr. 11/2013' })
+    expect(stageOf(s).via).toBeUndefined()
+  })
+
+  it('keeps the organ of the line where the older collection files a Verordnung as a law', () => {
+    const s = stand(entry({ kind: 'verordnung', title: 'Entwurf einer Verordnung über Jagdabgaben', line: { nr: 'LGBl. Nr. 9/2010', organ: 'landesregierung', decidedAt: '2010-01-19' } }), [older('LGBl. Nr. 9/2010', 'Jagdabgabenverordnung', '2010-02-04')])!
+    expect(s).toMatchObject({ enacted: { from: 'land', by: 'landesregierung', decidedAt: '2010-01-19' }, procedure: null, landtag: null })
+  })
+
+  it('gives no day of the Beschluss where the line\'s is after the Kundmachung', () => {
+    const s = stand(entry({ title: 'Entwurf eines Gesetzes über Verlautbarungen', line: { nr: 'LGBl. Nr. 2/2011', decidedAt: '2011-12-09' } }), [older('LGBl. Nr. 2/2011', 'Verlautbarungsgesetz', '2011-01-20')])!
+    expect(s.enacted?.decidedAt).toBeNull()
+    expect(landEnactedRow({ from: 'land', by: 'landesregierung', decidedAt: null, route: null })).toEqual({
+      key: 'erlassen', title: 'Erlassen', text: 'von der Landesregierung', gap: { kind: 'unreadable', text: 'der Tag des Beschlusses. Das Land nennt einen, der nach der Kundmachung liegt.' },
+    })
+  })
+
   it('leaves a draft without a line to the title search', () => {
     expect(stand(entry({ title: 'Entwurf eines Gesetzes', line: null }))).toBeUndefined()
   })
@@ -233,9 +265,9 @@ describe('risLawRecord — a law\'s way through the Landtag from RIS\'s fields',
 
 describe('the page of a draft whose Land names its Landesgesetzblatt', () => {
   const stage: LandStage = { station: 'bgbl', label: 'Kundgemacht', detail: 'LGBl. Nr. 19/2025', date: '2025-05-02', url: null }
-  const draft = { land: 'bgld', active: false, startedAt: null, deadline: '2025-02-01', stage } as const
+  const draft = { land: 'bgld', kind: 'gesetz', active: false, startedAt: null, deadline: '2025-02-01', stage } as const
   const enacted = (o: Partial<LandEnacted> = {}): LandEnacted => ({ from: 'ris', by: 'landtag', decidedAt: '2025-04-24', route: { kind: 'vorlage', number: '80', url: null }, ...o })
-  const rail = (e: LandEnacted, s: LandStage = stage) => landStations({ ...draft, stage: s }, null, null, [], 0, null, e)
+  const rail = (e: LandEnacted, s: LandStage = stage) => landStations({ ...draft, stage: s }, { enacted: e })
   const afterFrist = (e: LandEnacted, s?: LandStage) => rail(e, s).slice(2).map((r) => [r.name, r.state, ...lineTexts(r)])
 
   it('shows a law\'s way with the route RIS names', () => {
@@ -249,6 +281,7 @@ describe('the page of a draft whose Land names its Landesgesetzblatt', () => {
 
   it('marks no Vorlage as reached that no source names', () => {
     expect(afterFrist(enacted({ from: 'land', route: null }), { ...stage, date: null })).toEqual([
+      ['Regierungsvorlage', 'unknown', ['Nicht veröffentlicht']],
       ['Landtag', 'done', ['24.04.2025', 'beschlossen']],
       ['Landesgesetzblatt', 'done', ['LGBl. Nr. 19/2025']],
     ])

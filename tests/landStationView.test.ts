@@ -6,7 +6,7 @@
  * its section, with a gap sentence where the record gives nothing for it.
  */
 import { describe, expect, it } from 'vitest'
-import type { LandConsultation, LandLaw, LandProcedureStep, LandStage } from '../shared/types'
+import type { LandConsultation, LandEnacted, LandLaw, LandProcedureStep, LandStage } from '../shared/types'
 import { landStationAnchors, landStationView } from '../app/utils/landStationView'
 import { landFirstTextToLgbl, landLawStations, landStations, landStatusDe } from '../app/utils/spine'
 import { landRouteNumberDe } from '../shared/utils/laender'
@@ -17,28 +17,30 @@ const plenary: LandProcedureStep = { date: '2026-05-20', label: 'Annahme im Land
 const lgblStep: LandProcedureStep = { date: '2026-05-22', label: 'Kundmachung im Landesgesetzblatt LGBl. Nr. 39/2026', url: 'https://example.org/lgbl', station: 'bgbl' }
 const kundgemacht: LandStage = { station: 'bgbl', label: 'Kundgemacht', detail: 'LGBl. Nr. 39/2026', date: '2026-05-22', url: 'https://example.org/lgbl' }
 
-function draft(stage: LandConsultation['stage']): Pick<LandConsultation, 'land' | 'active' | 'startedAt' | 'deadline' | 'stage' | 'lgblSearch' | 'lgblRefuted' | 'fristUnknown'> {
-  return { land: 't', active: false, startedAt: '2026-01-10', deadline: '2026-02-20', stage }
+function draft(stage: LandConsultation['stage']): Pick<LandConsultation, 'land' | 'kind' | 'active' | 'startedAt' | 'deadline' | 'stage' | 'lgblSearch' | 'lgblRefuted' | 'fristUnknown'> {
+  return { land: 't', kind: 'gesetz', active: false, startedAt: '2026-01-10', deadline: '2026-02-20', stage }
 }
 
-const DRAFT_CASES: { name: string; procedure: LandProcedureStep[] | null; stage: LandConsultation['stage'] }[] = [
+const DRAFT_CASES: { name: string; procedure: LandProcedureStep[] | null; stage: LandConsultation['stage']; enacted?: LandEnacted }[] = [
   { name: 'the whole record (Tirol)', procedure: [rv, committee, plenary, lgblStep], stage: kundgemacht },
   { name: 'a Vorlage alone', procedure: [rv], stage: { station: 'rv', label: 'Regierungsvorlage', detail: null, date: '2026-04-22' } },
   { name: 'a Beschluss in a record without its entry step (Oberösterreich)', procedure: [committee, { ...plenary, label: 'Antrag angenommen - einstimmig' }], stage: { station: 'parlament', label: 'Im Landtag beschlossen', detail: 'einstimmig', date: '2026-05-20' } },
   { name: 'a record without a Vorlage step (Tirol, not filed as one)', procedure: [committee, plenary, lgblStep], stage: kundgemacht },
   { name: 'a record with only the Vorlage and the Kundmachung', procedure: [rv, lgblStep], stage: kundgemacht },
   { name: 'a Kundmachung whose number the record does not give (Oberösterreich)', procedure: [rv, committee, plenary, { ...lgblStep, label: 'Kundmachung im Landesgesetzblatt' }], stage: { ...kundgemacht, detail: null, url: null } },
-  { name: 'a Kundmachung the title search found', procedure: null, stage: { ...kundgemacht, via: 'suche' } },
+  { name: 'a Kundmachung the title search found', procedure: [lgblStep], stage: { ...kundgemacht, via: 'suche' }, enacted: { from: 'ris', by: 'landtag', decidedAt: null, route: null } },
+  { name: 'the same, and RIS names its Vorlage', procedure: [rv, plenary, lgblStep], stage: { ...kundgemacht, via: 'suche' }, enacted: { from: 'ris', by: 'landtag', decidedAt: '2026-05-20', route: { kind: 'vorlage', number: '1', url: null } } },
+  { name: 'a search find beside a Vorlage of the Landtag\'s register (Steiermark)', procedure: [rv, lgblStep], stage: { ...kundgemacht, via: 'suche' } },
   { name: 'a search find RIS links to the Vorlage (Salzburg)', procedure: [rv, plenary, lgblStep], stage: { ...kundgemacht, via: 'suche', certainBy: 'vorlage' } },
   { name: 'nothing after the Begutachtung', procedure: null, stage: null },
   { name: 'a stage that could not be told', procedure: null, stage: 'unknown' },
 ]
 
 describe('a Land draft page', () => {
-  it.each(DRAFT_CASES)('links a reached station into its own section: $name', ({ procedure, stage }) => {
-    const view = landStationView({ procedure, stage })
+  it.each(DRAFT_CASES)('links a reached station into its own section: $name', ({ procedure, stage, enacted }) => {
+    const view = landStationView({ procedure, stage, enacted })
     const anchors = landStationAnchors(view)
-    for (const s of landStations(draft(stage), null, procedure)) {
+    for (const s of landStations(draft(stage), { steps: procedure, enacted })) {
       const reached = s.state === 'done' || s.state === 'current'
       if (s.id === 'rv') expect(!!anchors.rv, 'Regierungsvorlage').toBe(reached && s.state === 'done')
       if (s.id === 'parlament' && s.state === 'done') expect(anchors.parlament, 'Landtag').toBe('#landtag')
@@ -149,7 +151,7 @@ describe('what the rail and the sections share', () => {
 
 describe('files that bundle Stellungnahmen (Steiermark, 14.12.2026)', () => {
   const d = { ...draft(undefined), active: false }
-  const begutachtung = (statements: number | null, bundles: number) => landStations(d, statements, null, [], bundles)[1]!.facts
+  const begutachtung = (statements: number | null, bundles: number) => landStations(d, { statementCount: statements, bundleCount: bundles })[1]!.facts
   it('are named beside the count, never added to it, and are no „keine"', () => {
     expect(begutachtung(1, 8)).toContain('1 Stellungnahme und 8 Sammeldateien veröffentlicht')
     expect(begutachtung(0, 1)).toContain('1 Sammeldatei veröffentlicht')
@@ -163,16 +165,16 @@ describe('a draft without a Frist', () => {
   it('where the Land publishes none (Tirol): in Begutachtung, the step current', () => {
     const d = { ...base, fristUnknown: 'notPublished' as const }
     expect(landStatusDe({ ...d, kind: 'verordnung' })).toBe('In Begutachtung, Frist unbekannt')
-    expect(landStations(d, null, null)[1]).toMatchObject({ id: 'begutachtung', state: 'current' })
+    expect(landStations(d)[1]).toMatchObject({ id: 'begutachtung', state: 'current' })
   })
   it('where the Land publishes one the monitor cannot read (Steiermark): no claim that it runs', () => {
     const d = { ...base, fristUnknown: 'outOfScope' as const }
     expect(landStatusDe({ ...d, kind: 'gesetz' })).toBe('Frist unbekannt')
-    expect(landStations(d, null, null)[1]).toMatchObject({ id: 'begutachtung', state: 'done', facts: expect.arrayContaining(['Frist unbekannt']) })
+    expect(landStations(d)[1]).toMatchObject({ id: 'begutachtung', state: 'done', facts: expect.arrayContaining(['Frist unbekannt']) })
   })
   it('has „noch keine" Stellungnahmen, as the list further down the page: the Begutachtung may still run', () => {
     for (const fristUnknown of ['notPublished', 'outOfScope'] as const) {
-      expect(landStations({ ...base, fristUnknown }, 0)[1]!.facts).toEqual(['Frist unbekannt', 'noch keine Stellungnahmen veröffentlicht'])
+      expect(landStations({ ...base, fristUnknown }, { statementCount: 0 })[1]!.facts).toEqual(['Frist unbekannt', 'noch keine Stellungnahmen veröffentlicht'])
     }
   })
 })

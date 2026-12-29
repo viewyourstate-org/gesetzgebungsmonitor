@@ -51,7 +51,7 @@ import { RESOLVED, resolveKundmachung, type KundmachungVerdict } from './texts/k
 /** What the page decided, as much of it as a list row shows. */
 export type ListVerdict =
   | { kind: 'widerlegt' }
-  | { kind: 'entschieden'; stage: Required<Pick<LandStage, 'detail' | 'certainBy'>> & Pick<LandStage, 'date' | 'url' | 'searched'> }
+  | { kind: 'entschieden'; stage: Required<Pick<LandStage, 'detail' | 'certainBy'>> & Pick<LandStage, 'date' | 'url' | 'searched' | 'older'> }
 
 /** The page's decision in the list's terms; null where it decided nothing. */
 export function listVerdictOf(resolved: KundmachungVerdict, stage: LandStage): ListVerdict | null {
@@ -65,6 +65,7 @@ export function listVerdictOf(resolved: KundmachungVerdict, stage: LandStage): L
       url: resolved.record.url ?? stage.url,
       certainBy: resolved.certainBy,
       ...(resolved.searched ? { searched: resolved.searched } : {}),
+      ...(resolved.record.older ? { older: true as const } : {}),
     },
   }
 }
@@ -79,7 +80,9 @@ export function withVerdict(d: LandConsultation, v: ListVerdict | null | undefin
   const s = d.stage
   if (!v || !s || s === 'unknown' || !s.detail) return d
   if (v.kind === 'widerlegt') return { ...d, stage: undefined, lgblSearch: 'widerlegt', lgblRefuted: s.detail }
-  return { ...d, stage: { ...s, ...v.stage } }
+  // Which of RIS's collections holds it is the decided one's, not the find's.
+  const { older: _, ...found } = s
+  return { ...d, stage: { ...found, ...v.stage } }
 }
 
 /** Whether the page decides this draft's find by text — the drafts the map holds. */

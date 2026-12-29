@@ -16,7 +16,7 @@ const REWRITTEN = 'Im § 24 entfällt der Abs 2 und die Landesregierung hat jäh
 const vorlagen = vi.hoisted(() => new Map<string, { text: string; links: string[] | null }>())
 const records = vi.hoisted(() => new Map<string, unknown>())
 vi.mock('../server/utils/laender/lgblIndex', () => ({
-  fetchLgblIndex: async () => [],
+  fetchDraftLgblIndex: async () => [],
   lgblRecord: async (_: string, nr: string) => records.get(nr) ?? null,
   lgblFullText: async () => [...records.values()].slice(1),
 }))

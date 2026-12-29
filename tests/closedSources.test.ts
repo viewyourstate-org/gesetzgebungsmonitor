@@ -38,7 +38,7 @@ import { WEGE } from '../app/utils/wege'
 
 /** Kärnten's gazette as RIS gives it, with one law: the one read a Land's laws need here. */
 const LGBL: LgblEntry = { nr: 'LGBl. Nr. 12/2026', typ: 'Landesgesetz', titel: 'Gesetz, mit dem die Kärntner Bauordnung 1996 geändert wird', datum: '2026-03-02', url: 'https://www.ris.bka.gv.at/eli/lgbl/KA/2026/12/20260302', meta: { kurztitel: null, beschluss: null, periode: null, vorlage: null, vorlageUrl: null, antrag: null, antragUrl: null, ausschuss: null, ausschussUrl: null, materialien: null, materialienUrl: null } }
-vi.mock('../server/utils/laender/lgblIndex', async (actual) => ({ ...(await actual<typeof LgblIndex>()), fetchLgblIndex: vi.fn(async () => [LGBL]) }))
+vi.mock('../server/utils/laender/lgblIndex', async (actual) => ({ ...(await actual<typeof LgblIndex>()), fetchLgblIndex: vi.fn(async () => [LGBL]), fetchDraftLgblIndex: vi.fn(async () => [LGBL]) }))
 
 vi.stubGlobal('defineCachedFunction', <A extends unknown[], R>(fn: (...args: A) => R) => fn)
 vi.stubGlobal('defineEventHandler', <T>(handler: T) => handler)

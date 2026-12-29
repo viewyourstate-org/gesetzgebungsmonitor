@@ -48,7 +48,8 @@
  *
  * MEASURED 26.12.2026, the archive of 2007–2026:
  *  - the line stands under 1,099 of 1,166 closed drafts, none in a form not
- *    read; 714 of the numbers are in RIS, 385 are from before 2015. Eight are
+ *    read; 714 of the numbers are among RIS's authentic ones, the 385 from
+ *    before 2015 in its older collection (30.12.2026). Eight are
  *    replaced (`--texts`): each replacement holds 0.69–0.90 of the draft's
  *    five-word runs, the number the Land names at most 0.22.
  *
@@ -142,11 +143,10 @@ for (const kind of KINDS) {
 // The modules define their Nitro caches at load: the identity stands in.
 Object.assign(globalThis, { defineCachedFunction: <A extends unknown[], T>(fn: (...a: A) => Promise<T>) => fn })
 const lgblIndex = await import('../../server/utils/laender/lgblIndex')
-const index = await saved<LgblEntry[]>('ris-lgbl-index.json', () => lgblIndex.fetchLgblIndex('bgld'))
+const index = await saved<LgblEntry[]>('ris-lgbl-index-both.json', () => lgblIndex.fetchDraftLgblIndex('bgld'))
 sayMissing()
 
 const byNr = new Map((index ?? []).map((e) => [e.nr, e]))
-const risFrom = (index ?? []).reduce((min, e) => (e.datum < min ? e.datum : min), '9999')
 const found = matchLgbl(entries.map((e) => e.draft), index ?? [], todayIso())
 const stands = bgldStands(entries, index ?? [], todayIso())
 /** The stage and the number the Land names, where the draft's line was replaced; null otherwise. */
@@ -180,9 +180,12 @@ for (const kind of KINDS) {
       add(`  ${o.organ}`)
       const ris = byNr.get(o.nr)
       if (!ris) {
-        const before = Number(o.nr.slice(-4)) < Number(risFrom.slice(0, 4))
-        add(before ? 'LGBl vor RIS' : 'LGBl fehlt im RIS')
-        if (!before) problems.push('fehlt im RIS')
+        add('LGBl fehlt im RIS')
+        problems.push('fehlt im RIS')
+      } else if (ris.older) {
+        // Its type and short title are no proof against the line (`bgldKundmachung.ts`).
+        add('LGBl in RIS\'s älterer Sammlung')
+        if (o.decidedAt > ris.datum) problems.push('Beschlusstag nach der Kundmachung')
       } else {
         add('LGBl im RIS')
         const decided = lawDecidedAt(ris)

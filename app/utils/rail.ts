@@ -19,8 +19,12 @@ export type StationId = 'entwurf' | 'begutachtung' | 'rv' | 'parlament' | 'bgbl'
  *  marks the lack of a record — and, since 10.11.2026, the pale
  *  Begutachtung of a law without a draft: a step that did not take place
  *  or cannot be told (`begutachtungStation`). The SpineRail draws it hollow
- *  and grey, the facts say which in words. */
-export type StationState = 'done' | 'current' | 'open' | 'never'
+ *  and grey, the facts say which in words.
+ *  unknown: nobody can tell from here whether the text got there, because
+ *  the monitor has no record of the station (30.12.2026, a Land's draft past
+ *  its Begutachtung); its facts say whose gap it is. The strip of a list's
+ *  row knew the state first (`entryPath.ts`). */
+export type StationState = 'done' | 'current' | 'open' | 'never' | 'unknown'
 
 /** All three are in use since 17.09.2026: the diff endpoint takes a pair of
  *  stations (`?von=…&bis=…`), so the Parlament station hands out the
@@ -197,18 +201,23 @@ export function beyondJoinEnd(list: readonly Pick<Station, 'state' | 'joinEnd'>[
  * Landesgesetzblatt row there announced „ausstehend", and until 28.12.2026
  * nothing, while the same station on a list's row was „Unbekannt"
  * (maintainer's decision: one word for it on both).
+ *
+ * A station nobody can tell of (`unknown`) says why and silences nothing:
+ * behind a Landtag the monitor does not read, it still searched the
+ * Landesgesetzblatt.
  */
 export function railSpeech(list: readonly Station[]): RailSpeech[] {
   const reached = (s: Station) => s.state === 'done' || s.state === 'current'
+  const ahead = (s: Station) => !reached(s) && s.state !== 'unknown'
   return list.map((s, i) => {
     const before = list.slice(0, i)
     const pastJoin = !reached(s) && before.some((earlier) => earlier.joinEnd)
-    const silent = pastJoin || (!reached(s) && before.some((earlier) => !reached(earlier) && !earlier.trail))
+    const silent = pastJoin || (ahead(s) && before.some((earlier) => ahead(earlier) && !earlier.trail))
     const lines = silent ? [] : stationLines(s)
     return {
       silent,
       lines,
-      announce: lines.length ? null : pastJoin ? 'unbekannt' : s.state === 'open' ? 'ausstehend' : s.state === 'never' ? 'nicht erreicht' : null,
+      announce: lines.length ? null : pastJoin || s.state === 'unknown' ? 'unbekannt' : s.state === 'open' ? 'ausstehend' : s.state === 'never' ? 'nicht erreicht' : null,
     }
   })
 }
@@ -218,7 +227,7 @@ export function railSpeech(list: readonly Station[]): RailSpeech[] {
  * stands on none, the last one it reached. Exactly one per bar — this is
  * what the yellow dot marks.
  */
-export function markedStation(list: Station[]): StationId | null {
+export function markedStation(list: readonly Station[]): StationId | null {
   const current = list.find((s) => s.state === 'current')
   if (current) return current.id
   const done = list.filter((s) => s.state === 'done')

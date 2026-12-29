@@ -29,7 +29,7 @@
  * XXV–XXVIII the rule says it of 41 of Salzburg's 452 laws, all of them
  * Initiativanträge (10.11.2026).
  */
-import type { LandCode, LandConsultation, LandLandtag, LandLaw, LandLawBegutachtung, LandLawLinkedDoc, LandLawRoute, LandProcedureStep } from '#shared/types'
+import type { LandCode, LandConsultation, LandDraftDetail, LandLandtag, LandLaw, LandLawBegutachtung, LandLawLinkedDoc, LandLawRoute, LandProcedureStep } from '#shared/types'
 import { landRouteNumberDe, lgblParts, stageLgbl } from '#shared/utils/laender'
 import { isSafeLinkHref, safeExternalUrl } from '#shared/utils/safeExternalUrl'
 import { documentStep, landDocumentName } from './documentName'
@@ -178,6 +178,34 @@ export function risLawRecord(
     landtag: law.decidedAt || report
       ? { committee: null, subcommittee: false, report, motions: [], decision: law.decidedAt ? { date: law.decidedAt, vote: null } : null }
       : null,
+  }
+}
+
+/** What a page knows of a draft past its Begutachtung (`LandDraftDetail`). */
+type LandWay = Pick<LandDraftDetail, 'procedure' | 'landtag' | 'enacted'>
+
+/**
+ * The way of a Gesetz whose Landesgesetzblatt the monitor found, from RIS's
+ * fields about that one: a law passed the Landtag, and RIS often says when
+ * and as what it came there (30.12.2026). Until then the page of such a
+ * draft went from the Begutachtung straight to the Landesgesetzblatt, as
+ * though the Landtag had no part in it.
+ *
+ * It rests on the find, which the page says under the Landesgesetzblatt. A
+ * Vorlage the Landtag's own register gave (Steiermark's) stands before it,
+ * and RIS adds the Beschluss alone.
+ */
+export function wayOfFind(land: LandCode, way: LandWay, law: LgblEntry, decidedAt: string | null): LandWay {
+  const route = law.meta ? routeOf(land, law.meta) : null
+  const record = risLawRecord({ route, decidedAt, nr: law.nr, date: law.datum, url: law.url }, law.meta ?? null)
+  if (!way.procedure?.length) return { enacted: { from: 'ris', by: 'landtag', decidedAt, route }, ...record }
+  return {
+    ...way,
+    procedure: [
+      ...way.procedure,
+      ...record.procedure.flatMap((s) => (s.station === 'parlament' ? [{ ...s, label: 'Beschluss des Landtags, laut Landesgesetzblatt' }] : s.station === 'bgbl' ? [s] : [])),
+    ],
+    landtag: way.landtag ?? (record.landtag && { ...record.landtag, decisionFrom: 'ris' }),
   }
 }
 

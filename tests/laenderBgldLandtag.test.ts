@@ -48,7 +48,7 @@ describe('a draft\'s page while the register is not read', () => {
     expect(bgldUnreadGap({ ...ended('2022-01-31'), enacted, landtag: landtag('2022-04-07') }).chainGap).toMatchObject({ station: 'parlament', kind: 'unavailable' })
     expect(bgldUnreadGap({ ...ended('2026-05-11'), landtag: null }).chainGap).toMatchObject({ station: 'rv', kind: 'unavailable' })
     expect(bgldUnreadGap({ ...ended(null), landtag: null }).chainGap).toMatchObject({ station: 'rv', kind: 'unavailable' })
-    expect(landVoteGapDe('bgld', { report: null, decision: { date: '2022-04-07', vote: null } }, true, true)).toMatch(/^Gerade nicht abrufbar: das Register des Burgenländischen Landtags/)
+    expect(landVoteGapDe('bgld', { report: null, decision: { date: '2022-04-07', vote: null } }, 'ris', true)).toMatch(/^Gerade nicht abrufbar: das Register des Burgenländischen Landtags/)
   })
 
   it('says nothing of a law passed before the register\'s new form: its vote is not read later either', () => {

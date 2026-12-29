@@ -131,13 +131,13 @@ import { coldReads } from './coldReads'
 import { draftKindOfTitle } from './draftKind'
 import { LandSession, LandSiteBlockedError } from './session'
 import { pagesOfBytes, pdfPages } from './texts/read'
-import { fetchLgblIndex } from './lgblIndex'
+import { fetchDraftLgblIndex, fetchLgblIndex, olderDecidedAt } from './lgblIndex'
 import { hasTgu } from './landTguService'
 import { resolveKundmachung } from './texts/kundmachung'
 import { listVerdictOf, withListVerdicts, withVerdict, type VerdictsRead } from './verdicts'
 import { comparisonsOf, type LandDraftRecord } from './texts/stations'
 import { lawDecidedAt, lgblSearchDay, matchLgbl, oneDraftPerLgbl, type LgblEntry, type LgblResult } from './lgblSearch'
-import { landJoinsOf, registerCoversFrom } from './landLaws'
+import { landJoinsOf, registerCoversFrom, wayOfFind } from './landLaws'
 
 const LAND_POLICY: UpstreamPolicy = {
   timeoutMs: 15_000,
@@ -1100,7 +1100,7 @@ const bgldRegisterRead = () => bgldRegister().catch((err: unknown) => {
 async function bgldMatch(): Promise<BgldMatch | null> {
   const register = await withinBudget(bgldRegisterRead(), BGLD_CHAIN_BUDGET_MS)
   if (!register) return null
-  const rest = Promise.all([bgldAll(), fetchLgblIndex('bgld')])
+  const rest = Promise.all([bgldAll(), fetchDraftLgblIndex('bgld')])
     .then(([all, index]): BgldMatch => ({ register, finds: bgldFindsByTitle(all, register), index }))
   return withinBudget(rest.catch(bgldRegisterFailed), BGLD_CHAIN_BUDGET_MS)
 }
@@ -1118,7 +1118,7 @@ function bgldLinesKey(entries: readonly BgldEntry[]): string {
  * be read: the drafts then say so (`bgldDraft`).
  */
 const bgldStandsHeld = defineCachedFunction(
-  async (entries: BgldEntry[]): Promise<Record<string, BgldStand>> => bgldStands(entries, await fetchLgblIndex('bgld'), todayIso()),
+  async (entries: BgldEntry[]): Promise<Record<string, BgldStand>> => bgldStands(entries, await fetchDraftLgblIndex('bgld'), todayIso()),
   { name: 'land-bgld-stands', base: DERIVED_CACHE, getKey: bgldLinesKey, maxAge: UPSTREAM_LIST_TTL_S, swr: false },
 )
 
@@ -1155,7 +1155,7 @@ const burgenland: LandReader = {
   listStages: async (rows) => {
     const read = await settleWithinBudget(takingStale(bgldRegisterRead), BGLD_LIST_BUDGET_MS)
     if (read.state !== 'answered') return bgldListUnread(rows, landtagUnreadOf(read))
-    const index = await withinBudget(fetchLgblIndex('bgld').catch(bgldRegisterFailed), BGLD_LIST_BUDGET_MS)
+    const index = await withinBudget(fetchDraftLgblIndex('bgld').catch(bgldRegisterFailed), BGLD_LIST_BUDGET_MS)
     return index ? bgldListStages(rows, read.value, bgldFindsByTitle(rows, read.value), index) : rows
   },
   detail: async (number) => {
@@ -1511,7 +1511,7 @@ async function stmkChain(period: StmkPeriod, ref: string): Promise<StmkChain> {
   const landtag = await withinBudget((async () => {
     const rows = stmkBeschlussRowsOf(find.vorlage, await stmkBeschlussRows(vp))
     if (rows.length !== 1) return { rows, beschluss: undefined, lgbl: null }
-    const [beschluss, lgbl] = await Promise.all([stmkBeschluss(vp, rows[0]!.ref), fetchLgblIndex('stmk').catch(() => null)])
+    const [beschluss, lgbl] = await Promise.all([stmkBeschluss(vp, rows[0]!.ref), fetchDraftLgblIndex('stmk').catch(() => null)])
     return { rows, beschluss, lgbl }
   })(), STMK_CHAIN_BUDGET_MS)
   return stmkChainOf(find, landtag?.rows, landtag?.beschluss, landtag?.lgbl ?? null, STMK_PERIODS, lawDecidedAt)
@@ -1858,6 +1858,14 @@ type LgblAssignment = Gathered<Record<string, LgblResult>>
 const INCOMPLETE_ASSIGNMENT_MS = 5 * 60 * 1000
 
 /**
+ * The search reaches two days ahead, past the day and a quarter it is held
+ * at most: a draft whose Frist ends meanwhile was left out of it, and its page
+ * said „Nicht im Monitor" on the day after (seen 30.12.2026). Whoever lays
+ * the answer on a draft asks `lgblSearchDay` for its own day.
+ */
+const searchedUntil = () => todayIso(new Date(Date.now() + 2 * 24 * 60 * 60 * 1000))
+
+/**
  * One Land's drafts against its Landesgesetzblatt, all at once and held like
  * the index it reads: the list and the draft page read the same answer,
  * and a page view does not redo two thousand comparisons. Where an archive
@@ -1868,9 +1876,9 @@ const INCOMPLETE_ASSIGNMENT_MS = 5 * 60 * 1000
 const lgblAssignment = defineCachedFunction(
   async (land: LandCode): Promise<LgblAssignment> => {
     const reader = readerOf(land)
-    const [drafts, unread, index] = await Promise.all([reader.all(), reader.unreadEntries?.() ?? [], fetchLgblIndex(land)])
+    const [drafts, unread, index] = await Promise.all([reader.all(), reader.unreadEntries?.() ?? [], fetchDraftLgblIndex(land)])
     const searched = drafts.filter((d) => !(oneDraftPerLgbl(d) && unread.some((e) => e.archiveOf === d.kind)))
-    return { value: Object.fromEntries(matchLgbl(searched, index, todayIso())), complete: !unread.length }
+    return { value: Object.fromEntries(matchLgbl(searched, index, searchedUntil())), complete: !unread.length }
   },
   // The shape changed on 26.12.2026 (a bare record before), and with it the name.
   { name: 'land-lgbl-assignment-2', base: DERIVED_CACHE, getKey: (land: LandCode) => land, ...staleWithin(DAY_SCALE_TTL_S, DAY_STALE_S, keepIncompleteFor(INCOMPLETE_ASSIGNMENT_MS)) },
@@ -1908,11 +1916,11 @@ async function withLgblSearch(read: Promise<LandConsultation[]>, search: Promise
   if (!drafts.some((d) => lgblSearchDay(d, today))) return drafts
   const results = await search
   return drafts.map((d) => {
-    if (d.stage !== undefined) return d
+    if (!lgblSearchDay(d, today)) return d
     const r = results?.value[d.id]
     if (r?.state === 'gefunden') return { ...d, stage: r.stage }
     if (r) return { ...d, lgblSearch: r.state }
-    return !results?.complete && !d.active && lgblSearchDay(d, today) ? { ...d, lgblSearch: 'nicht-abrufbar' as const } : d
+    return !results?.complete && !d.active ? { ...d, lgblSearch: 'nicht-abrufbar' as const } : d
   })
 }
 
@@ -2124,7 +2132,24 @@ export async function readLandDraft(land: LandCode, number: string, opts: { chai
   if (resolved && resolved !== 'widerlegt' && resolved.landtag && !detail.procedure) {
     detail = { ...detail, procedure: resolved.landtag.procedure, landtag: resolved.landtag.landtag }
   }
+  detail = await withWayOfFind(land, detail)
   return { ...detail, comparisons: comparisonsOf(land, detail, hasTgu(land, detail.draft.documents)) }
+}
+
+/**
+ * The Landtag's part of a Gesetz whose Landesgesetzblatt the monitor found,
+ * where no record of the Landtag gave it (`wayOfFind`). Without RIS's answer
+ * the page stays as it is: the find stands, and what lies before it says
+ * that the monitor does not have it.
+ */
+async function withWayOfFind(land: LandCode, detail: LandDraftRecord): Promise<LandDraftRecord> {
+  const { stage, kind } = detail.draft
+  if (kind !== 'gesetz' || detail.enacted || !stage || stage === 'unknown' || stage.station !== 'bgbl' || stage.via !== 'suche') return detail
+  if (detail.procedure?.some((s) => s.station === 'parlament')) return detail
+  const law = (await fetchDraftLgblIndex(land).catch(() => null))?.find((e) => e.nr === stage.detail)
+  if (!law) return detail
+  const decidedAt = lawDecidedAt(law) ?? (law.older ? await olderDecidedAt(law).catch(() => null) : null)
+  return { ...detail, ...wayOfFind(land, detail, law, decidedAt) }
 }
 
 type LandJoins = {
@@ -2164,12 +2189,13 @@ export async function landJoins(land: LandCode): Promise<LandJoins | null> {
 
 async function readLandJoins(land: LandCode): Promise<LandJoins> {
   // First, and for itself: a reader whose stages rest on the index goes on without it (Burgenland, `bgldStandsOf`), and its joins would be missing in silence.
-  await fetchLgblIndex(land)
+  await fetchDraftLgblIndex(land)
   const reader = readerOf(land)
   const [drafts, assigned] = await Promise.all([reader.all(), lgblAssigned(land)])
   // As the lists show them (`readLaenderInWindow`): a stage the Landtag's register gives stands over the title search's find.
+  const today = todayIso()
   const laid = withLandActiveOn(drafts).map((d) => {
-    const found = d.stage === undefined ? assigned.value[d.id] : undefined
+    const found = lgblSearchDay(d, today) ? assigned.value[d.id] : undefined
     return found?.state === 'gefunden' ? { ...d, stage: found.stage } : d
   })
   const staged = reader.listStages ? await reader.listStages(laid) : laid

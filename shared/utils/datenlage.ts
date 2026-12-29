@@ -148,7 +148,7 @@ const LAND_STATE: Record<LandCode, Record<CoverageRow, StateAndText>> = {
     tgu: ['partialNone', 'selten beigelegt'],
     // The register holds the Vorlage of all 146 laws since 2022 and the text the Landtag passed
     // of 128 of the 141 decided (`pnpm harness:bgld-landtag`, 27.12.2026); neither names the draft.
-    // RIS holds the Landesgesetzblatt's text from 2015 on (`bgldKundmachung.ts`).
+    // The Landesgesetzblatt's text is read from 2015 on; RIS's older collection holds those before (`lgblCollections.ts`).
     texts: ['partialPart', 'Vorlage und beschlossener Text stehen im Register des Landtags, der beschlossene nicht bei jedem Gesetz; der Monitor liest beide seit 2022, das Gesetzblatt seit 2015'],
     // Sample of 14.12.2026: the archive of 2024, its first page, links 37 Stellungnahmen under
     // Gesetzesentwürfe and 20 under Verordnungsentwürfe; the two running drafts none yet.

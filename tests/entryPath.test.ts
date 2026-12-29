@@ -55,7 +55,6 @@ import { markedStation, type Station } from '../app/utils/rail'
 import { viewOfDraft, viewOfLaw, viewOfRow } from '../app/utils/entryView'
 import { hitOfEntry } from '../app/utils/siteSearch'
 import { viewAdmitsOpenVorlage } from '../shared/utils/draftList/view'
-import { LAND_CODES, PAGE_READS_LANDTAG } from '../shared/utils/laender'
 import { joinLandAntraege } from '../shared/utils/landAntraege'
 import { draftSummary, risConsultation } from './helpers/builders'
 
@@ -94,7 +93,7 @@ function expectSame(path: EntryPath | null, rail: Station[], { reached = [] }: {
 /** A row that settles every station: the strip is the rail, unknown only what the rail itself draws so. */
 function expectWhole(path: EntryPath | null, rail: Station[]) {
   expectSame(path, rail)
-  expect(path!.map((d) => [d.id, isUnknown(d)])).toEqual(rail.map((s) => [s.id, s.trail === 'unknown']))
+  expect(path!.map((d) => [d.id, isUnknown(d)])).toEqual(rail.map((s) => [s.id, s.trail === 'unknown' || s.state === 'unknown']))
 }
 
 /** The strip as one line: `X` reached, `*` marked, `o` hollow; `-` ink, ` ` pale, `?` unknown between them. */
@@ -535,22 +534,25 @@ describe('a Land\'s draft', () => {
 
   it('in Begutachtung, with the Land\'s own record and without', () => {
     const followed = land({ active: true, stage: null })
-    expectWhole(pathOfLand(followed), landStations(followed, 4))
+    expectWhole(pathOfLand(followed), landStations(followed, { statementCount: 4 }))
     expect(drawn(pathOfLand(followed))).toBe('X-* o o o')
-    const three = land({ land: 'w', active: true })
-    expectWhole(pathOfLand(three), landStations(three, 0))
+    const unfollowed = land({ land: 'w', active: true })
+    expectWhole(pathOfLand(unfollowed), landStations(unfollowed))
+    expect(drawn(pathOfLand(unfollowed))).toBe('X-* o o o')
+    const three = land({ land: 'w', kind: 'verordnung', active: true })
+    expectWhole(pathOfLand(three), landStations(three, { statementCount: 0 }))
     expect(drawn(pathOfLand(three))).toBe('X-* o')
   })
 
   it('through the Landtag, by the Land\'s record, the page with its steps', () => {
     const waiting = land({ stage: null })
-    expectWhole(pathOfLand(waiting), landStations(waiting, null, []))
+    expectWhole(pathOfLand(waiting), landStations(waiting))
     const inLandtag = land({ stage: stage() })
-    expectWhole(pathOfLand(inLandtag), landStations(inLandtag, null, STEPS.slice(0, 1)))
+    expectWhole(pathOfLand(inLandtag), landStations(inLandtag, { steps: STEPS.slice(0, 1) }))
     const decided = land({ stage: stage({ station: 'parlament', date: '2026-04-09' }) })
-    expectWhole(pathOfLand(decided), landStations(decided, null, STEPS))
+    expectWhole(pathOfLand(decided), landStations(decided, { steps: STEPS }))
     const promulgated = land({ stage: stage({ station: 'bgbl', detail: 'LGBl. Nr. 41/2026', date: '2026-05-04' }) })
-    expectWhole(pathOfLand(promulgated), landStations(promulgated, null, STEPS))
+    expectWhole(pathOfLand(promulgated), landStations(promulgated, { steps: STEPS }))
     expect(drawn(pathOfLand(promulgated))).toBe('X-X-X-X-*')
   })
 
@@ -559,27 +561,31 @@ describe('a Land\'s draft', () => {
     expectWhole(pathOfLand(found), landStations(found))
     expect(drawn(pathOfLand(found))).toBe('X-X-*')
     const named = land({ land: 'bgld', kind: 'verordnung', stage: stage({ station: 'bgbl', detail: 'LGBl. Nr. 19/2025', date: null }) })
-    expectWhole(pathOfLand(named), landStations(named, null, null, [], 0, null, { from: 'ris', by: 'landesregierung', decidedAt: '2025-04-24', route: null }))
+    expectWhole(pathOfLand(named), landStations(named, { enacted: { from: 'ris', by: 'landesregierung', decidedAt: '2025-04-24', route: null } }))
   })
 
   it('a Gesetz whose Landesgesetzblatt was made certain by its Vorlage', () => {
     const certain = land({ land: 'sbg', stage: stage({ station: 'bgbl', detail: 'LGBl. Nr. 143/2026', via: 'suche', certainBy: 'vorlage' }) })
-    expectWhole(pathOfLand(certain), landStations(certain, null, STEPS))
+    expectWhole(pathOfLand(certain), landStations(certain, { steps: STEPS }))
     expect(pathOfLand(certain)).toHaveLength(5)
   })
 
   /** The page of a Gesetz whose Landesgesetzblatt RIS leads back to the Landtag (Burgenland, `LandEnacted`). */
   const enactedPage = (c: LandConsultation, route: LandEnacted['route'], steps = STEPS) =>
-    landStations(c, null, steps, [], 0, null, { from: 'ris', by: 'landtag', decidedAt: '2026-04-09', route })
+    landStations(c, { steps, enacted: { from: 'ris', by: 'landtag', decidedAt: '2026-04-09', route } })
   const BGBL_STAGE = stage({ station: 'bgbl', detail: 'LGBl. Nr. 19/2025', date: '2026-05-04' })
 
   it('no Kundmachung found, or the search did not answer: unknown, never awaited', () => {
     for (const lgblSearch of ['nicht-gefunden', 'widerlegt', 'vor-ris', 'nicht-abrufbar', undefined] as const) {
-      const c = land({ land: 'w', lgblSearch })
+      const c = land({ land: 'w', kind: 'verordnung', lgblSearch })
       const path = pathOfLand(c)
       expectSame(path, landStations(c))
       expect(drawn(path)).toBe('X-*?o')
       expect(entryPathDe(path)).toBe('Erreicht: Entwurf, Begutachtung. Unbekannt: Landesgesetzblatt.')
+      // A Gesetz: its page has the same five, and the same mark.
+      const gesetz = land({ land: 'w', lgblSearch })
+      expectWhole(pathOfLand(gesetz), landStations(gesetz))
+      expect(drawn(pathOfLand(gesetz))).toBe('X-*?o?o?o')
     }
   })
 
@@ -602,7 +608,7 @@ describe('a Land\'s draft', () => {
       const path = pathOfLand(c)
       expectSame(path, landStations(c))
       expectSame(path, landStations({ ...c, stage: null }))
-      expectSame(path, landStations({ ...c, stage: stage() }, null, STEPS.slice(0, 1)))
+      expectSame(path, landStations({ ...c, stage: stage() }, { steps: STEPS.slice(0, 1) }))
       expect(drawn(path)).toBe('X-*?o?o?o')
     }
     expect(entryPathDe(pathOfLand(land({ stage: 'unknown' })))).toBe('Erreicht: Entwurf, Begutachtung. Unbekannt: Regierungsvorlage, Landtag, Landesgesetzblatt.')
@@ -612,24 +618,24 @@ describe('a Land\'s draft', () => {
 
   it('after a station of our own join: not found is unknown, never pending', () => {
     const vorlage = land({ land: 'ktn', stage: stage({ joined: true }), lgblSearch: 'nicht-gefunden' })
-    expectSame(pathOfLand(vorlage), landStations(vorlage, null, STEPS.slice(0, 1)))
+    expectSame(pathOfLand(vorlage), landStations(vorlage, { steps: STEPS.slice(0, 1) }))
     expect(drawn(pathOfLand(vorlage))).toBe('X-X-*?o?o')
     expect(entryPathDe(pathOfLand(vorlage))).toBe('Erreicht: Entwurf, Begutachtung, Regierungsvorlage. Unbekannt: Landtag, Landesgesetzblatt.')
     const decided = land({ land: 'ktn', stage: stage({ station: 'parlament', date: '2026-04-09', joined: true }), lgblSearch: 'nicht-gefunden' })
-    expectSame(pathOfLand(decided), landStations(decided, null, STEPS))
+    expectSame(pathOfLand(decided), landStations(decided, { steps: STEPS }))
     expect(drawn(pathOfLand(decided))).toBe('X-X-X-*?o')
     expect(entryPathDe(pathOfLand(decided))).toBe('Erreicht: Entwurf, Begutachtung, Regierungsvorlage, Landtag. Unbekannt: Landesgesetzblatt.')
   })
 
   it('decided while the search for its Kundmachung did not answer: unknown, too', () => {
     const c = land({ stage: stage({ station: 'parlament', date: '2026-04-09' }), lgblSearch: 'nicht-abrufbar' })
-    expectSame(pathOfLand(c), landStations(c, null, STEPS))
+    expectSame(pathOfLand(c), landStations(c, { steps: STEPS }))
     expect(drawn(pathOfLand(c))).toBe('X-X-X-*?o')
   })
 
   it('voted down in the Landtag: there, and the Landesgesetzblatt not reached, as on the page\'s bar', () => {
     const c = land({ land: 'bgld', stage: stage({ label: 'Im Landtag abgelehnt', date: '2026-04-09', refused: true }) })
-    const rail = landStations(c, null, STEPS.slice(0, 1))
+    const rail = landStations(c, { steps: STEPS.slice(0, 1) })
     expect(rail[3]).toMatchObject({ id: 'parlament', state: 'current' })
     expect(rail[4]).toMatchObject({ id: 'bgbl', state: 'never' })
     expectSame(pathOfLand(c), rail, { reached: ['parlament'] })
@@ -638,19 +644,19 @@ describe('a Land\'s draft', () => {
     expect(entryPathDe(pathOfLand(c))).toBe('Erreicht: Entwurf, Begutachtung, Regierungsvorlage, Landtag. Nicht erreicht: Landesgesetzblatt.')
   })
 
-  it('a Gesetz in the Landesgesetzblatt whose page may add the way there: unknown between the two', () => {
+  it('a Gesetz in the Landesgesetzblatt: the Landtag passed it, and how it came there only the page may know', () => {
     const named = land({ land: 'bgld', stage: BGBL_STAGE })
     const path = pathOfLand(named)
     for (const route of [{ kind: 'vorlage', number: '22-1', url: null }, { kind: 'antrag', number: '22-2', url: null }, null] as const) expectSame(path, enactedPage(named, route))
-    expectSame(path, landStations(named, null, STEPS))
-    expect(drawn(path)).toBe('X-X?o?o?*')
-    expect(entryPathDe(path)).toBe('Erreicht: Entwurf, Begutachtung, Landesgesetzblatt. Unbekannt: Regierungsvorlage, Landtag.')
-    // Found by the title search; the page draws the two once the texts decided it.
-    for (const code of ['bgld', 'sbg', 'stmk'] as const) {
+    expectSame(path, landStations(named, { steps: STEPS }))
+    expect(drawn(path)).toBe('X-X?o?X-*')
+    expect(entryPathDe(path)).toBe('Erreicht: Entwurf, Begutachtung, Landtag, Landesgesetzblatt. Unbekannt: Regierungsvorlage.')
+    // Found by the title search; the page has the Vorlage where RIS names it, or once the texts decided the find.
+    for (const code of ['bgld', 'sbg', 'stmk', 'w'] as const) {
       const found = land({ land: code, stage: { ...BGBL_STAGE, via: 'suche' } })
       expectSame(pathOfLand(found), landStations(found))
-      expectSame(pathOfLand(found), landStations({ ...found, stage: { ...BGBL_STAGE, via: 'suche', certainBy: 'vorlage' } }, null, STEPS))
-      expect(drawn(pathOfLand(found))).toBe('X-X?o?o?*')
+      expectSame(pathOfLand(found), landStations({ ...found, stage: { ...BGBL_STAGE, via: 'suche', certainBy: 'vorlage' } }, { steps: STEPS }))
+      expect(drawn(pathOfLand(found))).toBe('X-X?o?X-*')
     }
   })
 })
@@ -786,17 +792,6 @@ describe('what a row cannot prove', () => {
 })
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
-
-describe('the Länder whose page reads the Landtag itself (`PAGE_READS_LANDTAG`)', () => {
-  it('are those whose reader has a `chain`', () => {
-    // Off the source: the readers are the module's own, and running one asks the Land.
-    const sources = read('server/utils/laender/sources.ts')
-    const readers = [...sources.matchAll(/^const (\w+): LandReader = \{\n([\s\S]*?)^\}$/gm)].map(([, name, body]) => ({ name, hasChain: /^ {2}chain: /m.test(body!) }))
-    const landOf = new Map([...(/^const READERS: [^\n]*\{\n([\s\S]*?)^\}$/m.exec(sources)?.[1] ?? '').matchAll(/^ {2}(\w+): (\w+),$/gm)].map(([, land, name]) => [name, land]))
-    expect(readers.map((r) => landOf.get(r.name)).sort()).toEqual([...LAND_CODES].sort())
-    expect(readers.filter((r) => r.hasChain).map((r) => landOf.get(r.name)).sort()).toEqual([...PAGE_READS_LANDTAG].sort())
-  })
-})
 
 describe('the strip\'s marks', () => {
   it('are the rail\'s small ones, and the component has none of its own', () => {

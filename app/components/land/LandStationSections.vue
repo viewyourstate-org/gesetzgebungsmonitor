@@ -6,6 +6,7 @@ import type { LandStationView } from '~/utils/landStationView'
 import { citeLineDe } from '#shared/utils/citations'
 import { formatDateDe } from '#shared/utils/format'
 import { LAND_NAMES_LGBL, landPassedTextMissing, landtagPairOf, landVoteGapDe } from '#shared/utils/laender'
+import { LGBL_AUTHENTIC_FROM } from '#shared/utils/lgblCollections'
 import { risSource } from '#shared/utils/provenance'
 import { LAND_ADDRESSES, type LandAddresses } from '#shared/utils/quellenAdressen'
 import { afterFristDe, landFirstTextToLgbl } from '~/utils/spine'
@@ -66,13 +67,13 @@ const props = defineProps<{
    * station it stopped at, where that section has nothing else to show.
    */
   chainGap?: LandChainGap | null
-  /** How the draft was enacted, where the Land names its Landesgesetzblatt under it (`LandDraftDetail.enacted`, Burgenland). */
+  /** How the draft was enacted, by the Land's line or by RIS's fields about its Landesgesetzblatt (`LandDraftDetail.enacted`). */
   enacted?: LandEnacted | null
   /** The other laws of the same draft (`LandConsultation.furtherLaws`). */
   furtherLaws?: readonly LandLawOfDraft[]
   /** Whether RIS answered for the draft's Landesgesetzblatt (`LandConsultation.lgblSearch`). */
   lgblSearch?: LandConsultation['lgblSearch']
-  /** What RIS says of the law: on a law's page, and on a draft's whose Land names its Landesgesetzblatt (`enacted`). */
+  /** What RIS says of the law: on a law's page, and on a draft's whose Landesgesetzblatt is known and nothing of the way there (`enacted`). */
   law?: {
     route: LandLawRoute | null
     materials?: LandLawLinkedDoc | null
@@ -85,8 +86,13 @@ const offers = (from: LandTextStation, to: LandTextStation) => props.comparisons
 const isLaw = computed(() => props.view.page === 'law')
 const fromRis = computed(() => props.view.recordFrom === 'ris')
 const landCreditDe = computed(() => `Quelle: Land ${props.landName}, beim Entwurf`)
-/* The Land names a Landesgesetzblatt RIS does not hold (`LandEnacted.from`): its number and file are the Land's, and nothing is read from it. */
-const lgblNotInRis = computed(() => props.view.recordFrom === 'land')
+const kundmachung = computed(() => props.view.lgbl?.kundmachung ?? null)
+/* From before RIS's authentic ones (`LandStage.older`): RIS gives its day and its page, and says nothing of its way. */
+const lgblOlder = computed(() => !!kundmachung.value?.older)
+const authenticFrom = computed(() => LGBL_AUTHENTIC_FROM[props.land].slice(0, 4))
+/* The Land's line under the draft says who decided and when (`LandEnacted.from`); its Landesgesetzblatt is RIS's where RIS holds it, else the number and the file are the Land's too. */
+const fromLand = computed(() => props.view.recordFrom === 'land')
+const lgblNotInRis = computed(() => fromLand.value && !lgblOlder.value)
 /* The Land's page of the draft, with a document per station and the days of none but the Kundmachung (Vorarlberg). */
 const ofProject = computed(() => props.view.recordFrom === 'project')
 /* Where the record's facts come from, under „Im Landtag" and under the
@@ -94,7 +100,7 @@ const ofProject = computed(() => props.view.recordFrom === 'project')
 const recordCreditDe = computed(() => {
   // Where no Landtag document is read: RIS's fields about the Landesgesetzblatt, or the Land's line under the draft.
   if (fromRis.value) return 'Quelle: RIS, Angaben zum Landesgesetzblatt'
-  if (lgblNotInRis.value) return landCreditDe.value
+  if (fromLand.value) return landCreditDe.value
   // Oberösterreich's Landtag keeps a record of every step; Salzburg's facts
   // are read off the Landesgesetzblatt's links in RIS and the committee's
   // report (`texts/salzburgLandtag.ts`).
@@ -140,7 +146,6 @@ const lgblFacts = computed<Fact[]>(() => [
   { key: 'kundmachung', title: 'Kundgemacht' },
   ...(furtherLgbls.value.length ? [{ key: 'weiteres', title: LAND_GAP_ROWS_DE.furtherLaw }] : []),
 ])
-const kundmachung = computed(() => props.view.lgbl?.kundmachung ?? null)
 const lgblCertainDe = computed(() => (kundmachung.value ? landLgblCertainDe(props.land, kundmachung.value) : null))
 /* Vorarlberg's own file, where RIS was not read or does not hold the number yet (`LandStage.from`). */
 const lgblAtLand = computed(() => kundmachung.value?.from === 'land')
@@ -157,11 +162,13 @@ const decisionDayUnread = computed(() => risUnread.value && !!kundmachung.value)
 const lgblLandCreditDe = computed(() => {
   if (lgblNotInRis.value) return landCreditDe.value
   if (ofProject.value) return lgblAtLand.value ? recordCreditDe.value : `Zuordnung: Land ${props.landName}`
-  return props.enacted ? `${enactedRow.value ? 'Erlassung und Zuordnung' : 'Zuordnung'}: Land ${props.landName}` : null
+  // A find of the monitor's own has its sentence below (`landLgblFoundDe`).
+  return props.enacted && kundmachung.value?.via !== 'suche' ? `${enactedRow.value ? 'Erlassung und Zuordnung' : 'Zuordnung'}: Land ${props.landName}` : null
 })
 /* Why nothing on a draft's page is held against its Kundmachung, where that is not a matter of how certain it is. */
 const lgblNotCompared = computed((): LandGap | null => {
   if (lgblAtLand.value && risUnread.value) return { kind: 'unavailable', text: LAND_GAP_ROWS_DE.lgblTextUnread }
+  if (lgblOlder.value) return { kind: 'outOfScope', text: LAND_GAP_ROWS_DE.olderNotCompared(authenticFrom.value) }
   return lgblNotInRis.value || lgblAtLand.value ? { kind: 'outOfScope', text: LAND_GAP_ROWS_DE.lgblTextNotInRis } : null
 })
 const FURTHER_LAW_ROWS: Fact[] = [{ key: 'gesetz', title: 'Gesetz' }, { key: 'stand', title: 'Stand' }, { key: 'vergleich', title: 'Vergleich mit dem Entwurf' }]
@@ -188,8 +195,15 @@ const standDe = computed(() => {
   const { date, refused } = props.landtag?.decision ?? {}
   return `${refused ? 'Abgelehnt' : 'Beschlossen'}${date ? ` am ${formatDateDe(date)}` : ''}`
 })
+/* A Beschluss without its day, said under „Stand": the Land's impossible one, an older Landesgesetzblatt whose text does not open with it, or a law RIS gives none for. */
+const decisionDayGap = computed((): LandGap | null => {
+  if (!decided.value || ofProject.value || props.landtag?.decision?.date) return null
+  if (fromLand.value) return { kind: 'unreadable', text: LAND_GAP_ROWS_DE.decisionDayAfterLgbl }
+  if (lgblOlder.value) return { kind: 'unreadable', text: LAND_GAP_ROWS_DE.decisionDayNotFound }
+  return isLaw.value || kundmachung.value?.via === 'suche' ? { kind: 'notPublished', text: LAND_GAP_ROWS_DE.decisionDayNotInRis } : null
+})
 /* The Landtag's text not found in its register, so no comparison after the Vorlage; while the register is not read, its own gap says so (`voteGap`). */
-const passedTextMissing = computed(() => !fromRis.value && landPassedTextMissing(props.land, props.landtag, props.comparisons))
+const passedTextMissing = computed(() => landPassedTextMissing(props.land, props.landtag, props.comparisons, props.view.recordFrom))
 const landtagFacts = computed<Fact[]>(() => {
   const l = props.landtag
   if (!l && !props.view.landtagDecided) return []
@@ -218,7 +232,7 @@ const amendmentRows = computed(() => ({
 const shownAmendmentRows = computed(() => Object.values(amendmentRows.value).filter((row) => row !== null))
 /* Why the Beschluss stands without its vote, in the Land's terms. */
 const voteGap = computed(() => (decided.value && !props.landtag?.decision?.vote
-  ? landVoteGapDe(props.land, props.landtag ?? { report: null, decision: null }, fromRis.value, props.chainGap?.station === 'parlament' && props.chainGap.kind === 'unavailable')
+  ? landVoteGapDe(props.land, props.landtag ?? { report: null, decision: null }, fromRis.value ? 'ris' : fromLand.value ? 'land' : 'landtag', props.chainGap?.station === 'parlament' && props.chainGap.kind === 'unavailable')
   : null))
 /* What the report is cited by, after „Bericht": „Beilage 1420/2026", or Tirol's
    „und Antrag, GZ 396/2026" (`linkText`, the end of its label). */
@@ -313,8 +327,8 @@ function withheldLinkDe(to: 'zur Regierungsvorlage' | 'zum Initiativantrag'): st
   <DetailSection v-if="view.landtag" :id="SECTION_ID.landtag" heading="Im Landtag">
     <div v-if="landtagFacts.length">
       <FactList :facts="landtagFacts">
-        <template v-if="isLaw && !landtag?.decision?.date" #after-stand>
-          <GapNote kind="notPublished" text="Den Tag des Beschlusses nennt das RIS für dieses Gesetz nicht." class="mt-1 text-ink-secondary" />
+        <template v-if="decisionDayGap" #after-stand>
+          <GapNote :kind="decisionDayGap.kind" :text="decisionDayGap.text" class="mt-1 text-ink-secondary" />
         </template>
         <template v-if="ofProject" #value-tag>
           <GapNote v-if="decisionDayUnread" kind="unavailable" :text="LAND_GAP_ROWS_DE.decisionDayUnread" />
@@ -332,6 +346,7 @@ function withheldLinkDe(to: 'zur Regierungsvorlage' | 'zum Initiativantrag'): st
           <p v-else-if="law.route && !law.route.url" class="text-ink-secondary">Der Initiativantrag ist im RIS nicht verlinkt.</p>
           <!-- What RIS does not name is the source's gap (`GapNote`). -->
           <GapNote v-if="!law.route && lgblNotInRis" kind="outOfScope" :text="LAND_GAP_ROWS_DE.routeNotInRis" class="text-ink-secondary" />
+          <GapNote v-else-if="!law.route && lgblOlder" kind="outOfScope" :text="LAND_GAP_ROWS_DE.routeNotInOlder(authenticFrom)" class="text-ink-secondary" />
           <GapNote v-else-if="!law.route" kind="notPublished" class="text-ink-secondary">
             Ob das Gesetz als Regierungsvorlage oder als Initiativantrag in den Landtag kam, nennt das RIS {{ land === 'w' ? 'nur bei Initiativanträgen' : 'für dieses Gesetz nicht' }}.
           </GapNote>
@@ -451,6 +466,9 @@ function withheldLinkDe(to: 'zur Regierungsvorlage' | 'zum Initiativantrag'): st
     <!-- The frame and the sentence that says whose finding it is are one block. -->
     <div v-else>
       <FactList :facts="lgblFacts">
+        <template v-if="enactedRow?.gap" #after-erlassen>
+          <GapNote :kind="enactedRow.gap.kind" :text="enactedRow.gap.text" class="mt-1 text-ink-secondary" />
+        </template>
         <template #value-kundmachung>
           <!-- Flex row like every line with „Zitieren" (`CiteButton`). -->
           <p class="flex flex-wrap items-center gap-x-3 gap-y-1">

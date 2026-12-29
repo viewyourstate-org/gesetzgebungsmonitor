@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import type { BgblOutcome, DraftDetail, LandConsultation, LandLawOfDraft, LandStage, LawStationId } from '../shared/types'
+import type { BgblOutcome, DraftDetail, LandChainGap, LandConsultation, LandEnacted, LandLawOfDraft, LandStage, LawStationId } from '../shared/types'
 import { bgblShort, formatNumberDe } from '../shared/utils/format'
 import { lineTexts } from './helpers/railLines'
 import {
   houseOutcomeOf,
+  type LandRailRecord,
   landStations,
   landStatusDe,
   lastParliamentStation,
@@ -752,51 +753,108 @@ describe('landStations — a Land\'s draft', () => {
   const stage = (o: Partial<LandStage>): LandStage =>
     ({ station: 'rv', label: '', detail: null, date: null, ...o })
   const names = (l: ReturnType<typeof landStations>) => l.map((s) => s.name)
+  const FIVE = ['Entwurf', 'Begutachtung', 'Regierungsvorlage', 'Landtag', 'Landesgesetzblatt']
+  /** The Landesgesetzblatt's row, of a Gesetz or a Verordnung. */
+  const lgblRow = (o: Partial<LandConsultation>, record: LandRailRecord = {}) => landStations(land(o), record).at(-1)!
 
-  it('draws three rows where the monitor does not follow the draft, and the last one says so', () => {
+  it('draws all five stations of a Gesetz the monitor does not follow, and each it does not have says so (30.12.2026)', () => {
     const list = landStations(land())
-    expect(names(list)).toEqual(['Entwurf', 'Begutachtung', 'Landesgesetzblatt'])
+    expect(names(list)).toEqual(FIVE)
     expect(stationFacts(list[1]!)).toEqual(['05.01.–16.02.2026', 'Frist 6 Wochen'])
-    expect(list[2]).toMatchObject({ state: 'open', facts: ['Nicht im Monitor'] })
-    expect(list[2]!.source?.href).toBe('https://www.ris.bka.gv.at/Ergebnis.wxe?Abfrage=LgblAuth&Bundesland=Salzburg')
+    expect(list.slice(2).map((s) => [s.state, s.facts, s.source?.label])).toEqual([
+      ['unknown', ['Nicht im Monitor'], 'beim Landtag nachsehen'],
+      ['unknown', ['Nicht im Monitor'], undefined],
+      ['unknown', ['Nicht im Monitor'], 'im RIS nachsehen'],
+    ])
+    expect(list[2]!.source?.href).toBe('https://www.salzburg.gv.at/pol/landtag/parlamentarische-materialien')
+    expect(list[4]!.source?.href).toBe('https://www.ris.bka.gv.at/Ergebnis.wxe?Abfrage=LgblAuth&Bundesland=Salzburg')
     expect(landStatusDe(land())).toBe('Begutachtung beendet')
+    // The mark stays on the last station known, and the way past it is drawn as unknown.
+    expect(spineMarks(list).map((m) => [m.dot, m.segment])).toEqual([['reached', 'walked'], ['marked', 'unknown'], ['hollow', 'unknown'], ['hollow', 'unknown'], ['hollow', null]])
+    expect(railSpeech(list).slice(2).map((r) => [r.lines.length, r.announce])).toEqual([[1, null], [1, null], [1, null]])
   })
 
-  it('encodes the Land in the RIS link', () => {
-    expect(landStations(land({ land: 'ooe' }))[2]!.source?.href).toMatch(/Bundesland=Ober%C3%B6sterreich$/)
+  it('draws three of a Verordnung, which passes no Landtag', () => {
+    const list = landStations(land({ kind: 'verordnung' }))
+    expect(names(list)).toEqual(['Entwurf', 'Begutachtung', 'Landesgesetzblatt'])
+    expect(list[2]).toMatchObject({ state: 'open', facts: ['Nicht im Monitor'] })
+    expect(names(landStations(land({ kind: 'verordnung', stage: stage({ station: 'bgbl', via: 'suche', detail: 'LGBl. Nr. 1/2026' }) })))).toHaveLength(3)
+  })
+
+  it('shows what the search for the Landesgesetzblatt found out behind a Landtag the monitor does not read', () => {
+    expect(lgblRow({ lgblSearch: 'nicht-gefunden' })).toMatchObject({ state: 'unknown', facts: ['keine Kundmachung gefunden'], source: { lead: 'unsere Suche findet nicht jede –', label: 'im RIS nachsehen' } })
+    expect(railSpeech(landStations(land({ lgblSearch: 'nicht-gefunden' })))[4]).toMatchObject({ silent: false, lines: [{ facts: ['keine Kundmachung gefunden'] }] })
+    expect(lgblRow({ stage: 'unknown' })).toMatchObject({ state: 'unknown', facts: ['Stand: gerade nicht abrufbar'] })
+  })
+
+  it('draws the way to a Landesgesetzblatt the monitor found: the Landtag passed it, and the Vorlage where RIS names it', () => {
+    const found = stage({ station: 'bgbl', detail: 'LGBl. Nr. 92/2013', date: '2013-12-18', via: 'suche', older: true })
+    const way = (enacted?: LandEnacted) => landStations(land({ stage: found, startedAt: '2013-05-06', deadline: '2013-06-14' }), { enacted }).slice(2).map((s) => [s.name, s.state, ...stationFacts(s)])
+    const enacted: LandEnacted = { from: 'ris', by: 'landtag', decidedAt: '2013-11-06', route: null }
+    expect(way(enacted)).toEqual([
+      ['Regierungsvorlage', 'unknown', 'Nicht im Monitor'],
+      ['Landtag', 'done', '06.11.2013', 'beschlossen'],
+      ['Landesgesetzblatt', 'done', '18.12.2013', 'LGBl. Nr. 92/2013'],
+    ])
+    expect(way({ ...enacted, route: { kind: 'vorlage', number: '143', url: null } })[0]).toEqual(['Regierungsvorlage', 'done', 'Nr. 143'])
+    expect(way({ ...enacted, route: { kind: 'antrag', number: '143', url: null } })[0]).toEqual(['Initiativantrag', 'done', 'Nr. 143'])
+    // RIS names the route of its authentic ones, and says nothing here: the lead word of the row „Eingebracht" below.
+    expect(landStations(land({ stage: { ...found, detail: 'LGBl. Nr. 30/2026', older: undefined } }), { enacted })[2]!.facts).toEqual(['Nicht veröffentlicht'])
+    // RIS did not answer for it.
+    expect(way()).toMatchObject([['Regierungsvorlage', 'unknown', 'Gerade nicht abrufbar'], ['Landtag', 'done', 'beschlossen'], ['Landesgesetzblatt', 'done', '18.12.2013', 'LGBl. Nr. 92/2013']])
+  })
+
+  it('says at the Vorlage and at the Landtag why the monitor\'s own join found none, by the lead word of its section', () => {
+    const rows = (kind: LandChainGap['kind'], text: string) => landStations(land({ land: 'stmk', lgblSearch: 'nicht-gefunden' }), { chainGap: { station: 'rv', kind, text } }).slice(2, 4).map((s) => s.facts)
+    expect(rows('notFound', 'Keine gefunden. Der Monitor sucht …')).toEqual([['keine gefunden'], ['Nicht im Monitor']])
+    expect(rows('ambiguous', 'Nicht lesbar: Zu diesem Entwurf passen 2 …')).toEqual([['Nicht lesbar'], ['Nicht lesbar']])
+    expect(rows('unavailable', 'Gerade nicht abrufbar: die Regierungsvorlagen …')).toEqual([['Gerade nicht abrufbar'], ['Gerade nicht abrufbar']])
+    expect(rows('notSearched', 'Nicht im Monitor: die Regierungsvorlage …')).toEqual([['Nicht im Monitor'], ['Nicht im Monitor']])
+  })
+
+  it('looks for the Landesgesetzblatt in the collection of RIS it would stand in', () => {
+    const at = (o: Partial<LandConsultation>) => new URL(lgblRow(o).source!.href).searchParams.get('Abfrage')
+    expect([at({ startedAt: '2013-05-06', deadline: '2013-06-14' }), at({ startedAt: '2014-10-01', deadline: '2014-11-12' }), at({ land: 'stmk', startedAt: '2013-10-01', deadline: '2013-11-12' })]).toEqual(['Lgbl', 'LgblAuth', 'LgblAuth'])
+    expect(lgblRow({ land: 'ooe' }).source?.href).toMatch(/Bundesland=Ober%C3%B6sterreich$/)
   })
 
   it('says why a draft without a date is not searched, and not where the date stands elsewhere', () => {
-    const lead = (o: Partial<LandConsultation>) => landStations(land({ startedAt: null, deadline: null, ...o }))[2]!.source?.lead
+    const lead = (o: Partial<LandConsultation>) => lgblRow({ startedAt: null, deadline: null, ...o }).source?.lead
     expect(lead({})).toBe('das Land nennt kein Datum, und unsere Suche braucht eines –')
     expect([lead({ fristUnknown: 'outOfScope' }), lead({ fristGap: 'outOfScope' }), lead({ placedAt: '2026-03-01' }), lead({ startedAt: '2026-01-05' })]).toEqual([null, null, null, null])
   })
 
   it('leads a miss to the Land\'s remark where the draft has one, and only a miss', () => {
-    const row = (o: Partial<LandConsultation>) => landStations(land(o), null, null, [], 0, null, null, '#begutachtung')[2]!
+    const row = (o: Partial<LandConsultation>) => lgblRow({ kind: 'verordnung', ...o }, { noteHref: '#begutachtung' })
     expect(row({ lgblSearch: 'nicht-gefunden' })).toMatchObject({ state: 'current', facts: ['keine Kundmachung gefunden'], followUp: { links: [{ href: '#begutachtung', label: 'Hinweis des Landes zum Entwurf →' }] } })
     expect(row({ lgblSearch: 'nicht-gefunden' }).source).toBeUndefined()
     expect(row({ stage: stage({ station: 'bgbl', via: 'suche', detail: 'LGBl. Nr. 1/2026' }) }).followUp).toBeUndefined()
-    expect(landStations(land({ lgblSearch: 'nicht-gefunden' }))[2]!.source?.label).toBe('im RIS nachsehen')
+    expect(lgblRow({ lgblSearch: 'nicht-gefunden' }).source?.label).toBe('im RIS nachsehen')
   })
 
-  it('keeps the last row plainly ahead while the Frist runs, without a link', () => {
-    const list = landStations(land({ active: true }))
-    expect(list[1]!.state).toBe('current')
-    expect(list[2]).toMatchObject({ state: 'open', facts: ['ausstehend'] })
-    expect(list[2]!.source).toBeUndefined()
+  it('keeps what follows plainly ahead while the Frist runs, without a link, with the Land\'s record and without', () => {
+    for (const o of [{}, { stage: null }, { kind: 'verordnung' }] as const) {
+      const list = landStations(land({ active: true, ...o }))
+      expect(list[1]!.state).toBe('current')
+      expect(list[2]).toMatchObject({ state: 'open', facts: ['ausstehend'] })
+      expect(list[2]!.source).toBeUndefined()
+      expect(railSpeech(list).slice(3).every((r) => r.silent && r.announce === 'ausstehend')).toBe(true)
+    }
     expect(landStatusDe(land({ active: true }))).toBe('In Begutachtung')
   })
 
   it('says a find the texts refuted is no find, and names it', () => {
-    const row = landStations(land({ lgblSearch: 'widerlegt', lgblRefuted: 'LGBl. Nr. 30/2026' }))[2]!
-    expect(row).toMatchObject({ state: 'current', facts: ['keine Kundmachung gefunden'] })
+    const row = lgblRow({ lgblSearch: 'widerlegt', lgblRefuted: 'LGBl. Nr. 30/2026' })
+    expect(row).toMatchObject({ state: 'unknown', facts: ['keine Kundmachung gefunden'] })
     expect(row.source?.lead).toBe('LGBl. Nr. 30/2026 hat einen ähnlichen Titel, seine Regierungsvorlage aber einen anderen Text –')
+    // From before RIS links a Vorlage, its own text was held against the draft.
+    expect(lgblRow({ lgblSearch: 'widerlegt', lgblRefuted: 'LGBl. Nr. 30/2012' }).source?.lead).toBe('LGBl. Nr. 30/2012 hat einen ähnlichen Titel, aber einen anderen Text –')
     expect(landStatusDe(land({ lgblSearch: 'widerlegt' }))).toBe('Begutachtung beendet')
   })
 
   it('says an unreadable record is unreadable, not unfollowed', () => {
-    expect(landStations(land({ stage: 'unknown' }))[2]!.facts).toEqual(['Stand: gerade nicht abrufbar'])
+    expect(landStations(land({ stage: 'unknown' })).slice(2).map((s) => s.facts)).toEqual([['Gerade nicht abrufbar'], ['Gerade nicht abrufbar'], ['Stand: gerade nicht abrufbar']])
+    expect(lgblRow({ kind: 'verordnung', stage: 'unknown' }).facts).toEqual(['Stand: gerade nicht abrufbar'])
   })
 
   it('leaves a lost Frist blank rather than „keine Frist angegeben"', () => {
@@ -804,12 +862,12 @@ describe('landStations — a Land\'s draft', () => {
   })
 
   it('counts the published Stellungnahmen, and says nothing where none are published', () => {
-    expect(landStations(land(), 10)[1]!.facts.at(-1)).toBe('10 Stellungnahmen veröffentlicht')
-    expect(landStations(land(), 1)[1]!.facts.at(-1)).toBe('1 Stellungnahme veröffentlicht')
-    expect(landStations(land(), 0)[1]!.facts.at(-1)).toBe('keine Stellungnahmen veröffentlicht')
-    expect(landStations(land({ active: true }), 0)[1]!.facts.at(-1)).toBe('noch keine Stellungnahmen veröffentlicht')
+    expect(landStations(land(), { statementCount: 10 })[1]!.facts.at(-1)).toBe('10 Stellungnahmen veröffentlicht')
+    expect(landStations(land(), { statementCount: 1 })[1]!.facts.at(-1)).toBe('1 Stellungnahme veröffentlicht')
+    expect(landStations(land(), { statementCount: 0 })[1]!.facts.at(-1)).toBe('keine Stellungnahmen veröffentlicht')
+    expect(landStations(land({ active: true }), { statementCount: 0 })[1]!.facts.at(-1)).toBe('noch keine Stellungnahmen veröffentlicht')
     // The length alone: the Regelfall is the Bund's, no Land's (29.11.2026).
-    expect(stationFacts(landStations(land(), null)[1]!)).toEqual(['05.01.–16.02.2026', 'Frist 6 Wochen'])
+    expect(stationFacts(landStations(land())[1]!)).toEqual(['05.01.–16.02.2026', 'Frist 6 Wochen'])
   })
 
   it('draws five rows from the Landtag\'s record, and „bisher keine" where no Vorlage came', () => {
@@ -827,9 +885,9 @@ describe('landStations — a Land\'s draft', () => {
     expect(list[4]!.source).toMatchObject({ lead: 'unsere Suche findet nicht jede –', label: 'im RIS nachsehen' })
     expect(list[4]!.source?.href).toMatch(/Bundesland=K%C3%A4rnten$/)
     expect(landStatusDe(land({ stage: decided }))).toBe('Im Landtag beschlossen')
-    // Begun before RIS holds authentic Landesgesetzblätter (Steiermark's archives to June 2015): never searched, so no miss.
+    // Begun before the first Landesgesetzblatt the monitor searches: not searched, so no miss.
     const early = landStations(land({ land: 'stmk', stage: decided, lgblSearch: 'vor-ris' }))[4]!
-    expect(early).toMatchObject({ state: 'current', facts: ['vor 2015, nicht im RIS durchsuchbar'], source: { lead: null, label: 'im RIS nachsehen' } })
+    expect(early).toMatchObject({ state: 'current', facts: ['Nicht im Monitor'], source: { lead: null, label: 'im RIS nachsehen' } })
 
     const tabled = stage({ station: 'rv', detail: 'beschlossen am 17.06.2024', date: '2024-06-17', joined: true })
     const rows = landStations(land({ land: 'ktn', stage: tabled }))
@@ -843,7 +901,7 @@ describe('landStations — a Land\'s draft', () => {
       { date: null, label: 'Regierungsvorlage, Nr. 143/2026', documentName: { label: 'Regierungsvorlage, Nr. 143/2026', number: 'Nr. 143/2026' }, url: 'https://vorarlberg.at/rv', station: 'rv' as const },
       { date: null, label: 'Gesetzesbeschluss, Nr. 143/2026', url: 'https://vorarlberg.at/gb', station: 'parlament' as const },
     ]
-    const list = landStations(land({ land: 'vbg', stage: stage({ station: 'parlament', label: 'Im Landtag beschlossen' }) }), null, steps)
+    const list = landStations(land({ land: 'vbg', stage: stage({ station: 'parlament', label: 'Im Landtag beschlossen' }) }), { steps })
     expect(list[2]).toMatchObject({ state: 'done', facts: ['Nr. 143/2026'] })
     expect(list[3]).toMatchObject({ facts: ['beschlossen'] })
   })
@@ -852,10 +910,10 @@ describe('landStations — a Land\'s draft', () => {
     const lgbl = (nr: string, date: string) => stage({ station: 'bgbl', label: 'Kundgemacht', detail: `LGBl. Nr. ${nr}`, date })
     const steps = [{ date: '2025-07-03', label: 'Gesetzesbeschluss, Nr. 93/2025', url: 'https://vorarlberg.at/gb', station: 'parlament' as const }]
     const furtherLaws = [{ title: 'Gesetz', url: 'https://vorarlberg.at/2', vorlage: '108/2025', stage: lgbl('73/2025', '2025-12-04') }]
-    const list = landStations(land({ land: 'vbg', stage: lgbl('44/2025', '2025-09-04'), furtherLaws }), null, steps)
+    const list = landStations(land({ land: 'vbg', stage: lgbl('44/2025', '2025-09-04'), furtherLaws }), { steps })
     expect(list[4]!.facts).toEqual(['LGBl. Nr. 44/2025 und Nr. 73/2025'])
     // The Landtag's day is the first law's own row.
-    expect(list[3]).toMatchObject({ day: '03.07.2025', facts: [] })
+    expect(list[3]).toMatchObject({ day: '03.07.2025', facts: ['beschlossen'] })
   })
 
   /* What the row has no room beside the first law's number for stands on a
@@ -877,7 +935,7 @@ describe('landStations — a Land\'s draft', () => {
   it('keeps the steps a page has where nobody can say what became of the draft, and says whose gap it is', () => {
     const rv = { date: null, label: 'Regierungsvorlage, Nr. 7/2026', documentName: { label: 'Regierungsvorlage, Nr. 7/2026', number: 'Nr. 7/2026' }, url: 'https://vorarlberg.at/rv', station: 'rv' as const }
     const beschluss = { date: null, label: 'Gesetzesbeschluss, Nr. 7/2026', url: 'https://vorarlberg.at/gb', station: 'parlament' as const }
-    const list = landStations(land({ land: 'vbg', stage: 'unknown', stageGap: 'noLaw' }), null, [rv, beschluss])
+    const list = landStations(land({ land: 'vbg', stage: 'unknown', stageGap: 'noLaw' }), { steps: [rv, beschluss] })
     expect(list.map((s) => [s.id, s.state, stationFacts(s)])).toEqual([
       ['entwurf', 'done', ['05.01.2026']],
       ['begutachtung', 'done', ['05.01.–16.02.2026', 'Frist 6 Wochen']],
@@ -886,7 +944,7 @@ describe('landStations — a Land\'s draft', () => {
       ['bgbl', 'current', ['Stand: nicht veröffentlicht']],
     ])
     // Past the row that says it, nothing is „ausstehend".
-    const vorlageAlone = landStations(land({ land: 'vbg', stage: 'unknown', stageGap: 'unreadable' }), null, [rv])
+    const vorlageAlone = landStations(land({ land: 'vbg', stage: 'unknown', stageGap: 'unreadable' }), { steps: [rv] })
     expect(vorlageAlone[3]).toMatchObject({ state: 'current', facts: ['Stand: nicht lesbar'] })
     expect(railSpeech(vorlageAlone)[4]).toEqual({ silent: true, lines: [], announce: 'unbekannt' })
     expect(landStatusDe(land({ stage: 'unknown', stageGap: 'noLaw' }))).toBe('Begutachtung beendet')
@@ -901,7 +959,7 @@ describe('landStations — a Land\'s draft', () => {
 
   it('says why the join found no Beschluss: a search that did not answer, or several, is no miss (Steiermark, 17.12.2026)', () => {
     const vorlage = stage({ station: 'rv', label: 'Regierungsvorlage', detail: 'EZ 1409/1', date: '2026-05-21', joined: true })
-    const at = (chainGap: Parameters<typeof landStations>[5]) => landStations(land({ land: 'stmk', stage: vorlage }), null, null, [], 0, chainGap)[3]!.facts
+    const at = (chainGap: LandRailRecord['chainGap']) => landStations(land({ land: 'stmk', stage: vorlage }), { chainGap })[3]!.facts
     expect(at({ station: 'parlament', kind: 'unavailable', text: 'Gerade nicht abrufbar: …' })).toEqual(['Beschluss: gerade nicht abrufbar'])
     expect(at({ station: 'parlament', kind: 'ambiguous', text: 'Nicht lesbar: …' })).toEqual(['mehrere Beschlüsse, keiner zugeordnet'])
     expect(at({ station: 'parlament', kind: 'notFound', text: 'Keiner gefunden. …' })).toEqual(['kein Beschluss gefunden'])
@@ -938,7 +996,7 @@ describe('landStations — a Land\'s draft', () => {
   it('ends at the Landtag that voted the Vorlage down, and what lies behind it was not reached (Burgenland)', () => {
     const refused = land({ land: 'bgld', stage: stage({ station: 'rv', label: 'Im Landtag abgelehnt', date: '2026-07-03', refused: true }) })
     const steps = [{ date: '2026-05-20', label: 'Regierungsvorlage, Zahl 2100-0100, eingebracht', documentName: { label: 'Regierungsvorlage, Zahl 2100-0100', number: 'Zahl 2100-0100' }, url: null, station: 'rv' as const }]
-    const list = landStations(refused, null, steps)
+    const list = landStations(refused, { steps })
     expect(list[2]!.day).toBe('20.05.2026')
     expect(list[3]).toMatchObject({ state: 'current', day: '03.07.2026', facts: ['abgelehnt'] })
     // The Landtag's record proves it: not „unbekannt" (until 29.12.2026), which is the word for what was not found.
@@ -956,7 +1014,7 @@ describe('landStations — a Land\'s draft', () => {
     const list = landStations(land({ land: 'ooe', stage: s }))
     // Without the record, the rows before the furthest have no date.
     expect(list[2]).toMatchObject({ state: 'done', facts: [] })
-    expect(list[3]).toMatchObject({ state: 'done', day: '03.07.2026', facts: ['einstimmig'] })
+    expect(list[3]).toMatchObject({ state: 'done', day: '03.07.2026', facts: ['einstimmig beschlossen'] })
     expect(list[4]).toMatchObject({ state: 'current', facts: ['bisher keine Kundmachung'] })
     expect(landStatusDe(land({ stage: s }))).toBe('Beschlossen – Kundmachung ausständig')
   })
@@ -968,10 +1026,15 @@ describe('landStations — a Land\'s draft', () => {
       { label: 'Antrag angenommen - mehrstimmig', date: '2026-07-09', url: null, station: 'parlament' as const },
       { label: 'Kundmachung im Landesgesetzblatt LGBI. Nr. 57/2026', date: '2026-07-30', url: null, station: 'bgbl' as const },
     ]
-    const list = landStations(land({ land: 'ooe', stage: s, startedAt: '2026-05-20', deadline: '2026-06-18' }), null, steps)
+    const list = landStations(land({ land: 'ooe', stage: s, startedAt: '2026-05-20', deadline: '2026-06-18' }), { steps })
     expect(list[2]).toMatchObject({ day: '08.06.2026', facts: ['noch vor Fristende'] })
-    expect(list[3]).toMatchObject({ day: '09.07.2026', facts: [] })
+    expect(list[3]).toMatchObject({ day: '09.07.2026', facts: ['beschlossen'] })
     expect(list[4]).toMatchObject({ day: '30.07.2026', facts: ['LGBl. Nr. 57/2026'] })
+    // How the plenary voted, where the record's words open with it; the whole vote stands under „Im Landtag".
+    const landtag = (vote: string) => landStations(land({ land: 'ooe', stage: s }), { steps, vote })[3]!.facts
+    expect(landtag('mehrstimmig (ÖVP, FPÖ, SPÖ, MFG und NEOS dafür; Grüne dagegen)')).toEqual(['mehrstimmig beschlossen'])
+    expect(landtag('Einstimmig angenommen')).toEqual(['einstimmig beschlossen'])
+    expect(landtag('Hinsichtlich Artikel 1 mehrheitlich (mit den Stimmen von FPÖ und ÖVP)')).toEqual(['beschlossen'])
   })
 
   it('ends on the Landesgesetzblatt', () => {
@@ -988,7 +1051,7 @@ describe('landStations — a Land\'s draft', () => {
 
   it('links the rows to the comparisons the page shows: the Vorlage\'s step and the committee\'s', () => {
     const s = stage({ station: 'bgbl', detail: 'LGBl. Nr. 95/2024', date: '2024-11-14' })
-    const list = landStations(land({ land: 'ooe', stage: s }), null, null, [['entwurf', 'rv'], ['rv', 'ausschuss'], ['entwurf', 'lgbl']])
+    const list = landStations(land({ land: 'ooe', stage: s }), { comparisons: [['entwurf', 'rv'], ['rv', 'ausschuss'], ['entwurf', 'lgbl']] })
     expect(list[2]!.comparison).toEqual({ id: 'begutachtung', question: 'Was sich nach der Begutachtung geändert hat' })
     expect(list[3]!.comparison).toEqual({ id: 'parlament', question: 'Was der Ausschuss an der Regierungsvorlage geändert hat' })
   })
@@ -1004,15 +1067,15 @@ describe('landStations — a Land\'s draft', () => {
       { label: 'Beschluss des Salzburger Landtages', date: '2026-02-04', url: null, station: 'parlament' as const },
       { label: 'Kundmachung, LGBl. Nr. 11/2026', date: '2026-02-18', url: null, station: 'bgbl' as const },
     ]
-    const list = landStations(land({ stage: s, deadline: null, startedAt: '2025-12-04' }), 11, steps, [['entwurf', 'rv'], ['rv', 'lgbl'], ['entwurf', 'lgbl']])
+    const list = landStations(land({ stage: s, deadline: null, startedAt: '2025-12-04' }), { statementCount: 11, steps, comparisons: [['entwurf', 'rv'], ['rv', 'lgbl'], ['entwurf', 'lgbl']] })
     expect(names(list)).toEqual(['Entwurf', 'Begutachtung', 'Regierungsvorlage', 'Landtag', 'Landesgesetzblatt'])
     expect(list[2]).toMatchObject({ state: 'done', facts: ['Nr 258 der Beilagen'] })
-    expect(list[3]).toMatchObject({ state: 'done', day: '04.02.2026', facts: [] })
+    expect(list[3]).toMatchObject({ state: 'done', day: '04.02.2026', facts: ['beschlossen'] })
     expect(list[3]!.comparison).toEqual({ id: 'parlament', question: 'Was sich von der Regierungsvorlage bis zum Gesetz geändert hat' })
     expect(list[4]).toMatchObject({ state: 'done', day: '18.02.2026', facts: ['LGBl. Nr. 11/2026'] })
-    // The title search's find alone says nothing about a Vorlage: three rows.
-    const found = stage({ station: 'bgbl', detail: 'LGBl. Nr. 30/2026', date: '2026-04-14', via: 'suche' })
-    expect(names(landStations(land({ stage: found }), null, steps))).toEqual(['Entwurf', 'Begutachtung', 'Landesgesetzblatt'])
+    // The title search's find and a Vorlage from the Landtag's register (Steiermark): the same five.
+    const found = stage({ station: 'bgbl', detail: 'LGBl. Nr. 11/2026', date: '2026-02-18', via: 'suche' })
+    expect(landStations(land({ land: 'stmk', stage: found }), { steps }).map((s) => s.state)).toEqual(['done', 'done', 'done', 'done', 'done'])
   })
 })
 

@@ -20,10 +20,11 @@ import {
   materialsOf,
   routeOf,
   registerCoversFrom,
+  wayOfFind,
   type LawFacts,
   type LgblLawMeta,
 } from '../server/utils/laender/landLaws'
-import { titleDecisionDate } from '../server/utils/laender/lgblSearch'
+import { type LgblEntry, titleDecisionDate } from '../server/utils/laender/lgblSearch'
 import { lawParams } from '../server/utils/laender/landLawParams'
 
 const meta = (over: Partial<LgblLawMeta> = {}): LgblLawMeta => ({
@@ -202,5 +203,33 @@ describe('the law and its row', () => {
     expect(lawParams('sbg', '2026', '057', ['sbg'])).toBeNull()
     expect(lawParams('xx', '2026', '57', ['sbg'])).toBeNull()
     expect(lawParams('sbg', '26', '57', ['sbg'])).toBeNull()
+  })
+})
+
+describe('wayOfFind — the Landtag\'s part of a Gesetz the title search found', () => {
+  const law = (over: Partial<LgblEntry> = {}): LgblEntry => ({ nr: 'LGBl. Nr. 57/2026', typ: 'Landesgesetz', titel: 'Gesetz', datum: '2026-07-30', url: null, ...over })
+  const none = { procedure: null, landtag: null }
+
+  it('gives Vorlage, Beschluss and Landesgesetzblatt as RIS names them', () => {
+    const way = wayOfFind('sbg', none, law({ meta: meta({ beschluss: '2026-07-01', periode: '17.', vorlage: '520', vorlageUrl: VORLAGE.url }) }), '2026-07-01')
+    expect(way.enacted).toMatchObject({ from: 'ris', by: 'landtag', decidedAt: '2026-07-01', route: { kind: 'vorlage', number: '520' } })
+    expect(way.procedure!.flatMap((s) => s.station ?? [])).toEqual(['rv', 'parlament', 'bgbl'])
+    expect(way.landtag?.decision?.date).toBe('2026-07-01')
+  })
+
+  it('says of a law from before those fields that the Landtag passed it, and neither when nor as what where nothing gives it', () => {
+    expect(wayOfFind('sbg', none, law({ older: true }), null).enacted).toEqual({ from: 'ris', by: 'landtag', decidedAt: null, route: null })
+  })
+
+  it('keeps the Vorlage the Landtag\'s register gave, and adds the Beschluss with its source', () => {
+    const rv = { label: 'Regierungsvorlage', date: '2026-05-04', url: null, station: 'rv' as const }
+    const way = wayOfFind('stmk', { procedure: [rv], landtag: null } as never, law(), '2026-07-01')
+    expect(way.enacted).toBeUndefined()
+    expect(way.procedure!.map((s) => [s.station, s.label])).toEqual([
+      ['rv', 'Regierungsvorlage'],
+      ['parlament', 'Beschluss des Landtags, laut Landesgesetzblatt'],
+      ['bgbl', expect.any(String)],
+    ])
+    expect(way.landtag).toMatchObject({ decisionFrom: 'ris', decision: { date: '2026-07-01' } })
   })
 })

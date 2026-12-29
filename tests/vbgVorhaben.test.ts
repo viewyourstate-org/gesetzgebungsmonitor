@@ -322,7 +322,7 @@ describe('how far a project came', () => {
  * ------------------------------------------------------------------ */
 
 const { fetchLgblIndex } = vi.hoisted(() => ({ fetchLgblIndex: vi.fn<() => Promise<unknown>>() }))
-vi.mock('../server/utils/laender/lgblIndex', () => ({ fetchLgblIndex, lgblRecord: vi.fn(async () => null) }))
+vi.mock('../server/utils/laender/lgblIndex', () => ({ fetchLgblIndex, fetchDraftLgblIndex: fetchLgblIndex, olderDecidedAt: vi.fn(async () => null), lgblRecord: vi.fn(async () => null) }))
 vi.mock('../server/utils/laender/texts/kundmachung', () => ({ RESOLVED: {}, resolveKundmachung: vi.fn(async () => ({ value: null, complete: true })) }))
 // The pace and the silence after a refusal are `vbgPace.test.ts`; here they would cost 1.5 s a page.
 vi.mock('../server/utils/laender/session', async (original) => {

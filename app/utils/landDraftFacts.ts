@@ -77,11 +77,15 @@ export const LAND_GAP_ROWS_DE = {
   passedTextNotFound: 'den Gesetzestext, den der Landtag beschlossen hat, fand der Monitor im Register des Landtags nicht; mit der Regierungsvorlage vergleicht er ihn deshalb nicht.',
   lgblNumberNotFound: 'die Nummer des Landesgesetzblatts fand der Monitor im Verzeichnis des Landtags nicht.',
   enacted: 'Erlassen',
-  enactedBy: {
-    landesregierung: (d: string) => `von der Landesregierung am ${d}`,
-    landeshauptmann: (d: string) => `vom Landeshauptmann am ${d}`,
-  },
-  /** A Landesgesetzblatt the Land names and RIS does not hold (Burgenland's before 2015): what the page then lacks, each in its place. */
+  enactedBy: { landesregierung: 'von der Landesregierung', landeshauptmann: 'vom Landeshauptmann' },
+  /** The day of a Beschluss that no source gives, or none that can be right. */
+  decisionDayNotInRis: 'Den Tag des Beschlusses nennt das RIS für dieses Gesetz nicht.',
+  decisionDayNotFound: 'der Tag des Beschlusses. Im Text des Landesgesetzblatts fand ihn der Monitor nicht.',
+  decisionDayAfterLgbl: 'der Tag des Beschlusses. Das Land nennt einen, der nach der Kundmachung liegt.',
+  /** A Landesgesetzblatt from before RIS's authentic ones (`LandStage.older`): `year` is the first of those. */
+  routeNotInOlder: (year: string) => `ob das Gesetz als Regierungsvorlage oder als Initiativantrag in den Landtag kam. Bei Landesgesetzblättern von vor ${year} nennt es das Rechtsinformationssystem nicht.`,
+  olderNotCompared: (year: string) => `der Vergleich mit dem Entwurf. Mit Landesgesetzblättern von vor ${year} vergleicht der Monitor nicht.`,
+  /** A Landesgesetzblatt the Land names and RIS does not hold: what the page then lacks, each in its place. */
   routeNotInRis: 'ob das Gesetz als Regierungsvorlage oder als Initiativantrag in den Landtag kam. Der Monitor liest es im Rechtsinformationssystem, und dort steht dieses Landesgesetzblatt nicht.',
   lgblDayNotInRis: 'der Tag der Kundmachung. Der Monitor liest ihn im Rechtsinformationssystem, und dort steht dieses Landesgesetzblatt nicht.',
   lgblTextNotInRis: 'der Vergleich mit dem Entwurf. Den Text eines Landesgesetzblatts liest der Monitor im Rechtsinformationssystem, und dort steht dieses nicht.',
@@ -173,9 +177,12 @@ export function landLgblFoundDe(kundmachung: Pick<LandStage, 'named'>, landNames
  * draft (`LandEnacted`, Burgenland): the row before its Kundmachung, for a
  * Verordnung has no chapter of the Landtag. Null for a law.
  */
-export function landEnactedRow(enacted: LandEnacted | null | undefined): LandFactRow | null {
+export function landEnactedRow(enacted: LandEnacted | null | undefined): LandGapRow | null {
   if (!enacted || enacted.by === 'landtag') return null
-  return { key: 'erlassen', title: DE.enacted, text: DE.enactedBy[enacted.by](formatDateDe(enacted.decidedAt)) }
+  const by = DE.enactedBy[enacted.by]
+  return enacted.decidedAt
+    ? { key: 'erlassen', title: DE.enacted, text: `${by} ${DE.on(formatDateDe(enacted.decidedAt))}` }
+    : { key: 'erlassen', title: DE.enacted, text: by, gap: { kind: 'unreadable', text: DE.decisionDayAfterLgbl } }
 }
 
 /**

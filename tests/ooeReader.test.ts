@@ -13,7 +13,7 @@ import { OOE_GESETZE, OOE_GESETZE_ARCHIV } from '../server/utils/laender/oberoes
 import { OOE_VERORDNUNGEN, OOE_VERORDNUNGEN_ARCHIV, ooeVerordnungDrafts, parseOoeArchivYears, parseOoeVerordnungen } from '../server/utils/laender/ooeVerordnungen'
 
 vi.mock('../server/utils/laender/lgblIndex', () => ({
-  fetchLgblIndex: vi.fn(async () => [{ nr: 'LGBl. Nr. 1/2015', typ: 'Verordnung', titel: 'Verordnung über etwas anderes', datum: '2015-01-02', url: null }]),
+  fetchDraftLgblIndex: vi.fn(async () => [{ nr: 'LGBl. Nr. 1/2015', typ: 'Verordnung', titel: 'Verordnung über etwas anderes', datum: '2015-01-02', url: null }]),
   lgblRecord: vi.fn(),
 }))
 vi.mock('../server/utils/laender/texts/kundmachung', () => ({
@@ -46,7 +46,7 @@ vi.stubGlobal('createError', (o: { statusCode: number; statusMessage: string; da
 
 const { landJoins, readLaenderInWindow, readLandDraft } = await import('../server/utils/laender/sources')
 const { storageKeyOf } = await import('../server/utils/cache/key')
-const { fetchLgblIndex } = await import('../server/utils/laender/lgblIndex')
+const { fetchDraftLgblIndex } = await import('../server/utils/laender/lgblIndex')
 
 const fixture = (name: string, day = '2026-10-22') => readFileSync(new URL(`./fixtures/laender/${name}-${day}.html`, import.meta.url), 'utf8')
 const VERORDNUNGEN_ARCHIV = fixture('ooe-verordnungen-archiv', '2026-12-26')
@@ -209,7 +209,7 @@ describe('Oberösterreich\'s list and the Landtag\'s pages behind it', () => {
 it('keeps the page\'s decisions about the finds for minutes where the archive was missing from the list', async () => {
   const { verordnungen } = await readList()
   const closed = verordnungen.find((d) => !d.active && !inArchive(d))!
-  vi.mocked(fetchLgblIndex).mockResolvedValueOnce([{ nr: 'LGBl. Nr. 91/2026', typ: 'Verordnung', titel: closed.title, datum: '2026-10-15', url: null }] as never)
+  vi.mocked(fetchDraftLgblIndex).mockResolvedValueOnce([{ nr: 'LGBl. Nr. 91/2026', typ: 'Verordnung', titel: closed.title, datum: '2026-10-15', url: null }] as never)
   const decided = () => kept.get('land-verdicts')!
   const found = await readList()
   expect(found.verordnungen.find((d) => d.id === closed.id)?.stage).toMatchObject({ detail: 'LGBl. Nr. 91/2026' })
@@ -220,6 +220,18 @@ it('keeps the page\'s decisions about the finds for minutes where the archive wa
   broken.set(OOE_VERORDNUNGEN_ARCHIV, maintenance)
   expect((await readList()).unread).toEqual(archiveUnread('unavailable'))
   expect([decided().holds(4 * 60_000), decided().holds(11 * 60_000)]).toEqual([true, false])
+})
+
+/* The search is held for hours: one made on the last day of a Frist left the draft out, and its page had no answer on the day after. */
+it('has the search\'s answer on the day after a Frist from the search of the day before', async () => {
+  const listed = async () => (await readList()).verordnungen.find((d) => d.id === 'ooe-v560552')!
+  vi.setSystemTime(new Date('2026-10-20T10:00:00Z'))
+  const last = await listed()
+  expect(last).toMatchObject({ active: true, deadline: '2026-10-20' })
+  expect(last.lgblSearch).toBeUndefined()
+  kept.get('land-lgbl-assignment-2')!.standing = true
+  vi.setSystemTime(new Date('2026-10-21T10:00:00Z'))
+  expect(await listed()).toMatchObject({ active: false, lgblSearch: 'nicht-gefunden' })
 })
 
 describe('the archive of its Verordnungsentwürfe', () => {

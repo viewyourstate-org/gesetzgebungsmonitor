@@ -182,8 +182,21 @@ const fristGapSourced = computed(() => (fristGapRows.value ?? []).some((r) => !r
 
 /* RIS's fields draw the bar's way only where no record of the Landtag does (`procedureFrom`, Burgenland). */
 const barEnacted = computed(() => (data.value?.procedureFrom === 'landtag' ? null : data.value?.enacted ?? null))
-const stationList = computed(() =>
-  draft.value ? landStations(draft.value, data.value?.statements?.length ?? null, data.value?.procedure, data.value?.comparisons, data.value?.statementBundles ?? 0, data.value?.chainGap ?? null, barEnacted.value, data.value?.landNote ? `#${SECTION_ID.begutachtung}` : null) : [])
+const stationList = computed(() => {
+  const d = data.value
+  return d
+    ? landStations(d.draft, {
+        statementCount: d.statements?.length,
+        bundleCount: d.statementBundles,
+        steps: d.procedure,
+        comparisons: d.comparisons,
+        chainGap: d.chainGap,
+        enacted: barEnacted.value,
+        vote: d.landtag?.decision?.vote,
+        noteHref: d.landNote ? `#${SECTION_ID.begutachtung}` : null,
+      })
+    : []
+})
 /* Where the bar's comparison links land: the Landtag's is the committee's
    (Oberösterreich) or the way to the Kundmachung (Salzburg). */
 const comparisonAnchors = computed(() => ({
@@ -201,7 +214,7 @@ const stationView = computed(() => landStationView({
   enacted: data.value?.enacted,
   recordFrom: data.value?.procedureFrom,
 }))
-/* What RIS says of a law whose Land names its Landesgesetzblatt under the draft: how it came to the Landtag. */
+/* What RIS says of a law whose Landesgesetzblatt is known, where no record of the Landtag does: how it came to the Landtag. */
 const enactedLaw = computed(() => (data.value?.enacted?.by === 'landtag' ? { route: data.value.enacted.route } : undefined))
 const stationAnchors = computed<Partial<Record<StationId, string>>>(() => ({
   entwurf: `#${SECTION_ID.entwurf}`,

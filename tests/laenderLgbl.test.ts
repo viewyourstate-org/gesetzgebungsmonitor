@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { LandConsultation } from '../shared/types'
 import type { LgblLawMeta } from '../server/utils/laender/landLaws'
-import { type LgblEntry, lgblWords, matchLgbl } from '../server/utils/laender/lgblSearch'
+import { type LgblEntry, lgblWords, matchLgbl, textDecisionDate } from '../server/utils/laender/lgblSearch'
 
 const TODAY = '2026-10-22'
 
@@ -237,6 +237,16 @@ describe('matchLgbl — the rule', () => {
     expect(r.get('sbg-1')).toEqual({ state: 'vor-ris' })
   })
 
+  it('marks a find of the older collection, which nothing is compared with', () => {
+    const title = 'Gesetz, mit dem das Salzburger Bautechnikgesetz geändert wird'
+    const stage = (o: Partial<LgblEntry>) => {
+      const r = matchLgbl([draft({ title, startedAt: '2013-05-01' })], [lgbl({ nr: 'LGBl. Nr. 1/2012', titel: 'Gesetz Y', datum: '2012-01-09' }), lgbl({ nr: 'LGBl. Nr. 92/2013', titel: title, datum: '2013-11-29', ...o })], TODAY).get('sbg-1')
+      return r?.state === 'gefunden' ? r.stage : null
+    }
+    expect(stage({ older: true })).toMatchObject({ detail: 'LGBl. Nr. 92/2013', older: true })
+    expect(stage({})).not.toHaveProperty('older')
+  })
+
   it('leaves out running drafts and those the Land records itself', () => {
     const title = 'Gesetz, mit dem das Fiakergesetz geändert wird'
     const r = match([
@@ -244,5 +254,18 @@ describe('matchLgbl — the rule', () => {
       draft({ id: 'ooe-2', land: 'ooe', title, stage: null }),
     ], [lgbl({ titel: title, datum: '2026-05-13' })])
     expect(r.size).toBe(0)
+  })
+})
+
+describe('textDecisionDate — the Beschluss a Landesgesetzblatt\'s text opens with', () => {
+  it('takes the first law\'s day, past the number and the Stück', () => {
+    expect(textDecisionDate('92. Gesetz vom 30. Oktober 2013, mit dem das Gesetz vom 3. Juli 2013 geändert wird', '2013-11-29')).toBe('2013-10-30')
+    expect(textDecisionDate('Landesverfassungsgesetz vom 9. Februar 2010, mit dem', '2010-04-30')).toBe('2010-02-09')
+  })
+
+  it('takes none that cannot be this law\'s: after its Kundmachung, or more than a year before', () => {
+    expect(textDecisionDate('Gesetz vom 30. Oktober 2014, mit dem', '2013-11-29')).toBeNull()
+    expect(textDecisionDate('Gesetz, mit dem das Gesetz vom 3. Juli 1998 geändert wird', '2013-11-29')).toBeNull()
+    expect(textDecisionDate('Verordnung der Landesregierung vom 3. Juli 2013', '2013-11-29')).toBeNull()
   })
 })

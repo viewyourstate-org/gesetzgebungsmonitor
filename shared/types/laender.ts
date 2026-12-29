@@ -125,7 +125,7 @@ export interface LandConsultation {
    * Why a closed draft the Land does not follow has no Kundmachung here
    * (`matchLgbl`; a find sets `stage` instead): `nicht-gefunden` — our
    * search found none, which is not „nicht kundgemacht"; `vor-ris` — begun
-   * before RIS holds the Landesgesetzblatt (2015); `nicht-abrufbar` — the
+   * before the first Landesgesetzblatt it searches; `nicht-abrufbar` — the
    * Landesgesetzblatt could not be read just now (also beside a stage the
    * Land records, where RIS alone could say the rest); `widerlegt` — the search
    * found one, and its Regierungsvorlage does not hold the draft's text
@@ -196,6 +196,14 @@ export interface LandStage {
    * `nicht-abrufbar`), so the law has no page here and no text to compare.
    */
   from?: 'ris' | 'land'
+  /**
+   * With the station `bgbl`: from RIS's collection of the not authentic
+   * Landesgesetzblätter, before 2015 or 2014 (`LGBL_AUTHENTIC_FROM`,
+   * 30.12.2026). Its number, day and page are RIS's. Its text can decide
+   * whether it is this draft's (`resolveByWording`), but the two are not
+   * shown compared, and it has no page here.
+   */
+  older?: true
   /**
    * `suche`: found by the monitor's own search of the Landesgesetzblatt
    * (`matchLgbl`), not recorded by the Land — the page says whose finding
@@ -556,23 +564,25 @@ export interface LandChainGap {
 }
 
 /**
- * How a draft was enacted, where its Land names the Landesgesetzblatt under
- * the draft and nothing of the way there (Burgenland, 26.12.2026): who
- * decided and when, and, for a law, how it came to the Landtag, from RIS's
- * fields about that Landesgesetzblatt.
+ * How a draft was enacted, where its Landesgesetzblatt is known and nothing
+ * of the way there: who decided and when, and, for a law, how it came to the
+ * Landtag, from RIS's fields about that Landesgesetzblatt. Named by the Land
+ * under the draft (Burgenland, 26.12.2026) or, for a Gesetz, found by the
+ * monitor (`wayOfFind`, 30.12.2026).
  */
 export interface LandEnacted {
   /**
    * Where the facts come from: `ris`, RIS's fields about the
-   * Landesgesetzblatt; `land`, the Land's line alone, for one RIS does not
-   * hold (Burgenland's before 2015) — then its text is not read either, and
-   * nothing is compared against it.
+   * Landesgesetzblatt; `land`, the Land's line, for one from before RIS's
+   * authentic ones (Burgenland's before 2015): RIS gives its day and its
+   * page (`LandStage.older`) and nothing of its way, its text is not read,
+   * and nothing is compared against it.
    */
   from: 'ris' | 'land'
   /** Who decided. Only a law passes the Landtag. */
   by: 'landtag' | 'landesregierung' | 'landeshauptmann'
-  /** ISO date of the Beschluss, or of a Verordnung's enactment. */
-  decidedAt: string
+  /** ISO date of the Beschluss, or of a Verordnung's enactment; null where no source gives one that can be right. */
+  decidedAt: string | null
   /** A law's route to the Landtag, where RIS states it. */
   route: LandLawRoute | null
 }
@@ -644,7 +654,7 @@ export interface LandDraftDetail {
    * in Begutachtung).
    */
   chainGap?: LandChainGap
-  /** How the draft was enacted (`LandEnacted`); absent where the Land does not name its Landesgesetzblatt under it. */
+  /** How the draft was enacted (`LandEnacted`); absent where its Landesgesetzblatt is not known, or a record of the Landtag gives the way. */
   enacted?: LandEnacted
   /**
    * Documents the Land links under the draft whose address holds another

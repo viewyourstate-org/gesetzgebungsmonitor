@@ -24,7 +24,9 @@
  *   entwurf → lgbl       the whole way
  *
  * A Kundmachung is a text only where it is certain: named by the Land, or
- * decided by text (`kundmachung.ts`, `LandStage.certainBy`).
+ * decided by text (`kundmachung.ts`, `LandStage.certainBy`), and only from
+ * RIS's authentic ones (`LandStage.older`). The Vorlage RIS names for a find
+ * that is not certain is no text of the draft's either (`wayOfFind`).
  */
 import type { LandCode, LandDraftDetail, LandProcedureStep, LandTextStation } from '#shared/types'
 import { LAND_COMMITTEE_TEXT, LAND_NAME, LAND_PLENUM_TEXT } from '#shared/utils/laender'
@@ -67,12 +69,15 @@ export function textSources(land: LandCode, detail: LandDraftRecord, pagesOf?: P
   const entwurf = draftSource(detail.draft.documents, `Land ${LAND_NAME[land]}`, pagesOf)
   if (entwurf) out.entwurf = entwurf
 
-  const rv = detail.procedure?.find((s) => s.station === 'rv')
+  const stage = detail.draft.stage && detail.draft.stage !== 'unknown' ? detail.draft.stage : null
+  const guessedWay = !!detail.enacted && stage?.via === 'suche' && !stage.certainBy
+  const steps = guessedWay ? [] : detail.procedure ?? []
+  const rv = steps.find((s) => s.station === 'rv')
   const rvUrl = rv?.url ? safeExternalUrl(rv.url) : null
   if (rv && rvUrl) out.rv = withExplanations(withAnnexes(pdfSource(rv.documentName, rvUrl, LANDTAG[land], pagesOf), rv), rv, LANDTAG[land])
 
   // An Initiativantrag's text, where the procedure names one as a step of its own (a law's page).
-  const antrag = detail.procedure?.find((s) => s.kind === 'antrag')
+  const antrag = steps.find((s) => s.kind === 'antrag')
   const antragUrl = antrag?.url ? safeExternalUrl(antrag.url) : null
   if (antrag && antragUrl) out.antrag = pdfSource(antrag.documentName, antragUrl, LANDTAG[land], pagesOf)
 
@@ -89,9 +94,8 @@ export function textSources(land: LandCode, detail: LandDraftRecord, pagesOf?: P
   const plenaryUrl = plenary?.url ? safeExternalUrl(plenary.url) : null
   if (plenary && plenaryUrl) out.plenum = withAnnexes(plenumSource(plenary.documentName ?? { label: 'Beschluss des Landtags' }, plenaryUrl, LANDTAG[land], pagesOf), plenary)
 
-  // Named by the Land, but not in RIS (Burgenland's before 2015, `LandEnacted.from`; Vorarlberg's of the last days, `LandStage.from`): its text is not read.
-  const stage = detail.enacted?.from === 'land' ? null : detail.draft.stage
-  if (stage && stage !== 'unknown' && stage.station === 'bgbl' && stage.from !== 'land' && stage.detail && (stage.via !== 'suche' || stage.certainBy)) {
+  // Named by the Land, but from before RIS's authentic ones (Burgenland's before 2015, `LandEnacted.from`) or not there yet (Vorarlberg's of the last days, `LandStage.from`): its text is not read.
+  if (stage?.station === 'bgbl' && detail.enacted?.from !== 'land' && stage.from !== 'land' && !stage.older && stage.detail && (stage.via !== 'suche' || stage.certainBy)) {
     const nr = stage.detail
     out.lgbl = { document: { label: nr, url: stage.url ?? null, publisher: 'RIS' }, read: () => readLgblOf(land, nr) }
   }
