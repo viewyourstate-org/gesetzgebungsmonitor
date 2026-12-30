@@ -843,6 +843,22 @@ describe('which § a row belongs to', () => {
     expect(rows[2]).toMatchObject({ change: 'changed', gld: null })
   })
 
+  // The line that says which § the schedule belongs to is typed as its heading
+  // is, and `designationKey` reads a § in it: the Lebensmittelgutachter-
+  // verordnung's Anlage was held against § 3 (30.12.2026).
+  it('keeps the Anlage open over the line that cites its §', () => {
+    const typed = (text: string) => `<ueberschrift typ="anlage">${text}</ueberschrift>`
+    const rows = parse(annex([
+      pair(typed('Anlage'), typed('Anlage')),
+      pair(typed('(zu den §§ 3 und 4)'), typed('(zu den §§ 3 und 4)')),
+      pair('Gruppe A, alt.', 'Gruppe A, neu.'),
+      pair(typed('Anlage 2'), ''),
+      pair(typed('gemäß § 18 Abs. 3'), ''),
+      pair('Behandlungen zur Abtötung.', ''),
+    ]))
+    expect(rows.map((r) => r.para)).toEqual(['Anlage', 'Anlage', 'Anlage', 'Anlage 2', 'Anlage 2', 'Anlage 2'])
+  })
+
   // Only Anlage and Anhang. A § runs on across an Abschnitt or a Hauptstück,
   // and resetting there would strip the designation from the rest of the law.
   it('carries the § across a division that only subdivides the law', () => {

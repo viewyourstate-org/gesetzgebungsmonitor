@@ -278,12 +278,13 @@ const DIVISION_MAX = 60
  * stay unchecked — which is what they were owed.
  *
  * Two tests, because both occur. `typ="anlage"` is RIS's own markup and says
- * it outright; it also sits on the subtitle lines beneath such a heading, and
- * resetting on those is harmless because the schedule is already open. The
- * wording is the fallback for the twelve rows in that window that open a
- * schedule without the markup ("Anlage 1", "ANHANG I"), and it carries the
- * same length cap as the division rule: a provision that merely starts with
- * the word "Anhang" is longer than a heading.
+ * it outright; it also sits on the lines beneath such a heading, and there a
+ * line that only cites the § the schedule belongs to opens nothing
+ * (`CITES_ITS_PARAGRAPH_RE`). The wording is the fallback for the twelve
+ * rows in that window that open a schedule without the markup ("Anlage 1",
+ * "ANHANG I"), and it carries the same length cap as the division rule: a
+ * provision that merely starts with the word "Anhang" is longer than a
+ * heading.
  */
 const ANLAGE_TYP_RE = /<ueberschrift\b[^>]*\btyp="anlage"/i
 const ANLAGE_TEXT_RE = /^(?:Anlage|Anhang)\b/i
@@ -292,7 +293,18 @@ const OPEN_ANLAGE_RE = /^"?\s*(?:Anlage|Anhang)\b/i
 /** The heading of the act itself — its Langtitel — not of anything in it. */
 const TITEL_TYP_RE = /<ueberschrift\b[^>]*\btyp="titel"/i
 
+/**
+ * „gemäß § 4", „zu § 3 Abs. 3", „(zu den §§ 3 und 4)": the line under
+ * „Anlage 1" that says which § the schedule belongs to, typed as the heading
+ * is (30.12.2026). Read as a heading of its own it became the designation,
+ * and `designationKey` reads a § in it: the whole Anlage of the
+ * Lebensmittelgutachterverordnung was held against § 3 and withheld as
+ * „steht so nicht im RIS".
+ */
+const CITES_ITS_PARAGRAPH_RE = /^\(?\s*(?:gemäß|gem\.|zu|nach)\s+(?:de[mnr]\s+)?§/i
+
 function opensAnlage(text: string, html: string): boolean {
+  if (CITES_ITS_PARAGRAPH_RE.test(text)) return false
   if (ANLAGE_TYP_RE.test(html)) return true
   return text.length <= DIVISION_MAX && ANLAGE_TEXT_RE.test(text)
 }
