@@ -91,6 +91,31 @@ describe('a record by id', () => {
   })
 })
 
+describe('the records begun in a span of days', () => {
+  const began = [
+    { ...record('BEGUT_A', 'A'), beginn: '2026-10-01' },
+    { ...record('BEGUT_B', 'B'), beginn: null },
+    { ...record('BEGUT_C', 'C'), beginn: '2026-11-02' },
+    { ...record('BEGUT_D', 'D'), beginn: '2026-12-24' },
+  ]
+
+  it('are the corpus\'s, both days included, read without the corpus', async () => {
+    upstream(began)
+    const { getRisBegutCorpus, getRisBegutRecordsBegun } = await load()
+    await getRisBegutCorpus()
+    expect(await getRisBegutRecordsBegun('2026-10-01', '2026-11-02')).toEqual([began[0], began[2]])
+    expect(await getRisBegutRecordsBegun('2026-10-02', '2026-11-01')).toEqual([])
+    expect(calls.get('ris-begut-corpus')).toBe(1)
+  })
+
+  it('come from the corpus itself where there is no index of it', async () => {
+    upstream(began)
+    const { getRisBegutRecordsBegun } = await load()
+    expect(await getRisBegutRecordsBegun('2026-11-02', '2026-12-31')).toEqual([began[2], began[3]])
+    expect(calls.get('ris-begut-corpus')).toBe(1)
+  })
+})
+
 describe('only while the cache holds the corpus it came from', () => {
   it('reads a fresh corpus once the old one was pushed out — as a read of the corpus would', async () => {
     const { getRisBegutCorpus, getRisBegutRecord } = await load()

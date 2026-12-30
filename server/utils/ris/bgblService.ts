@@ -16,14 +16,14 @@
  * the kind of rule that still changes.
  */
 import type { BgblOutcome, RisConsultation } from '#shared/types'
-import { bgblRecordOf, bgblVerdict, bgblVerdictState, isRunningYear, type BgblJoinDraft, type BgblRecord, type BgblVerdict } from './bgblJoin'
+import { bgblRecordOf, bgblVerdictAmong, bgblVerdictState, isRunningYear, type BgblJoinDraft, type BgblRecord, type BgblVerdict, type BgblVerdictSources } from './bgblJoin'
 import { bgblIRecordsOfItem, pickBgblForTreaty } from './bgblVorlage'
 import { DERIVED_CACHE, DOCUMENT_CACHE } from '../cache/base'
 import { BGBL_RUNNING_STALE_S, PUBLISHED_DOCUMENT_TTL_S, UNFOUND_MS } from '../cache/ttl'
 import { keepUnfoundFor } from '../cache/gathered'
 import { staleWithin } from '../cache/stale'
 import { storageKeyOf } from '../cache/key'
-import { getRisConsultation, getRisOnlyForGp } from './risOnly'
+import { getRegulationsBegun, getRisConsultation, getRisOnlyForGp } from './risOnly'
 import { withRisActiveOn } from './risRecord'
 import { RIS_API_BASE, risJson, type UpstreamPolicy } from '../upstream/fetch'
 import { bgblLong, bgblShort, todayIso } from '#shared/utils/format'
@@ -482,6 +482,20 @@ function draftOf(c: Pick<RisConsultation, 'title' | 'longTitle' | 'ministryCode'
 }
 
 /**
+ * What the verdict reads, for one draft or for a period's pass: the
+ * Jahrgänge, each once, and the drafts begun in a span (`begun`).
+ */
+function verdictSources(begun: BgblVerdictSources['draftsBegun']): BgblVerdictSources {
+  const years = new Map<number, Promise<BgblRecord[]>>()
+  const year = (y: number) => {
+    const known = years.get(y) ?? getBgblTeil2Year(y)
+    years.set(y, known)
+    return known
+  }
+  return { recordsFor: async (ende) => (await Promise.all(yearsFor(ende).map(year))).flat(), draftsBegun: begun }
+}
+
+/**
  * The verdict as an answer — one place, so list and detail page say the
  * same. A refusal of the join is `unbekannt`, never „keine"
  * (`bgblJoin.bgblVerdictState`).
@@ -508,14 +522,22 @@ function outcomeOf(c: Pick<RisConsultation, 'deadline' | 'active'>, verdict: Bgb
  * Teil II says nothing — the period's pass below has always skipped it, and
  * only this one did not. The Teilpensionsgesetz (Frist 27.06.2025, a law
  * without a Ministerialentwurf) read „keine Kundmachung gefunden" here.
+ *
+ * NOT READ FROM THE PERIOD'S PASS below, though the drafts after this one
+ * count since 30.12.2026 (`bgblVerdictAmong`). The pass needs both periods'
+ * joins, hence the whole corpus and Parliament's lists, and every Jahrgang
+ * the period touches; a page needs one record, three Jahrgänge and the
+ * drafts of the months between its Frist and its Kundmachung, and all but
+ * the Jahrgänge come out of the corpus's index. What makes the two agree is
+ * the one function they share.
  */
 export const getBgblOutcome = defineCachedFunction(
   async (risId: string): Promise<BgblOutcome> => {
     const detail = await getRisConsultation(risId)
     if (!detail) throw createError({ statusCode: 404, statusMessage: 'Begutachtung nicht gefunden' })
     if (detail.kind !== 'verordnung' || !detail.deadline) return UNKNOWN
-    const records = (await Promise.all(yearsFor(detail.deadline).map((y) => getBgblTeil2Year(y)))).flat()
-    return outcomeOf(detail, bgblVerdict(draftOf(detail), records))
+    const begun = async (from: string, to: string) => (await getRegulationsBegun(from, to)).map(draftOf)
+    return outcomeOf(detail, await bgblVerdictAmong(draftOf(detail), verdictSources(begun)))
   },
   { name: 'bgbl-outcome', base: DERIVED_CACHE, getKey: (risId: string) => risId, maxAge: JOIN_TTL_S, swr: false },
 )
@@ -551,15 +573,18 @@ export const getBgblOutcomesForGp = defineCachedFunction(
     // Verordnungen only: a Gesetzesentwurf without a Gegenstand is
     // promulgated in Teil I, and this join does not search that.
     const relevant = items.filter((i) => i.kind === 'verordnung' && i.deadline)
-    const years = [...new Set(relevant.flatMap((i) => yearsFor(i.deadline!)))]
-    const byYear = new Map(
-      await Promise.all(years.map(async (y) => [y, await getBgblTeil2Year(y)] as const)),
+    // The drafts of the period and after it, read once.
+    let all: Promise<BgblJoinDraft[]> | null = null
+    const first = relevant.map((i) => i.deadline!).sort()[0]
+    const sources = verdictSources(async (from, to) =>
+      (await (all ??= getRegulationsBegun(first!, todayIso()).then((drafts) => drafts.map(draftOf)))).filter((d) => d.beginn! >= from && d.beginn! <= to),
     )
+    // The period's Jahrgänge at once; the loop below finds them read.
+    await Promise.all([...new Set(relevant.map((i) => i.deadline!))].map((ende) => sources.recordsFor(ende)))
     const out: Record<string, BgblOutcome> = {}
     for (const [i, item] of relevant.entries()) {
       if (i > 0 && i % JOIN_YIELD_EVERY === 0) await new Promise((resolve) => setImmediate(resolve))
-      const records = yearsFor(item.deadline!).flatMap((y) => byYear.get(y) ?? [])
-      out[item.id] = outcomeOf(item, bgblVerdict(draftOf(item), records))
+      out[item.id] = outcomeOf(item, await bgblVerdictAmong(draftOf(item), sources))
     }
     return out
   },

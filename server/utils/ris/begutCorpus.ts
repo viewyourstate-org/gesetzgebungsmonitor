@@ -257,8 +257,8 @@ interface CorpusIndex {
   builtAt: number
   /** Every record's JSON, its UTF-8 bytes. */
   block: Buffer
-  /** Where each record's bytes lie in `block`, by RIS id. */
-  spans: Map<string, readonly [number, number]>
+  /** Where each record's bytes lie in `block`, by RIS id, and the day its Begutachtung began. */
+  spans: Map<string, readonly [from: number, to: number, beginn: string | null]>
 }
 
 /** The index of the corpus this process built last. */
@@ -277,11 +277,11 @@ function indexOf(corpus: RisBegutCorpus): CorpusIndex {
   let size = 0
   for (const r of corpus.records) size += Buffer.byteLength(JSON.stringify(r))
   const block = Buffer.allocUnsafeSlow(size)
-  const spans = new Map<string, readonly [number, number]>()
+  const spans: CorpusIndex['spans'] = new Map()
   let at = 0
   for (const r of corpus.records) {
     const end = at + block.write(JSON.stringify(r), at)
-    spans.set(r.id, [at, end])
+    spans.set(r.id, [at, end, r.beginn])
     at = end
   }
   return { fetchedAt: corpus.fetchedAt, builtAt: Date.now(), block, spans }
@@ -310,6 +310,22 @@ export async function getRisBegutRecord(id: string): Promise<RisBegutFlat | null
   const record = corpus.records.find((r) => r.id === id)
   // The reader's own, as `recordIn` gives it: the corpus is shared.
   return record ? structuredClone(record) : null
+}
+
+/**
+ * The records whose Begutachtung began from one day to another, both
+ * included, in the corpus's order (30.12.2026). A draft's Kundmachung is held
+ * against the drafts after it (`bgblJoin.bgblVerdictAmong`), and a page needs
+ * the few dozen of those months, not the 4,650 of the corpus. Read as one
+ * record is, from the same index and with the same fallback.
+ */
+export async function getRisBegutRecordsBegun(from: string, to: string): Promise<RisBegutFlat[]> {
+  const began = (day: string | null) => day !== null && day >= from && day <= to
+  const index = corpusIndex
+  if (index && (await stillServed(index))) {
+    return [...index.spans].flatMap(([id, [, , beginn]]) => (began(beginn) ? [recordIn(index, id)!] : []))
+  }
+  return (await getRisBegutCorpus()).records.filter((r) => began(r.beginn))
 }
 
 function toMapRow(

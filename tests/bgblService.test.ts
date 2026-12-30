@@ -61,9 +61,9 @@ vi.mock('../server/utils/ris/bgblJoin', async (importOriginal) => {
   const real = await importOriginal<typeof import('../server/utils/ris/bgblJoin')>()
   return {
     ...real,
-    bgblVerdict: (...args: Parameters<typeof real.bgblVerdict>) => {
+    bgblVerdictAmong: (...args: Parameters<typeof real.bgblVerdictAmong>) => {
       trace.push('draft')
-      return real.bgblVerdict(...args)
+      return real.bgblVerdictAmong(...args)
     },
   }
 })
@@ -71,9 +71,10 @@ vi.mock('../server/utils/ris/bgblJoin', async (importOriginal) => {
 vi.mock('../server/utils/ris/risOnly', () => ({
   getRisConsultation: vi.fn(),
   getRisOnlyForGp: vi.fn(),
+  getRegulationsBegun: vi.fn(async () => []),
 }))
 
-const { getRisConsultation, getRisOnlyForGp } = vi.mocked(
+const { getRegulationsBegun, getRisConsultation, getRisOnlyForGp } = vi.mocked(
   await import('../server/utils/ris/risOnly'),
 )
 const { findBgblIForVorlage, getBgblOutcome, getBgblOutcomesForGp, getBgblTeil2Year } = await import(
@@ -204,6 +205,8 @@ beforeEach(() => {
   viaCache.length = 0
   getRisConsultation.mockReset()
   getRisOnlyForGp.mockReset()
+  getRegulationsBegun.mockReset()
+  getRegulationsBegun.mockResolvedValue([])
 })
 
 afterEach(() => {
@@ -388,6 +391,57 @@ describe('der Stand einer Verordnung', () => {
     expect((await getBgblOutcome('BEGUT_1')).state).toBe('ausstehend')
     pin('2026-12-10') // 180 Tage
     expect((await getBgblOutcome('BEGUT_1')).state).toBe('keine')
+  })
+})
+
+/**
+ * A Kundmachung that belongs to a later draft (30.12.2026), through both
+ * ways that answer: the page of one draft and the pass the list reads. The
+ * rule itself is `bgblJoin.test.ts`'s; held here are that both ways read the
+ * later drafts, and what a page says when it cannot.
+ */
+describe('eine Kundmachung, die zu einem späteren Entwurf gehört', () => {
+  const title = 'Änderung der Lehrberufslisteverordnung'
+  const earlier = { id: 'BEGUT_1', title, longTitle: title, startedAt: '2024-05-12', deadline: '2024-06-09' }
+  const later = { id: 'BEGUT_2', title, longTitle: title, startedAt: '2025-01-03', deadline: '2025-01-31' }
+  const own: Kundmachung = {
+    id: 'NOR1',
+    nummer: 'BGBl. II Nr. 332/2024',
+    datum: '2024-07-23',
+    titel: `${title} sowie Aufhebung der Kristallschleiftechnik-Ausbildungsordnung`,
+    stelle: 'BMF',
+  }
+  const next: Kundmachung = { id: 'NOR2', nummer: 'BGBl. II Nr. 94/2025', datum: '2025-03-11', titel: title, stelle: 'BMF' }
+
+  beforeEach(() => {
+    pin('2026-09-26')
+    jahrgang.set(2024, [own])
+    jahrgang.set(2025, [next])
+    getRisConsultation.mockResolvedValue(detail(earlier))
+    getRisOnlyForGp.mockResolvedValue(corpus([verordnung(later), verordnung(earlier)]))
+    getRegulationsBegun.mockResolvedValue([verordnung(later), verordnung(earlier)])
+  })
+
+  it('bekommt der frühere Entwurf nicht, auf der Seite wie in der Liste', async () => {
+    expect((await getBgblOutcome('BEGUT_1')).nummer).toBe('BGBl. II Nr. 332/2024')
+    const list = await getBgblOutcomesForGp('XXVIII')
+    expect(list.BEGUT_1?.nummer).toBe('BGBl. II Nr. 332/2024')
+    expect(list.BEGUT_2?.nummer).toBe('BGBl. II Nr. 94/2025')
+    // One read for the page, one for the whole pass.
+    expect(getRegulationsBegun).toHaveBeenCalledTimes(2)
+    expect(getRegulationsBegun).toHaveBeenNthCalledWith(1, '2024-06-09', '2025-03-11')
+  })
+
+  it('fragt nach späteren Entwürfen nicht, wo es keine Kundmachung gibt', async () => {
+    jahrgang.clear()
+    expect((await getBgblOutcome('BEGUT_1')).state).toBe('keine')
+    expect(getRegulationsBegun).not.toHaveBeenCalled()
+  })
+
+  it('antwortet ohne sie, wenn die späteren Entwürfe nicht zu lesen sind', async () => {
+    getRegulationsBegun.mockRejectedValue(new Error('RIS down'))
+    expect((await getBgblOutcome('BEGUT_1')).nummer).toBe('BGBl. II Nr. 94/2025')
+    expect((await getBgblOutcomesForGp('XXVIII')).BEGUT_1?.nummer).toBe('BGBl. II Nr. 94/2025')
   })
 })
 

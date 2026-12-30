@@ -27,7 +27,7 @@
  * (14.11.2026), and 163 of the 179 whose Frist was over a year old
  * (22.10.2026).
  *
- * Runs through `joinDraftToBgbl`, the shipped rule: what is counted here is
+ * Runs through `bgblVerdictAmong`, the shipped rule: what is counted here is
  * what the page would say. Read-only; nothing is written.
  */
 import { classifyRisRecord } from '../../server/utils/ris/risJoin'
@@ -35,7 +35,7 @@ import {
   BGBL_ACCEPT,
   BGBL_MARGIN,
   bgblCandidates,
-  joinDraftToBgbl,
+  bgblVerdictAmong,
   type BgblJoinDraft,
 } from '../../server/utils/ris/bgblJoin'
 import { fetchBgblRecords, fetchRisBegutCorpus } from '../lib/corpus'
@@ -105,8 +105,16 @@ if (has('show')) {
 
 const matched: { row: Row; score: number; margin: number; days: number }[] = []
 const missed: Row[] = []
+// Every draft of the corpus, also one whose Frist still runs: the drafts after a row decide with it.
+const begun = corpus.records
+  .filter((r) => classifyRisRecord(r) === 'verordnung')
+  .map((r) => ({ kurztitel: r.kurztitel, titel: r.titel, stelle: r.stelle, ende: r.ende, beginn: r.beginn }))
+const sources = {
+  recordsFor: async () => teil2,
+  draftsBegun: async (from: string, to: string) => begun.filter((d) => d.beginn !== null && d.beginn >= from && d.beginn <= to),
+}
 for (const row of drafts) {
-  const hit = joinDraftToBgbl(row.draft, teil2)
+  const hit = (await bgblVerdictAmong(row.draft, sources)).match
   if (hit) matched.push({ row, score: hit.score, margin: hit.margin, days: hit.days })
   else missed.push(row)
 }

@@ -39,7 +39,7 @@ import { sortConsultations } from '#shared/utils/risConsultations'
 import { classifyRisRecord, type RisClass } from './risJoin'
 import { ministryCodeOf } from './ministryCodes'
 import { ministryNameOf } from '#shared/utils/searchHaystack'
-import { getRisBegutCorpus, getRisBegutRecord, getRisMapForGp } from './begutCorpus'
+import { getRisBegutCorpus, getRisBegutRecord, getRisBegutRecordsBegun, getRisMapForGp } from './begutCorpus'
 import { hasDocument, risDocumentUrl, withRisActiveOn, type RisBegutFlat } from './risRecord'
 import { staleWithin } from '../cache/stale'
 import { RIS_JOIN_STALE_S } from '../cache/ttl'
@@ -218,6 +218,15 @@ export async function getCarryOverRisConsultations(currentGp: string, { orThrow 
     if (orThrow) throw err
     return []
   }
+}
+
+/**
+ * The Verordnungsentwürfe whose Begutachtung began from one day to another,
+ * whatever their period. No join is read for it: the label never called a
+ * Ministerialentwurf's record a Verordnung (module header).
+ */
+export async function getRegulationsBegun(from: string, to: string): Promise<RisConsultation[]> {
+  return (await getRisBegutRecordsBegun(from, to)).map(toConsultation).filter((c) => c.kind === 'verordnung')
 }
 
 /**

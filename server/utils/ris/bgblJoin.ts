@@ -283,7 +283,8 @@ export const BGBL_WINDOW_DAYS: readonly [number, number] = [-30, 540]
  *
  * Rejected on the measurement: a lower threshold (the band from 0,45 to 0,72
  * is almost entirely non-pairs); one Kundmachung per draft and period (it
- * removes 8 wrong matches and hides 20 defensible ones); an identical title
+ * removes 8 wrong matches and hides 20 defensible ones; what holds instead is
+ * `bgblVerdictAmong`, which hides none); an identical title
  * as a witness (descriptive titles recur with other content).
  */
 export const BGBL_ACCEPT = 0.72
@@ -776,7 +777,89 @@ export function bgblVerdict(draft: BgblJoinDraft, records: readonly BgblRecord[]
   return { match: { ...best, margin: Math.round(margin * 1000) / 1000 }, undecided: false }
 }
 
-/** The match alone — what the measurement scripts count. */
+/** What `bgblVerdictAmong` reads. The service and the scripts fetch it, each in its own way. */
+export interface BgblVerdictSources {
+  /** The Kundmachungen a Frist ending on this day can have led to. */
+  recordsFor: (ende: string) => Promise<readonly BgblRecord[]>
+  /** The Verordnungsentwürfe whose Begutachtung began from the first day to the second, both included. */
+  draftsBegun: (from: string, to: string) => Promise<readonly BgblJoinDraft[]>
+}
+
+/**
+ * The verdict on one draft with the drafts after it in view (30.12.2026).
+ * This is the decision the list and the draft's page both read.
+ *
+ * WHY. A Verordnung amended year after year carries one title. The draft of
+ * May 2021 to the Lehrberufslisteverordnung read as kundgemacht with BGBl. II
+ * Nr. 94/2022, which is the January 2022 draft's; its own is Nr. 332/2021,
+ * whose title names two repeals more and so scores 0.9 against 1.
+ *
+ * THE RULE. Where a later draft of the same Ministerium or its successor
+ * began after this Frist ended, was open or over when the Kundmachung came,
+ * and has that Kundmachung as its own verdict, this draft takes the best of
+ * the Kundmachungen issued before that later Begutachtung began.
+ *
+ * WHAT IT NEVER DOES is leave a draft without a Kundmachung: where nothing
+ * before the later draft fits, or two fit alike, the first verdict stands.
+ * One Verordnung can go into Begutachtung twice (the 2. Novelle zur
+ * Bäderhygieneverordnung 2012, December 2024 and November 2025), and then
+ * both drafts lead to the one Kundmachung.
+ *
+ * MEASURED over the 3.039 drafts with a Frist since 2004: 37 share their
+ * Kundmachung with a later draft. Six move, all read and all right; the other
+ * 31 have none before it, or no clear one, and stay.
+ *
+ * THE LATER DRAFT'S VERDICT decides, not how well the Kundmachung fits it.
+ * „Fits at all" moved seven drafts since 2015 and took three from their own
+ * Kundmachung (the Tierarzneimittel-Anpassungsverordnung 2024 to a
+ * Suchtgiftverordnung). „Fits at least as well as this draft" leaves out the
+ * Lehrpläne für Berufsschulen of 2016, whose successor says „Begutachtungs-
+ * und Konsultationsverfahren" in its title and scores lower for it.
+ *
+ * A failed read of what lies behind the first verdict keeps that verdict: it
+ * is the answer the draft had before this rule, and no reason to have none.
+ */
+export async function bgblVerdictAmong(draft: BgblJoinDraft, sources: BgblVerdictSources): Promise<BgblVerdict> {
+  if (!draft.ende) return { match: null, undecided: false }
+  const records = await sources.recordsFor(draft.ende)
+  const verdict = bgblVerdict(draft, records)
+  const held = verdict.match?.record
+  if (!held || held.datum <= draft.ende) return verdict
+  try {
+    const later = laterDraftsFitting(draft, held, await sources.draftsBegun(draft.ende, held.datum))
+    for (const next of later) {
+      const own = bgblVerdict(next, reaches(records, next.ende!) ? records : await sources.recordsFor(next.ende!)).match?.record
+      if (own?.id !== held.id) continue
+      const before = bgblVerdict(draft, records.filter((r) => r.datum < next.beginn!))
+      return before.match ? before : verdict
+    }
+  } catch {
+    return verdict
+  }
+  return verdict
+}
+
+/** The drafts that began after this one's Frist, of its Ministerium or a successor, whose title the Kundmachung fits; the earliest first. */
+function laterDraftsFitting(draft: BgblJoinDraft, held: BgblRecord, others: readonly BgblJoinDraft[]): BgblJoinDraft[] {
+  const codes = new Set([ministryCodeOf(draft.stelle)])
+  return others
+    .filter((o) => o.ende && o.beginn && o.beginn > draft.ende! && o.beginn <= held.datum)
+    .filter((o) => ministryScore(codes, ministryCodeOf(o.stelle)) > 0 && bgblTitleScore(o, held) >= BGBL_ACCEPT)
+    .sort((a, b) => a.beginn!.localeCompare(b.beginn!))
+}
+
+/**
+ * Whether the Jahrgänge read for one Frist hold the whole window of a later
+ * one. On a cold cache a further Jahrgang is eight to eleven requests to RIS
+ * after the first ones; asked for only where its days can count, it is read
+ * for 12 of the 3.039 drafts instead of 35.
+ */
+function reaches(records: readonly BgblRecord[], ende: string): boolean {
+  const last = records.reduce((day, r) => (r.datum > day ? r.datum : day), '').slice(0, 4)
+  return daysBetween(ende, `${last}-12-31`) >= BGBL_WINDOW_DAYS[1]
+}
+
+/** The match alone, without the drafts around it. */
 export function joinDraftToBgbl(draft: BgblJoinDraft, records: readonly BgblRecord[]): BgblMatch | null {
   return bgblVerdict(draft, records).match
 }

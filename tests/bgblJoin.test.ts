@@ -10,6 +10,7 @@ import {
   bgblTitleCore,
   bgblTitleScore,
   bgblVerdict,
+  bgblVerdictAmong,
   bgblVerdictState,
   isRunningYear,
   joinDraftToBgbl,
@@ -746,5 +747,168 @@ describe('bgblOutcomeState', () => {
 
   it('keeps the threshold where the corpus put it', () => {
     expect(BGBL_SILENCE_MEANS_SOMETHING_DAYS).toBe(180)
+  })
+})
+
+/**
+ * The verdict with the drafts after this one in view (30.12.2026): a
+ * Verordnung amended year after year carries one title, and the earlier
+ * draft took the Kundmachung of the later one.
+ */
+describe('bgblVerdictAmong — a Kundmachung that is a later draft\'s', () => {
+  const BMDW = 'BMDW (Bundesministerium für Digitalisierung und Wirtschaftsstandort)'
+  const BMB = 'BMB (Bundesministerium für Bildung)'
+  const BMSGPK = 'BMSGPK (Bundesministerium für Soziales, Gesundheit, Pflege und Konsumentenschutz)'
+  const BMASGPK = 'BMASGPK (Bundesministerium für Arbeit, Soziales, Gesundheit, Pflege und Konsumentenschutz)'
+
+  /** The verdict on the first draft, the others being those the corpus holds; read as the service reads them. */
+  const among = async (drafts: BgblJoinDraft[], records: BgblRecord[]) =>
+    (
+      await bgblVerdictAmong(drafts[0]!, {
+        recordsFor: async () => records,
+        draftsBegun: async (from, to) => drafts.filter((d) => d.beginn! >= from && d.beginn! <= to),
+      })
+    ).match?.record.id
+
+  const lehrberufe2021 = draft({
+    kurztitel: 'Änderung der Lehrberufslisteverordnung',
+    titel:
+      'Verordnung der Bundesministerin für Digitalisierung und Wirtschaftsstandort, mit der die Lehrberufslisteverordnung geändert wird und die Ausbildungsvorschriften sowie die Prüfungsordnungen für die Lehrberufe Kristallschleiftechnik und Stempelerzeuger und Flexograf außer Kraft gesetzt werden',
+    stelle: BMDW,
+    beginn: '2021-05-12',
+    ende: '2021-06-09',
+  })
+  const lehrberufe2022 = draft({
+    kurztitel: 'Änderung der Lehrberufslisteverordnung',
+    titel:
+      'Verordnung der Bundesministerin für Digitalisierung und Wirtschaftsstandort, mit der die Lehrberufslisteverordnung geändert wird',
+    stelle: BMDW,
+    beginn: '2022-01-03',
+    ende: '2022-01-31',
+  })
+  const ii332 = record({
+    id: '332/2021',
+    datum: '2021-07-23',
+    kurztitel:
+      'Änderung der Lehrberufslisteverordnung sowie Aufhebung der Kristallschleiftechnik-Ausbildungsordnung, der Ausbildungsvorschriften für den Lehrberuf Stempelerzeuger und Flexograf, der Prüfungsordnung für den Lehrberuf Stempelerzeuger und Flexograf und Änderung der Verordnung die über die Lehrabschlussprüfung in den kaufmännisch-administrativen Lehrberufen',
+    titel:
+      'Verordnung der Bundesministerin für Digitalisierung und Wirtschaftsstandort, mit der die Lehrberufslisteverordnung geändert, die Kristallschleiftechnik-Ausbildungsordnung und die Ausbildungsvorschriften sowie die Prüfungsordnung für den Lehrberuf Stempelerzeuger und Flexograf aufgehoben und die Verordnung die über die Lehrabschlussprüfung in den kaufmännisch-administrativen Lehrberufen geändert werden',
+    stelle: BMDW,
+  })
+  const ii94 = record({
+    id: '94/2022',
+    datum: '2022-03-11',
+    kurztitel: 'Änderung der Lehrberufslisteverordnung',
+    titel:
+      'Verordnung der Bundesministerin für Digitalisierung und Wirtschaftsstandort, mit der die Lehrberufslisteverordnung geändert wird',
+    stelle: BMDW,
+  })
+
+  it('gives the earlier draft its own, from before the later Begutachtung (Lehrberufslisteverordnung 2021)', async () => {
+    expect(joinDraftToBgbl(lehrberufe2021, [ii332, ii94])?.record.id).toBe('94/2022')
+    expect(await among([lehrberufe2021, lehrberufe2022], [ii332, ii94])).toBe('332/2021')
+    expect(await among([lehrberufe2022, lehrberufe2021], [ii332, ii94])).toBe('94/2022')
+  })
+
+  it('does so where the later title fits its own Kundmachung less well (Lehrpläne für Berufsschulen 2016)', async () => {
+    const lehrplan2016 = draft({
+      kurztitel: 'VO LP Berufsschulen (Lehrplan 2016)',
+      titel:
+        'Verordnung der Bundesministerin für Bildung und Frauen, mit der die Verordnung über die Lehrpläne für Berufsschulen (Lehrplan 2016) erlassen wird sowie die Verordnung über die Lehrpläne für Berufsschulen geändert wird; Bekanntmachung der Lehrpläne für den Religionsunterricht',
+      stelle: 'BMBF (Bundesministerium für Bildung und Frauen)',
+      beginn: '2016-04-29',
+      ende: '2016-05-27',
+    })
+    const lehrplan2017 = draft({
+      kurztitel: 'VO LP Berufsschulen',
+      titel:
+        'Verordnung der Bundesministerin für Bildung, mit der die Verordnung über die Lehrpläne für Berufsschulen (Lehrplan 2016) geändert wird und die Verordnung über die Lehrpläne für Berufsschulen aufgehoben wird; Bekanntmachung der Lehrpläne für den Religionsunterricht; Begutachtungs- und Konsultationsverfahren',
+      stelle: BMB,
+      beginn: '2017-03-14',
+      ende: '2017-04-18',
+    })
+    const ii211 = record({
+      id: '211/2016',
+      datum: '2016-08-04',
+      kurztitel:
+        'Lehrpläne für Berufsschulen (Lehrplan 2016) sowie Änderung der Verordnung über die Lehrpläne für Berufsschulen und der Zeugnisformularverordnung; Bekanntmachung der Lehrpläne für den Religionsunterricht',
+      titel:
+        'Verordnung der Bundesministerin für Bildung, mit der die Verordnung über die Lehrpläne für Berufsschulen (Lehrplan 2016) erlassen wird sowie die Verordnung über die Lehrpläne für Berufsschulen und die Zeugnisformularverordnung geändert werden; Bekanntmachung der Lehrpläne für den Religionsunterricht',
+      stelle: BMB,
+    })
+    const ii212 = record({
+      id: '212/2017',
+      datum: '2017-08-03',
+      kurztitel:
+        'Änderung der Verordnung über die Lehrpläne für Berufsschulen (Lehrplan 2016), Aufhebung der Verordnung über die Lehrpläne für Berufsschulen sowie Bekanntmachung der Lehrpläne für den Religionsunterricht',
+      titel:
+        'Verordnung der Bundesministerin für Bildung, mit der die Verordnung über die Lehrpläne für Berufsschulen (Lehrplan 2016) geändert wird und die Verordnung über die Lehrpläne für Berufsschulen aufgehoben wird; Bekanntmachung der Lehrpläne für den Religionsunterricht',
+      stelle: BMB,
+    })
+    expect(bgblTitleScore(lehrplan2017, ii212)).toBeLessThan(bgblTitleScore(lehrplan2016, ii212))
+    expect(await among([lehrplan2016, lehrplan2017], [ii211, ii212])).toBe('211/2016')
+  })
+
+  it('leaves both drafts the one Kundmachung where nothing came between (Bäderhygieneverordnung 2012)', async () => {
+    const titel =
+      'Verordnung des Bundesministers für Soziales, Gesundheit, Pflege und Konsumentenschutz, mit der die Bäderhygieneverordnung 2012 geändert wird (2. Novelle zur Bäderhygieneverordnung 2012)'
+    const kurztitel = '2. Novelle zur Bäderhygieneverordnung 2012'
+    const once = draft({ kurztitel, titel, stelle: BMSGPK, beginn: '2024-12-18', ende: '2025-02-18' })
+    const again = draft({ kurztitel, titel, stelle: BMASGPK, beginn: '2025-11-21', ende: '2025-12-19' })
+    const ii115 = record({ id: '115/2026', datum: '2026-05-11', kurztitel, titel, stelle: BMASGPK })
+    expect(await among([once, again], [ii115])).toBe('115/2026')
+    expect(await among([again, once], [ii115])).toBe('115/2026')
+  })
+
+  it('leaves a draft its Kundmachung where the later draft it also fits has another (Tierarzneimittel-Anpassungsverordnung 2024)', async () => {
+    const anpassung = 'Tierarzneimittel-Anpassungsverordnung 2024'
+    const sucht = 'Änderung der Suchtgiftverordnung und der Psychotropenverordnung'
+    const long =
+      'Verordnung des Bundesministers für Soziales, Gesundheit, Pflege und Konsumentenschutz, mit der die Suchtgiftverordnung, die Psychotropenverordnung und die Fernabsatz-Verordnung geändert werden (Tierarzneimittel-Anpassungsverordnung 2024)'
+    const tier = draft({ kurztitel: anpassung, titel: long, stelle: BMSGPK, beginn: '2024-08-22', ende: '2024-09-19' })
+    const later = draft({ kurztitel: sucht, titel: sucht, stelle: BMSGPK, beginn: '2024-12-22', ende: '2025-01-10' })
+    const ii10 = record({ id: '10/2025', datum: '2025-01-28', kurztitel: anpassung, titel: long, stelle: BMSGPK })
+    const ii394 = record({ id: '394/2024', datum: '2024-12-19', kurztitel: sucht, titel: sucht, stelle: BMSGPK })
+    const ii60 = record({ id: '60/2025', datum: '2025-04-02', kurztitel: sucht, titel: sucht, stelle: BMSGPK })
+    // The later draft fits 10/2025 too, and the earlier one fits 394/2024: „fits at all" would have moved it.
+    expect(bgblTitleScore(later, ii10)).toBeGreaterThanOrEqual(BGBL_ACCEPT)
+    expect(bgblTitleScore(tier, ii394)).toBeGreaterThanOrEqual(BGBL_ACCEPT)
+    expect(joinDraftToBgbl(later, [ii10, ii394, ii60])?.record.id).toBe('60/2025')
+    expect(await among([tier, later], [ii10, ii394, ii60])).toBe('10/2025')
+  })
+
+  it('asks nothing about later drafts where there is no Kundmachung, or one from within the Frist', async () => {
+    const draftsBegun = async () => {
+      throw new Error('asked')
+    }
+    expect((await bgblVerdictAmong(lehrberufe2021, { recordsFor: async () => [], draftsBegun })).match).toBeNull()
+    const early = { ...ii94, datum: '2021-06-01' }
+    expect((await bgblVerdictAmong(lehrberufe2021, { recordsFor: async () => [early], draftsBegun })).match?.record.id).toBe('94/2022')
+    expect(await bgblVerdictAmong({ ...lehrberufe2021, ende: null }, { recordsFor: async () => [ii94], draftsBegun })).toEqual({ match: null, undecided: false })
+  })
+
+  /* The later draft's window ends on 25.07.2023: the Jahrgänge 2021 to 2023
+   * read for the earlier one hold it, those of 2021 and 2022 alone do not. */
+  it('reads a further Jahrgang only where the later window leaves those read', async () => {
+    const other2023 = record({ id: '9/2023', datum: '2023-01-12', kurztitel: 'Druckgeräteverordnung', titel: 'Druckgeräteverordnung', stelle: BMDW })
+    const read = async (records: BgblRecord[]) => {
+      const years: string[] = []
+      const recordsFor = async (ende: string) => (years.push(ende), records)
+      const verdict = await bgblVerdictAmong(lehrberufe2021, { recordsFor, draftsBegun: async () => [lehrberufe2022] })
+      return [verdict.match?.record.id, ...years]
+    }
+    expect(await read([ii332, ii94, other2023])).toEqual(['332/2021', '2021-06-09'])
+    expect(await read([ii332, ii94])).toEqual(['332/2021', '2021-06-09', '2022-01-31'])
+  })
+
+  it('keeps the first verdict where the later drafts or their Jahrgang cannot be read', async () => {
+    const down = async () => {
+      throw new Error('RIS down')
+    }
+    expect((await bgblVerdictAmong(lehrberufe2021, { recordsFor: async () => [ii332, ii94], draftsBegun: down })).match?.record.id).toBe('94/2022')
+    const recordsFor = async (ende: string) => (ende === lehrberufe2022.ende ? down() : [ii332, ii94])
+    expect((await bgblVerdictAmong(lehrberufe2021, { recordsFor, draftsBegun: async () => [lehrberufe2022] })).match?.record.id).toBe('94/2022')
+    // The Jahrgang of the draft itself is no such read: without it there is no answer.
+    await expect(bgblVerdictAmong(lehrberufe2021, { recordsFor: down, draftsBegun: async () => [] })).rejects.toThrow('RIS down')
   })
 })
