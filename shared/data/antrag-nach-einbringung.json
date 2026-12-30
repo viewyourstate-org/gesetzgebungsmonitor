@@ -10465,7 +10465,7 @@
  },
  "XXVIII": {
   "initiativantrag": {
-   "measured": "2026-12-28",
+   "measured": "2026-12-30",
    "entries": {
     "1": {
      "kind": "compared",
@@ -11965,11 +11965,11 @@
     },
     "1164": {
      "kind": "compared",
-     "to": "ausschuss",
+     "to": "bgbl",
      "unitsMoved": 2,
      "inserted": 0,
      "changed": 1,
-     "editorial": 0,
+     "editorial": 1,
      "removed": 0,
      "lawsDropped": 0,
      "lawsAdded": 0,
@@ -11990,7 +11990,7 @@
     },
     "1166": {
      "kind": "compared",
-     "to": "ausschuss",
+     "to": "bgbl",
      "unitsMoved": 2,
      "inserted": 0,
      "changed": 1,
@@ -12014,7 +12014,29 @@
      }
     },
     "1167": {
-     "kind": "noLaterText"
+     "kind": "compared",
+     "to": "bgbl",
+     "unitsMoved": 3,
+     "inserted": 0,
+     "changed": 0,
+     "editorial": 1,
+     "removed": 0,
+     "lawsDropped": 0,
+     "lawsAdded": 0,
+     "insertedBy": {
+      "ausschuss": 0,
+      "plenum": 0
+     },
+     "unit": "anweisung",
+     "asMoved": {
+      "inserted": 1,
+      "removed": 0,
+      "changed": 1,
+      "editorial": 0,
+      "withheld": 0,
+      "unchecked": 1,
+      "unconfirmed": 1
+     }
     },
     "1195": {
      "kind": "compared",
@@ -12033,14 +12055,49 @@
      "unit": "anweisung"
     },
     "1197": {
-     "kind": "noLaterText"
+     "kind": "compared",
+     "to": "bgbl",
+     "unitsMoved": 2,
+     "inserted": 0,
+     "changed": 0,
+     "editorial": 1,
+     "removed": 0,
+     "lawsDropped": 0,
+     "lawsAdded": 0,
+     "insertedBy": {
+      "ausschuss": 0,
+      "plenum": 0
+     },
+     "unit": "anweisung",
+     "asMoved": {
+      "inserted": 2,
+      "removed": 0,
+      "changed": 0,
+      "editorial": 0,
+      "withheld": 0,
+      "unchecked": 0,
+      "unconfirmed": 0
+     }
     },
     "1198": {
-     "kind": "noLaterText"
+     "kind": "compared",
+     "to": "bgbl",
+     "unitsMoved": 4,
+     "inserted": 0,
+     "changed": 0,
+     "editorial": 1,
+     "removed": 0,
+     "lawsDropped": 0,
+     "lawsAdded": 0,
+     "insertedBy": {
+      "ausschuss": 0,
+      "plenum": 0
+     },
+     "unit": "anweisung"
     },
     "1199": {
      "kind": "compared",
-     "to": "ausschuss",
+     "to": "bgbl",
      "unitsMoved": 2,
      "inserted": 2,
      "changed": 1,
@@ -12056,11 +12113,11 @@
     },
     "1201": {
      "kind": "compared",
-     "to": "plenum",
+     "to": "bgbl",
      "unitsMoved": 28,
      "inserted": 0,
      "changed": 0,
-     "editorial": 1,
+     "editorial": 2,
      "removed": 1,
      "lawsDropped": 0,
      "lawsAdded": 0,
@@ -12107,7 +12164,7 @@
    }
   },
   "ausschussantrag": {
-   "measured": "2026-12-27",
+   "measured": "2026-12-30",
    "entries": {
     "14": {
      "kind": "compared",
@@ -12382,17 +12439,56 @@
      "unit": "paragraph"
     },
     "745": {
-     "kind": "noLaterText"
+     "kind": "compared",
+     "to": "bgbl",
+     "unitsMoved": 3,
+     "inserted": 0,
+     "changed": 0,
+     "editorial": 1,
+     "removed": 0,
+     "lawsDropped": 0,
+     "lawsAdded": 0,
+     "insertedBy": {
+      "ausschuss": 0,
+      "plenum": 0
+     },
+     "unit": "anweisung"
     },
     "755": {
-     "kind": "noLaterText"
+     "kind": "compared",
+     "to": "bgbl",
+     "unitsMoved": 55,
+     "inserted": 0,
+     "changed": 0,
+     "editorial": 0,
+     "removed": 0,
+     "lawsDropped": 0,
+     "lawsAdded": 0,
+     "insertedBy": {
+      "ausschuss": 0,
+      "plenum": 0
+     },
+     "unit": "paragraph"
     },
     "760": {
-     "kind": "noLaterText"
+     "kind": "compared",
+     "to": "bgbl",
+     "unitsMoved": 2,
+     "inserted": 0,
+     "changed": 0,
+     "editorial": 1,
+     "removed": 0,
+     "lawsDropped": 0,
+     "lawsAdded": 0,
+     "insertedBy": {
+      "ausschuss": 0,
+      "plenum": 0
+     },
+     "unit": "anweisung"
     },
     "817": {
      "kind": "compared",
-     "to": "plenum",
+     "to": "bgbl",
      "unitsMoved": 10,
      "inserted": 15,
      "changed": 5,
@@ -12408,11 +12504,11 @@
     },
     "822": {
      "kind": "compared",
-     "to": "plenum",
+     "to": "bgbl",
      "unitsMoved": 11,
      "inserted": 0,
      "changed": 3,
-     "editorial": 0,
+     "editorial": 3,
      "removed": 0,
      "lawsDropped": 0,
      "lawsAdded": 0,
