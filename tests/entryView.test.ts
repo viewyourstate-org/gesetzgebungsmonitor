@@ -300,6 +300,17 @@ describe('Zone 4 — Stand', () => {
       })
   })
 
+  /* 7/ME XXVI (30.12.2026): „bisher" stood in the row years after the period
+   * ended, while the page's headline said „Ohne Regierungsvorlage –
+   * Gesetzgebungsperiode beendet". A named Vorlage still comes first. */
+  it('drops „bisher" once the draft\'s period is over, in the list as on its page', () => {
+    const chain = { station: 'begutachtung' as const, rvCitation: null, rvDate: null, bgblNumber: null, filingOpen: false }
+    expect(viewOfDraft(draft({ gp: 'XXVI', chain })).state).toMatchObject({ label: 'Ohne Regierungsvorlage – GP beendet', detail: 'Frist endete am 31.08.2025', actionable: false })
+    expect(outcomeView({ ...draft({ gp: 'XXVI' }), rvCitation: null, bgblNumber: null } as ClosedOutcome).state.label).toBe('Ohne Regierungsvorlage – GP beendet')
+    expect(viewOfDraft(draft({ gp: 'XXVI', chain: { ...chain, namedInRvCitation: '298 d.B.' } })).state.label).toBe('In 298 d.B. genannt')
+    expect(viewOfDraft(draft({ chain })).state.label).toBe('Bisher keine Regierungsvorlage')
+  })
+
   /* 44/ME XXVIII (14.11.2026): no Vorlage of its own, and 298 d.B. names it.
    * The list row reads it off the chain, the homepage's off the outcome. */
   it('says „In 298 d.B. genannt" where another draft\'s Vorlage names the draft', () => {

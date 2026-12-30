@@ -38,6 +38,7 @@
  * all read the same mapping.
  */
 import { gapLabelDe } from '#shared/utils/gaps'
+import { gpHasEnded } from '#shared/utils/gp'
 import { type AfterMovingRow, afterMovingRowDe } from './afterMoving'
 import type {
   AntragRow,
@@ -418,6 +419,7 @@ function issueDayDe(day: string | null | undefined): string | null {
 function outcomeState(
   o: { rvCitation: string | null; bgblNumber: string | null; bgblDate?: string | null; namedInRvCitation?: string },
   deadline: string | null,
+  gp: string | null = null,
 ): EntryState {
   if (o.bgblNumber) return promulgatedState(bgblShort(o.bgblNumber), o.bgblDate)
   if (o.rvCitation) {
@@ -434,7 +436,12 @@ function outcomeState(
    * would not say where — and line 2 keeps the Fristende, as on „bisher
    * keine": the draft's own clock is still what the row dates. */
   if (o.namedInRvCitation) return endedState(deadline, namedInRvShortDe(o.namedInRvCitation))
-  return endedState(deadline, 'Bisher keine Regierungsvorlage')
+  /* „Bisher" only while one can still come: once the draft's period (`gp`) is
+   * over none can, and the row says so like the page's headline
+   * (`procedureStatusDe`) and its own dots (`entryPath.withoutVorlage`), in
+   * the short form of „Ohne Beschluss – GP beendet" (30.12.2026: 63 rows of
+   * GP XXVI and XXVII, 7/ME XXVI one of them). */
+  return endedState(deadline, gp && gpHasEnded(gp, null) ? 'Ohne Regierungsvorlage – GP beendet' : 'Bisher keine Regierungsvorlage')
 }
 
 /**
@@ -458,7 +465,7 @@ function bundesratWindowState(chain: DraftChain): EntryState {
 }
 
 /** The chain's state, including the one case where it is still actionable. */
-function chainState(chain: DraftChain, deadline: string | null, today: string): EntryState {
+function chainState(chain: DraftChain, deadline: string | null, today: string, gp: string): EntryState {
   if (chain.filingOpen) {
     return chain.station === 'parlament' ? bundesratWindowState(chain) : openVorlageState(chain.rvDate)
   }
@@ -510,7 +517,7 @@ function chainState(chain: DraftChain, deadline: string | null, today: string): 
   if (chain.station === 'rv' && chain.rvGpEnded) {
     return { label: 'Ohne Beschluss – GP beendet', detail: chain.rvCitation, tone: 'inactive', actionable: false }
   }
-  return outcomeState(chain, deadline)
+  return outcomeState(chain, deadline, gp)
 }
 
 /* ------------------------------------------------------------------ *
@@ -599,9 +606,9 @@ export function viewOfDraft(
   const state = draft.active
     ? openState(draft.deadline, true)
     : outcome
-      ? outcomeState(outcome, draft.deadline)
+      ? outcomeState(outcome, draft.deadline, draft.gp)
       : draft.chain
-        ? chainState(draft.chain, draft.deadline, todayIso())
+        ? chainState(draft.chain, draft.deadline, todayIso(), draft.gp)
         : endedState(draft.deadline, 'Begutachtung abgeschlossen')
   /* The list's option „Gesetzesentwürfe, als Initiativantrag eingebracht"
    * holds exactly the rows this names (`antragRouteCitation`); the search
