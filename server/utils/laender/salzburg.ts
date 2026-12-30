@@ -8,7 +8,8 @@
  *    The only place the Frist stands.
  *  - the REGISTER per kind (`…/landesrecht-archiv`), which is no archive:
  *    every draft since July 2004 as one table, the running ones included
- *    from their first day. Its date is the START of the Begutachtung, and it
+ *    from their first day. Its date is the START of the Begutachtung, but
+ *    for the drafts it took in later (`byRegisterDay`), and it
  *    is what keeps a draft's page alive after its Frist (measured
  *    22.10.2026: 836 Gesetze, 1.539 Verordnungen, 12 of 12 running drafts
  *    present).
@@ -348,8 +349,21 @@ export function salzburgDrafts(entries: RawEntry[], kind: LandDraftKind): LandCo
     const adjacent: LandConsultation | null = previous && own - previous.number <= ADJACENT_NUMBERS ? previous.draft : null
     previous = { draft: place(entry, own, adjacent), number: own }
   }
-  return drafts
+  return drafts.map((d) => (d.startedAt && FILED_TOGETHER.has(d.startedAt) ? byRegisterDay(d) : d))
 }
+
+/**
+ * The days on which the register took in drafts of the months before: the
+ * four it began with, 83 drafts, of which 44 had been kundgemacht by then,
+ * one of them eleven months earlier; and a day of 2013 with 13, four of them
+ * law already (`lgblChecked.ts`, 30.12.2026). Until then their pages gave
+ * that day as the Beginn of the Begutachtung.
+ */
+const FILED_TOGETHER: ReadonlySet<string> = new Set(['2004-07-19', '2004-07-20', '2004-07-21', '2004-07-22', '2013-02-18'])
+
+/** A draft whose day in the register is not the start of its Begutachtung: the day places it in a period and in the list, and is given nowhere as its start. */
+export const byRegisterDay = (d: LandConsultation): LandConsultation =>
+  d.startedAt ? { ...d, startedAt: null, placedAt: d.startedAt, fristGap: 'registerDay' } : d
 
 /**
  * The submitter a file name gives: „Arbeiterkammer Salzburg WIRT-818-33.pdf"

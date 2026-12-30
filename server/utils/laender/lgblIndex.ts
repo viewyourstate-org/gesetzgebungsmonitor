@@ -110,10 +110,12 @@ export const fetchLgblIndex = defineCachedFunction(
 
 /**
  * The Länder whose drafts reach back before `LGBL_AUTHENTIC_FROM`, and the
- * year their oldest one is of. The older collection is read from there: of
- * Steiermark's 4,468 entries since 1974 that is 780.
+ * year of the first Landesgesetzblatt one of them became. The older
+ * collection is read from there: of Steiermark's 4,468 entries since 1974
+ * that is 780. Salzburg's register begins in July 2004 with drafts that were
+ * law already, the first of August 2003 (`byRegisterDay`).
  */
-const OLDER_FROM_YEAR: Partial<Record<LandCode, number>> = { bgld: 2007, sbg: 2004, stmk: 2008 }
+const OLDER_FROM_YEAR: Partial<Record<LandCode, number>> = { bgld: 2007, sbg: 2003, stmk: 2008 }
 
 function olderUrl(land: LandCode, page: number): string {
   const params = new URLSearchParams({

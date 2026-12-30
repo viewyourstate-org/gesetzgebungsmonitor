@@ -177,8 +177,8 @@ const MIN_SHORT_TITLE = 8
  * 2012 (LGBl. Nr. 28/2012) as a Landesgesetz, and its draft took the next
  * year's.
  */
-export function shortTitled(draft: Pick<LandConsultation, 'kind' | 'title' | 'startedAt' | 'deadline'>, lgbl: readonly LgblEntry[]): LgblEntry[] {
-  const ref = draft.startedAt ?? draft.deadline
+export function shortTitled(draft: Pick<LandConsultation, 'kind' | 'title' | 'startedAt' | 'deadline' | 'placedAt' | 'fristGap'>, lgbl: readonly LgblEntry[]): LgblEntry[] {
+  const ref = filedAt(draft) ?? draft.deadline
   if (!ref) return []
   const from = Date.parse(ref)
   const run = titleRun(draft.title)
@@ -346,10 +346,14 @@ interface IndexedEntry { entry: LgblEntry; words: Set<string>; years: string[]; 
  * the Land records its stage itself, its Frist still runs, or the Land
  * names neither start nor Frist and so no window to search.
  */
-export function lgblSearchDay(draft: Pick<LandConsultation, 'stage' | 'startedAt' | 'deadline'>, today: string): string | null {
+export function lgblSearchDay(draft: Pick<LandConsultation, 'stage' | 'startedAt' | 'deadline' | 'placedAt' | 'fristGap'>, today: string): string | null {
   if (draft.stage !== undefined || (draft.deadline !== null && draft.deadline >= today)) return null
-  return draft.startedAt ?? draft.deadline
+  return filedAt(draft) ?? draft.deadline
 }
+
+/** The day a draft's register files it under: its start, or the day that is none (`byRegisterDay`), from which its law is searched all the same. */
+export const filedAt = (d: Pick<LandConsultation, 'startedAt' | 'placedAt' | 'fristGap'>): string | null =>
+  d.startedAt ?? (d.fristGap === 'registerDay' ? d.placedAt ?? null : null)
 
 /** A Landesgesetzblatt of the monitor's own finding, as the draft's station. The one place that builds it: `older` left out had a page offer a comparison no text is read for. */
 export const searchFind = ({ detail, date, url, older }: Pick<LandStage, 'detail' | 'url' | 'older'> & { date?: string | null }): LandStage =>

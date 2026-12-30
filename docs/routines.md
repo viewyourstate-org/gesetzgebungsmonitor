@@ -53,7 +53,9 @@ did not count, so a late round is visible, never false.
 | A source broke | skill `repair-source` | An issue labelled `land-quelle` or `eu-quelle` |
 
 Not recurring: `data/ris-me-map-gp27.json` (`pnpm corpus:kurzinfo`) covers
-a closed period.
+a closed period, and `data/salzburg-lgbl-vor-2015.json`
+(`pnpm corpus:sbg-lgbl-vor-2015`) a closed collection; it runs again only
+when more of the drafts' PDFs are on disk.
 
 ## Automated, for reference
 

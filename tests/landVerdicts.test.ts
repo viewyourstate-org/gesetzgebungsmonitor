@@ -90,6 +90,8 @@ describe('the list says what the page decided', () => {
   it('asks after a miss only for the years RIS files under short titles', () => {
     const missed = (startedAt: string, over: Partial<LandConsultation> = {}) => draft('sbg-1', undefined, { startedAt, lgblSearch: 'nicht-gefunden', ...over })
     const asked = (d: LandConsultation) => decidedByText(d.land, d)
+    const byRegisterDay = { startedAt: null, placedAt: '2004-07-22', fristGap: 'registerDay' } as const
+    expect(asked(missed('', byRegisterDay))).toBe(true)
     expect([missed('2014-12-30'), missed('2015-01-02'), missed('2009-01-02', { lgblSearch: 'nicht-abrufbar' }), missed('2009-01-02', { land: 'bgld' })].map(asked)).toEqual([true, false, false, false])
   })
 
@@ -102,8 +104,10 @@ describe('the list says what the page decided', () => {
       draft('w-4', found('LGBl. Nr. 4/2025'), { land: 'w' }),
       draft('sbg-5', null),
       draft('sbg-6', 'unknown'),
+      // Checked once and committed (`lgblChecked.ts`).
+      draft('sbg-7', { ...found('LGBl. Nr. 7/2005'), certainBy: 'abgleich' }),
     ]
-    expect(items.map((d) => decidedByText(d.land, d))).toEqual([false, false, false, false, false, false])
+    expect(items.map((d) => decidedByText(d.land, d))).toEqual([false, false, false, false, false, false, false])
     expect(await withListVerdicts(items, 'w', [])).toEqual({ items, verdicts: {} })
     expect(resolveKundmachung).not.toHaveBeenCalled()
   })

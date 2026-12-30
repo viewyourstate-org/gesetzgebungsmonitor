@@ -107,8 +107,8 @@ describe('fetchDraftLgblIndex — both of RIS\'s collections, for a search from 
     })
     expect(second).toMatchObject({ nr: 'LGBl. Nr. 1/2026' })
     expect(second!.older).toBeUndefined()
-    // From the year of the Land's oldest draft: the rest nobody searches.
-    expect(asked.find((u) => u.searchParams.get('Applikation') === 'Lgbl')!.searchParams.get('VonKundmachungsdatum')).toBe('2004-01-01')
+    // From the year of the first one a draft of the Land became: the rest nobody searches.
+    expect(asked.find((u) => u.searchParams.get('Applikation') === 'Lgbl')!.searchParams.get('VonKundmachungsdatum')).toBe('2003-01-01')
   })
 
   it('leaves out what the authentic ones cover', async () => {

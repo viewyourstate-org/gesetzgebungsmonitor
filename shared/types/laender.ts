@@ -43,8 +43,9 @@ export interface LandConsultation {
   /**
    * Where the Land dates neither the start nor the Frist of a closed
    * Begutachtung (Kärnten's archive, 23.10.2026): the first date its own
-   * record holds after it — the Regierungsvorlage's, or in Steiermark's two
-   * oldest archives the one day they keep (`stmkDated`). It places the draft in
+   * record holds after it — the Regierungsvorlage's, in Steiermark's two
+   * oldest archives the one day they keep (`stmkDated`), or the day
+   * Salzburg's register took an older draft in (`byRegisterDay`). It places the draft in
    * a period (`landDraftDate`) and is shown nowhere as a date of the
    * Begutachtung.
    */
@@ -94,10 +95,11 @@ export interface LandConsultation {
    * Land no longer shows (Vorarlberg, `furtherLaws`). `letterUnread` and
    * `noLetter`: only the Land's cover letter names the days (Steiermark's two
    * oldest archives, 29.12.2026), and the monitor read none from it, or the
-   * Land filed none. Without any of these, a closed draft without a Frist
-   * is the Land's gap.
+   * Land filed none. `registerDay`: Salzburg's register names one day, and
+   * for this draft it is not the start (`byRegisterDay`). Without any of
+   * these, a closed draft without a Frist is the Land's gap.
    */
-  fristGap?: 'outOfScope' | 'firstLaw' | 'letterUnread' | 'noLetter'
+  fristGap?: 'outOfScope' | 'firstLaw' | 'letterUnread' | 'noLetter' | 'registerDay'
   /** Where the draft is read: the Land's own page, or its first document. */
   url: string
   /**
@@ -908,9 +910,12 @@ export type LandDraftUncheckedReason = 'unassigned' | 'wording' | 'long' | 'draf
  * title carries the date of the Landtag's Beschluss the Land records for the
  * draft, and the draft's words (`ktnKundmachung`); or — Burgenland,
  * 27.12.2026 — the one that names the committee's report on the
- * Regierungsvorlage found for the draft (`bgldLawOfVorlage`).
+ * Regierungsvorlage found for the draft (`bgldLawOfVorlage`); or — Salzburg's
+ * drafts of before 2015, `abgleich`, 30.12.2026 — the one that fits best of
+ * all of its years by title and text, checked once and committed
+ * (`lgblChecked.ts`).
  */
-export type LandKundmachungCertainty = 'land' | 'vorlage' | 'verweis' | 'wortlaut' | 'kette' | 'treffer' | 'beschluss' | 'ausschussbericht'
+export type LandKundmachungCertainty = 'land' | 'vorlage' | 'verweis' | 'wortlaut' | 'kette' | 'treffer' | 'beschluss' | 'ausschussbericht' | 'abgleich'
 
 export interface LandTextDocument {
   label: string

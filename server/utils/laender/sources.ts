@@ -19,6 +19,7 @@ import type {
   LandDraftKind,
   LandEntryWithoutNumber,
   LandSourceState,
+  LandStage,
   LandUnreadEntry,
   LaenderResponse,
   LandStatement,
@@ -42,6 +43,7 @@ import {
   SALZBURG_FILING_EMAIL,
   SALZBURG_LISTS,
   SALZBURG_REGISTERS,
+  byRegisterDay,
   documentNumber,
   parseSalzburgList,
   parseSalzburgRegister,
@@ -137,6 +139,7 @@ import { hasTgu } from './landTguService'
 import { resolveKundmachung } from './texts/kundmachung'
 import { listVerdictOf, withListVerdicts, withVerdict, type VerdictsRead } from './verdicts'
 import { comparisonsOf, type LandDraftRecord } from './texts/stations'
+import { checkedFinds } from './lgblChecked'
 import { lawDecidedAt, lgblSearchDay, matchLgbl, oneDraftPerLgbl, type LgblEntry, type LgblResult } from './lgblSearch'
 import { landJoinsOf, registerCoversFrom, wayOfFind } from './landLaws'
 
@@ -1929,14 +1932,15 @@ const searchedUntil = () => todayIso(new Date(Date.now() + 2 * 24 * 60 * 60 * 10
  * and a page view does not redo two thousand comparisons. Where an archive
  * did not read and one Landesgesetzblatt carries out one draft
  * (`oneDraftPerLgbl`), none of its kind is searched for: a missing draft can be
- * the one a Landesgesetzblatt belongs to.
+ * the one a Landesgesetzblatt belongs to. What was checked once and for all
+ * stands over the search (`checkedFinds`).
  */
 const lgblAssignment = defineCachedFunction(
   async (land: LandCode): Promise<LgblAssignment> => {
     const reader = readerOf(land)
     const [drafts, unread, index] = await Promise.all([reader.all(), reader.unreadEntries?.() ?? [], fetchDraftLgblIndex(land)])
     const searched = drafts.filter((d) => !(oneDraftPerLgbl(d) && unread.some((e) => e.archiveOf === d.kind)))
-    return { value: Object.fromEntries(matchLgbl(searched, index, searchedUntil())), complete: !unread.length }
+    return { value: { ...Object.fromEntries(matchLgbl(searched, index, searchedUntil())), ...checkedFinds(land, index) }, complete: !unread.length }
   },
   // The shape changed on 26.12.2026 (a bare record before), and with it the name.
   { name: 'land-lgbl-assignment-2', base: DERIVED_CACHE, getKey: (land: LandCode) => land, ...staleWithin(DAY_SCALE_TTL_S, DAY_STALE_S, keepIncompleteFor(INCOMPLETE_ASSIGNMENT_MS)) },
@@ -1976,11 +1980,15 @@ async function withLgblSearch(read: Promise<LandConsultation[]>, search: Promise
   return drafts.map((d) => {
     if (!lgblSearchDay(d, today)) return d
     const r = results?.value[d.id]
-    if (r?.state === 'gefunden') return { ...d, stage: r.stage }
+    if (r?.state === 'gefunden') return foundFor(d, r.stage)
     if (r) return { ...d, lgblSearch: r.state }
     return !results?.complete && !d.active ? { ...d, lgblSearch: 'nicht-abrufbar' as const } : d
   })
 }
+
+/** A find laid on its draft. One kundgemacht before the day its register names shows that this day is no start of the Begutachtung (sbg-7578, sbg-7925; the search itself finds none that early). */
+const foundFor = (d: LandConsultation, stage: LandStage): LandConsultation =>
+  ({ ...(d.startedAt && stage.date && stage.date < d.startedAt ? byRegisterDay(d) : d), stage })
 
 /**
  * Whether a Frist runs on `day`: the Land's Frist decides, and a draft
@@ -2256,7 +2264,7 @@ async function readLandJoins(land: LandCode): Promise<LandJoins> {
   const today = todayIso()
   const laid = withLandActiveOn(drafts).map((d) => {
     const found = lgblSearchDay(d, today) ? assigned.value[d.id] : undefined
-    return found?.state === 'gefunden' ? { ...d, stage: found.stage } : d
+    return found?.state === 'gefunden' ? foundFor(d, found.stage) : d
   })
   const staged = reader.listStages ? await reader.listStages(laid) : laid
   const reach: LandReach = reader.reach ? await reader.reach() : { coversFrom: registerCoversFrom(drafts) }

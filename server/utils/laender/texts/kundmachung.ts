@@ -22,7 +22,10 @@
  *    passes over for a later one of the full title: the texts are asked of
  *    those too (`shortTitled`), and there alone a draft without a find gets one.
  *    Not of a Gesetz with a find of the authentic collection: its Vorlage
- *    decides, and asking further after a refuted one found none (sbg-18264).
+ *    decides, and asking further after a refuted one found none.
+ *  - Not decided here: what was held once against every Landesgesetzblatt of
+ *    its years and committed (`lgblChecked.ts`), about half of Salzburg's
+ *    drafts from before 2015.
  *
  * Null: nothing is certain, and nothing is compared against it.
  */
@@ -35,7 +38,7 @@ import { SETTLED_STALE_S, SETTLED_TTL_S } from '../../cache/ttl'
 import { upstreamText } from '../../upstream/fetch'
 import { amendmentChain, followsOn, lastAmendments, type ChainVerdict } from '../amendmentChain'
 import { fetchDraftLgblIndex, lgblFullText, lgblRecord, olderRecord, type LgblRecord } from '../lgblIndex'
-import { lgblWords, namesOtherYear, shortTitled, type LgblEntry } from '../lgblSearch'
+import { filedAt, lgblWords, namesOtherYear, shortTitled, type LgblEntry } from '../lgblSearch'
 import { containedIn, MIN_SHINGLES, pickByVorlage, SAME_TITLE_JACCARD, shingles, titleJaccard, VORLAGE_CONTAINED } from '../vorlageMatch'
 import { salzburgDraftsNamed } from '../salzburg'
 import { draftSource, landPdfBytes, pagesOfBytes, pdfLinks, readLgbl, TEXT_POLICY, type ReadText, type TextSource } from './read'
@@ -248,20 +251,21 @@ async function resolveGesetz(land: LandCode, number: string, startedAt: string, 
   return followsOn(chain, unique) ? { record: title, certainBy: chain === 'same' ? 'kette' : 'treffer' } : null
 }
 
-/** What the title search left on a draft: its find, or `null` where it found none; undefined where the Land says itself what became of it, or no search answered. */
+/** What the title search left on a draft: its find, or `null` where it found none; undefined where the Land says itself what became of it, no search answered, or its Landesgesetzblatt is certain already (`lgblChecked.ts`). */
 function searchFindOf({ stage, lgblSearch }: LandConsultation): LandStage | null | undefined {
   if (!stage) return lgblSearch === 'nicht-gefunden' ? null : undefined
-  return stage !== 'unknown' && stage.station === 'bgbl' && stage.via === 'suche' && stage.detail ? stage : undefined
+  return stage !== 'unknown' && stage.station === 'bgbl' && stage.via === 'suche' && !stage.certainBy && stage.detail ? stage : undefined
 }
 
 async function resolve(land: LandCode, draft: LandConsultation, reads: Reads): Promise<KundmachungVerdict> {
   const find = searchFindOf(draft)
   const source = draftSource(draft.documents, '')
-  if (find === undefined || !draft.startedAt || !source) return null
+  const from = filedAt(draft)
+  if (find === undefined || !from || !source) return null
   const titleNr = find?.detail ?? null
   const found = draft.kind === 'gesetz' && find && titleNr && !find.older
-    ? await resolveGesetz(land, draft.id.slice(land.length + 1), draft.startedAt, titleNr, find.unique === true, await source.read(), reads)
-    : await resolveByWording(land, draft, draft.startedAt, titleNr, source, reads)
+    ? await resolveGesetz(land, draft.id.slice(land.length + 1), from, titleNr, find.unique === true, await source.read(), reads)
+    : await resolveByWording(land, draft, from, titleNr, source, reads)
   if (!found || found === 'widerlegt') return found
   return {
     ...found,

@@ -5,11 +5,12 @@
  * use (`cache/factStore.ts`).
  *
  * WHY (30.12.2026): Salzburg's register reaches back to 2004, and since
- * these drafts are decided too, a list of an old period asks for 927
- * decisions, each the draft's PDF from the Land's site and a text or more
- * from RIS. Held in memory alone, every restart asked for all of them
- * again, for answers that no longer change: the older collection is closed,
- * and the two years in which a draft's law can stand are long over.
+ * these drafts are decided too, the lists of the old periods ask for some
+ * 460 decisions (927 before the others were committed, `lgblChecked.ts`),
+ * each the draft's PDF from the Land's site and a text or more from RIS.
+ * Held in memory alone, every restart asked for all of them again, for
+ * answers that no longer change: the older collection is closed, and the
+ * two years in which a draft's law can stand are long over.
  *
  * WHAT IS KEPT: a decision every read of which answered, „undecided" among
  * them; the draft's text is not. Not one that brings the Landtag's
@@ -23,6 +24,7 @@
 import type { LandCode, LandConsultation } from '#shared/types'
 import { LGBL_AUTHENTIC_FROM } from '#shared/utils/lgblCollections'
 import { createFactStore, fingerprintOf, type StoreFile } from '../../cache/factStore'
+import { filedAt } from '../lgblSearch'
 import type { KundmachungVerdict } from './kundmachung'
 
 /**
@@ -51,13 +53,13 @@ function fileOf(land: LandCode): Promise<StoreFile<KeptVerdict>> {
   return file
 }
 
-type DecidedDraft = Pick<LandConsultation, 'id' | 'title' | 'startedAt' | 'deadline' | 'documents' | 'stage' | 'lgblSearch'>
+type DecidedDraft = Pick<LandConsultation, 'id' | 'title' | 'startedAt' | 'placedAt' | 'fristGap' | 'deadline' | 'documents' | 'stage' | 'lgblSearch'>
 
-const isKept = (land: LandCode, d: DecidedDraft): boolean => (d.startedAt ?? '9') < LGBL_AUTHENTIC_FROM[land]
+const isKept = (land: LandCode, d: DecidedDraft): boolean => (filedAt(d) ?? '9') < LGBL_AUTHENTIC_FROM[land]
 
 const fingerprint = (d: DecidedDraft): string => fingerprintOf(d.documents.map((doc) => doc.url), {
   titel: d.title,
-  beginn: d.startedAt,
+  beginn: filedAt(d),
   frist: d.deadline,
   suche: d.stage && d.stage !== 'unknown' ? d.stage.detail : d.lgblSearch,
 })

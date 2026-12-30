@@ -70,6 +70,8 @@ export const LAND_GAP_ROWS_DE = {
   noFristAnyMore: 'das Land nennt sie nicht mehr.',
   noStartNorFrist: 'das Land nennt weder Beginn noch Frist.',
   noStartNorFristListed: (byVorlage: boolean) => `das Land nennt weder Beginn noch Frist dieser Begutachtung${byVorlage ? '; in der Liste steht der Entwurf beim Datum seiner Regierungsvorlage' : ''}.`,
+  /** A day of Salzburg's register that is no start (`fristGap: 'registerDay'`). */
+  noStartNorFristRegister: (day: string) => `das Land nennt weder Beginn noch Frist dieser Begutachtung. In der Liste steht der Entwurf beim ${day}, unter dem ihn das Register des Landes führt.`,
   vorlageNotLinked: 'Die Regierungsvorlage ist im RIS nicht verlinkt.',
   vorlageTextNotFound: 'ihren Text fand der Monitor nicht; mit dem Entwurf vergleicht er sie deshalb nicht.',
   vorlageNotFound: 'der Monitor fand sie in den Unterlagen des Landes nicht; mit dem Entwurf vergleicht er sie deshalb nicht.',
@@ -144,6 +146,8 @@ const LGBL_CERTAIN_DE: Record<Exclude<LandKundmachungCertainty, 'land'>, LgblCer
   treffer: { found: 'Vom Monitor über den Titel im Rechtsinformationssystem gefunden: der einzige Treffer der Suche, und nichts in den Texten spricht dagegen.', instead: 'In den Texten spricht nichts dagegen.' },
   // Kärnten (`ktnKundmachung`), Steiermark (`lgblOfBeschluss`), Burgenland (`bgldLawOfVorlage`), each by its own record.
   beschluss: { found: lgblByBeschlussDe, instead: 'Dieses Landesgesetzblatt trägt den Tag des Landtagsbeschlusses und den Titel seiner Regierungsvorlage.' },
+  // Salzburg's drafts of before 2015, each held against every Landesgesetzblatt of its years (`server/utils/laender/lgblChecked.ts`).
+  abgleich: { found: 'Vom Monitor im Rechtsinformationssystem gefunden: Von allen Landesgesetzblättern dieser Jahre passt dieses nach Titel und Text am besten zum Entwurf.', instead: 'Von allen Landesgesetzblättern dieser Jahre passt dieses nach Titel und Text am besten zum Entwurf.' },
   ausschussbericht: { found: LGBL_BY_REPORT_DE, instead: 'Dieses Landesgesetzblatt nennt den Bericht des Ausschusses zu seiner Regierungsvorlage.' },
 }
 
@@ -202,6 +206,7 @@ export function landFristGapRows(
   const listed = d.placedAt ? DE.listedByOnlyDay : ''
   if (d.fristGap === 'letterUnread') return [frist(DE.fristInLetterUnread + listed, 'unreadable')]
   if (d.fristGap === 'noLetter') return [frist(DE.fristWithoutLetter + listed, 'outOfScope')]
+  if (d.fristGap === 'registerDay' && d.placedAt) return [frist(DE.noStartNorFristRegister(formatDateDe(d.placedAt)))]
   // Tirol's Verordnungen: the register they are published in has no field for the Frist.
   if (d.fristUnknown) {
     return [

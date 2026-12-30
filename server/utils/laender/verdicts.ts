@@ -47,7 +47,7 @@ import { DAY_SCALE_TTL_S, DAY_STALE_S } from '../cache/ttl'
 import { withinBudget } from '../http/budget'
 import { mapWithConcurrency } from '../pool'
 import { createSlots } from '../upstream/slots'
-import { searchFind } from './lgblSearch'
+import { filedAt, searchFind } from './lgblSearch'
 import { RESOLVED, resolveKundmachung, type KundmachungVerdict } from './texts/kundmachung'
 
 /** What the page decided, as much of it as a list row shows. */
@@ -89,12 +89,12 @@ export function withVerdict(d: LandConsultation, v: ListVerdict | null | undefin
   return { ...d, stage: { ...found, ...v.stage } }
 }
 
-/** Whether the page decides by text what the search left on this draft — the drafts the map holds: a find, and a miss of the years RIS files under short titles (`shortTitled`). */
+/** Whether the page decides by text what the search left on this draft — the drafts the map holds: a find not certain already (`lgblChecked.ts`), and a miss of the years RIS files under short titles (`shortTitled`). */
 export function decidedByText(land: LandCode, d: LandConsultation): boolean {
   if (d.active || !RESOLVED[land]?.includes(d.kind)) return false
   const s = d.stage
-  if (!s) return d.lgblSearch === 'nicht-gefunden' && (d.startedAt ?? '9') < LGBL_AUTHENTIC_FROM[land]
-  return s !== 'unknown' && s.via === 'suche' && !!s.detail
+  if (!s) return d.lgblSearch === 'nicht-gefunden' && (filedAt(d) ?? '9') < LGBL_AUTHENTIC_FROM[land]
+  return s !== 'unknown' && s.via === 'suche' && !s.certainBy && !!s.detail
 }
 
 /**

@@ -78,6 +78,7 @@
     "corpus:bund-land": "vite-node -c vitest.config.ts scripts/corpus/bundLand.ts --",
     "corpus:laender-ohne-begutachtung": "vite-node -c vitest.config.ts scripts/corpus/laenderOhneBegutachtung.ts --",
     "corpus:wege-nutzung": "vite-node scripts/corpus/wegeNutzung.ts --",
+    "corpus:sbg-lgbl-vor-2015": "vite-node -c vitest.config.ts scripts/corpus/sbgLgblVor2015.ts --",
     "corpus:datenlage": "vite-node -c vitest.config.ts scripts/corpus/datenlage.ts --",
     "ci:annex-drift": "vite-node scripts/ci/annexDrift.ts --",
     "ci:ssr-smoke": "vite-node -c vitest.config.ts scripts/ci/ssrSmoke.ts --",

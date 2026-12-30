@@ -105,6 +105,10 @@ describe('landFristGapRows — no Frist the Land names: the gap in the Frist’s
       { key: 'frist', title: 'Begutachtungsfrist', gap: { kind: 'notPublished', text: 'das Land nennt weder Beginn noch Frist dieser Begutachtung.' } },
     ])
     expect(landFristGapRows(draft({ placedAt: '2026-05-06' }))![0]!.gap!.text).toContain('beim Datum seiner Regierungsvorlage')
+    // A day of the register that is no start (Salzburg).
+    expect(landFristGapRows(draft({ placedAt: '2004-07-22', fristGap: 'registerDay' }))).toEqual([
+      { key: 'frist', title: 'Begutachtungsfrist', gap: { kind: 'notPublished', text: 'das Land nennt weder Beginn noch Frist dieser Begutachtung. In der Liste steht der Entwurf beim 22.07.2004, unter dem ihn das Register des Landes führt.' } },
+    ])
   })
 })
 
@@ -167,6 +171,7 @@ describe('landLgblCertainDe — on what a Landesgesetzblatt rests that the monit
     expect(found({ certainBy: 'vorlage' })).toBe('Vom Monitor über den Titel im Rechtsinformationssystem gefunden und bestätigt: Die Regierungsvorlage, die das Rechtsinformationssystem mit diesem Landesgesetzblatt verknüpft, enthält den Text des Entwurfs.')
     expect(found({ certainBy: 'ausschussbericht' }, 'bgld')).toContain('nennt den Bericht des Ausschusses')
     expect(found({ certainBy: 'beschluss' }, 'ktn')).toContain('mit dem Datum des Landtagsbeschlusses')
+    expect(found({ certainBy: 'abgleich' })).toBe('Vom Monitor im Rechtsinformationssystem gefunden: Von allen Landesgesetzblättern dieser Jahre passt dieses nach Titel und Text am besten zum Entwurf.')
     for (const certainBy of ['verweis', 'wortlaut', 'kette', 'treffer'] as const) expect(found({ certainBy }), certainBy).toMatch(/^Vom Monitor über den Titel/)
   })
 
