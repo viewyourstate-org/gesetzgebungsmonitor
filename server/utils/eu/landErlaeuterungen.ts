@@ -166,11 +166,22 @@ export function enumerationsOf(text: string): string[] {
  * erforderlich", and 2018/958 stood on the page as an act of the draft.
  * An item keeps its amendment („…, in der Fassung der Richtlinie (EU)
  * 2023/2413"), which is usually the act the draft adds (D4a).
+ *
+ * Without an enumeration only the sentences that say what is implemented or
+ * carried out name acts (`STATEMENT_NAMES`, 31.12.2026): Burgenland's
+ * Wettengesetz (bgld-c5b0894…) goes on „Der vorliegende Entwurf wurde unter
+ * Einhaltung der Bestimmungen der Richtlinie 2015/1535/EU … der Europäischen
+ * Kommission notifiziert", and the page said it implements the notification
+ * directive. A statement in which no sentence says so in these words is read
+ * whole, as before.
  */
 export function statementActs(statement: LandEuStatement | null): EuAct[] {
   if (!statement) return []
   const enumerations = enumerationsOf(statement.sentence)
-  if (!enumerations.length) return parseEuActCitations(statement.sentence, { implemented: true })
+  if (!enumerations.length) {
+    const saying = sentencesOf(statement.sentence).filter((sentence) => STATEMENT_NAMES.test(sentence))
+    return uniqueActs((saying.length ? saying : [statement.sentence]).map((sentence) => parseEuActCitations(sentence, { implemented: true })))
+  }
   return uniqueActs(enumerations.map((e) => parseEuActCitations(e, { implemented: true })))
 }
 
@@ -280,6 +291,8 @@ const IMPLEMENTING_VERBS = [
   String.raw`entsprochen|Rechnung\s+(?:zu\s+)?tragen|resultiert\s+aus`,
 ]
 const IMPLEMENTING = new RegExp([...IMPLEMENTING_VERBS, String.raw`\bVorgaben\s+(?:des|der|gemäß)(?![\wäöüß])`].join('|'))
+/** The same for a Land's EU statement (`statementActs`), which also opens with the verb („Umgesetzt wird auch Art. 26 …") and names the regulations it carries out. */
+const STATEMENT_NAMES = new RegExp([...IMPLEMENTING_VERBS, String.raw`\bdurchgeführt\b`, ERL_DURCHFUEHRUNG.source].join('|'), 'i')
 
 // ---------------------------------------------------------------------------
 // The prose road: which act, from the sentence in which the draft says it

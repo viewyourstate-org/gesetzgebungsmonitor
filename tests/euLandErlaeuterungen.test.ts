@@ -107,8 +107,18 @@ describe('readLandEuStatement', () => {
     // Numbered items, an item's amendment kept (D4a), the month after a day's number no sentence end.
     const sbg = statement('Dieses Sammelgesetz dient der Umsetzung folgender Richtlinien: 1. Richtlinie (EU) 2018/2001 des Europäischen Parlaments und des Rates vom 11. Dezember 2018 zur Förderung der Nutzung von Energie aus erneuerbaren Quellen, ABl Nr L 328 vom 21. Dezember 2018, in der Fassung der Richtlinie (EU) 2023/2413, ABl Nr L 2023/2413, 31. Oktober 2023; 2. Richtlinie (EU) 2023/1791 zur Energieeffizienz, ABl Nr L 231 vom 20. September 2023. Darüber hinaus wird die Verordnung (EU) 2024/1309 berücksichtigt.')
     expect(statementActs(sbg).map((a) => a.celex)).toEqual(['32018L2001', '32023L2413', '32023L1791'])
-    // Without an enumeration the whole statement is read, as before.
-    expect(statementActs(statement('Mit dem Entwurf wird die Richtlinie 2012/18/EU umgesetzt. Die Richtlinie (EU) 2024/1309 bleibt unberührt.')).map((a) => a.celex)).toEqual(['32012L0018', '32024L1309'])
+  })
+
+  it('without an enumeration names only the acts its implementing sentences name (31.12.2026)', () => {
+    const acts = (sentence: string) => statementActs({ road: 'vorblatt', heading: null, sentence, cls: 'frei-umsetzung' }).map((a) => a.celex)
+    // bgld-c5b0894 (Wettengesetz): the directive under which the draft was notified is no act it implements.
+    expect(acts('Mit dem vorliegenden Gesetz werden die Richtlinie 2015/849/EU (4. Geldwäsche-Richtlinie), CELEX Nr. 32015L0849, und die Richtlinie 2018/843/EU (5. Geldwäsche-Richtlinie), CELEX Nr. 32018L0843, umgesetzt. Der vorliegende Entwurf wurde unter Einhaltung der Bestimmungen der Richtlinie 2015/1535/EU über ein Informationsverfahren auf dem Gebiet der technischen Vorschriften, ABl. Nr. L 241 vom 17.09.2015 S. 1, der Europäischen Kommission notifiziert.')).toEqual(['32015L0849', '32018L0843'])
+    // vbg-34773103: the act the draft's references mean is none; the regulation it flanks is.
+    expect(acts('Der vorliegende Gesetzesentwurf dient der Umsetzung der Richtlinie (EU) 2024/1785 zur Änderung der Richtlinie 2010/75/EU über Industrieemissionen. Im Falle weiterer Änderungen ist die Richtlinie 2010/75/EU nach Ablauf der Umsetzungsfrist in ihrer jeweils aktuellen Fassung anzuwenden. Zudem sollen begleitende Regelungen zur Verordnung (EU) 2024/1244 über die Berichterstattung über Umweltdaten erlassen werden.')).toEqual(['32024L1785', '32024R1244'])
+    // bgld-4241dec: the verb first.
+    expect(acts('Der vorliegende Entwurf zielt auf die Umsetzung der Art. 16 und 16b der Richtlinie (EU) 2023/2413. Umgesetzt wird auch Art. 26 Abs. 7 der Richtlinie (EU) 2023/1791.')).toEqual(['32023L2413', '32023L1791'])
+    // Words the list does not know: the whole statement, as before.
+    expect(acts('Der Entwurf bringt das Landesrecht mit der Richtlinie 2012/18/EU in Übereinstimmung.')).toEqual(['32012L0018'])
   })
 
   it('reads Salzburg\'s headed passage as the Land\'s Vorblatt', () => {
