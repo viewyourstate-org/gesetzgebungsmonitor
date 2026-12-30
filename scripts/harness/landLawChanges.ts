@@ -252,9 +252,15 @@ function lautetCensus(land: LandCode, nr: string, lgblXml: string, paragraphs: r
     // The product's own check (`lautetMissing`, 22.11.2026): a § it finds this in is withheld, so here it must find none.
     const notInRis = lautetMissing(u, keys[0]!, { id: shown[0]!.id, heading: shown[0]!.heading ?? null, text: shown[0]!.toText ?? '' }) ?? []
     const notInLgbl = whole ? [...ris].filter((w) => !quoted.has(w)) : []
-    // RIS's number, heading, and the text before the word the Landesgesetzblatt's wording opens with (its first that is no number).
-    const opens = (u.text.slice(at.index + at[0].length).toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).find((w) => !/^\d+[a-z]*$/.test(w))
-    const toText = (shown[0]!.toText ?? '').toLowerCase()
+    // RIS's number, heading, and the text before the word the Landesgesetzblatt's wording opens with (its first that is no number and not the §'s title).
+    const inOrder = (text: string) => (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter((w) => !/^\d+[a-z]*$/.test(w))
+    const wording = inOrder(u.text.slice(at.index + at[0].length))
+    const title = inOrder(shown[0]!.heading ?? '')
+    const opens = wording[title.every((w, i) => wording[i] === w) ? title.length : 0]
+    // A title that changed stands before the text too (`compareLandLawChanges`).
+    const lower = (shown[0]!.toText ?? '').toLowerCase()
+    const heading = (shown[0]!.heading ?? '').toLowerCase()
+    const toText = lower.startsWith(heading) ? lower.slice(heading.length) : lower
     const before = opens ? toText.slice(0, Math.max(0, toText.search(new RegExp(`(?<![\\p{L}\\p{N}])${opens}(?![\\p{L}\\p{N}])`, 'u')))) : ''
     const edge = wordsOf(`${shown[0]!.id} ${shown[0]!.heading ?? ''} ${before}`)
     if (notInRis.length || notInLgbl.length) lautet.lines.push({ land, nr, id: keys[0]!, instruction: u.text.slice(0, 300), whole, notInRis, notInLgbl, outsideWording: notInLgbl.every((w) => edge.has(w)) })

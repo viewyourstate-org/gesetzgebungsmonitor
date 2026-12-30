@@ -33,6 +33,8 @@ import type { LawUnit, TextBlock } from '../lawtext/lawUnits'
 import { normalizeText, stripMarkup } from '../lawtext/normalize'
 import { decodeEntities } from '../parliament/htmlText'
 import { FIGURE_MARK } from '../../../shared/utils/figureMark'
+import { joinLines } from './draftPdfLaw'
+import { ownHeadings, type KonsHeading } from './konsHeadings'
 import { lgblWords } from './lgblSearch'
 import { raisedPowers } from './raisedPowers'
 
@@ -175,6 +177,8 @@ const RIS_NOTE_LINE = /^(?:\*\)\s*Fassung|Anm\.?:?\s*(?:\(seit|(?:ist\s+)?in der
 /** A § or Artikel number standing alone, Vorarlberg's note mark after it included („§ 40*)"). */
 const DESIGNATION = /^(?:§|Art(?:ikel|\.))\s*\d+[a-z]*\.?\s*(?:\*\))?$/
 
+const section = (text: string): TextBlock => ({ kind: 'section', cls: 'section', text, gld: null })
+
 /**
  * One § of RIS's consolidated Landesrecht as a unit: its heading and its
  * Absätze, Ziffern and lines in order — the elements RIS marks `ct="text"`,
@@ -184,7 +188,8 @@ const DESIGNATION = /^(?:§|Art(?:ikel|\.))\s*\d+[a-z]*\.?\s*(?:\*\))?$/
 export function konsUnit(xml: string, version: Pick<LandKonsVersion, 'key' | 'law'>, article: string | null): LawUnit | null {
   const body = xml.slice(Math.max(0, xml.indexOf('<nutzdaten')))
   const blocks: TextBlock[] = []
-  let heading: string | null = null
+  const headings: KonsHeading[] = []
+  let numbered = false
   // And the Schlussteil that closes a list (19.11.2026), in both of RIS's
   // spellings, as the federal reader takes it (`risXml.ts`): left out, the
   // words after a list's last item were missing from both wordings, and a
@@ -204,19 +209,25 @@ export function konsUnit(xml: string, version: Pick<LandKonsVersion, 'key' | 'la
     if (!text || RIS_NOTE_LINE.test(text)) continue
     if (m[1] === 'ueberschrift') {
       // The designation line („§ 5") is the unit's id; any other heading its title.
-      if (/^(?:§|Art(?:ikel|\.))\s*\d/.test(text)) continue
-      if (heading === null && blocks.length === 0) heading = text
-      else blocks.push({ kind: 'section', cls: 'section', text, gld: null })
+      if (/^(?:§|Art(?:ikel|\.))\s*\d/.test(text)) {
+        numbered = true
+        continue
+      }
+      if (!blocks.length) headings.push({ text, at: joined ? 'with' : numbered ? 'behind' : /\btyp="para"/.test(m[2]!) ? 'para' : 'above' })
+      else blocks.push(section(text))
       continue
     }
     blocks.push({ kind: m[1] === 'listelem' ? 'ziff' : 'abs', cls: m[1] === 'listelem' ? 'ziff' : 'abs', text, gld: null })
   }
+  // What RIS sets above the § that is not its title, a division's heading, stands before its text.
+  const own = ownHeadings(headings)
+  blocks.unshift(...headings.filter((h) => !own.includes(h)).map((h) => section(h.text)))
   if (!blocks.length) return null
   return {
     article,
     articleNumber: null,
     id: version.key,
-    heading,
+    heading: own.length ? own.map((h) => h.text).reduce(joinLines) : null,
     quotedHeadings: [],
     text: blocks.map((b) => b.text).join(' '),
     blocks,

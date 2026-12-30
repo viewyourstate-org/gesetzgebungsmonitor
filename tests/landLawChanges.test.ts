@@ -282,6 +282,24 @@ describe('konsUnit', () => {
     // The number alone is the id still, never a title.
     expect(konsUnit('<nutzdaten><ueberschrift typ="para" ct="text">§ 8</ueberschrift><absatz typ="abs" ct="text">Text.</absatz></nutzdaten>', { key: '§8', law: 'X' }, 'X')!.heading).toBeNull()
   })
+  it('takes the §’s own title, and sets a division’s heading before its text (30.12.2026)', () => {
+    const read = (...headings: [typ: string, text: string][]) => {
+      const u = konsUnit(`<nutzdaten>${headings.map(([typ, text]) => `<ueberschrift typ="${typ}" ct="text">${text}</ueberschrift>`).join('')}<absatz typ="abs" ct="text">(1) Text.</absatz></nutzdaten>`, { key: '§5', law: 'X' }, 'X')!
+      return [u.heading, u.text]
+    }
+    // Oö. Gemeindeordnung § 56, Kärnten's Stadtrecht § 94, Salzburg's Jugendgesetz § 2.
+    expect(read(['art', '2. Abschnitt Gemeindevorstand'], ['para', '§ 5<br />Aufgaben'])).toEqual(['Aufgaben', '2. Abschnitt Gemeindevorstand (1) Text.'])
+    expect(read(['g1', '18. Abschnitt'], ['g2', 'Instanzenzug'], ['para', '§ 5'], ['para', 'Entscheidung über Berufungen'])).toEqual(['Entscheidung über Berufungen', '18. Abschnitt Instanzenzug (1) Text.'])
+    expect(read(['g1', '2. Abschnitt'], ['g2', 'Jugendförderung'], ['para', 'Aufgabe und Grundsätze'], ['para', '§ 5'])).toEqual(['Aufgabe und Grundsätze', '2. Abschnitt Jugendförderung (1) Text.'])
+    // A § without a title has none (Salzburg's Jugendgesetz § 1), a division typed as a §'s heading is still one (Raumordnungsgesetz § 77c).
+    expect(read(['g1', '1. Abschnitt'], ['g2', 'Recht junger Menschen'], ['para', '§ 5'])).toEqual([null, '1. Abschnitt Recht junger Menschen (1) Text.'])
+    expect(read(['para', '4b. Abschnitt'], ['para', 'Datenschutz'], ['para', 'Verarbeitung personenbezogener Daten'], ['para', '§ 5'])).toEqual(['Verarbeitung personenbezogener Daten', '4b. Abschnitt Datenschutz (1) Text.'])
+    // A title over two lines, whatever RIS types the first as.
+    expect(read(['para', '§ 5'], ['para', 'Antrag auf Erteilung der elektrizitäts-'], ['para', 'wirtschaftsrechtlichen Genehmigung'])).toEqual(['Antrag auf Erteilung der elektrizitätswirtschaftsrechtlichen Genehmigung', '(1) Text.'])
+    expect(read(['g1', 'Voraussetzungen für die Verwendung'], ['para', 'und für die Beratung'], ['para', '§ 5'])).toEqual(['Voraussetzungen für die Verwendung und für die Beratung', '(1) Text.'])
+    expect(read(['g1', 'Teil-Aktionspläne'], ['para', '§ 5'])).toEqual(['Teil-Aktionspläne', '(1) Text.'])
+    expect(read(['para', 'Dienstprüfung'], ['para', '§ 5'], ['para', '(entfallen auf Grund LGBl Nr 98/2017)'])).toEqual(['Dienstprüfung', '(entfallen auf Grund LGBl Nr 98/2017) (1) Text.'])
+  })
 })
 
 describe('lgblRepealedLaws — a law the Landesgesetzblatt repeals whole (23.11.2026)', () => {

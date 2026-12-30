@@ -424,7 +424,8 @@ const BARE_PARAGRAPH_RE = /^§\s*(\d+[a-z]*)\.?$/
 /** A suspended compound part („Arbeits- und …") keeps its hyphen and its space. */
 const CONJUNCTION_RE = /^(?:(?:und|oder|sowie|bis)\b|bzw\.)/
 
-function joinLines(a: string, b: string): string {
+/** Two lines of one text as one. */
+export function joinLines(a: string, b: string): string {
   if (!a.endsWith('-') || a.endsWith(' -')) return `${a} ${b}`
   if (CONJUNCTION_RE.test(b)) return `${a} ${b}`
   // „Gleich-" + „behandlung": the line break split one word.
