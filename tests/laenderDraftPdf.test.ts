@@ -1064,6 +1064,14 @@ describe('a § whose sign is lost, and a title over two lines', () => {
     expect(titled('J-EuropaschutzgebietsVO Entrische Kirche \\ 07.09.2006 10:16 \\ Verordnungen des Landes', 'Schutzbestimmungen')[1]).toBe('Schutzbestimmungen')
   })
 
+  it('keeps the words over a list as the text of a § whose title a division above it took along (sbg-34234 § 65, 30.12.2026)', () => {
+    const above = law('Ziel', '§ 1', '(1) Text eins.', 'Begriffe', '§ 2', '(1) Text zwei.', '2. Abschnitt', 'Politische Funktionen', 'Freie Zeit', '§ 3', 'Bediensteten, die sich', '1. um ein Mandat oder', '2. um das Amt bewerben, ist freie Zeit zu gewähren.')
+    expect(landDraftUnits(above)!.at(-1)!.text).toBe('Bediensteten, die sich 1. um ein Mandat oder 2. um das Amt bewerben, ist freie Zeit zu gewähren.')
+    // Where the titles stand below, it is one.
+    const below = law('§ 1', 'Ziel', '(1) Text eins.', '§ 2', 'Begriffe', '1. Mandat: ein Sitz;', '2. Amt: ein Dienst.')
+    expect(headings(below)).toEqual(['Ziel', 'Begriffe'])
+  })
+
   // Oberösterreich's KFG and Oö. EEffG (16087, 16110), as the committee's report prints them (21.11.2026).
   it('takes a title that breaks off mid-phrase over its next line, whatever its case, and „(Verfassungsbestimmung)" with the title under it', () => {
     const law16087 = [page('Der Oö. Landtag hat beschlossen:', '§ 23', 'Erstattung', '(1) Die Beiträge werden erstattet.',

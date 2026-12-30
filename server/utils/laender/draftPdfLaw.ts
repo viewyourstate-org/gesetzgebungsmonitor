@@ -596,6 +596,18 @@ function titlePlace(law: readonly string[]): TitlePlace {
 const isFirstTextLine = (line: string, place: TitlePlace): boolean =>
   /[.:]$/.test(line) || line.length >= (place === 'nowhere' ? UNTITLED_MEASURE : TEXT_MEASURE)
 
+/**
+ * The words over a list, in a law that sets its titles above „§ N":
+ * „Bediensteten, die sich" / „1. um das Amt der Bundespräsidentin …" (sbg-34234,
+ * § 65), „Die Berufsschule hat die Aufgabe," / „a) …" (Salzburg LGBl.
+ * Nr. 53/2018, § 19). The § itself has its title among the lines of the
+ * division above it, and these words, taken for a title, stood as added by
+ * the Landtag (30.12.2026). A law with its titles below keeps them:
+ * „Begriffsbestimmungen" / „1. …".
+ */
+const LIST_ITEM_RE = /^(?:\d+[a-z]?\.|[a-z]\)|[●•–-])\s/
+const isOverList = (next: string | undefined, place: TitlePlace): boolean => place === 'above' && LIST_ITEM_RE.test(next ?? '')
+
 /** As many lines as a title takes at most. */
 const TITLE_LINES = 3
 
@@ -1022,7 +1034,7 @@ export function lawBlocksFromPdfPages(pages: readonly string[]): TextBlock[] | n
         titleLines--
         continue
       }
-      if (pendingGld && title === null && !titledAbove && !OPENS_RE.test(line) && !isFirstTextLine(line, placeOfTitles)) {
+      if (pendingGld && title === null && !titledAbove && !OPENS_RE.test(line) && !isFirstTextLine(line, placeOfTitles) && !isOverList(body[i + 1], placeOfTitles)) {
         title = line
         continue
       }
