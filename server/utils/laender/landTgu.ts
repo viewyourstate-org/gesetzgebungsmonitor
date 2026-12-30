@@ -1032,8 +1032,11 @@ const BARE_ELISION = String.raw`\(\d+[a-z]?\)\s+(?:bis|und)\s+\(\d+[a-z]?\)(?=\s
  * themselves are not. Before „und", only a designation — „(1)", „1.", „a)" —
  * so that a word of the text („Arbeitnehmer und 2. …") stays in it.
  * Steiermark sets the mark in brackets as well, „(1) bis (5) […]" (23.12.2026).
+ * Wien opens a § with the mark alone, „§ 1b … (2) Die Erziehungsberechtigten
+ * haben …" (2026010, 30.12.2026): kept as a word of the text, it stood in
+ * front of the first words RIS was asked for, and they were not found.
  */
-const ELISION_RE = new RegExp(String.raw`(?:\(?[\p{L}\p{N}]+[.)]?\s+bis\s+|\(?[\p{L}\p{N}]+[.)]\s+und\s+)?\(?[\p{L}\p{N}]+[.)]?\s*(?:\[\s*)?(?:…|\.\.\.)(?:\s*\])?|${BARE_ELISION}`, 'gu')
+const ELISION_RE = new RegExp(String.raw`(?:\(?[\p{L}\p{N}]+[.)]?\s+bis\s+|\(?[\p{L}\p{N}]+[.)]\s+und\s+)?\(?[\p{L}\p{N}]+[.)]?\s*(?:\[\s*)?(?:…|\.\.\.)(?:\s*\])?|^\s*(?:\[\s*)?(?:…|\.\.\.)(?:\s*\])?|${BARE_ELISION}`, 'gu')
 const BARE_ELISION_RE = new RegExp(BARE_ELISION, 'u')
 /** Whether a text leaves anything out (`ELISION_RE`). */
 const elides = (text: string) => /…|\.\.\./.test(text) || BARE_ELISION_RE.test(text)
@@ -1278,6 +1281,12 @@ function otherSide(text: string, designation: string): { cited: boolean; text: s
   return { cited: false, text: t.slice(at) }
 }
 
+/** „Wiener Tagesbetreuungsgesetz– WTBG" and „Wiener Tagesbetreuungsgesetz - WTBG": one name, set with other spaces and dashes. */
+function sameLetters(a: string, b: string): boolean {
+  const letters = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
+  return letters(a) === letters(b)
+}
+
 /**
  * The rows of a two-column Textgegenüberstellung as §§ (Wien, 22.10.2026):
  * the rows of one § joined, each column with the § heading on a line of its
@@ -1337,7 +1346,9 @@ export function columnParagraphs(rows: readonly ColumnRow[], laws: readonly stri
     const p = out.get(key) ?? { law, number, old: [], neu: [], changed: false }
     const lines = (text: string) => {
       const m = /^(.{1,120}?)\s*§\s*\d+[a-z]*\.\s*/.exec(text)
-      if (m) return [m[1]!.trim(), text.slice(m[0].length)].filter(Boolean)
+      // The law's name over its first § is not that §'s heading: Wien 2026010
+      // prints it in both columns above § 1a, which has none (30.12.2026).
+      if (m) return [laws.some((l) => sameLetters(l, m[1]!)) ? '' : m[1]!.trim(), text.slice(m[0].length)].filter(Boolean)
       return [text.replace(/^§\s*\d+[a-z]*\.\s*/, '')].filter(Boolean)
     }
     const inForce = fromLastDivision(r.current.trim().replace(TRAILING_DIVISION_RE, ''))

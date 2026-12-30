@@ -574,6 +574,22 @@ describe('two-column Textgegenüberstellung (Wien)', () => {
     expect(standsInRis('Strafbestimmungen (1) Wer entgegen § 2 Abs. 1 Straßen verunreinigt, ist mit einer Geldstrafe von 70 Euro zu bestrafen. (2) bis (5) …', ris)).toBe(false)
   })
 
+  // Wien 2026010, § 1b: the mark stood in front of the first words RIS was asked for, and the § was „nicht wortgleich".
+  it('asks a § that opens with an omission for the words after it, and all of them', () => {
+    const inForce = 'Entwicklungsgespräche (1) Jedes Kind ist zu beobachten. (2) Die Erziehungsberechtigten haben Anspruch auf regelmäßige Informationen über den Stand der Entwicklung.'
+    expect(standsInRis('… (2) Die Erziehungsberechtigten haben Anspruch auf regelmäßige Informationen über den Stand der Entwicklung.', inForce)).toBe(true)
+    expect(standsInRis('… (2) Die Erziehungsberechtigten haben Pflicht zu regelmäßigen Auskünften über den Stand der Betreuung.', inForce)).toBe(false)
+  })
+
+  // Wien 2026010 prints the law's name in both columns above § 1a, which has no heading.
+  it('does not take the law\'s name over its first § for that §\'s heading', () => {
+    const law = 'Wiener Tagesbetreuungsgesetz– WTBG'
+    const [p] = columnParagraphs([{ kind: 'pair', law: null, para: '§ 1a.', current: 'Wiener Tagesbetreuungsgesetz - WTBG § 1a. …', proposed: 'Wiener Tagesbetreuungsgesetz - WTBG § 1a. … (4) Neu.', changed: true }], [law])
+    expect(p).toMatchObject({ law, number: '1a', old: ['…'], neu: ['… (4) Neu.'] })
+    const [titled] = columnParagraphs([{ kind: 'pair', law: null, para: '§ 2.', current: 'Begriffe § 2. (1) Alt.', proposed: 'Begriffe § 2. (1) Neu.', changed: true }], [law])
+    expect(titled!.old).toEqual(['Begriffe', '(1) Alt.'])
+  })
+
   it('names a § whose row breaks off at a page the reader did not read as read with uncertainty (Salzburg 18192)', () => {
     const [p] = columnParagraphs([{ kind: 'pair', law: null, para: '§ 5.', current: '§ 5. (1) Die Behörde entscheidet', proposed: '§ 5. (1) Die Behörde entscheidet', changed: false, cut: true }], ['Salzburger Beispielgesetz'])
     expect(p).toMatchObject({ number: '5', unread: true, because: 'unsure' })

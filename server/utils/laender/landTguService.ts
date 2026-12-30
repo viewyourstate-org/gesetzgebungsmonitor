@@ -298,7 +298,9 @@ export function ooeColumnPages(pages: readonly AnnexPage[]): AnnexPage[] {
 /**
  * A § designation without the full stop the federal reader opens a § by
  * („§ 64" for „§ 64."), as Salzburg and Oberösterreich's side-by-side
- * document print them — with it. In one run, as Salzburg has always been
+ * document print them, and Wien now and then with the omission behind it,
+ * „§ 1b …" (2026010, whose §§ 1b and 8 read as the end of § 1a until
+ * 30.12.2026) — with it. In one run, as Salzburg has always been
  * read; or in several, „§", „ ", „8c", where the line in its column holds
  * nothing else (Salzburg 32075 lost §§ 8c and 8d that way into the § above,
  * until 26.10.2026).
@@ -309,7 +311,7 @@ export function withFullStops(page: AnnexPage): AnnexPage {
   // § 80 of Salzburg 22320 at „… oder einer Rahmendienstzeit nach"
   // (26.10.2026). „§ 64" „(1) Der …" on one line is the § itself.
   const cited = (i: (typeof page.items)[number]) => page.items.some((o) => o !== i && Math.abs(o.y - i.y) < 2 && o.x >= i.x + i.width - 1 && o.x - (i.x + i.width) < 30 && CITED_BY_RE.test(o.text))
-  const items = page.items.map((i) => (/^§\s*\d+[a-z]*$/.test(i.text.trim()) && !cited(i) ? { ...i, text: `${i.text.trim()}.` } : i))
+  const items = page.items.map((i) => (/^§\s*\d+[a-z]*(?:\s*…)?$/.test(i.text.trim()) && !cited(i) ? { ...i, text: i.text.trim().replace(/^§\s*\d+[a-z]*/, '$&.') } : i))
   const merged = new Map<(typeof items)[number], (typeof items)[number] | null>()
   for (const sign of items) {
     if (sign.text.trim() !== '§' || merged.has(sign)) continue
@@ -387,7 +389,7 @@ async function readWien(detail: LandDraftRecord, _draftPagesOf?: PagesReader, by
   if (!doc || !url) return NO_TGU
   const bytes = await bytesOf(url)
   const all = await pagesOf(bytes)
-  const pages = all.map((p) => withoutPageNumber(withoutWienHead(p)))
+  const pages = all.map((p) => withFullStops(withoutPageNumber(withoutWienHead(p))))
   const start = wienTguStart(pages)
   if (start < 0) return NO_TGU_IN_DRAFT
   // The draft's own text stands in front of the Textgegenüberstellung, in the same PDF.

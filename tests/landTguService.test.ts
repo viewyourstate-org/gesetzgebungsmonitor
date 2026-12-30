@@ -407,6 +407,12 @@ describe('two-column documents for the federal reader (26.10.2026)', () => {
     expect(out.items.map((i) => i.text)).toEqual(['§ 15g', ';', '§ 64.', '(1) Der Antrag ist schriftlich zu stellen.'])
   })
 
+  // Wien 2026010: „§ 1b …" stood without its full stop, and §§ 1b and 8 read as the end of § 1a.
+  it('gives the full stop also to a § that opens with an omission, and not to a citation before one', () => {
+    const out = withFullStops(page(run('§ 1b …', 85, 500), run('(2) Die Erziehungsberechtigten haben Anspruch', 85, 485), run('§ 8…', 85, 460), run('nach § 3 …', 85, 440)))
+    expect(out.items.map((i) => i.text)).toEqual(['§ 1b. …', '(2) Die Erziehungsberechtigten haben Anspruch', '§ 8.…', 'nach § 3 …'])
+  })
+
   // Wien's Tierhaltegesetz (2026012) and Pflanzenschutzmittelgesetz (2026003): the head stood in each § over a page's end, and a day set as a run of its own left its sentence.
   it('takes Wien\'s running head, foot and signature out by whole lines at the page\'s edges, and no day out of a sentence', () => {
     const out = withoutWienHead(page(run('GZ: 1083557-2026', 85, 554), run('2 von 9', 727, 554), run('Stand: 16. Dezember 2026', 85, 539), run('Geltende Fassung', 212, 498),
