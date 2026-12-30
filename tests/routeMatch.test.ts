@@ -220,7 +220,9 @@ describe('the motion routes (routeMatch)', () => {
     const drafts = [draft(1, words(0, 400), { hasVorlage: true }), draft(2, `${words(0, 260)} ${words(8000, 140)}`)]
     const { paths, partial } = matchRoutes(drafts, [motion(10, words(0, 400))])
     expect(paths).toEqual({})
-    expect(partial).toEqual({ initiativantrag: [], ausschussantrag: [] })
+    // But a doubt: its law had a consulted text (3426/A XXVII, 240/ME: BGBl. I
+    // Nr. 59/2023 read „ohne Begutachtung").
+    expect(partial).toEqual({ initiativantrag: [10], ausschussantrag: [] })
     // Without the draft that became a Vorlage, the next-best one would have taken it.
     expect(matchRoutes([drafts[1]!], [motion(10, words(0, 400))]).paths[2]?.motion.inr).toBe(10)
   })

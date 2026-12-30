@@ -76,8 +76,9 @@ export interface RouteMatch {
   paths: Record<number, MotionPath>
   /**
    * Motions with a part of a consulted text, by route and number — and a
-   * motion that carries a draft another motion carries more of: its law is
-   * no law „ohne Begutachtung“, and only one motion can be the draft's route.
+   * motion that carries a draft another motion carries more of, or one that
+   * went as a Vorlage too: its law is no law „ohne Begutachtung“, and only
+   * one motion can be the draft's route.
    */
   partial: Record<MotionRoute, number[]>
 }
@@ -95,6 +96,10 @@ export function matchRoutes(drafts: readonly RouteDraft[], motions: readonly Rou
       doubts[m.route].add(m.inr)
       continue
     }
+    // Every draft it carries went as a Vorlage too: the route of none, and a
+    // doubt, for its law did not come without a Begutachtung (3426/A XXVII
+    // holds 82 % of 240/ME, whose Vorlage the Nationalrat had rejected).
+    if (carried.every((c) => c.draft.hasVorlage)) doubts[m.route].add(m.inr)
     for (const c of carried) {
       if (c.draft.hasVorlage) continue
       const path: MotionPath = {

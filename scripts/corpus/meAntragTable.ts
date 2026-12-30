@@ -41,7 +41,7 @@
  * IFI-Beitragsgesetz against another), and only for drafts WITHOUT any
  * Regierungsvorlage. A draft with a Vorlage keeps the documented chain; that
  * the same text also went as an Antrag (XXVII/171, 240, 259/ME) is a finding,
- * but not for the station.
+ * but not for the station: such an Antrag goes into `ANTRAG_PARTIAL`.
  *
  * TWO SHARES, because containment alone does not say which way round. It is
  * the share of the SHORTER text found in the longer one — 72/A (570 words)
@@ -58,7 +58,8 @@
  *
  * AND A SECOND EXPORT, `ANTRAG_PARTIAL` (09.11.2026): every Antrag whose hit
  * stays BELOW the „belegt" step (`strong: false`, containment from 0,25) —
- * a part of a consulted draft's text stands in it. It carries no claim in
+ * a part of a consulted draft's text stands in it — and, since 30.12.2026,
+ * every one that carries only drafts with a Vorlage. It carries no claim in
  * either direction; the list of laws without a Begutachtung reads it as a
  * doubt and says nothing about such a law (`server/utils/ris/skippedLaws.ts`).
  */
@@ -97,7 +98,12 @@ for (const gp of gps) {
   const byDraft = new Map<string, { motion: number; draftShare: number; row: string }>()
   const carried = report.hits.flatMap((h) => [h, ...(h.alsoCarries ?? []).map((x) => ({ ...h, meFromRis: undefined, ...x, strong: true }))])
   for (const h of carried) {
-    if (!h.strong || h.meBecameRv) continue
+    if (!h.strong) continue
+    // Its draft went as a Vorlage too: no route, and a doubt (`matchRoutes`).
+    if (h.meBecameRv) {
+      weak.add(Number(h.inr))
+      continue
+    }
     const wa = await words(join(cacheDir, gp, 'text', `A-${h.inr}.txt`))
     const wm = await words(join(cacheDir, gp, 'text', `ME-${h.meInr}.txt`))
     if (wa === null || wm === null) throw new Error(`${gp}: Text fehlt für ${h.citation} oder ${h.meInr}/ME — erst meAntragJoin.ts laufen lassen`)
@@ -149,7 +155,8 @@ ${blocks.join('\n')}
  * draft's text stands — a hit below the „belegt" step of \`meAntragJoin.ts\`
  * (containment from 0,25, below „belegt"). No claim in either direction: not that the Antrag
  * continues the draft, not that it does not. Read as a doubt by the list of
- * laws without a Begutachtung, which says nothing about such a law.
+ * laws without a Begutachtung, which says nothing about such a law. With them
+ * the Anträge that carry a draft which became a Regierungsvorlage too.
  */
 export const ANTRAG_PARTIAL: Readonly<Record<string, readonly number[]>> = {
 ${partial.join('\n')}

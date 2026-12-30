@@ -79,10 +79,11 @@ export const ANTRAG_PATHS: Readonly<Record<string, Readonly<Record<number, Motio
  * draft's text stands — a hit below the „belegt" step of `meAntragJoin.ts`
  * (containment from 0,25, below „belegt"). No claim in either direction: not that the Antrag
  * continues the draft, not that it does not. Read as a doubt by the list of
- * laws without a Begutachtung, which says nothing about such a law.
+ * laws without a Begutachtung, which says nothing about such a law. With them
+ * the Anträge that carry a draft which became a Regierungsvorlage too.
  */
 export const ANTRAG_PARTIAL: Readonly<Record<string, readonly number[]>> = {
   XXVI: [966],
-  XXVII: [1662, 1843, 2192, 2652, 2680, 2717, 2828, 2892, 2980, 3294, 3464, 4066],
-  XXVIII: [1020],
+  XXVII: [1191, 1662, 1843, 2192, 2652, 2680, 2717, 2828, 2892, 2962, 2980, 3294, 3426, 3463, 3464, 3794, 4066],
+  XXVIII: [416, 1020],
 }
