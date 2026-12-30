@@ -443,7 +443,10 @@ function pageCut(page: AnnexPage, cut: number): number {
       return opensRight || endsLeft
     })
   })
-  return parted ? Math.round((strip[0] + strip[1]) / 2) : cut
+  // Page 22 of the same annex holds a new § and nothing beside it. Where only
+  // the header stands left of the strip, no line can show the columns apart.
+  const leftEmpty = page.items.every((run) => !run.text.trim() || run.x >= strip[1] - 1 || HEADER_CURRENT_RE.test(run.text.trim()))
+  return parted || leftEmpty ? Math.round((strip[0] + strip[1]) / 2) : cut
 }
 
 /**

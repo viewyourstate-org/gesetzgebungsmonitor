@@ -203,6 +203,24 @@ describe('a page set off the document\'s frame', () => {
     expect(row.current).not.toContain('63. Lebensjahr')
   })
 
+  // Its page 22 prints the new § 60c and nothing beside it: no line shows the
+  // two columns apart, and the § lost each line opening at the column's edge.
+  it('reads a page whose left column is empty', () => {
+    const added = pageOf([
+      ...header(),
+      wide(437, 700, '§ 60c. § 2b Abs. 1 in der Fassung des Bundesgesetzes BGBl. I Nr. xx/2025 ist', 310),
+      wide(418, 689, 'auf vorzeitige Versetzungen in den Ruhestand auf Antrag, die nach dem Ablauf des', 329),
+      wide(418, 678, '31.', 12),
+      wide(433, 678, 'Dezember 2025 wirksam werden, anzuwenden.', 160),
+    ], 841.92)
+    const { rows } = parseAnnexPdf([...pages, added], ONE_LAW)
+    expect(rows.find((r) => r.gld === '§ 60c.')).toMatchObject({
+      current: '',
+      proposed: '§ 60c. § 2b Abs. 1 in der Fassung des Bundesgesetzes BGBl. I Nr. xx/2025 ist auf vorzeitige Versetzungen in den Ruhestand auf Antrag, die nach dem Ablauf des 31. Dezember 2025 wirksam werden, anzuwenden.',
+    })
+    expect(rows.find((r) => r.gld === '§ 3.')!.current).not.toContain('31.')
+  })
+
   it('leaves a heading across both columns to its page, which keeps the cut', () => {
     const across = pageOf([...header(), ...body(96, 431, '4'), wide(300, 500, 'Änderung des Bundesbahn-Pensionsgesetzes und weiterer Gesetze', 260)], 841.92)
     const lines = linesFromPage(across, columnBoundary([across]))
