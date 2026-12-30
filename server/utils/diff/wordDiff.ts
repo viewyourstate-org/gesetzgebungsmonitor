@@ -442,6 +442,16 @@ const CITATION_WORDS = new Set(
     ' ',
   ),
 )
+/**
+ * The level of a law a citation word names, one name per level: „Ziffer 2"
+ * → „Z 2", „Artikel 26" → „Art. 26", „§ 5" → „§§ 5" and „Art. 4 Z 7" →
+ * „Art. 4 Nr. 7" are one place written twice. Words that name none („BGBl.",
+ * „idF", „Fassung") are not in it.
+ */
+const CITATION_LEVEL: ReadonlyMap<string, string> = new Map(
+  [['§', '§§'], ['abs', 'abs.'], ['z', 'ziffer', 'ziff.', 'nr', 'nr.', 'pkt', 'pkt.'], ['lit', 'lit.', 'buchstabe'], ['sublit', 'sublit.'], ['art', 'art.', 'artikel'], ['anlage', 'anhang'], ['unterabsatz', 'uabs', 'uabs.'], ['satz'], ['halbsatz'], ['teil'], ['abschnitt'], ['hauptstück', 'hauptstueck']]
+    .flatMap((words) => words.map((w) => [w, words[0]!] as const)),
+)
 /** Words that only glue citations together; a change made of these alone is substantive ("und" → "oder"). */
 const CONNECTIVES = new Set('bis und oder sowie in im der des dem den die das gemäß gemaess nach vom von zu zum zur bzw bzw. jeweils folgender folgende folgenden'.split(' '))
 /**
@@ -659,6 +669,7 @@ export function isEditorialChange(segments: readonly LawDiffSegment[] | null, co
     // the quoted § set with or without its own designation, which the
     // instruction names right before it (`repeatsAnnounced`).
     if (repeatsAnnounced(segments, i)) continue
+    if (movesToAnotherLevel(s, segments[i + 1])) return false
     const classes = tokens.map(classifyToken)
     if (classes.includes('word')) return false
     // "und" → "oder" is a real change; swapping an article or the case of a
@@ -709,6 +720,25 @@ export function isEditorialChange(segments: readonly LawDiffSegment[] | null, co
  */
 function spacingOnly(s: LawDiffSegment, next: LawDiffSegment | undefined): boolean {
   return s.type === 'removed' && next?.type === 'inserted' && foldSpacing(s.text) === foldSpacing(next.text)
+}
+
+/**
+ * Does this removed run, with the inserted run after it, turn a reference to
+ * one level of a law into a reference to another, „§ 27 Z 1" → „§ 27 Abs. 1"
+ * (215/ME XXVII § 28)? That is another provision, or a wrong reference put
+ * right; no renumbering this comparison found explains it, and the number
+ * beside it did not change, so `renumberingExplains` was never asked. Until
+ * 30.12.2026 „redaktionell" stood at nine such units of GP XXVI–XXVIII.
+ *
+ * Only a swap: a sign one side repeats and the other does not („§ 7 oder
+ * § 23" → „§ 7 oder 23") names the same places.
+ */
+function movesToAnotherLevel(s: LawDiffSegment, next: LawDiffSegment | undefined): boolean {
+  if (s.type !== 'removed' || next?.type !== 'inserted') return false
+  const levels = (text: string) => new Set(text.split(/\s+/).flatMap((t) => CITATION_LEVEL.get(bare(t)) ?? []))
+  const before = levels(s.text)
+  const after = levels(next.text)
+  return [...before].some((l) => !after.has(l)) && [...after].some((l) => !before.has(l))
 }
 
 /**

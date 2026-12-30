@@ -131,6 +131,19 @@ describe('editorial vs substantive', () => {
     // A lit. is an address inside a §, never a unit of this comparison.
     expect(isEditorialChange(seg('gilt Art. 3 lit. a;', 'gilt Art. 3 lit. b,'))).toBe(false)
   })
+  it('a reference moved to another level of the law is a changed reference, its number unchanged', () => {
+    // 215/ME XXVII § 28, 247/ME XXVII § 9, 224/ME XXVII Z 20, 202/ME XXVII § 2.
+    expect(isEditorialChange(seg('Einer der in § 27 Z 1 oder 2 genannten Fälle', 'Einer der in § 27 Abs. 1 oder 2 genannten Fälle'))).toBe(false)
+    expect(isEditorialChange(seg('gilt für Hinaus-Umwandlungen (§ 8 Abs. 2).', 'gilt für Hinaus-Umwandlungen (§ 8 Z 2).'))).toBe(false)
+    expect(isEditorialChange(seg('Leistungsarten gemäß Abs. 1 bis 5."', 'Leistungsarten gemäß Z 1 bis 5."'))).toBe(false)
+    expect(isEditorialChange(seg('Pflicht zur Registrierung (3. Hauptstück), zur Meldung', 'Pflicht zur Registrierung (3. Abschnitt), zur Meldung'))).toBe(false)
+    // One level in two spellings, and a sign repeated or not, name the same place.
+    expect(isEditorialChange(seg('In § 11 Ziffer 2 wird', 'In § 11 Z 2 wird'))).toBe(true)
+    expect(isEditorialChange(seg('gemäß Art. 4 Z 7 der Verordnung', 'gemäß Art. 4 Nr. 7 der Verordnung'))).toBe(true)
+    expect(isEditorialChange(seg('nach Artikel 26 der Richtlinie', 'nach Art. 26 der Richtlinie'))).toBe(true)
+    expect(isEditorialChange(seg('gemäß § 7 oder 23 Abs. 3', 'gemäß § 7 oder § 23 Abs. 3'))).toBe(true)
+    expect(isEditorialChange(seg('nach § 41 Abs. 1 und Abs. 2', 'nach § 41 Abs. 1 und 2'))).toBe(true)
+  })
   it('a date is editorial when it is respelled, substantive when it moves', () => {
     // The three numeric-date units of GP XXVIII, ME→RV (23.09.2026): two are
     // zero padding, one corrects the date of an ABl. Fundstelle.
