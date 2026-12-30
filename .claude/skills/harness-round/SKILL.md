@@ -51,7 +51,9 @@ from there, so the script stays the single source.
 1. **Clean commit.** The builder refuses a `+dirty` round. If the maintainer's
    tree is dirty, measure in a clean working copy at HEAD:
    `scripts/dev/worktree.sh at HEAD --dir <scratchpad>` brings the modules
-   and a `.nuxt` of its own. Symlink `.cache` into it and set
+   and a `.nuxt` of its own. Symlink `.cache` and `.harness-cache` into it
+   (the Länder harnesses read their documents there, whatever
+   `HARNESS_CACHE` says) and set
    `HARNESS_CACHE=<main checkout>/.harness-cache`. Never link `.nuxt`: what
    writes it would write into the main checkout's (`ship`, step 0).
 2. **Run** `pnpm build && pnpm ci:ssr-smoke`, then `pnpm harness:round <outdir>`.

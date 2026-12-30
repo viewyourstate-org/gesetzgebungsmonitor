@@ -46,9 +46,11 @@
  *
  * Reads through the offline cache with `--cache` (`HARNESS_CACHE`, default
  * `.harness-cache`); a miss is fetched and stored. A hit is as old as the
- * cache: on 19.11.2026 it held the records of 104/ME to 110/ME XXVIII from
- * before their Vorlage, so a run over GP XXVIII read 91 drafts, not every
- * draft the page compares.
+ * cache, so what Parliament still writes into is read afresh once per run
+ * (30.12.2026): the record of every draft, Vorlage and Antrag. Served from
+ * disk they were from before the Vorlage at 17 drafts on that day (82/ME,
+ * 126/ME, …), and the run counted 116 drafts of the 135 the page compares
+ * and called itself whole.
  *
  * The list of drafts (list 81) and the RIS Begut list the draft's XML is
  * joined from are fetched afresh on every run and still written, as the
@@ -58,7 +60,7 @@
  * purpose — an offline run, and a comparison with `--baseline`, which needs
  * the frozen corpus. The record says which (`window`): the oldest and the
  * newest draft of the list, and when the list was fetched. A draft's own
- * record is still read from the cache when it holds one.
+ * record comes from the cache only with `--liste-aus-cache`.
  *
  * With `--baseline`, every changed unit whose badge moved („geändert",
  * „redaktionell", „ohne Wortdiff") is printed with its pieces, in both
@@ -131,10 +133,12 @@ import { PARLIAMENT, RIS_API, getJson as fetchJson, getParliamentHtml, getText a
 
 /** List 81, the period's Ministerialentwürfe — one POST address for every period, told apart by its body. */
 const isList81 = (url: string): boolean => url.startsWith(`${PARLIAMENT}/Filter/api/filter/data/81?`)
-/** `--liste-aus-cache`: the lists replayed from the cache, on purpose (see above). */
+/** Parliament's record of one item, `/gegenstand/<gp>/<ityp>/<inr>?json=True`: it grows with every station. */
+const isItemRecord = (url: string): boolean => url.startsWith(`${PARLIAMENT}/gegenstand/`) && url.endsWith('?json=True')
+/** `--liste-aus-cache`: the lists and records replayed from the cache, on purpose (see above). */
 const replayLists = argFlag('liste-aus-cache')
 /**
- * Records this run asks Parliament for again, once (24.11.2026). A draft's
+ * Records a replay asks Parliament for again, once (24.11.2026). A draft's
  * record cached before its committee stage names the Regierungsvorlage as
  * its last text, while the Regierungsvorlage's own record, read later, names
  * the committee's and the Kundmachung: 103/ME's copy was of 09.09.2026, and
@@ -145,7 +149,7 @@ const replayLists = argFlag('liste-aus-cache')
  */
 const liveRecords = new Set<string>()
 const runStart = new Date()
-const cache = argFlag('cache') ? installFetchCache(process.env.HARNESS_CACHE ?? '.harness-cache', { fresh: (url) => isList81(url) || isBegutSearch(url) || (liveRecords.has(url) ? runStart : false), replay: replayLists }) : null
+const cache = argFlag('cache') ? installFetchCache(process.env.HARNESS_CACHE ?? '.harness-cache', { fresh: (url) => isList81(url) || isBegutSearch(url) || (liveRecords.has(url) || (!replayLists && isItemRecord(url)) ? runStart : false), replay: replayLists }) : null
 
 const SCRIPT = 'harness/station'
 const gp = argAssigned('gp') ?? 'XXVIII'

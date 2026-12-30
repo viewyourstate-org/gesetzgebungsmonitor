@@ -2718,10 +2718,9 @@
    "land": "stmk",
    "state": "beantwortet",
    "available": true,
-   "shown": 4,
+   "shown": 5,
    "withheld": [
     "draftDiffers · Steiermärkisches Berufsschulorganisationsgesetz 1979 · §15",
-    "draftDiffers · Steiermärkisches Berufsschulorganisationsgesetz 1979 · §49",
     "leftCheck · Steiermärkisches Berufsschulorganisationsgesetz 1979 · §43"
    ]
   },
@@ -2747,9 +2746,8 @@
    "land": "stmk",
    "state": "beantwortet",
    "available": true,
-   "shown": 9,
+   "shown": 10,
    "withheld": [
-    "draftDiffers · Steiermärkisches Jagdgesetz 1986 · §84",
     "leftCheck · Steiermärkisches Jagdgesetz 1986 · §41",
     "unsure · Steiermärkisches Jagdgesetz 1986 · §37",
     "unsure · Steiermärkisches Jagdgesetz 1986 · §82h"
@@ -2888,11 +2886,10 @@
    "land": "stmk",
    "state": "beantwortet",
    "available": true,
-   "shown": 82,
+   "shown": 83,
    "withheld": [
     "deletion · Steiermärkisches Raumordnungsgesetz 2010 · §16",
     "draftDiffers · Steiermärkisches Nächtigungsabgabegesetz · §4a",
-    "draftDiffers · Steiermärkisches Raumordnungsgesetz 2010 · §68a",
     "draftDiffers · Steiermärkisches Tourismusgesetz 1992 · §35",
     "inserted · Gesetz über den Verzicht auf Ersatzforderungen des Landes, der Gemeinden und der Gemeindeverbände gegenüber ihren Organen · §5",
     "inserted · Gesetz über die Errichtung einer Staatsprüfungskommission für den Försterdienst · §4",
@@ -3070,10 +3067,8 @@
    "land": "stmk",
    "state": "beantwortet",
    "available": true,
-   "shown": 15,
-   "withheld": [
-    "draftDiffers · Steiermärkisches Feuer- und Gefahrenpolizeigesetz · §19"
-   ]
+   "shown": 16,
+   "withheld": []
   },
   "stmk-6a96df0e-2b31-4d83-9f8d-310b05fae39c": {
    "land": "stmk",
@@ -3152,7 +3147,7 @@
    "land": "stmk",
    "state": "beantwortet",
    "available": true,
-   "shown": 738,
+   "shown": 739,
    "withheld": [
     "annex · Steiermärkisches Tourismusgesetz 1992 · Anlage 2",
     "draftDiffers · Gemeindebediensteten-Zuweisungsgesetz · §9a",
@@ -3166,7 +3161,6 @@
     "draftDiffers · Steiermärkisches Naturschutzgesetz 2017 · §29",
     "draftDiffers · Steiermärkisches Raumordnungsgesetz 2010 · §57 → §61b",
     "draftDiffers · Steiermärkisches Raumordnungsgesetz 2010 · §61",
-    "draftDiffers · Steiermärkisches Raumordnungsgesetz 2010 · §68a",
     "draftDiffers · Steiermärkisches Seniorinnen- und Seniorengesetz · §15b",
     "draftDiffers · Steiermärkisches Sozialbetreuungsberufegesetz · §22a",
     "draftDiffers · Steiermärkisches Volksrechtegesetz · §193a",
@@ -3683,8 +3677,10 @@
    "land": "vbg",
    "state": "beantwortet",
    "available": true,
-   "shown": 38,
-   "withheld": []
+   "shown": 37,
+   "withheld": [
+    "draftDiffers · Baugesetz · §21"
+   ]
   },
   "vbg-34986492": {
    "land": "vbg",
