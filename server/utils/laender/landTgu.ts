@@ -1019,7 +1019,7 @@ export function coverOfRis(text: string, risText: string): number | null {
  */
 export function cutShort(p: Pick<TguParagraph, 'old' | 'neu'>, risText: string, bare = false): boolean {
   const old = joinLines(p.old)
-  if (old !== joinLines(p.neu) || elides(bare ? withMarkedOmissions(old) : old)) return false
+  if (old !== joinLines(p.neu) || elides(withoutLeaders(bare ? withMarkedOmissions(old) : old))) return false
   const cover = coverOfRis(old, risText)
   return cover === null || cover < 1
 }
@@ -1032,6 +1032,14 @@ export function cutShort(p: Pick<TguParagraph, 'old' | 'neu'>, risText: string, 
  */
 const BARE_ELISION = String.raw`\(\d+[a-z]?\)\s+(?:bis|und)\s+\(\d+[a-z]?\)(?=\s*(?:\(\d|$))`
 /**
+ * An omission's mark with the full stops it is printed with: „(5) ….",
+ * „1....", „(3) und (4) ……." (Steiermark 94033248, 30.12.2026). Read up to
+ * the ellipsis alone, the „." left over was the first word of the text after
+ * it, and RIS has none there: four Artikel of its Landes-Verfassungsgesetz
+ * were „nicht wortgleich" for that.
+ */
+const ELISION_MARK = String.raw`(?:\[\s*)?(?:…|\.\.\.)[….]*(?:\s*\][….]*)?`
+/**
  * „(1) bis (7) …", „2. …", „(1) und (2) …", „(3) bis (7)": what a
  * two-column Textgegenüberstellung leaves out on purpose. The text between
  * two such marks is the ressort's copy of the law in force; the marks
@@ -1042,8 +1050,17 @@ const BARE_ELISION = String.raw`\(\d+[a-z]?\)\s+(?:bis|und)\s+\(\d+[a-z]?\)(?=\s
  * haben …" (2026010, 30.12.2026): kept as a word of the text, it stood in
  * front of the first words RIS was asked for, and they were not found.
  */
-const ELISION_RE = new RegExp(String.raw`(?:\(?[\p{L}\p{N}]+[.)]?\s+bis\s+|\(?[\p{L}\p{N}]+[.)]\s+und\s+)?\(?[\p{L}\p{N}]+[.)]?\s*(?:\[\s*)?(?:…|\.\.\.)(?:\s*\])?|^\s*(?:\[\s*)?(?:…|\.\.\.)(?:\s*\])?|${BARE_ELISION}`, 'gu')
+const ELISION_RE = new RegExp(String.raw`(?:\(?[\p{L}\p{N}]+[.)]?\s+bis\s+|\(?[\p{L}\p{N}]+[.)]\s+und\s+)?\(?[\p{L}\p{N}]+[.)]?\s*${ELISION_MARK}|^\s*${ELISION_MARK}|${BARE_ELISION}`, 'gu')
 const BARE_ELISION_RE = new RegExp(BARE_ELISION, 'u')
+/**
+ * Five full stops or more lead to a figure or stand for a name to fill in,
+ * and leave nothing out: „pro leistungsberechtigter Person ......... 70 %"
+ * (Salzburg 32848, § 10), „Ortsfeuerwehr .......... (Name der Gemeinde)"
+ * (Vorarlberg 33862546, §§ 34 and 38; 30.12.2026). Split there, a figure
+ * stood in a stretch too short to be asked for; so they go, on both sides,
+ * and the text on is one.
+ */
+const withoutLeaders = (text: string) => text.replace(/\.{5,}/g, ' ')
 /** Whether a text leaves anything out (`ELISION_RE`). */
 const elides = (text: string) => /…|\.\.\./.test(text) || BARE_ELISION_RE.test(text)
 
@@ -1166,10 +1183,11 @@ export function onlyListed(p: Pick<TguParagraph, 'old' | 'neu'>, bare = false): 
  * Oberösterreich format — this is `shareInRis` on the whole.
  */
 export function standsInRis(printed: string, risText: string, bare = false): boolean {
-  const text = bare ? withMarkedOmissions(printed) : printed
-  if (!elides(text)) return shareInRis(text, risText) >= STANDS_IN_RIS
+  const text = withoutLeaders(bare ? withMarkedOmissions(printed) : printed)
+  const ris = withoutLeaders(risText)
+  if (!elides(text)) return shareInRis(text, ris) >= STANDS_IN_RIS
   const stretches = text.split(ELISION_RE).map((s) => s.trim()).filter((s) => s.split(/\s+/).length >= MIN_STRETCH_WORDS)
-  return stretches.length > 0 && stretches.every((s) => shareInRis(s, risText) >= STANDS_IN_RIS)
+  return stretches.length > 0 && stretches.every((s) => shareInRis(s, ris) >= STANDS_IN_RIS)
 }
 
 /** One paired row of a two-column Textgegenüberstellung, as the federal reader returns it (`annex/annexPdf.ts`). */

@@ -596,6 +596,25 @@ describe('two-column Textgegenüberstellung (Wien)', () => {
     expect(standsInRis('… (2) Die Erziehungsberechtigten haben Pflicht zu regelmäßigen Auskünften über den Stand der Betreuung.', inForce)).toBe(false)
   })
 
+  // Steiermark 94033248 (30.12.2026): Art. 19, 23, 36 and 42 of its Landes-Verfassungsgesetz print „…." and „…….".
+  it('reads an omission’s mark with the full stops printed after it', () => {
+    const inForce = 'Text Art. 36 (1) Die Vollziehung des Landes übt eine vom Landtag zu wählende Landesregierung aus. (6) Die Landesregierung hat jedem Landtagsklub die Tagesordnung der Sitzung zur Verfügung zu stellen. (7) Näheres regelt ein Gesetz.'
+    for (const mark of ['…', '….', '…….', '...', '....', '[…].']) {
+      expect(standsInRis(`(1) bis (5) ${mark} (6) Die Landesregierung hat jedem Landtagsklub die Tagesordnung der Sitzung zur Verfügung zu stellen. (7) ${mark}`, inForce)).toBe(true)
+      expect(standsInRis(`(1) bis (5) ${mark} (6) Die Landesregierung hat jedem Landtagsklub das Protokoll der Sitzung zur Verfügung zu stellen. (7) ${mark}`, inForce)).toBe(false)
+    }
+  })
+
+  // Salzburg 32848, § 10 and Vorarlberg 33862546, § 34 (30.12.2026).
+  it('takes a row of dots before a figure or for a name to fill in as no omission, and asks for the figure', () => {
+    const inForce = 'Text § 10. Der Zuschlag beträgt a) für die erste minderjährige Person ........... 12 % b) für die zweite .......... 9 % c) für jede weitere minderjährige Person ..... 3 %;'
+    const printed = 'Der Zuschlag beträgt a) für die erste minderjährige Person .......... 12 % b) für die zweite ......... 9 % c) für jede weitere minderjährige Person ..... 3 %;'
+    expect(standsInRis(printed, inForce)).toBe(true)
+    // „8 % c)" alone would be a stretch too short to be asked for.
+    expect(standsInRis(printed.replace('9 %', '8 %'), inForce)).toBe(false)
+    expect(standsInRis('Die Gemeinde hat eine Feuerwehr unter der Bezeichnung „Ortsfeuerwehr.......... (Name der Gemeinde)“ aufzustellen.', 'Text § 34. Die Gemeinde hat eine Feuerwehr unter der Bezeichnung „Ortsfeuerwehr .......... (Name der Gemeinde)“ aufzustellen.')).toBe(true)
+  })
+
   // Wien 2026010 prints the law's name in both columns above § 1a, which has no heading.
   it('does not take the law\'s name over its first § for that §\'s heading', () => {
     const law = 'Wiener Tagesbetreuungsgesetz– WTBG'
