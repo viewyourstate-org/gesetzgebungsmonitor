@@ -2045,6 +2045,12 @@ function ownSide(units: readonly LawDiffUnit[], doc: HtmlExplanations, side: Sid
  * §§ 1 und 2:" is a regrouping), shown without a verdict otherwise — and only
  * for a § present on both sides: an inserted or removed one has no passage
  * on the other side to be held against.
+ *
+ * And without a verdict where one side brings a passage more that the other
+ * document sets at other §§ (`standsElsewhere`, 31.12.2026): 43/ME XXVIII
+ * explains §§ 35 and 36 in a passage the Vorlage prints over its §§ 36 and 37
+ * under „Zu den §§ 36 und 38:", a slip. § 37 read „geändert", the passage as
+ * dropped, though the ressort had changed nothing but the numbers.
  */
 function joinOwnParagraph(f: Filling, units: readonly LawDiffUnit[], candidates: readonly LawDiffUnit[], before: HtmlExplanations, after: HtmlExplanations, read: Readings): void {
   if (!candidates.some(isPaired)) return
@@ -2062,7 +2068,8 @@ function joinOwnParagraph(f: Filling, units: readonly LawDiffUnit[], candidates:
     const b = rv.found.get(diffUnitKey(unit)) ?? []
     if (!a.length || !b.length) continue
     const pair = `${sorted(a).join('+')}|${sorted(b).join('+')}`
-    if (!sameScope(cover(me, a), cover(rv, b))) {
+    const moved = a.length > b.length ? standsElsewhere(before, a, after, b) : b.length > a.length && standsElsewhere(after, b, before, a)
+    if (moved || !sameScope(cover(me, a), cover(rv, b))) {
       fill(f, unit, `PN ${pair}`, () => ({
         basis: 'paragraph',
         label: headingsOf(after, b),
@@ -2074,4 +2081,22 @@ function joinOwnParagraph(f: Filling, units: readonly LawDiffUnit[], candidates:
     }
     fill(f, unit, `P ${pair}`, () => ({ basis: 'paragraph', label: displayId(unit.id), a: textOf(before, a), b: textOf(after, b) }))
   }
+}
+
+/** From this share of equal words on, a passage is the other document's passage: two numbers in 122 words changed in 43/ME XXVIII. */
+const SAME_PASSAGE_AT = 0.9
+
+/**
+ * Whether one of the passages stands in the other document too, but not among
+ * those the § finds there. Asked only where the two sides find a different
+ * number of passages.
+ */
+function standsElsewhere(doc: HtmlExplanations, passages: readonly number[], other: HtmlExplanations, found: readonly number[]): boolean {
+  const here = new Set(found.flatMap((i) => ownedPassages(other, i)))
+  const text = (d: HtmlExplanations, i: number) => d.special[i]!.text.join(' ')
+  const alike = (a: string, b: string) => Math.min(a.length, b.length) >= SAME_PASSAGE_AT * Math.max(a.length, b.length) && diffTokens(a, b).similarity >= SAME_PASSAGE_AT
+  return passages.some((i) => {
+    const own = text(doc, i)
+    return own.length > 0 && !found.some((j) => alike(own, text(other, j))) && other.special.some((_, j) => !here.has(j) && alike(own, text(other, j)))
+  })
 }

@@ -554,6 +554,19 @@ describe('compareReasoning — der § eines neuen Gesetzes nach seiner eigenen B
     expect(new Set(Object.values(out.units)).size).toBe(1)
   })
 
+  // 43/ME XXVIII: the Vorlage prints the passage on its §§ 36 and 37 under „Zu den §§ 36 und 38:", a slip.
+  it('says nothing where the passage one side lacks stands at another § there (31.12.2026)', () => {
+    const units = [para('§36', '§35', 'Umweltbericht …'), para('§37', '§36', 'Konsultationen …'), para('§38', '§37', 'Trassen …')]
+    const said = (a: number, b: number) => `Die §§ ${a} und ${b} setzen in Verbindung mit dem Anhang 2 die inhaltlichen und prozessualen Vorgaben der Richtlinie um und betreffen die zwingenden Inhalte des Umweltberichts sowie die Durchführung der Beteiligung der Öffentlichkeit und der Konsultationen.`
+    const before = erl('Zu den §§ 35 bis 36:', 'Der Plan.', 'Zu den §§ 35 und 36:', said(35, 36), 'Zu § 37:', 'Die Trassen.')
+    const compared = (heading: string) => {
+      const out = compareReasoning(units, before, erl('Zu den §§ 36 bis 37:', 'Der Plan.', heading, said(36, 37), 'Zu § 38:', 'Die Trassen.'))
+      return out.entries[out.units['Neues Gesetz|§37|changed']!]!.comparable
+    }
+    expect(compared('Zu den §§ 36 und 38:')).toBe(false)
+    expect(compared('Zu den §§ 36 und 37:')).toBe(true)
+  })
+
   it('vergleicht nicht, wo eine Seite die §§ anders zusammenfasst — und zeigt beide ohne Urteil', () => {
     const units = [para('§1', '§1', 'Ziel …'), para('§2', '§2', 'Begriffe …')]
     const before = erl('Zu § 1:', 'Das Ziel.', 'Zu § 2:', 'Die Begriffe.')
