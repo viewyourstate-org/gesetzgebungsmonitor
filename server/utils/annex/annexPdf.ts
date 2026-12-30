@@ -434,8 +434,13 @@ function pageCut(page: AnnexPage, cut: number): number {
   const [low, high] = lowestStretch(coverage)
   const strip = [from + low, from + high] as const
   if (strip[0] <= cut && cut <= strip[1]) return cut
-  const parted = baselines(page).some((line) => {
-    const runs = line.filter((run) => run.text.trim())
+  const lines = baselines(page).map((line) => line.filter((run) => run.text.trim()))
+  // A crossing run that runs into the next one is the left column's, set too
+  // wide, and no sign of a page set elsewhere: the fee table's „14 Prozent"
+  // (RIS A7E9EAD2 p. 5) went to the right column, „15 Prozent" with it.
+  const overrun = lines.some((runs) => runs.some((run) => crossing.includes(run) && runs.some((next) => next.x > run.x + COLUMN_OVERLAP && next.x < run.x + run.width - COLUMN_OVERLAP)))
+  if (overrun) return cut
+  const parted = lines.some((runs) => {
     return runs.some((run) => {
       if (!crossing.includes(run)) return false
       const opensRight = run.x >= strip[1] - 1 && runs.some((other) => other.x + other.width <= strip[0] + 1)
@@ -842,6 +847,35 @@ function joinRuns(runs: { x: number; width: number; text: string }[]): string {
 }
 
 /**
+ * Is a line with a run across the gutter set in columns after all, its left
+ * one running past the cut, rather than one heading over both?
+ *
+ * A heading's words follow one another; columns stand apart, or the long left
+ * one runs into the right. „(1) Die Steuer beträgt 2,5 vH der Zuwendungen.
+ * Davon abweichend beträgt" ends 22 pt past the cut in the BBG 2025's
+ * Gegenüberstellung (RIS A8C54A48): read as a heading, the line went from both
+ * columns, and with it § 2 of the Stiftungseingangssteuergesetz, whose rate
+ * the draft raises. Words set evenly apart are a title justified over the
+ * page (RIS 0D1024F6, 25 pt between each two).
+ */
+function isSetInColumns(runs: readonly { x: number; width: number; text: string }[]): boolean {
+  const gaps: number[] = []
+  let end: number | null = null
+  for (const run of runs.filter((run) => run.text.trim()).sort((a, b) => a.x - b.x)) {
+    if (end !== null) gaps.push(run.x - end)
+    end = Math.max(end ?? run.x, run.x + run.width)
+  }
+  if (gaps.some((gap) => gap < -COLUMN_OVERLAP)) return true
+  const apart = gaps.filter((gap) => gap > COLUMN_OVERLAP)
+  const widest = Math.max(0, ...apart)
+  return widest >= COLUMN_GAP && (apart.length === 1 || widest >= PARTING_DOMINANCE * Math.min(...apart))
+}
+/** Runs of one line meet to this many points; further into one another, they are two columns' (RIS D9729473 p. 62: 66 pt). */
+const COLUMN_OVERLAP = 2
+/** How far short of the cut the right column may open (RV 592 d.B. XXVIII p. 96: 3,7 pt; a cell of the left one, RIS A7E9EAD2: 5,4 pt). */
+const SET_SHORT = 4
+
+/**
  * Positioned runs → visual lines, split at the page midline.
  *
  * A run is assigned by its **midpoint**, not its left edge: a centred heading
@@ -885,6 +919,33 @@ export function linesFromPage(page: AnnexPage, boundary?: number, layout: AnnexL
         bucket.rightEnd = Math.max(bucket.rightEnd, right)
         bucket.rightStart = Math.min(bucket.rightStart, item.x)
       }
+    }
+  }
+
+  for (const bucket of buckets) {
+    if (bucket.spanning.length === 0 || bucket.left.length + bucket.right.length === 0) continue
+    if (isSetInColumns([...bucket.left, ...bucket.right, ...bucket.spanning])) {
+      for (const run of bucket.spanning) {
+        // Off the left column's words and at the cut, it opens the right one, set a little short.
+        const opensRight = run.x > mid - SET_SHORT && !(run.x < bucket.leftEnd + COLUMN_GAP)
+        if (opensRight) {
+          bucket.right.push(run)
+          bucket.rightStart = Math.min(bucket.rightStart, run.x)
+          bucket.rightEnd = Math.max(bucket.rightEnd, run.x + run.width)
+        } else {
+          bucket.left.push(run)
+          bucket.leftStart = Math.min(bucket.leftStart, run.x)
+          // At most the cut: what runs past it says nothing of where the column ends.
+          bucket.leftEnd = Math.max(bucket.leftEnd, mid)
+        }
+      }
+      bucket.spanning = []
+    } else {
+      bucket.spanning.push(...bucket.left, ...bucket.right)
+      bucket.left = []
+      bucket.right = []
+      bucket.leftStart = bucket.rightStart = Number.POSITIVE_INFINITY
+      bucket.leftEnd = bucket.rightEnd = 0
     }
   }
 

@@ -76,6 +76,61 @@ describe('linesFromPage', () => {
     expect(linesFromPage(crossing)[0]!.spanning).toBe('Artikel 1')
   })
 
+  // The BBG 2025 (RIS A8C54A48), its p. 5: the left line ends 22 pt past the
+  // cut, and read as a heading it took both columns' „§ 2." with it.
+  it('leaves a line whose left column runs past the cut in its two columns', () => {
+    const line = linesFromPage(pageOf([
+      wide(110, 700, '§ 2.', 15), wide(129, 700, '(1) Die Steuer beträgt', 90), wide(222, 700, '2', 5),
+      wide(227, 700, ',5 vH der Zuwendungen. Davon abweichend beträgt', 214),
+      wide(468, 700, '§ 2.', 15), wide(492, 700, '(1)', 11), wide(511, 700, 'Die', 15), wide(534, 700, 'Steuer beträgt 3,5 vH', 98),
+    ]), 419)[0]!
+    expect(line).toMatchObject({
+      left: '§ 2. (1) Die Steuer beträgt 2,5 vH der Zuwendungen. Davon abweichend beträgt',
+      right: '§ 2. (1) Die Steuer beträgt 3,5 vH',
+      spanning: null,
+    })
+  })
+
+  // The fee table of the Prüfungsordnung (RIS A7E9EAD2), its p. 5: a cell of
+  // the left column that reaches under the right one's „20." is no sign of a
+  // page set further left, and „14 Prozent" stood in the right column.
+  it('keeps the page\'s cut where a cell of the left column runs into the right one', () => {
+    const cell = (y: number, no: string, trade: string, fee: string, right: string): AnnexItem[] => [
+      wide(101, y, no, 8), wide(119, y, trade, 198), wide(414.6, y, fee, 43), ...(right ? [wide(428, y, right, 170)] : []),
+    ]
+    const text = Array.from({ length: 12 }, (_, n) => [wide(88, 700 - n * 11, 'Prüfungsgebühren der Befähigungsprüfungen', 330), wide(421.7, 700 - n * 11, 'Prüfungsgebühren der Befähigungsprüfungen', 322)]).flat()
+    const table = pageOf([wide(88, 780, 'Anlage 1', 40), wide(421.7, 780, 'Anlage 1', 40), ...cell(760, '1.', 'Arbeitsvermittler', '14 Prozent', ''), ...cell(740, '18.', 'Getreidemüller', '14 Prozent', '20. Inkassoinstitute 16 Prozent')], 841.92)
+    const row = parseAnnexPdf([pageOf([...headerPage().items, ...text], 841.92), table], ONE_LAW).rows.find((r) => r.gld === 'Anlage 1')!
+    expect(row).toMatchObject({ current: 'Anlage 1 1. Arbeitsvermittler 14 Prozent 18. Getreidemüller 14 Prozent', proposed: 'Anlage 1 20. Inkassoinstitute 16 Prozent' })
+  })
+
+  // Finanzmarktsammelgesetz (RIS D9729473), p. 62.
+  it('leaves two columns that run into one another apart', () => {
+    const line = linesFromPage(pageOf([wide(97, 700, 'Aufsicht über Schuldverschreibungen', 407), wide(438, 700, 'Aufsicht über Emittenten', 301)]), 421)[0]!
+    expect(line).toMatchObject({ left: 'Aufsicht über Schuldverschreibungen', right: 'Aufsicht über Emittenten', spanning: null })
+  })
+
+  // RV 592 d.B. XXVIII, p. 96, whose last § opens 4 pt further left than the rest.
+  it('gives a run off the left column\'s words, a little short of the cut, to the right one', () => {
+    const line = linesFromPage(pageOf([wide(89, 700, 'Versicherungsentgeltes', 93), wide(419.3, 700, 'Versicherungsentgeltes', 93)]), 423)[0]!
+    expect(line).toMatchObject({ left: 'Versicherungsentgeltes', right: 'Versicherungsentgeltes', spanning: null })
+  })
+
+  // RIS 570160E7 sets „Änderung des" in a run of its own, left of the gutter.
+  it('reads a heading set in several runs whole', () => {
+    const line = linesFromPage(pageOf([wide(337, 700, 'Änderung des', 65), wide(405, 700, 'Arzneimittelgesetzes', 97)]), 421)[0]!
+    expect(line).toMatchObject({ left: '', right: '', spanning: 'Änderung des Arzneimittelgesetzes' })
+  })
+
+  // RIS 0D1024F6, p. 1.
+  it('reads a title justified over the page as one line', () => {
+    const line = linesFromPage(pageOf([
+      wide(77, 700, 'Verordnungen (EU) 2019/2088', 144), wide(246, 700, 'und', 19), wide(290, 700, '(EU) 2023/2859', 72),
+      wide(387, 700, '(EU-ESG-Rating-Verordnung-Vollzugsgesetz)', 218), wide(630, 700, 'erlassen', 38), wide(693, 700, 'wird', 22),
+    ]), 438)[0]!
+    expect(line.spanning).toBe('Verordnungen (EU) 2019/2088 und (EU) 2023/2859 (EU-ESG-Rating-Verordnung-Vollzugsgesetz) erlassen wird')
+  })
+
   // A PDF moves the cursor instead of storing spaces, so the runs of one line
   // have to be re-spaced from their geometry — otherwise the text arrives as
   // "EinverfassungsgefährdenderAngriff".
@@ -474,21 +529,21 @@ describe('a band with a one-sided line inside it', () => {
  * holds every page against — but it is not the gutter, and the difference is
  * arithmetic: both labels are centred over their cells, so their midpoint is
  * the mean of the two column *centres*, which is the gutter only where the two
- * columns are the same width. This annex's right column is 45 pt wider, so its
- * seam lands a quarter of that past the gutter — 407,5 + 11,25 = 418,75, which
- * is past the right column's first character at 415, where it would slice every
- * one of its lines and file them as spanning headings.
+ * columns are the same width. This annex's right column is 75 pt wider, so its
+ * seam lands a quarter of that past the gutter — 407,5 + 18,75 = 426,25, which
+ * is past the right column's first character at 415, where every one of its
+ * lines would cross the cut and be taken for the left column's.
  *
  * That is the Abgabenänderungsgesetz 2025 in miniature: cutting at the seam
  * moves 1.285 of its runs, rewrites 111 §§, loses two, and turns a § the check
  * had withheld into a verified one. The gutter is 407,5 and the ink finds it.
  */
 describe('a document whose header pair states a seam that is not its gutter', () => {
-  const LEFT_A = 60, LEFT_B = 400, RIGHT_A = 415, RIGHT_B = 800
+  const LEFT_A = 60, LEFT_B = 400, RIGHT_A = 415, RIGHT_B = 830
   /** The two labels, each centred over its own column. */
   const labels = (y: number): AnnexItem[] => [
     wide(195, y, 'Geltende Fassung', 70),
-    wide(572.5, y, 'Vorgeschlagene Fassung', 70),
+    wide(587.5, y, 'Vorgeschlagene Fassung', 70),
   ]
   const body = (y: number, left: string, right: string): AnnexItem[] => [
     wide(LEFT_A, y, left, LEFT_B - LEFT_A),
@@ -509,13 +564,13 @@ describe('a document whose header pair states a seam that is not its gutter', ()
 
   // The mechanism, pinned: at the seam the right column's own lines overhang
   // the cut by more than `GUTTER_TOLERANCE` and stop being a column at all.
-  it('would file the right column as spanning headings if the seam were the cut', () => {
-    const seam = (195 + 265 + 572.5 + 642.5) / 4
-    expect(seam).toBe(418.75)
+  it('would lose the right column if the seam were the cut', () => {
+    const seam = (195 + 265 + 587.5 + 657.5) / 4
+    expect(seam).toBe(426.25)
     expect(columnBoundary([uneven])).toBeLessThan(RIGHT_A)
     const atSeam = linesFromPage(uneven, seam)
-    expect(atSeam.filter((l) => l.spanning !== null)).toHaveLength(2)
-    expect(linesFromPage(uneven, columnBoundary([uneven])).filter((l) => l.spanning !== null)).toHaveLength(0)
+    expect(atSeam.filter((l) => l.right !== '')).toHaveLength(1)
+    expect(linesFromPage(uneven, columnBoundary([uneven])).filter((l) => l.right !== '')).toHaveLength(3)
   })
 })
 
