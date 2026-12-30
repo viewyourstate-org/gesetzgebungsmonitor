@@ -1303,6 +1303,17 @@ describe('compareReasoning — die Zeile auch außerhalb des Ziffer-Joins (19.11
     expect(compareReasoning(units, doc, doc).gaps).toEqual({ 'Gesetz|Z1|changed': 'unread' })
   })
 
+  it('behauptet kein Fehlen, wo die Überschrift nur eine nackte Zahl nennt (297/ME XXVII §§ 19, 25; 220/ME XXVII Z 118)', () => {
+    const units = [
+      para('§18', '§18', 'Die Gesellschaft hat …'),
+      para('§19', '§19', 'Gewinne oder Verluste sind …'),
+      para('§20', '§20', 'Die Stimmliste ist …'),
+    ]
+    const doc = erl('Zu § 18:', 'Klarstellung.', 'Zu 19 (Gewinne oder Verluste):', 'Die Verteilung folgt dem Kapital.')
+
+    expect(compareReasoning(units, doc, doc).gaps).toEqual({ 'Neues Gesetz|§19|changed': 'unread', 'Neues Gesetz|§20|changed': 'missingBoth' })
+  })
+
   it('sagt nichts, wo die Obergrenze der Einträge den Eintrag abwies', () => {
     const n = 352
     const units = Array.from({ length: n }, (_, i) => para(`§${i + 1}`, `§${i + 1}`, `Bestimmung ${i + 1} …`))
@@ -1332,6 +1343,14 @@ describe('compareReasoning — die Zeile an einer eingefügten oder entfallenen 
     const after = erl('Zu § 3:', 'Klarstellung.', 'Zu § 5:', 'Neu nach der Begutachtung.')
 
     expect(compareReasoning(units, before, after).gaps).toEqual({ 'Gesetz|Z2|removed': 'missingBefore', 'Gesetz|Z2|inserted': 'missingAfter' })
+  })
+
+  it('findet die Ziffer auch in einer Überschrift, die länger ist als eine gelesene Zeile (274/ME XXVII Z 97)', () => {
+    const many = Array.from({ length: 60 }, (_, i) => `Z ${i + 10}`).join(', ')
+    const units = [z('Z1', 'Z1', 'In § 3 Abs. 1 wird "a" durch "b" ersetzt.'), inserted('Z97', 'In § 37 wird "c" durch "d" ersetzt.'), inserted('Z98', 'In § 38 wird "c" durch "d" ersetzt.')]
+    const doc = erl('Zu Z 1 (§ 3 Abs. 1):', 'Klarstellung.', `Zu ${many} und Z 97 (Bezeichnung des Ministeriums):`, 'Anpassung der Bezeichnungen.')
+
+    expect(compareReasoning(units, doc, doc).gaps).toEqual({ 'Gesetz|Z98|inserted': 'missingAfter' })
   })
 
   it('findet den § in einem Artikel des Gesetzes auch, wo die Engine die Anordnung ablehnt (75/ME XXVIII Z 11)', () => {

@@ -1686,7 +1686,10 @@ function joinByZiffer(units: readonly LawDiffUnit[], capped: Set<string>, before
  *    Abs. 5 und 193 Abs. 5):", which the reader keeps as text of the passage
  *    before — „in keinem der beiden Dokumente gefunden" would be false;
  *  - 34/ME XXVIII explains its Z 15 under „Zu Z 13 (§ 26 Abs. 2):", counting
- *    otherwise than its text — the passage is there, under another number.
+ *    otherwise than its text — the passage is there, under another number;
+ *  - 274/ME XXVII's Vorlage lists some eighty Ziffern in one heading, and no
+ *    line of `ZU_LINE_RE` is that long: the passage's own list counts
+ *    (30.12.2026).
  *
  * Any Artikel and any number of the line count, an Absatz's too: a wrong hit
  * costs the line its reason, never its truth. And a block that explains the
@@ -1695,10 +1698,12 @@ function joinByZiffer(units: readonly LawDiffUnit[], capped: Set<string>, before
  */
 function namesChange(doc: HtmlExplanations, ziffer: string | null, paras: ReadonlySet<string>, article: string | null): boolean {
   if (explainsLawWhole(doc, article)) return true
-  if (doc.special.some((p) => p.paragraphs.some((x) => paras.has(explanationParaId(x) ?? '')))) return true
+  if (doc.special.some((p) => p.paragraphs.some((x) => paras.has(explanationParaId(x) ?? '')) || p.ziffern.some((z) => z.ziffer === ziffer))) return true
   const lines = [...doc.general, ...doc.special.flatMap((p) => [p.heading, ...p.text])]
   for (const line of lines) {
     for (const zu of line.matchAll(ZU_LINE_RE)) {
+      const bare = BARE_NUMBER_RE.exec(zu[0])?.[1]
+      if (bare && [ziffer, ...paras].some((id) => id && listNames(bare, id))) return true
       if (ziffer && [...zu[0].matchAll(ZIFFER_LIST_RE)].some((m) => listNames(m[1]!, ziffer))) return true
       if ([...zu[0].matchAll(PARAGRAPH_LIST_RE)].some((m) => [...paras].some((id) => listNames(m[1]!, id)))) return true
     }
@@ -1889,6 +1894,8 @@ const SUB_PART_RE = /^(?:zu[mr]?\s+)?(?:(?:\d+|[ivx]+)\.\s*)?(?:unter)?(?:abschn
 const ZU_LINE_RE = /\bZu\s[^:]{1,240}/g
 /** „Z 1, 14, 24 bis 27", „Ziffern 3 und 4" inside it. */
 const ZIFFER_LIST_RE = /\bZ(?:iffern?|\.)?\s+(\d[^():§]*)/g
+/** „Zu 19 (Gewinne oder Verluste …):" — a number that says neither „Z" nor „§" (297/ME XXVII heads §§ 19 and 25 so). */
+const BARE_NUMBER_RE = /^Zu\s+(\d[^():§]*)\(/
 /** „§§ 20 Abs. 5 und 193 Abs. 5" inside it — every number up to the bracket. */
 const PARAGRAPH_LIST_RE = /§§?\s*([^():§]*)/g
 
