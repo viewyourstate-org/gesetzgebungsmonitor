@@ -50,6 +50,18 @@ describe('lawBlocksFromPdfPages — a Land draft from its PDF', () => {
     expect(lawBlocksFromPdfPages([page('Inhaltsverzeichnis', '1 Allgemeines', 'Das X-Gesetz, LGBl. Nr. 1/2000, wird wie folgt geändert:', '1. § 1 entfällt.')])).toBeNull()
   })
 
+  it('reads a second instruction where the draft numbers none of them (Wien 2026003, 30.12.2026)', () => {
+    const blocks = lawBlocksFromPdfPages([page('Der Wiener Landtag hat beschlossen:', 'Artikel I', 'Das X-Gesetz, LGBl. Nr. 18/1990, wird wie folgt geändert:',
+      'Dem § 5 Abs. 2 werden folgende Sätze angefügt:', '„Aufzeichnungen sind nicht umzuwandeln.', 'Im Übrigen gilt § 7, der geändert wird, für', 'In § 6 genannte Mittel.“',
+      'In § 11d Abs. 1 wird in der lit.d nach dem Zitat „S. 7“ der Punkt durch einen', 'Beistrich ersetzt und folgende lit.e angefügt:', '„e. Text.“', 'Artikel II', 'Dieses Gesetz tritt in Kraft.')])!
+    expect(blocks.filter((b) => b.kind === 'novao').map((b) => b.text)).toEqual([
+      'Dem § 5 Abs. 2 werden folgende Sätze angefügt:',
+      'In § 11d Abs. 1 wird in der lit.d nach dem Zitat „S. 7“ der Punkt durch einen Beistrich ersetzt und folgende lit.e angefügt:',
+    ])
+    // Under a numbered instruction such a line is its text.
+    expect(ids([page('Der Landtag hat beschlossen:', 'Das X-Gesetz, LGBl. Nr. 18/1990, wird wie folgt geändert:', '1. § 5 lautet:', '„(1) Text.“', 'In § 11d wird das Wort „a“ ersetzt.', '2. § 6 entfällt.')])).toEqual([' Z1', ' Z2'])
+  })
+
   it('reads the Artikel title as part of its heading, and never the clause of an untitled one', () => {
     const titled = lawBlocksFromPdfPages([page('Der Oö. Landtag hat beschlossen:', 'Artikel I', 'Änderung des Oö. X-Gesetzes', 'Das Oö. X-Gesetz wird wie folgt geändert:', '1. § 1 entfällt.')])!
     expect(titled.find((b) => b.kind === 'article')!.text).toBe('Artikel I Änderung des Oö. X-Gesetzes')

@@ -443,6 +443,18 @@ function restoreLostSigns(lines: string[]): string[] {
  */
 const WRAPPED_OPENER_RE = /^(?:§{1,2}\s*\d|\d{1,2}\.\s+(?:Jänner|Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember)\b)/
 
+/**
+ * How the second instruction of a draft opens that numbers none of them:
+ * „In § 11d Abs. 1 wird in der lit.d nach dem Zitat …" behind the closing
+ * quote of the first (Wien's Pflanzenschutzmittelgesetz, 2026003;
+ * 30.12.2026). It read as the last words of the first, so the check of the
+ * Textgegenüberstellung held § 5 against the text of § 11d and found
+ * nothing for § 11d.
+ */
+const OPENS_UNNUMBERED_RE = /^(?:In|Im|Dem|Den|Der|Die|Das|Nach|Vor)\s+§\s*\d/
+/** Over as many lines an instruction's first sentence says what it does. */
+const INSTRUCTION_LINES = 3
+
 /** The first Absatz of a §, on its line. */
 const FIRST_ABSATZ_RE = /^\(1\)\s/
 
@@ -668,6 +680,8 @@ export function lawBlocksFromPdfPages(pages: readonly string[]): TextBlock[] | n
   let depth = 0
   let amending = false
   let lastNumber = 0
+  /* Whether the last instruction carries no number: the next may carry none either (`OPENS_UNNUMBERED_RE`). */
+  let isUnnumbered = false
   /* Outside a quote the number must go on from the last one — the next, one
      skipped, or the same with a letter („2a.") — or a numbered row of a table
      in the payload, unquoted in the PDF, opens instruction 46 after 7
@@ -722,8 +736,8 @@ export function lawBlocksFromPdfPages(pages: readonly string[]): TextBlock[] | n
         : Number(NUMBERED_RE.exec(para)?.[1] ?? (undotted === lastNumber + 1 && saysInstruction(para) ? undotted : 0))
       // A law amended in one respect: its instruction carries no number and
       // stands directly under the clause (16039, 16017).
-      const single = amending && n === 0 && lastNumber === 0 && depth === 0 &&
-        blocks.at(-1)?.kind === 'ziff' && AMENDING_RE.test(blocks.at(-1)!.text) && saysInstruction(para)
+      const single = amending && n === 0 && depth === 0 && saysInstruction(para) &&
+        (lastNumber === 0 ? blocks.at(-1)?.kind === 'ziff' && AMENDING_RE.test(blocks.at(-1)!.text) : isUnnumbered && OPENS_UNNUMBERED_RE.test(para))
       if (n === 1 && depth === 0 && opensWithoutClause(para)) amending = true
       const next = amending && n > 0 && (depth === 0 ? goesOn(para, n) : saysNext(para, n))
       const items = amending && n > 0 && depth === 0 && !next ? itemsBeforeRepeat(para, n) : null
@@ -731,6 +745,7 @@ export function lawBlocksFromPdfPages(pages: readonly string[]): TextBlock[] | n
       const instruction = single || next || items !== null
       if (instruction) {
         depth = 0
+        isUnnumbered = single
         // A draft that counts its instructions from „0." (Salzburg 35591): its „1." is the next.
         lastNumber = /^0\.\s/.test(para) ? 0 : Math.max(n, 1)
       }
@@ -821,6 +836,7 @@ export function lawBlocksFromPdfPages(pages: readonly string[]): TextBlock[] | n
       // A package's list of its Artikel has no § to wait for: it ends at the first Artikel (26.12.2026).
       inContents = false
       lastNumber = 0
+      isUnnumbered = false
       placeOfTitles = titlePlace(lawAt(i + 1))
       titleOf = { kind: 'article', cls: 'pdf', text: line.replace(/\.$/, ''), gld: null }
       blocks.push(titleOf)
@@ -988,7 +1004,9 @@ export function lawBlocksFromPdfPages(pages: readonly string[]): TextBlock[] | n
       }
     }
     const wrapped = para !== null && lastLineAt === i - 1 && lastLine !== null && RUNS_ON_RE.test(lastLine) && WRAPPED_OPENER_RE.test(line)
-    if (para === null || (OPENS_RE.test(line) && !wrapped) || /[:]$/.test(para)) {
+    const nextUnnumbered = amending && isUnnumbered && para !== null && /[“”"]$/.test(para) && depth + quoteDepth(para) === 0 &&
+      OPENS_UNNUMBERED_RE.test(line) && saysInstruction(body.slice(i, i + INSTRUCTION_LINES).join(' '))
+    if (para === null || (OPENS_RE.test(line) && !wrapped) || nextUnnumbered || /[:]$/.test(para)) {
       flush()
       para = line
       lastLine = line
