@@ -1155,6 +1155,14 @@ describe('the whole law text of a draft, whatever its form (26.12.2026)', () => 
       '2 In § 62 Abs. 6 wird die Wortfolge „behinderten Kindes“ durch die Wortfolge „Kindes mit', 'Behinderungen“ ersetzt.', '3. § 65 entfällt.')).toEqual(['Z1', 'Z2', 'Z3'])
   })
 
+  it('opens an instruction whose full stop is set off or doubled: „34 . § 24", „2 .Im § 52", „13.. § 19" (Steiermark, Salzburg, Burgenland; 30.12.2026)', () => {
+    for (const second of ['2 . § 24 Abs. 6 entfällt.', '2 .Im § 52 wird angefügt: „(2) Text.“', '2.. § 19 Abs 7 entfällt.']) {
+      expect(ids(...NOVELLE, '1. § 2 lautet:', '„§ 2', 'Text.“', second)).toEqual(['Z1', 'Z2'])
+    }
+    // Salzburg LGBl Nr 117/2021: a „1.1." short of its second number belongs to instruction 1.
+    expect(ids(...NOVELLE, '1. Im § 110 werden folgende Änderungen vorgenommen:', '1.. Im Abs 4 wird das Wort „a“ durch das Wort „b“ ersetzt.', '1.2. Abs 5 entfällt.')).toEqual(['Z1'])
+  })
+
   it('leaves out the head a table prints again on the next page, and no other line that stands twice (Burgenland LGBl. Nr. 38/2025)', () => {
     const text = (...pages: string[][]) => landDraftUnits(pages.map((lines, n) => page(...(n === 0 ? ['Verordnung vom ……, mit der Faktoren festgesetzt werden', 'Auf Grund des § 7 wird verordnet:', '§ 1', 'Faktoren'] : []), ...lines)))!.map((u) => u.text).join(' ')
     expect(text(['Aufzuwerten ist mit:', 'Jahr Faktor', '2000 1,693', '2001 1,674'], ['Jahr Faktor', '2002 1,656'])).toBe('Aufzuwerten ist mit: Jahr Faktor 2000 1,693 2001 1,674 2002 1,656')

@@ -94,9 +94,17 @@ export function withoutLandtagStamp(page: string): string {
   return [...lines.slice(0, -1), lines.at(-1)!.trim().replace(LANDTAG_STAMP_RE, '')].join('\n')
 }
 
+/**
+ * An instruction's number with its full stop set off or doubled, „34 . § 24
+ * Abs. 6 lautet:", „2 .Im § 52", „13.. § 19 Abs 7" (30.12.2026: six drafts of
+ * three Länder lost the instruction into the one above it). Only before a §:
+ * Salzburg's „1.. Im Abs 4 wird …" is a „1.1." short of its second number.
+ */
+const NUMBER_STOP_RE = /^(\d+[a-z]?)(?: \.|\.\.)\s?(?=(?:\p{Lu}\p{Ll}+ )?§)/u
+
 /** A page's lines of law text: without its running head and footer (`headLines` too), a session stamp at its head, and a bare number at its edge (`BARE_NUMBER_RE`). */
 function pageLines(page: string): string[] {
-  const all = page.split('\n').map((l) => l.replace(/\s+/g, ' ').trim())
+  const all = page.split('\n').map((l) => l.replace(/\s+/g, ' ').trim().replace(NUMBER_STOP_RE, '$1. '))
     .filter((l) => l && !RUNNING_HEAD_RE.test(l) && (BARE_NUMBER_RE.test(l) || !NOISE_RE.test(l)))
   const stamped = SESSION_STAMP_RE.test(all[0] ?? '') ? all.slice(1) : all
   const lines = stamped.filter((l, k) => !BARE_NUMBER_RE.test(l) || (k > 0 && k < stamped.length - 1))
