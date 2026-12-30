@@ -39,6 +39,7 @@
  */
 import { createHash } from 'node:crypto'
 import type { LandCode, LandConsultation, LandStage } from '#shared/types'
+import { LGBL_AUTHENTIC_FROM } from '#shared/utils/lgblCollections'
 import { DERIVED_CACHE } from '../cache/base'
 import { keepIncompleteFor, type Gathered } from '../cache/gathered'
 import { staleWithin } from '../cache/stale'
@@ -46,6 +47,7 @@ import { DAY_SCALE_TTL_S, DAY_STALE_S } from '../cache/ttl'
 import { withinBudget } from '../http/budget'
 import { mapWithConcurrency } from '../pool'
 import { createSlots } from '../upstream/slots'
+import { searchFind } from './lgblSearch'
 import { RESOLVED, resolveKundmachung, type KundmachungVerdict } from './texts/kundmachung'
 
 /** What the page decided, as much of it as a list row shows. */
@@ -53,16 +55,16 @@ export type ListVerdict =
   | { kind: 'widerlegt' }
   | { kind: 'entschieden'; stage: Required<Pick<LandStage, 'detail' | 'certainBy'>> & Pick<LandStage, 'date' | 'url' | 'searched' | 'older'> }
 
-/** The page's decision in the list's terms; null where it decided nothing. */
-export function listVerdictOf(resolved: KundmachungVerdict, stage: LandStage): ListVerdict | null {
+/** The page's decision in the list's terms; null where it decided nothing. `stage` is the search's find, null where it had none. */
+export function listVerdictOf(resolved: KundmachungVerdict, stage: LandStage | null): ListVerdict | null {
   if (resolved === null) return null
   if (resolved === 'widerlegt') return { kind: 'widerlegt' }
   return {
     kind: 'entschieden',
     stage: {
       detail: resolved.record.nr,
-      date: resolved.record.datum ?? stage.date,
-      url: resolved.record.url ?? stage.url,
+      date: resolved.record.datum ?? stage?.date ?? null,
+      url: resolved.record.url ?? stage?.url,
       certainBy: resolved.certainBy,
       ...(resolved.searched ? { searched: resolved.searched } : {}),
       ...(resolved.record.older ? { older: true as const } : {}),
@@ -73,22 +75,26 @@ export function listVerdictOf(resolved: KundmachungVerdict, stage: LandStage): L
 /**
  * A draft with the decision laid on: refuted, the find goes and the draft
  * says which one the search had; decided, the stage names the decided
- * Landesgesetzblatt. The one rule for the page (`readLandDraft`) and the
- * lists.
+ * Landesgesetzblatt, also where the search had none (`shortTitled`). The one
+ * rule for the page (`readLandDraft`) and the lists.
  */
 export function withVerdict(d: LandConsultation, v: ListVerdict | null | undefined): LandConsultation {
   const s = d.stage
-  if (!v || !s || s === 'unknown' || !s.detail) return d
+  if (!v || s === 'unknown') return d
+  if (!s) return v.kind === 'entschieden' && d.lgblSearch === 'nicht-gefunden' ? { ...d, stage: { ...searchFind(v.stage), ...v.stage }, lgblSearch: undefined } : d
+  if (!s.detail) return d
   if (v.kind === 'widerlegt') return { ...d, stage: undefined, lgblSearch: 'widerlegt', lgblRefuted: s.detail }
   // Which of RIS's collections holds it is the decided one's, not the find's.
   const { older: _, ...found } = s
   return { ...d, stage: { ...found, ...v.stage } }
 }
 
-/** Whether the page decides this draft's find by text — the drafts the map holds. */
+/** Whether the page decides by text what the search left on this draft — the drafts the map holds: a find, and a miss of the years RIS files under short titles (`shortTitled`). */
 export function decidedByText(land: LandCode, d: LandConsultation): boolean {
+  if (d.active || !RESOLVED[land]?.includes(d.kind)) return false
   const s = d.stage
-  return !d.active && !!s && s !== 'unknown' && s.via === 'suche' && !!s.detail && (RESOLVED[land]?.includes(d.kind) ?? false)
+  if (!s) return d.lgblSearch === 'nicht-gefunden' && (d.startedAt ?? '9') < LGBL_AUTHENTIC_FROM[land]
+  return s !== 'unknown' && s.via === 'suche' && !!s.detail
 }
 
 /**

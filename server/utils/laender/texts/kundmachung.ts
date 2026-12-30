@@ -18,10 +18,13 @@
  *    Regierungsvorlage either (30.12.2026): a Gesetz of then is decided as a
  *    Verordnung is, by the Landesgesetzblatt's own text, and refuted by it as
  *    a Vorlage refutes.
+ *  - What RIS files under a short title of then the title search misses, or
+ *    passes over for a later one of the full title: the texts are asked of
+ *    those too (`shortTitled`), and there alone a draft without a find gets one.
  *
  * Null: nothing is certain, and nothing is compared against it.
  */
-import type { LandCode, LandConsultation, LandKundmachungCertainty, LandLandtag, LandProcedureStep } from '#shared/types'
+import type { LandCode, LandConsultation, LandKundmachungCertainty, LandLandtag, LandProcedureStep, LandStage } from '#shared/types'
 import { DERIVED_CACHE } from '../../cache/base'
 import { keepIncompleteFor, type Gathered } from '../../cache/gathered'
 import { storageKeyOf } from '../../cache/key'
@@ -30,14 +33,16 @@ import { SETTLED_STALE_S, SETTLED_TTL_S } from '../../cache/ttl'
 import { upstreamText } from '../../upstream/fetch'
 import { amendmentChain, followsOn, lastAmendments, type ChainVerdict } from '../amendmentChain'
 import { fetchDraftLgblIndex, lgblFullText, lgblRecord, olderRecord, type LgblRecord } from '../lgblIndex'
-import { lgblWords, type LgblEntry } from '../lgblSearch'
+import { lgblWords, namesOtherYear, shortTitled, type LgblEntry } from '../lgblSearch'
 import { containedIn, MIN_SHINGLES, pickByVorlage, SAME_TITLE_JACCARD, shingles, titleJaccard, VORLAGE_CONTAINED } from '../vorlageMatch'
 import { salzburgDraftsNamed } from '../salzburg'
-import { draftSource, landPdfBytes, pagesOfBytes, pdfLinks, readLgbl, TEXT_POLICY, type ReadText } from './read'
+import { draftSource, landPdfBytes, pagesOfBytes, pdfLinks, readLgbl, TEXT_POLICY, type ReadText, type TextSource } from './read'
 import { salzburgLandtag } from './salzburgLandtag'
 
 /** At most this many documents are read to decide one draft. */
 const MAX_CANDIDATES = 5
+/** With those of a short title, each a small file of RIS's. */
+const MAX_WORDED = 20
 
 export interface ResolvedKundmachung {
   record: LgblRecord
@@ -97,38 +102,77 @@ function soft<T>(reads: Reads, read: Promise<T>, empty: T): Promise<T> {
   })
 }
 
-/** A draft's title find, and the Landesgesetzblätter of its kind within two years whose titles nearly equal it: each with the share of the draft its text holds, and whether both follow on from the same amendment. */
-async function scoredByWording(land: LandCode, index: readonly LgblEntry[], found: LgblEntry, startedAt: string, draft: ReadText, own: ReadonlySet<string>, reads: Reads): Promise<{ candidate: LgblRecord | null; share: number; chain: ChainVerdict }[]> {
+/** The Landesgesetzblätter whose titles nearly equal an entry's, the entry among them. */
+const likeTitled = (among: readonly LgblEntry[], entry: LgblEntry): LgblEntry[] => {
+  const words = lgblWords(entry.titel)
+  return among.filter((e) => titleJaccard(lgblWords(e.titel), words) >= SAME_TITLE_JACCARD)
+}
+
+/**
+ * What a draft's own words are held against, all within two years of it: the
+ * title find and those of its kind whose titles nearly equal it, and those
+ * of a short title the draft's holds (`shortTitled`), with their likes: RIS
+ * writes „Eigenanteils-Verordung Magistrat" for LGBl. Nr. 94/2004, and
+ * without it sbg-8157 took the Verordnung of the same name of 2006. None
+ * where the search found none and no short title fits: the draft is not read.
+ */
+export function wordingCandidates(index: readonly LgblEntry[], draft: Pick<LandConsultation, 'kind' | 'title' | 'startedAt' | 'deadline'>, startedAt: string, titleNr: string | null): LgblEntry[] {
   const until = `${Number(startedAt.slice(0, 4)) + 2}${startedAt.slice(4)}`
-  const words = lgblWords(found.titel)
-  const candidates = index
-    .filter((e) => e.typ === found.typ && e.datum >= startedAt && e.datum <= until && titleJaccard(lgblWords(e.titel), words) >= SAME_TITLE_JACCARD)
-    .slice(0, MAX_CANDIDATES)
+  const within = index.filter((e) => e.datum >= startedAt && e.datum <= until)
+  const found = within.find((e) => e.nr === titleNr)
+  const likeFound = found ? likeTitled(within.filter((e) => e.typ === found.typ), found).slice(0, MAX_CANDIDATES) : []
+  const older = within.filter((e) => e.older)
+  const short = shortTitled(draft, older)
+  return [...new Set([...likeFound, ...short, ...short.flatMap((e) => likeTitled(older, e))])].slice(0, MAX_WORDED)
+}
+
+interface Worded { candidate: LgblRecord | null; titel: string; share: number; chain: ChainVerdict }
+
+/**
+ * The candidate whose text holds the draft (`pickByVorlage`). Where two hold
+ * it alike, as the Verordnungen set anew each year do (sbg-7583: 0.95 of it
+ * in LGBl. Nr. 21/2014, 0.76 in the next year's), those of another year than
+ * the draft names are set aside, unless the best of all is one of them.
+ */
+function pickByWording(scored: readonly Worded[], draftTitle: string): LgblRecord | null {
+  const winner = pickByVorlage(scored)
+  if (winner) return winner
+  const ofYear = scored.filter((s) => !namesOtherYear(draftTitle, s.titel))
+  const best = Math.max(...scored.map((s) => s.share))
+  return ofYear.some((s) => s.share === best) ? pickByVorlage(ofYear) : null
+}
+
+/** Each candidate with the share of the draft its text holds, and whether both follow on from the same amendment. */
+function scoredByWording(land: LandCode, candidates: readonly LgblEntry[], draft: ReadText, own: ReadonlySet<string>, reads: Reads): Promise<Worded[]> {
   return Promise.all(candidates.map(async (e) => {
     const record = e.older ? olderRecord(e) : await soft(reads, lgblRecord(land, e.nr), null)
     const xml = record?.xmlUrl ? await soft(reads, upstreamText(record.xmlUrl, TEXT_POLICY), '') : ''
     const text = xml.replace(/<[^>]+>/g, ' ')
-    return { candidate: record, share: containedIn(own, shingles(text)), chain: amendmentChain(draft.text, text) }
+    return { candidate: record, titel: e.titel, share: containedIn(own, shingles(text)), chain: amendmentChain(draft.text, text) }
   }))
 }
 
 /**
  * By the Landesgesetzblatt's own text: a Verordnung's, and a Gesetz's from
- * before RIS links the Vorlage. Only a Gesetz's is refuted by it, and by a
- * low share alone never: `REFUTED_BELOW` was measured on Vorlagen, and the
- * law as passed can be rewritten. LGBl. Nr. 4/2012 is the law of sbg-18354
- * and holds 0.12 of it. The two must also follow on from different
- * amendments, as the two finds that were other laws do (sbg-18538, sbg-18576).
+ * before RIS links the Vorlage (`pickByWording`).
+ *
+ * Only a Gesetz's find is refuted, and by a low share alone never:
+ * `REFUTED_BELOW` was measured on Vorlagen, and the law as passed can be
+ * rewritten. LGBl. Nr. 4/2012 is the law of sbg-18354 and holds 0.12 of it.
+ * The two must also follow on from different amendments, as the two finds
+ * that were other laws do (sbg-18538, sbg-18576). A draft without a find has
+ * nothing to refute.
  */
-async function resolveByWording(land: LandCode, kind: LandConsultation['kind'], startedAt: string, titleNr: string, draft: ReadText, reads: Reads): Promise<Decision | 'widerlegt' | null> {
-  const index = await fetchDraftLgblIndex(land)
-  const found = index.find((e) => e.nr === titleNr)
-  const own = shingles(lawText(draft))
-  if (!found || own.size < MIN_SHINGLES) return null
-  const scored = await scoredByWording(land, index, found, startedAt, draft, own, reads)
-  const winner = pickByVorlage(scored)
+async function resolveByWording(land: LandCode, draft: LandConsultation, startedAt: string, titleNr: string | null, source: TextSource, reads: Reads): Promise<Decision | 'widerlegt' | null> {
+  const candidates = wordingCandidates(await fetchDraftLgblIndex(land), draft, startedAt, titleNr)
+  if (!candidates.length) return null
+  const read = await source.read()
+  const own = shingles(lawText(read))
+  if (own.size < MIN_SHINGLES) return null
+  const scored = await scoredByWording(land, candidates, read, own, reads)
+  const winner = pickByWording(scored, draft.title)
   if (winner) return { record: winner, certainBy: 'wortlaut' }
-  const refuted = kind === 'gesetz' && reads.complete && draft.units?.length && scored.every((s) => s.candidate?.xmlUrl && s.share < REFUTED_BELOW && s.chain === 'differ')
+  const refuted = titleNr !== null && draft.kind === 'gesetz' && reads.complete && read.units?.length && scored.every((s) => s.candidate?.xmlUrl && s.share < REFUTED_BELOW && s.chain === 'differ')
   return refuted ? 'widerlegt' : null
 }
 
@@ -201,19 +245,24 @@ async function resolveGesetz(land: LandCode, number: string, startedAt: string, 
   return followsOn(chain, unique) ? { record: title, certainBy: chain === 'same' ? 'kette' : 'treffer' } : null
 }
 
+/** What the title search left on a draft: its find, or `null` where it found none; undefined where the Land says itself what became of it, or no search answered. */
+function searchFindOf({ stage, lgblSearch }: LandConsultation): LandStage | null | undefined {
+  if (!stage) return lgblSearch === 'nicht-gefunden' ? null : undefined
+  return stage !== 'unknown' && stage.station === 'bgbl' && stage.via === 'suche' && stage.detail ? stage : undefined
+}
+
 async function resolve(land: LandCode, draft: LandConsultation, reads: Reads): Promise<KundmachungVerdict> {
-  const stage = draft.stage
-  if (!stage || stage === 'unknown' || stage.station !== 'bgbl' || stage.via !== 'suche' || !stage.detail || !draft.startedAt) return null
+  const find = searchFindOf(draft)
   const source = draftSource(draft.documents, '')
-  if (!source) return null
-  const text = await source.read()
-  const found = draft.kind === 'verordnung' || stage.older
-    ? await resolveByWording(land, draft.kind, draft.startedAt, stage.detail, text, reads)
-    : await resolveGesetz(land, draft.id.slice(land.length + 1), draft.startedAt, stage.detail, stage.unique === true, text, reads)
+  if (find === undefined || !draft.startedAt || !source) return null
+  const titleNr = find?.detail ?? null
+  const found = draft.kind === 'gesetz' && find && titleNr && !find.older
+    ? await resolveGesetz(land, draft.id.slice(land.length + 1), draft.startedAt, titleNr, find.unique === true, await source.read(), reads)
+    : await resolveByWording(land, draft, draft.startedAt, titleNr, source, reads)
   if (!found || found === 'widerlegt') return found
   return {
     ...found,
-    searched: found.record.nr !== stage.detail ? stage.detail : null,
+    searched: found.record.nr !== titleNr ? titleNr : null,
     landtag: land === 'sbg' && !found.record.older ? await soft(reads, salzburgLandtag(found.record, reads), null) : null,
   }
 }
@@ -245,8 +294,10 @@ export const resolveKundmachung = defineCachedFunction(
   {
     name: 'land-kundmachung',
     base: DERIVED_CACHE,
-    // The stage's detail is free text („LGBl. Nr. 45/2026"): encoded (`cache/key.ts`).
-    getKey: (land: LandCode, draft: LandConsultation) => storageKeyOf(`${land}-${draft.id}-${draft.stage && draft.stage !== 'unknown' ? draft.stage.detail : ''}`),
+    // What the search said is in the key: a draft asked about while RIS did
+    // not answer is decided anew once it does. The stage's detail is free
+    // text („LGBl. Nr. 45/2026"): encoded (`cache/key.ts`).
+    getKey: (land: LandCode, draft: LandConsultation) => storageKeyOf(`${land}-${draft.id}-${draft.stage && draft.stage !== 'unknown' ? draft.stage.detail : draft.lgblSearch ?? ''}`),
     // Bounded since 12.11.2026: a decision up to a fortnight old while it is
     // rebuilt, one on a failed read only for its hour — Nitro's plain SWR
     // served both at any age.

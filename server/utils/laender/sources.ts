@@ -2146,8 +2146,8 @@ export async function readLandDraft(land: LandCode, number: string, opts: { chai
   // Refuted, the find goes and the page says which one the search had;
   // decided, the stage names the decided Landesgesetzblatt — one rule with
   // the lists (`withVerdict`).
-  if (stage && stage !== 'unknown') {
-    detail = { ...detail, draft: withVerdict(detail.draft, listVerdictOf(resolved, stage)) }
+  if (stage !== 'unknown') {
+    detail = { ...detail, draft: withVerdict(detail.draft, listVerdictOf(resolved, stage ?? null)) }
   }
   if (resolved && resolved !== 'widerlegt' && resolved.landtag && !detail.procedure) {
     detail = { ...detail, procedure: resolved.landtag.procedure, landtag: resolved.landtag.landtag }

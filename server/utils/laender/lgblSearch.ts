@@ -45,7 +45,9 @@
  *
  * It searches both of RIS's collections (`fetchDraftLgblIndex`); the older
  * one, up to 2013 or 2014, holds short titles, and a miss there says as
- * little as elsewhere.
+ * little as elsewhere. Where a Land's finds are decided by text, the texts
+ * under those short titles are asked too (`shortTitled`): of Salzburg's 329
+ * drafts from before 2015 without a find, 155 got theirs (30.12.2026).
  *
  * What it cannot see: the same law amended twice inside the window takes
  * the earlier Kundmachung (both oracle errors). Hence the asymmetry the
@@ -130,11 +132,64 @@ const titleYears = (title: string): string[] => title.replace(TITLE_DATE_RE, ' '
  */
 const draftYear = (title: string): string | null => /\bJahr(?:e|es)? ((?:19|20)\d\d)\b/u.exec(title)?.[1] ?? null
 
+/** What a Landesgesetzblatt's years say to a draft „für das Jahr 2017" (`draftYear`): of that year, or of another; neither where the draft names none so. */
+function yearRule(draftTitle: string): { isSame: (years: readonly string[]) => boolean; isOther: (years: readonly string[]) => boolean } {
+  const year = draftYear(draftTitle)
+  const named = titleYears(draftTitle)
+  const isSame = (years: readonly string[]) => year !== null && years.includes(year)
+  return { isSame, isOther: (years) => year !== null && !isSame(years) && years.some((y) => !named.includes(y)) }
+}
+
+/** Passed before its Begutachtung ended, a law is not this draft's (see above). */
+const passedTooEarly = (draft: Pick<LandConsultation, 'deadline'>, decidedAt: string | null): boolean =>
+  decidedAt !== null && draft.deadline !== null && decidedAt <= draft.deadline
+
 /** Whether a Landesgesetzblatt is about the draft's matter: at least half of the draft's distinctive words stand in its title. */
 export function sameMatter(draftTitle: string, lgblTitle: string): boolean {
   const words = lgblWords(draftTitle)
   const other = lgblWords(lgblTitle)
   return words.size > 0 && [...words].filter((w) => other.has(w)).length / words.size >= 0.5
+}
+
+/** A title as one run of letters and digits: „Tierkörper-Beseitigungsverordnung" and „Tierkörperbeseitigungs-Verordnung" are one name. */
+const titleRun = (title: string): string => title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
+
+/** Whether a Landesgesetzblatt's title names another year than the draft's: „Pensionsverordnung 2014" to a draft of the „Pensionsverordnung 2013". Never to a draft that names none. */
+export function namesOtherYear(draftTitle: string, lgblTitle: string): boolean {
+  const own = titleYears(draftTitle)
+  return own.length > 0 && titleYears(lgblTitle).some((y) => !own.includes(y))
+}
+
+/** Fewer letters say too little to look for in a draft's title. */
+const MIN_SHORT_TITLE = 8
+
+/**
+ * The Landesgesetzblätter of RIS's older collection whose short title the
+ * draft's title holds, word for word (30.12.2026). That collection files
+ * „Maiswurzelbohrer-Verordnung" for what the draft calls „Verordnung … zur
+ * Bekämpfung des Maiswurzelbohrers (Maiswurzelbohrer-Verordnung)", and
+ * `matchLgbl` asks the other way round, for the draft's words in the
+ * Landesgesetzblatt's title.
+ *
+ * CANDIDATES, NEVER FINDS: a draft that changes five laws holds the title of
+ * every amendment of one of them. `resolveByWording` lets the texts decide.
+ * RIS's type is not asked: it files the Landeskliniken-Gebühren-Verordnung
+ * 2012 (LGBl. Nr. 28/2012) as a Landesgesetz, and its draft took the next
+ * year's.
+ */
+export function shortTitled(draft: Pick<LandConsultation, 'kind' | 'title' | 'startedAt' | 'deadline'>, lgbl: readonly LgblEntry[]): LgblEntry[] {
+  const ref = draft.startedAt ?? draft.deadline
+  if (!ref) return []
+  const from = Date.parse(ref)
+  const run = titleRun(draft.title)
+  const year = yearRule(draft.title)
+  return lgbl.filter((e) => {
+    if (!e.older) return false
+    const at = Date.parse(e.datum)
+    if (at < from || at > from + WINDOW_DAYS * DAY_MS || year.isOther(titleYears(e.titel)) || passedTooEarly(draft, lawDecidedAt(e))) return false
+    const words = [...lgblWords(e.titel)]
+    return words.join('').length >= MIN_SHORT_TITLE && words.every((w) => run.includes(w))
+  })
 }
 
 const LAW_DATE_RE = new RegExp(`^\\s*(?:Landes)?(?:verfassungs)?gesetz\\s+vom\\s+(\\d{1,2})\\.\\s*(${MONTHS})\\s+(\\d{4})`, 'iu')
@@ -224,20 +279,18 @@ function bestForWords(words: Set<string>, draft: LandConsultation, index: readon
   let best: Claim | null = null
   let candidates = 0
   let setAside = false
-  const year = draftYear(draft.title)
-  const draftYears = titleYears(draft.title)
+  const year = yearRule(draft.title)
   for (const e of index) {
     if (!TYPES[draft.kind].has(e.entry.typ)) continue
     const at = Date.parse(e.entry.datum)
     if (at < from || at > to) continue
-    const ofYear = year !== null && e.years.includes(year)
-    if (year !== null && !ofYear && e.years.some((y) => !draftYears.includes(y))) continue
+    if (year.isOther(e.years)) continue
+    const ofYear = year.isSame(e.years)
     let shared = 0
     // The older collection writes the year without the word („… davon - 2014").
     for (const w of words) if (e.words.has(w) || (ofYear && w === 'jahr')) shared++
     if (shared / words.size < MIN_CONTAINMENT - 1e-9) continue
-    // Passed before its Begutachtung ended, a law is not this draft's (see above).
-    if (e.decidedAt !== null && draft.deadline !== null && e.decidedAt <= draft.deadline) {
+    if (passedTooEarly(draft, e.decidedAt)) {
       setAside = true
       continue
     }
@@ -298,6 +351,10 @@ export function lgblSearchDay(draft: Pick<LandConsultation, 'stage' | 'startedAt
   return draft.startedAt ?? draft.deadline
 }
 
+/** A Landesgesetzblatt of the monitor's own finding, as the draft's station. */
+export const searchFind = ({ detail, date, url }: Pick<LandStage, 'detail' | 'url'> & { date?: string | null }): LandStage =>
+  ({ station: 'bgbl', label: 'Kundgemacht', detail, date: date ?? null, url, via: 'suche' })
+
 /**
  * Every closed draft of one Land against that Land's Landesgesetzblatt;
  * those no search can answer are left out (`lgblSearchDay`).
@@ -326,12 +383,7 @@ export function matchLgbl(
       results.set(draft.id, {
         state: 'gefunden',
         stage: {
-          station: 'bgbl',
-          label: 'Kundgemacht',
-          detail: claim.entry.nr,
-          date: claim.entry.datum,
-          url: claim.entry.url,
-          via: 'suche',
+          ...searchFind({ detail: claim.entry.nr, date: claim.entry.datum, url: claim.entry.url }),
           unique: claim.candidates === 1,
           ...(claim.entry.older ? { older: true as const } : {}),
         },

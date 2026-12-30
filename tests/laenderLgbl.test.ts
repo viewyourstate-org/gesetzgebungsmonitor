@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { LandConsultation } from '../shared/types'
 import type { LgblLawMeta } from '../server/utils/laender/landLaws'
-import { type LgblEntry, lgblWords, matchLgbl, textDecisionDate } from '../server/utils/laender/lgblSearch'
+import { type LgblEntry, lgblWords, matchLgbl, namesOtherYear, shortTitled, textDecisionDate } from '../server/utils/laender/lgblSearch'
 
 const TODAY = '2026-10-22'
 
@@ -292,5 +292,41 @@ describe('textDecisionDate — the Beschluss a Landesgesetzblatt\'s text opens w
     expect(textDecisionDate('Gesetz vom 30. Oktober 2014, mit dem', '2013-11-29')).toBeNull()
     expect(textDecisionDate('Gesetz, mit dem das Gesetz vom 3. Juli 1998 geändert wird', '2013-11-29')).toBeNull()
     expect(textDecisionDate('Verordnung der Landesregierung vom 3. Juli 2013', '2013-11-29')).toBeNull()
+  })
+})
+
+describe('shortTitled — a short title of RIS\'s older collection, held by the draft\'s (30.12.2026)', () => {
+  const older = (nr: string, titel: string, o: Partial<LgblEntry> = {}) => lgbl({ nr: `LGBl. Nr. ${nr}`, typ: 'Verordnung', titel, datum: '2010-03-01', older: true, ...o })
+  const nrsFor = (o: Partial<LandConsultation>, entries: LgblEntry[]) => shortTitled(draft({ kind: 'verordnung', startedAt: '2010-01-10', ...o }), entries).map((e) => e.nr.slice(10))
+
+  it('finds the name in brackets that the title search passes over', () => {
+    const title = 'Verordnung der Salzburger Landesregierung zur Bekämpfung des Maiswurzelbohrers (Maiswurzelbohrer-Verordnung)'
+    const entries = [older('69/2010', 'Maiswurzelbohrer-Verordnung'), older('70/2010', 'Tierzuchtverordnung')]
+    const before = older('1/2009', 'Pflanzenschutzverordnung', { datum: '2009-01-09' })
+    expect(matchLgbl([draft({ kind: 'verordnung', title, startedAt: '2010-01-10' })], [before, ...entries], TODAY).get('sbg-1')).toEqual({ state: 'nicht-gefunden' })
+    expect(nrsFor({ title }, entries)).toEqual(['69/2010'])
+  })
+
+  it('reads a name through its hyphens', () => {
+    const title = 'Verordnung der Landeshauptfrau von Salzburg, mit der die Tierkörper-Beseitigungsverordnung 2004 geändert wird'
+    expect(nrsFor({ title }, [older('8/2010', 'Verordnung mit der die Tierkörperbeseitigungs-Verordnung 2004 geändert wird')])).toEqual(['8/2010'])
+  })
+
+  it('takes the older collection only, within the draft\'s two years, whatever type RIS files it as', () => {
+    const title = 'Verordnung über die im Land Salzburg bestehenden Sportarten (Sportartenverordnung 2006)'
+    const named = (nr: string, o: Partial<LgblEntry>) => older(nr, 'Sportartenverordnung 2006', o)
+    expect(nrsFor({ title }, [named('1/2010', { older: undefined }), named('2/2010', { typ: 'Landesgesetz' }), named('3/2009', { datum: '2009-12-30' }), named('4/2012', { datum: '2012-02-01' }), named('5/2011', { datum: '2011-12-30' })])).toEqual(['2/2010', '5/2011'])
+  })
+
+  it('takes no title too short to tell, no law passed before the Frist ended, and no other year\'s where the draft names its own', () => {
+    const law = draft({ title: 'Gesetz, mit dem das Jagdgesetz 1993 geändert wird', startedAt: '2010-01-10', deadline: '2010-02-20' })
+    expect(shortTitled(law, [older('1/2010', 'Gesetz – Novelle', { typ: 'Landesgesetz' }), older('2/2010', 'Gesetz vom 3. Februar 2010, mit dem das Jagdgesetz 1993 geändert wird', { typ: 'Landesgesetz' })])).toEqual([])
+    expect(nrsFor({ title: 'Verordnung über den höchstzulässigen Wohnungsaufwand für das Jahr 2010' }, [older('33/2011', 'Verordnung über den Wohnungsaufwand 2011'), older('19/2010', 'Verordnung über den Wohnungsaufwand 2010')])).toEqual(['19/2010'])
+  })
+
+  it('tells another year\'s by the title, its own date left out', () => {
+    const title = 'Verordnung, mit der pensionsrechtliche Bestimmungen erlassen werden (Pensionsverordnung 2013)'
+    expect(['Pensionsverordnung 2013', 'Verordnung vom 3. Februar 2014 (Pensionsverordnung 2013)', 'Pensionsverordnung', 'Pensionsverordnung 2014'].map((t) => namesOtherYear(title, t))).toEqual([false, false, false, true])
+    expect(namesOtherYear('Verordnung über die Richtsätze in der Sozialhilfe', 'Richtsätze in der Sozialhilfe 2007')).toBe(false)
   })
 })

@@ -76,6 +76,23 @@ describe('the list says what the page decided', () => {
     expect(withVerdict(d, listVerdictOf(null, d.stage as LandStage))).toBe(d)
   })
 
+  it('gives a draft the search found nothing for the Landesgesetzblatt the texts found', () => {
+    const missed = draft('sbg-8176', undefined, { kind: 'verordnung', startedAt: '2004-07-22', lgblSearch: 'nicht-gefunden' })
+    const resolved = { record: { ...record('LGBl. Nr. 69/2004'), older: true }, certainBy: 'wortlaut', searched: null, landtag: null } as never
+    expect(withVerdict(missed, listVerdictOf(resolved, null))).toEqual({
+      ...missed,
+      lgblSearch: undefined,
+      stage: { station: 'bgbl', label: 'Kundgemacht', detail: 'LGBl. Nr. 69/2004', date: '2024-11-20', url: 'https://www.ris.bka.gv.at/eli/LGBl. Nr. 69/2004', via: 'suche', certainBy: 'wortlaut', older: true },
+    })
+    expect(withVerdict(missed, listVerdictOf(null, null))).toBe(missed)
+  })
+
+  it('asks after a miss only for the years RIS files under short titles', () => {
+    const missed = (startedAt: string, over: Partial<LandConsultation> = {}) => draft('sbg-1', undefined, { startedAt, lgblSearch: 'nicht-gefunden', ...over })
+    const asked = (d: LandConsultation) => decidedByText(d.land, d)
+    expect([missed('2014-12-30'), missed('2015-01-02'), missed('2009-01-02', { lgblSearch: 'nicht-abrufbar' }), missed('2009-01-02', { land: 'bgld' })].map(asked)).toEqual([true, false, false, false])
+  })
+
   it('asks only for what the page decides by text: closed, found by the search, of a kind the Land is resolved for', async () => {
     decide({})
     const items = [
