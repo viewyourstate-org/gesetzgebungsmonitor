@@ -128,7 +128,8 @@ describe('the Artikel of a passage (27.09.2026)', () => {
   })
 
   it('starts over at a part heading', () => {
-    const parsed = parseExplanationsHtml(doc('Besonderer Teil', 'Zu Art. 2 (Änderung des X)', 'Allgemeiner Teil', 'Prosa.', 'Besonderer Teil', 'Zu Z 1 (§ 3):', 'Text.'))
+    // Behind the Artikel's own passage; right under its heading the part is the Artikel's (69 d.B. XXVI, 30.12.2026).
+    const parsed = parseExplanationsHtml(doc('Besonderer Teil', 'Zu Art. 2 (Änderung des X)', 'Technisch.', 'Allgemeiner Teil', 'Prosa.', 'Besonderer Teil', 'Zu Z 1 (§ 3):', 'Text.'))
     expect(parsed.special.at(-1)!.article).toBeNull()
   })
 })

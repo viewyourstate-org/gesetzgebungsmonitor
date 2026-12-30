@@ -220,6 +220,13 @@ function zuNummer(text: string): string | null {
   return ziffernOf(line).length ? line : null
 }
 
+/**
+ * „Zu Abs. 3 vgl. die Erläuterungen zu § 344 Abs. 4." — a sentence on an
+ * Absatz of the § above; the § in it is where the reader is sent, and the
+ * passage stood there (69 d.B. XXVI, seven of them, 30.12.2026).
+ */
+const ABSATZ_SENTENCE_RE = /^Zu\s+(?:Abs\.?|lit\.?)\s[^:]*\s(?:vgl\.|siehe|ist|sind|kann|können|wird|werden)\s/i
+
 /** „Zu Art. X1 (Änderung des …):" — an Artikel heading whatever its number, with the law in brackets. */
 const LAW_HEADING_RE = /^(?:zu\s+)?art(?:ikel)?\b\.?\s*[^\s(]+\s*\(/i
 
@@ -332,6 +339,8 @@ const DIVISION_HEADING_RE = new RegExp(String.raw`^Zum\s+${DIVISION}(?:\s+des\s+
 export function parseExplanationBlocks(blocks: readonly TextBlock[], options: ExplanationsParseOptions = {}): HtmlExplanations {
   const general: string[] = []
   const generalAsHeaded = options.generalAsHeaded === true && blocks.some((b) => headedPart(normalizeText(b.text).trim()) === 'special')
+  /** The part read last is the Allgemeiner Teil of one Artikel, printed under its heading. */
+  let generalOfArticle = false
   /** An Allgemeiner Teil heading was read and no Besonderer Teil yet. */
   let inHeadedGeneral = false
   const special: HtmlPassage[] = []
@@ -354,8 +363,12 @@ export function parseExplanationBlocks(blocks: readonly TextBlock[], options: Ex
       // heads the part's first law (49/ME XXVIII, 19.11.2026): cleared with
       // the part, the mark left the nine passages of its new law under no
       // Artikel, and the comparison could not tell them from the KommAustria-
-      // Gesetz's §§ of the same numbers.
-      const opened = part === 'special' && current !== null && current.text.length === 0 && current.ziffern.length === 0 && current.paragraphs.length === 0 && current.section !== null
+      // Gesetz's §§ of the same numbers. Before an Allgemeiner Teil it heads
+      // both parts of that law (69 d.B. XXVI, 30.12.2026): the Bundes-
+      // vergabegesetz 2018 showed no Begründung at any of its §§.
+      const headed: boolean = current !== null && current.text.length === 0 && current.ziffern.length === 0 && current.paragraphs.length === 0 && current.section !== null
+      const opened = headed || (part === 'special' && generalOfArticle)
+      generalOfArticle = headed && part === 'general'
       inSpecial = part === 'special'
       inHeadedGeneral = part === 'general'
       current = null
@@ -403,7 +416,7 @@ export function parseExplanationBlocks(blocks: readonly TextBlock[], options: Ex
       // read from the whole line, as before: the Ziffern above all, since a
       // heading that runs on into prose names no instruction (`ziffernOf`).
       const { address, prose } = splitHeading(line)
-      const paragraphs = headingAddress(address).paragraphs
+      const paragraphs = ABSATZ_SENTENCE_RE.test(address) ? [] : headingAddress(address).paragraphs
       // „Zu Art. 7 Abs. 4 der RL …" names no Artikel of this package: the
       // passage stands under the mark above it and leaves that mark alone.
       const cited = isCitedArticle(line)

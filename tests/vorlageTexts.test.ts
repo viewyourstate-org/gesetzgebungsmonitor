@@ -123,6 +123,31 @@ describe('the heading of a division (30.12.2026)', () => {
   })
 })
 
+describe('an Allgemeiner Teil inside an Artikel (69 d.B. XXVI, 30.12.2026)', () => {
+  const read = (...lines: string[]) =>
+    parseExplanationBlocks(lines.map((text) => ({ cls: /^(?:Zu|Allg|Bes)/.test(text) ? '82ErlUeberschrL' : '83ErlText', text })), { generalAsHeaded: true, atParagraph: true })
+
+  it('leaves the §§ behind it under that Artikel', () => {
+    const { general, special } = read(
+      'Zu Art. 1 (Bundesvergabegesetz 2018)', 'Allgemeiner Teil', 'Drei Richtlinien.', 'Besonderer Teil', 'Zu § 1:', 'Der Gegenstand.',
+      'Zu Art. 2 (Änderung des Bundesvergabegesetzes 2018)', 'Technisch.',
+      'Zu Art. 4 (Bundesvergabegesetz Konzessionen 2018)', 'Allgemeiner Teil', 'Eine Richtlinie.', 'Besonderer Teil', 'Zu § 1:', 'Die Konzession.',
+    )
+    expect(general).toEqual(['Drei Richtlinien.', 'Eine Richtlinie.'])
+    expect(special.filter((p) => p.paragraphs.length).map((p) => [p.article, p.law, p.text])).toEqual([
+      ['1', 'Bundesvergabegesetz 2018', ['Der Gegenstand.']],
+      ['4', 'Bundesvergabegesetz Konzessionen 2018', ['Die Konzession.']],
+    ])
+    // A part heading behind text ends the Artikel, as it did.
+    expect(read('Zu Art. 1 (Bundesvergabegesetz 2018)', 'Technisch.', 'Besonderer Teil', 'Zu § 1:', 'Der Gegenstand.').special.at(-1)!.article).toBeNull()
+  })
+
+  it('sends „Zu Abs. 3 vgl. die Erläuterungen zu § 344" to no § 344', () => {
+    const { special } = read('Besonderer Teil', 'Zu § 354 (Feststellung):', 'Neu.', 'Zu Abs. 3 vgl. die Erläuterungen zu § 344 Abs. 4.', 'Zu Abs. 4 (§ 354):', 'Frist.')
+    expect(special.map((p) => p.paragraphs)).toEqual([['§ 354'], [], ['§ 354']])
+  })
+})
+
 describe('the document title in the general part', () => {
   it('is not printed as its first paragraph', () => {
     const doc = explanationsDocumentOfHtml({ general: ['Erläuterungen', 'Hauptgesichtspunkte des Entwurfes:', 'Text'], special: [] }, true)
