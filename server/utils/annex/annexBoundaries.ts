@@ -44,9 +44,12 @@ import { pickClearWinner } from '../text/clearWinner'
  * *provision* of a law that is itself organised in Artikel (B-VG), and
  * "Artikel 29b der Bilanz-Richtlinie" is a citation whose title starts with an
  * article. Hence: the full word, no trailing period, and a title that does not
- * open with a genitive article.
+ * open with a word in lower case or an Absatz — „Artikel 7 Absatz 2 der
+ * Maschinen-Richtlinie) nicht angewandt wurden;" at the head of a line had the
+ * Maschinen-Sicherheitsverordnung's annex refused (RIS A9CF1633).
+ * „eEltern-Kind-Pass-Gesetz" is a name.
  */
-const LAW_BOUNDARY_RE = /^Artikel\s+([Xx]?\d+[a-z]?|[IVXL]+)(?:\s+(?!der\b|des\b|Abs\.)(.+))?$/
+const LAW_BOUNDARY_RE = /^Artikel\s+([Xx]?\d+[a-z]?|[IVXL]+)(?:\s+(?!\p{Ll}[\p{Ll}\s]|Abs(?:\.|atz\b))(.+))?$/u
 /** "Änderung des Aktiengesetzes" — the law's name, printed under its Artikel line. */
 const LAW_TITLE_RE = /^(?:Änderung(?:en)?\s+(?:des|der)\b|Bundesgesetz,|Aufhebung\s+(?:des|der)\b)/i
 

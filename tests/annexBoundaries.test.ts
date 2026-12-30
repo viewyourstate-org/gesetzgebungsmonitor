@@ -21,6 +21,14 @@ describe('candidateOf', () => {
     expect(candidateOf('Artikel 29b der Bilanz-Richtlinie')).toBeNull()
   })
 
+  // Maschinen-Sicherheitsverordnung (RIS A9CF1633), Tierarzneimittel-
+  // Anpassungsverordnung (RIS 5528F004): a citation at the head of a line.
+  it('refuses an Artikel cited with its Absatz or with more Artikel behind it', () => {
+    expect(candidateOf('Artikel 7 Absatz 2 der Maschinen-Richtlinie) nicht angewandt wurden;')).toBeNull()
+    expect(candidateOf('Artikel 2 bis 4 …')).toBeNull()
+    expect(candidateOf('Artikel 3 eEltern-Kind-Pass-Gesetz')).toMatchObject({ numeral: '3', title: 'eEltern-Kind-Pass-Gesetz' })
+  })
+
   it('takes a law title on its own as a candidate without a number', () => {
     expect(candidateOf('Änderung des Aktiengesetzes')).toMatchObject({ numeral: null, title: 'Änderung des Aktiengesetzes' })
   })
