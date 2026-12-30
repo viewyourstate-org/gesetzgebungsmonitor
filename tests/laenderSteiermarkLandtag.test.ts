@@ -32,6 +32,7 @@ import {
   stmkChainOf,
   stmkGz,
   stmkIsAnothersLaw,
+  stmkLawsByVorlage,
   stmkLandtagIndexOf,
   stmkLandtagRowsOf,
   stmkAkten,
@@ -726,7 +727,7 @@ describe('a list row\'s stage from the chain\'s index (17.12.2026)', () => {
   const finds = () => stmkVorlageFinds(index)
   const row = stkbbgRow
   const parts = (id: string) => ({ period: '', ref: id.slice('stmk-'.length) })
-  const staged = (rows: LandConsultation[], by = finds(), partsOf: Parameters<typeof stmkListStages>[2] = parts) => stmkListStages(rows, { finds: by, vorlagen: index.vorlagen }, partsOf, [], lawDecidedAt)
+  const staged = (rows: LandConsultation[], by = finds(), partsOf: Parameters<typeof stmkListStages>[2] = parts) => stmkListStages(rows, { finds: by, laws: {}, vorlagen: index.vorlagen }, partsOf, [], lawDecidedAt)
 
   it('shows the Vorlage the index finds where the row has no later stage, never the Beschluss', () => {
     const [out] = staged([row()])
@@ -792,11 +793,42 @@ describe('a find of the title search that is another Vorlage\'s law', () => {
     const others = [gvg, rv('17', 2498, '2018-06-07', `Gesetz, mit dem ${omnibus}`)]
     const row: LandConsultation = { ...stkbbgRow(), id: 'stmk-17-x', stage: { station: 'bgbl', label: 'Kundgemacht', detail: 'LGBl. Nr. 63/2018', date: '2018-07-09', via: 'suche' } }
     const finds = { '17|x': { state: 'gefunden' as const, vorlage: gvg, check: 'gleich' as const, route: 'akt' as const } }
-    const [out] = stmkListStages([row], { finds, vorlagen: others }, () => ({ period: '17', ref: 'x' }), [lgbl63], lawDecidedAt)
+    const [out] = stmkListStages([row], { finds, laws: {}, vorlagen: others }, () => ({ period: '17', ref: 'x' }), [lgbl63], lawDecidedAt)
     expect(out).toMatchObject({ stage: { station: 'rv', detail: 'EZ 2033/1' }, lgblSearch: 'nicht-gefunden' })
     // A stage of the Land's own is not the search's, and stays.
     const own: LandConsultation = { ...row, stage: { station: 'bgbl', label: 'Kundgemacht', detail: 'LGBl. Nr. 63/2018', date: '2018-07-09' } }
-    expect(stmkListStages([own], { finds, vorlagen: others }, () => ({ period: '17', ref: 'x' }), [lgbl63], lawDecidedAt)).toEqual([own])
+    expect(stmkListStages([own], { finds, laws: {}, vorlagen: others }, () => ({ period: '17', ref: 'x' }), [lgbl63], lawDecidedAt)).toEqual([own])
+  })
+})
+
+/* 200 of 224 drafts with a Vorlage find one law by either title; 17 find it by the Vorlage's alone, one another by its own (30.12.2026). */
+describe('the law of a Vorlage, found by its own title', () => {
+  const rv = (o: Partial<StmkVorlage>): StmkVorlage => ({ ...vorlage363(), ref: 'v', period: '18', ez: 2982, oz: 1, submittedAt: '2023-04-13', title: 'Gesetz, mit dem der Landespolizeidirektion straßenpolizeiliche Aufgaben übertragen werden', ...o })
+  const law = (nr: string, datum: string, titel: string): LgblEntry => ({ nr: `LGBl. Nr. ${nr}`, typ: 'Landesgesetz', titel, datum, url: null })
+  const lgbl67 = law('67/2023', '2023-07-06', 'Gesetz vom 16. Mai 2023, mit dem der Landespolizeidirektion straßenpolizeiliche Aufgaben übertragen werden')
+  const draft: LandConsultation = { ...stkbbgRow(), id: 'stmk-18-x', title: 'Entwurf eines Gesetzes für Übertragung von straßenpolizeilichen Vollziehungsaufgaben an die Landespolizeidirektion', stage: undefined, lgblSearch: 'nicht-gefunden' }
+  const lawsOf = (vorlage: StmkVorlage, lgbl: LgblEntry[]) => {
+    const match = { finds: { '18|x': { state: 'gefunden' as const, vorlage, check: 'gleich' as const, route: 'akt' as const } }, vorlagen: [vorlage] }
+    const laws = stmkLawsByVorlage(match, lgbl, lawDecidedAt, '2026-12-30')
+    return { laws, row: (row: LandConsultation) => stmkListStages([row], { ...match, laws }, () => ({ period: '18', ref: 'x' }), lgbl, lawDecidedAt)[0]! }
+  }
+
+  it('stands on the row, where the draft\'s title found none and where it found another', () => {
+    const { laws, row } = lawsOf(rv({}), [lgbl67])
+    expect(laws['18|x']).toMatchObject({ station: 'bgbl', detail: 'LGBl. Nr. 67/2023', via: 'suche', unique: true })
+    expect(row(draft).stage).toEqual(laws['18|x'])
+    expect(row(draft).lgblSearch).toBeUndefined()
+    expect(row({ ...draft, lgblSearch: undefined, stage: { station: 'bgbl', label: 'Kundgemacht', detail: 'LGBl. Nr. 1/2025', date: '2025-01-09', via: 'suche' } }).stage).toEqual(laws['18|x'])
+    // What the Land itself records stays.
+    const own: LandConsultation = { ...draft, lgblSearch: undefined, stage: { station: 'bgbl', label: 'Kundgemacht', detail: 'LGBl. Nr. 1/2025', date: '2025-01-09' } }
+    expect(row(own)).toEqual(own)
+  })
+
+  it('is none that the Landtag passed before the Vorlage was filed', () => {
+    const title = 'mit dem das Steiermärkische Tourismusgesetz 1992 geändert wird'
+    const { laws, row } = lawsOf(rv({ title: `Gesetz, ${title}` }), [law('70/2023', '2023-07-10', `Gesetz vom 4. April 2023, ${title}`)])
+    expect(laws).toEqual({})
+    expect(row(draft).stage).toMatchObject({ station: 'rv', detail: 'EZ 2982/1' })
   })
 })
 

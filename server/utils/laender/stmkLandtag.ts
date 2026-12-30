@@ -85,7 +85,7 @@ import { decodeEntities } from '../parliament/htmlText'
 import { UpstreamHttpError, UpstreamTooLargeError } from '../upstream/fetch'
 import { LandSourceError } from './gate'
 import { landDate } from './draftKind'
-import { entryFind, lgblWords, type LgblEntry } from './lgblSearch'
+import { entryFind, lgblWords, matchLgbl, type LgblEntry } from './lgblSearch'
 import { documentLink } from './session'
 import { documentStep, landDocumentName } from './documentName'
 import { StmkNotJsonError, isStmkRef, stmkDraftUrl, type StmkLandtagType, type StmkPeriod } from './steiermark'
@@ -652,6 +652,8 @@ export function stmkEntwurfKey(d: { period: string; ref: string }): string {
 export interface StmkLandtagMatch extends StmkLandtagIndex {
   /** By `stmkEntwurfKey`. */
   finds: Record<string, StmkVorlageFind>
+  /** By `stmkEntwurfKey`: the law its Vorlage became, where the Vorlage's title finds one (`stmkLawsByVorlage`). */
+  laws: Record<string, LandStage>
 }
 
 /** Every Begutachtung's Vorlage, the index worked out once for all of them. */
@@ -777,28 +779,67 @@ export function stmkIsAnothersLaw(law: LgblEntry, own: StmkVorlage, vorlagen: re
     vorlagen.some((v) => v.ref !== own.ref && v.period === own.period && v.submittedAt !== null && v.submittedAt <= passed && isTitled(v))
 }
 
-/** The draft without the title search's find where that is another Vorlage's law (`stmkIsAnothersLaw`); as it was where the index does not hold the find. */
-export function stmkOwnFind<D extends LandConsultation>(draft: D, own: StmkVorlage, vorlagen: readonly StmkVorlage[], lgbl: readonly LgblEntry[], decidedAt: (e: LgblEntry) => string | null): D {
+/**
+ * The law each draft's Vorlage became, by the title of the Vorlage and from
+ * the day it was filed (30.12.2026). The Landesgesetzblatt takes the
+ * Vorlage's title, which is not always the draft's: the „Entwurf eines
+ * Gesetzes für Übertragung von straßenpolizeilichen Vollziehungsaufgaben an
+ * die Landespolizeidirektion" was filed as „Gesetz, mit dem der
+ * Landespolizeidirektion straßenpolizeiliche Aufgaben übertragen werden",
+ * and its row said „Regierungsvorlage" of LGBl. Nr. 67/2023. A law passed by
+ * the day the Vorlage was filed is not its own, the title search's own rule
+ * for a Frist (`matchLgbl`).
+ */
+export function stmkLawsByVorlage(
+  { finds, vorlagen }: Pick<StmkLandtagMatch, 'finds' | 'vorlagen'>,
+  lgbl: readonly LgblEntry[],
+  decidedAt: (e: LgblEntry) => string | null,
+  today: string,
+): Record<string, LandStage> {
+  const own = Object.entries(finds).flatMap(([key, find]) => (find.state === 'gefunden' ? [{ key, vorlage: find.vorlage }] : []))
+  const filed = own.map(({ key, vorlage: v }): LandConsultation => ({
+    id: key, land: 'stmk', kind: 'gesetz', title: v.title, startedAt: v.submittedAt, deadline: v.submittedAt, url: '', documents: [], active: false,
+  }))
+  const results = matchLgbl(filed, lgbl, today)
+  const byNr = new Map(lgbl.map((e) => [e.nr, e]))
+  return Object.fromEntries(own.flatMap(({ key, vorlage }): [string, LandStage][] => {
+    const result = results.get(key)
+    if (result?.state !== 'gefunden') return []
+    const law = byNr.get(result.stage.detail!)!
+    return stmkIsAnothersLaw(law, vorlage, vorlagen, decidedAt) ? [] : [[key, result.stage]]
+  }))
+}
+
+/**
+ * The draft with the title search's find held against its Vorlage: the law
+ * the Vorlage's title finds (`law`, `stmkLawsByVorlage`) stands before the
+ * one the draft's does, and a find that is another Vorlage's law
+ * (`stmkIsAnothersLaw`) goes. As it was where the index does not hold the
+ * find, and where the Land gave the stage.
+ */
+export function stmkOwnFind<D extends LandConsultation>(draft: D, own: StmkVorlage, law: LandStage | undefined, vorlagen: readonly StmkVorlage[], lgbl: readonly LgblEntry[], decidedAt: (e: LgblEntry) => string | null): D {
   const { stage } = draft
-  if (!stage || stage === 'unknown' || stage.via !== 'suche') return draft
-  const law = lgbl.find((e) => e.nr === stage.detail)
-  return law && stmkIsAnothersLaw(law, own, vorlagen, decidedAt) ? { ...draft, stage: undefined, lgblSearch: 'nicht-gefunden' } : draft
+  if (stage && (stage === 'unknown' || stage.via !== 'suche')) return draft
+  if (law) return stage?.detail === law.detail ? draft : { ...draft, stage: law, lgblSearch: undefined }
+  if (!stage) return draft
+  const found = lgbl.find((e) => e.nr === stage.detail)
+  return found && stmkIsAnothersLaw(found, own, vorlagen, decidedAt) ? { ...draft, stage: undefined, lgblSearch: 'nicht-gefunden' } : draft
 }
 
 /**
  * A list's rows with the stage the chain's index gives them (17.12.2026):
  * a closed Gesetzesentwurf whose Vorlage the index found (`finds`, by
- * `stmkEntwurfKey`) takes the Vorlage's stage by `stmkStageOn`. No further
- * than the Vorlage: the Beschluss is read on the page only. Where the
- * index decides nothing, or holds no such draft, the row stays as it was.
- * A find of the title search that is another Vorlage's law goes first
- * (`stmkOwnFind`). `parts`: a row's period key and UUID from its id
- * (`stmkPartsOf`); `lgbl`: the Land's Landesgesetzblatt, empty where it is
- * not read.
+ * `stmkEntwurfKey`) takes the law its Vorlage's title finds (`laws`,
+ * `stmkOwnFind`), else the Vorlage's stage by `stmkStageOn`. Nothing between
+ * the two: the Beschluss is read on the page only. Where the index decides
+ * nothing, or holds no such draft, the row stays as it was. A find of the
+ * title search that is another Vorlage's law goes first. `parts`: a row's
+ * period key and UUID from its id (`stmkPartsOf`); `lgbl`: the Land's
+ * Landesgesetzblatt, empty where it is not read.
  */
 export function stmkListStages<D extends LandConsultation>(
   rows: readonly D[],
-  { finds, vorlagen }: Pick<StmkLandtagMatch, 'finds' | 'vorlagen'>,
+  { finds, laws, vorlagen }: Pick<StmkLandtagMatch, 'finds' | 'laws' | 'vorlagen'>,
   parts: (id: string) => { period: string; ref: string } | null,
   lgbl: readonly LgblEntry[],
   decidedAt: (e: LgblEntry) => string | null,
@@ -806,8 +847,9 @@ export function stmkListStages<D extends LandConsultation>(
   return rows.map((row) => {
     if (row.active || row.kind !== 'gesetz') return row
     const p = parts(row.id)
-    const find = p ? finds[stmkEntwurfKey(p)] : undefined
-    return find?.state === 'gefunden' ? stmkStageOn(stmkOwnFind(row, find.vorlage, vorlagen, lgbl, decidedAt), { stage: stmkVorlageStage(find.vorlage), lgblUnread: false }) : row
+    const key = p ? stmkEntwurfKey(p) : ''
+    const find = finds[key]
+    return find?.state === 'gefunden' ? stmkStageOn(stmkOwnFind(row, find.vorlage, laws[key], vorlagen, lgbl, decidedAt), { stage: stmkVorlageStage(find.vorlage), lgblUnread: false }) : row
   })
 }
 

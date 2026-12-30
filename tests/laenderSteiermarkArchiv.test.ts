@@ -173,7 +173,7 @@ const ANSWERS: Record<string, (...args: never[]) => Promise<unknown> | undefined
   'land-stmk-search': async () => [{ uuid: RUNNING, type: { value: 'BEGUTACHTUNGSVERFAHREN' }, subject: 'Entwurf eines Gesetzes' }],
   'land-stmk-listed-detail': async () => ({ uuid: RUNNING, type: { value: 'BEGUTACHTUNGSVERFAHREN' }, subject: 'Entwurf eines Gesetzes', tsSubmit: '30.10.2026 11:17:48', datEvaluation: '11.12.2026 23:59:59', attachments: [] }),
   'land-stmk-past-period': (key: string) => (key === '17' ? Promise.resolve([draft(`17-${UUID}`, '2016-03-01')]) : key === '18' ? Promise.resolve([]) : early(key)),
-  'land-stmk-landtag-index': (name: string) => index(name),
+  'land-stmk-landtag-index-2': (name: string) => index(name),
   'land-stmk-detail': () => detail(),
 }
 /** The running list is kept on disk (`keepStmkRunning`): never in this checkout's own data. */
@@ -203,7 +203,7 @@ describe('Steiermark\'s list and its two oldest archives', () => {
   beforeEach(() => {
     early.mockReset()
     index.mockReset()
-    index.mockResolvedValue({ entwuerfe: [], vorlagen: [], finds: {} })
+    index.mockResolvedValue({ entwuerfe: [], vorlagen: [], laws: {}, finds: {} })
     vi.spyOn(console, 'warn').mockImplementation(() => {})
   })
   const read = (from: string) => readLaenderInWindow({ from, to: null }, 'all', ['stmk'])
@@ -245,7 +245,7 @@ describe('Steiermark\'s list and its two oldest archives', () => {
     early.mockImplementation(async (key) => [draft(`${key}-${REF}`, '2012-03-01')])
     index.mockImplementation(async (name) => {
       if (name === 'archiv') throw new Error('noch nicht')
-      return { entwuerfe: [], vorlagen: [], finds: {} }
+      return { entwuerfe: [], vorlagen: [], laws: {}, finds: {} }
     })
     const { items } = await read('2008-10-28')
     expect(items.filter((d) => d.landtagUnread).map((d) => d.id).sort()).toEqual([`stmk-15-${REF}`, `stmk-16-${REF}`])

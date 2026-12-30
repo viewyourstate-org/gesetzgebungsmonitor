@@ -71,7 +71,8 @@ describe('the list\'s sentence', () => {
     expect(landtagUnreadDe([bgld, stmk], ['begutachtung'])).toContain('schon weiter sein können, als hier steht.')
     expect(landtagUnreadDe([bgld, stmk], ['rv'])).toBe('die Regierungsvorlagen des Burgenländischen Landtags und des Landtags Steiermark, weshalb hier Entwürfe aus dem Burgenland und der Steiermark fehlen können.')
     expect(landtagUnreadDe([bgld, stmk], ['parlament'])).toBe('die Regierungsvorlagen des Burgenländischen Landtags, weshalb hier Entwürfe aus dem Burgenland fehlen können.')
-    expect(landtagUnreadDe([stmk], ['bgbl'])).toBeNull()
+    expect(landtagUnreadDe([stmk], ['parlament'])).toBeNull()
+    expect(landtagUnreadDe([stmk], ['bgbl'])).toBe('die Regierungsvorlagen des Landtags Steiermark, weshalb hier Entwürfe aus der Steiermark fehlen können.')
   })
 })
 
@@ -95,7 +96,7 @@ const ANSWERS: Record<string, () => Promise<unknown>> = {
   'land-stmk-search': async () => SEARCH,
   'land-stmk-listed-detail': async () => DETAIL,
   'land-stmk-past-period': async () => [],
-  'land-stmk-landtag-index': () => landtagIndex(),
+  'land-stmk-landtag-index-2': () => landtagIndex(),
 }
 vi.stubGlobal('defineCachedFunction', <A extends unknown[], T>(fn: (...args: A) => Promise<T>, opts: { name: string }) =>
   (...args: A): Promise<T> => (ANSWERS[opts.name] ? ANSWERS[opts.name]!() as Promise<T> : fn(...args)))
@@ -126,11 +127,11 @@ describe('Steiermark\'s list', () => {
   })
 
   it('says nothing once it is read, whether it found the Vorlage or none', async () => {
-    landtagIndex.mockResolvedValue({ entwuerfe: [], vorlagen: [], finds: {} })
+    landtagIndex.mockResolvedValue({ entwuerfe: [], vorlagen: [], laws: {}, finds: {} })
     const none = await row()
     expect(none.stage).toBeUndefined()
     expect(none).not.toHaveProperty('landtagUnread')
-    landtagIndex.mockResolvedValue({ entwuerfe: [], vorlagen: [], finds: { [stmkEntwurfKey({ period: '', ref: REF })]: { state: 'gefunden', vorlage: VORLAGE, check: 'gleich', route: 'beide' } } })
+    landtagIndex.mockResolvedValue({ entwuerfe: [], vorlagen: [], laws: {}, finds: { [stmkEntwurfKey({ period: '', ref: REF })]: { state: 'gefunden', vorlage: VORLAGE, check: 'gleich', route: 'beide' } } })
     const found = await row()
     expect(found.stage).toMatchObject({ station: 'rv', joined: true })
     expect(found).not.toHaveProperty('landtagUnread')

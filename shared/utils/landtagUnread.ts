@@ -10,10 +10,10 @@ import type { DraftStation, LandCode, LandConsultation } from '../types'
 import { listDe } from './draftList/listDe'
 import { LAND_CODES } from './laender'
 
-/** The Landtage whose register places a list's rows, and the stations it gives them: Steiermark's the Vorlage alone (`stmkListStages`). */
+/** The Landtage whose register places a list's rows, and the stations it gives them: Steiermark's the Vorlage and the law its title finds, no Beschluss (`stmkListStages`). */
 const REGISTERS: Partial<Record<LandCode, { landtag: string; from: string; gives: readonly DraftStation[] }>> = {
   bgld: { landtag: 'des Burgenländischen Landtags', from: 'dem Burgenland', gives: ['rv', 'parlament', 'bgbl'] },
-  stmk: { landtag: 'des Landtags Steiermark', from: 'der Steiermark', gives: ['rv'] },
+  stmk: { landtag: 'des Landtags Steiermark', from: 'der Steiermark', gives: ['rv', 'bgbl'] },
 }
 
 type LandWay = Pick<LandConsultation, 'land' | 'stage' | 'landtagUnread'>

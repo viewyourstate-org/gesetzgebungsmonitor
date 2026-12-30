@@ -263,11 +263,11 @@ describe('the stand', () => {
     expect(at('unknown')).toBeNull()
   })
 
-  it('Land: no „Heute" while the Landtag\'s register that could name a Beschluss is not read', () => {
+  it('Land: no „Heute" while the Landtag\'s register that could name a later station is not read', () => {
     expect(standOfLand({ land: 'bgld', landtagUnread: 'pending' }, TODAY)).toBeNull()
     expect(standOfLand({ land: 'bgld' }, TODAY)).toEqual({ date: TODAY, label: 'Heute' })
-    // Steiermark's gives a row the Vorlage alone, which is „Heute" too.
-    expect(standOfLand({ land: 'stmk', landtagUnread: 'pending' }, TODAY)).toEqual({ date: TODAY, label: 'Heute' })
+    // Steiermark's gives a row the law its Vorlage's title finds.
+    expect(standOfLand({ land: 'stmk', landtagUnread: 'pending' }, TODAY)).toBeNull()
   })
 })
 

@@ -114,6 +114,7 @@ import {
   stmkEntwurfKey,
   stmkLandtagIndexOf,
   stmkLandtagRowsOf,
+  stmkLawsByVorlage,
   stmkListStages,
   stmkListUnread,
   stmkOwnFind,
@@ -1574,9 +1575,13 @@ function stmkSkipRead(err: unknown, read: StmkIndexRead): boolean {
 const stmkLandtagIndex = defineCachedFunction(
   async (name: StmkIndexName): Promise<StmkLandtagMatch> => {
     const { entwuerfe, vorlagen } = await stmkLandtagIndexOf(STMK_LANDTAG_READS, STMK_INDEX_PERIODS[name], stmkSkipRead)
-    return { entwuerfe, vorlagen, finds: stmkVorlageFinds({ entwuerfe, vorlagen }) }
+    const finds = stmkVorlageFinds({ entwuerfe, vorlagen })
+    // Without RIS's answer the Vorlagen stand, and the next rebuild finds their laws.
+    const lgbl = await fetchDraftLgblIndex('stmk').catch(() => [])
+    return { entwuerfe, vorlagen, finds, laws: stmkLawsByVorlage({ finds, vorlagen }, lgbl, lawDecidedAt, todayIso()) }
   },
-  { name: 'land-stmk-landtag-index', base: DERIVED_CACHE, getKey: (name: StmkIndexName) => name, ...staleWithin(STMK_TTL_S, DAY_STALE_S) },
+  // -2 since 30.12.2026: `laws`.
+  { name: 'land-stmk-landtag-index-2', base: DERIVED_CACHE, getKey: (name: StmkIndexName) => name, ...staleWithin(STMK_TTL_S, DAY_STALE_S) },
 )
 
 /** A period's Beschlüsse: a closed period's from disk, the current's through the cache. */
@@ -1610,7 +1615,8 @@ async function stmkChain(period: StmkPeriod, ref: string, listed: LandConsultati
   const without = (chain: StmkChain) => ({ chain, draft: listed })
   const index = await withinBudget(stmkLandtagIndex(stmkIndexOf(period)), STMK_CHAIN_BUDGET_MS)
   if (!index) return without(stmkChainOf(undefined, undefined, undefined, null, STMK_PERIODS, lawDecidedAt))
-  const find = index.finds[stmkEntwurfKey({ period: period.key, ref })] ??
+  const key = stmkEntwurfKey({ period: period.key, ref })
+  const find = index.finds[key] ??
     stmkVorlageOf(period.early ? await STMK_LANDTAG_READS.entwurf(period, ref) : parseStmkEntwurf(await fetchStmkDetail(stmkDetailUrl(ref, period)), ref, period), index)
   if (find.state !== 'gefunden') return without(stmkChainOf(find, undefined, undefined, null, STMK_PERIODS, lawDecidedAt))
   const vp = STMK_PERIODS.find((p) => p.key === find.vorlage.period)!
@@ -1621,7 +1627,7 @@ async function stmkChain(period: StmkPeriod, ref: string, listed: LandConsultati
     return { rows, beschluss, lgbl }
   })(), STMK_CHAIN_BUDGET_MS)
   const chain = stmkChainOf(find, landtag?.rows, landtag?.beschluss, landtag?.lgbl ?? null, STMK_PERIODS, lawDecidedAt)
-  return { chain, draft: stmkStageOn(stmkOwnFind(listed, find.vorlage, index.vorlagen, await stmkLgblOfFinds([listed]), lawDecidedAt), chain) }
+  return { chain, draft: stmkStageOn(stmkOwnFind(listed, find.vorlage, index.laws[key], index.vorlagen, await stmkLgblOfFinds([listed]), lawDecidedAt), chain) }
 }
 
 /** The reads of `all`: the running list's and each closed period's. */

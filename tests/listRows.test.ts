@@ -294,7 +294,8 @@ describe('listNotesOf — the feed\'s path says the page\'s gap sentences', () =
     it('says under a later station that the list may be short', () => {
       expect(said({ station: 'rv' }, 'bgld', 'stmk')).toEqual(['Gerade nicht abrufbar: die Regierungsvorlagen des Burgenländischen Landtags und des Landtags Steiermark, weshalb hier Entwürfe aus dem Burgenland und der Steiermark fehlen können.'])
       expect(said({ station: 'parlament' }, 'bgld', 'stmk')).toEqual(['Gerade nicht abrufbar: die Regierungsvorlagen des Burgenländischen Landtags, weshalb hier Entwürfe aus dem Burgenland fehlen können.'])
-      expect(said({ station: 'bgbl' }, 'stmk')).toEqual([])
+      expect(said({ station: 'parlament' }, 'stmk')).toEqual([])
+      expect(said({ station: 'bgbl' }, 'stmk')).toEqual([expect.stringContaining('weshalb hier Entwürfe aus der Steiermark fehlen können')])
     })
 
     it('finds nothing missing under a later station while every chosen Land\'s register is unread', () => {
