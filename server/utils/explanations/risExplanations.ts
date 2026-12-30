@@ -623,6 +623,48 @@ function splitRunOn(heading: string): SplitHeading {
  */
 export const ARTICLE_HEADING_RE = /^(?:zu\s+)?art(?:ikel)?\.?\s*(?:[0-9]+[a-z]?|[ivxlc]+)\b/i
 
+/**
+ * What stands after the number when the Artikel is a provision of another act
+ * — „Zu Art. 7 Abs. 4 der RL Prozesskostenhilfe …" (Vorlage to 162/ME XXVI),
+ * „Art. 13 der Verordnung (EU) Nr. 1151/2012 sieht vor …", „Art. 22 EMFG
+ * verpflichtet …", „Zu Art. 79 Abs. 2 Z 2:" of a B-VG amendment: an Absatz,
+ * a „der"/„des", or the act's abbreviation (two capitals, „RL", „B-VG").
+ * A package's own Artikel is followed by its law in brackets, a Ziffer, a §,
+ * a colon or nothing (02.10.2026).
+ */
+const CITATION_WORD_RE = /^(?:abs|absatz|uabs|unterabs|lit|satz|buchst|der|des)\b/i
+const ACT_ABBREVIATION_RE = /^[A-ZÄÖÜ][A-Za-zÄÖÜäöüß-]*[A-ZÄÖÜ]/
+
+export function isCitation(next: string): boolean {
+  return CITATION_WORD_RE.test(next) || ACT_ABBREVIATION_RE.test(next)
+}
+
+/** Whether a heading's leading „Art. N" cites another act rather than naming this package's Artikel. */
+export function isCitedArticle(heading: string): boolean {
+  const m = /^(?:zu\s+)?art(?:ikel)?\.?\s*(?:[0-9]+[a-z]?|[ivxlcdm]+)(?![0-9a-z])\s*(\S*)/i.exec(heading)
+  return m !== null && isCitation(m[1]!)
+}
+
+/** „Zu Art. X1 (Änderung des …)" — the placeholder number of a part of a Sammelnovelle (22/ME XXVIII); the law stands in the brackets. */
+const PLACEHOLDER_ARTICLE_RE = /^(?:zu\s+)?art(?:ikel)?\.?\s*x\d+\s*\(/i
+
+/** Whether a heading divides the package rather than explaining a provision: an Artikel of its own, no § and no other act's. */
+function isArticleHeading(heading: string): boolean {
+  return (ARTICLE_HEADING_RE.test(heading) || PLACEHOLDER_ARTICLE_RE.test(heading)) && !isCitedArticle(heading) && !headingAddress(heading).paragraphs.length
+}
+
+/** „Besonderer Teil (Artikel II):" — the Artikel a part heading names for what stands under it. */
+const PART_ARTICLE_RE = /\(\s*(?:zu\s+)?(art(?:ikel|\.)\s*(?:[0-9]+[a-z]?|[ivxlc]+))\b[^)]*\)/i
+
+/** Passages read without a „Besonderer Teil" above them, each under the Artikel heading before it — which such a part takes as a passage. */
+function underArticles(passages: readonly ExplanationsPassage[], article: string | null = null): ExplanationsPassage[] {
+  return passages.flatMap((p) => {
+    if (p.heading === null || !isArticleHeading(p.heading)) return [{ ...p, article }]
+    article = p.heading
+    return p.text.length ? [{ ...p, heading: null, article, paragraphs: [], items: [] }] : []
+  })
+}
+
 function kindOf(heading: string): ExplanationsPartKind {
   const squeezed = squeeze(heading)
   if (GENERAL_RE.test(squeezed)) return 'general'
@@ -653,6 +695,8 @@ export function parseExplanations(xml: string): ExplanationsDocument {
   let passage: ExplanationsPassage | null = null
   /** The Artikel heading in force — an `erlz` inside the Besonderer Teil. */
   let article: string | null = null
+  /** The heading read last, while nothing stands under it yet. */
+  let bare: string | null = null
 
   const newPassage = (heading: string | null): ExplanationsPassage => {
     if (!heading) return { heading, article, paragraphs: [], items: [], text: [] }
@@ -668,8 +712,11 @@ export function parseExplanations(xml: string): ExplanationsDocument {
     const [tag, typ = ''] = block.cls.replace(/^table:/, '').split('/')
     const inTable = block.cls.startsWith('table:')
     const text = block.text.trim()
-    if (!text) continue
+    // „Entwurf" (`ueberschrift/entwurf`) is a stamp over the document, no heading in it.
+    if (!text || typ === 'entwurf') continue
 
+    const above = bare
+    bare = tag === 'ueberschrift' ? text : null
     if (tag === 'ueberschrift') {
       const kind = kindOf(text)
       // Inside the Besonderer Teil, an `erlz` is the heading of one Artikel —
@@ -695,16 +742,27 @@ export function parseExplanations(xml: string): ExplanationsDocument {
         // „Erläuterungen" as a part name would be a part we claim to have
         // recognised.
         if (DOC_TITLE_RE.test(squeeze(text))) continue
-        part = { kind, heading: text, passages: [], chars: 0, dropped: 0 }
-        parts.push(part)
+        /**
+         * The Artikel printed right above „Besonderer Teil", or in its own
+         * brackets, heads what follows (30.12.2026): „Zu Art. 1 (…)", then
+         * „Besonderer Teil", in B1484CC2, whose ten §§ of the new law had no
+         * Begründung, for in a package a passage without a law is left out.
+         * And 6E101FAC and 0F9A8F06 print the pair once per Artikel: it is one
+         * Besonderer Teil, and everything under the second was lost.
+         */
+        const own = kind === 'special' ? (PART_ARTICLE_RE.exec(text)?.[1] ?? (above && isArticleHeading(above) ? above : null)) : null
+        if (own === above && part.passages.at(-1)?.heading === above && !part.passages.at(-1)!.text.length) part.passages.pop()
+        const open = kind === 'special' ? parts.find((p) => p.kind === 'special') : undefined
+        part = open ?? { kind, heading: text, passages: [], chars: 0, dropped: 0 }
+        if (!open) parts.push(part)
         passage = null
-        article = null
+        article = own
         continue
       }
       // Inside the Besonderer Teil, the Artikel heading may arrive as an
       // ordinary passage heading too — then it divides the package rather
       // than explaining a provision.
-      if (part.kind === 'special' && ARTICLE_HEADING_RE.test(text) && !headingAddress(text).paragraphs.length) {
+      if (part.kind === 'special' && isArticleHeading(text)) {
         article = text
         passage = null
         continue
@@ -743,12 +801,13 @@ export function parseExplanations(xml: string): ExplanationsDocument {
   // Where the ministry typed no „Besonderer Teil", the passages say where it
   // begins — see `divide`.
   const divided = special || !general ? null : divide(general)
+  const specialOfOurs = special ? null : (divided?.special ?? addressedParts(parts))
   return {
     parts,
     general: divided?.general ?? general,
     generalInferred: !labelled && inferred !== null,
-    special: special ?? divided?.special ?? null,
-    specialInferred: !special && divided !== null,
+    special: special ?? specialOfOurs,
+    specialInferred: specialOfOurs !== null,
     chars: parts.reduce((sum, p) => sum + p.chars, 0),
   }
 }
@@ -783,24 +842,42 @@ export function isAddressHeading(heading: string): boolean {
  * no such line itself.
  */
 function divide(general: ExplanationsPart): { general: ExplanationsPart; special: ExplanationsPart } | null {
-  let at = general.passages.findIndex((p) => p.heading !== null && ADDRESS_HEADING_RE.test(p.heading))
-  if (at <= 0) return null
+  let at = general.passages.findIndex((p) => p.heading !== null && (ADDRESS_HEADING_RE.test(p.heading) || isArticleHeading(p.heading)))
+  if (at === -1) return null
   // A heading with nothing under it belongs to what follows, not to what
   // precedes: „Zu den einzelnen Bestimmungen:" standing alone at the end of
   // the general part announces the Besonderer Teil rather than closing the
   // general one.
-  while (at > 1 && !general.passages[at - 1]!.text.length) at--
-  const cut = (passages: ExplanationsPassage[], kind: ExplanationsPartKind, heading: string | null): ExplanationsPart => ({
-    kind,
-    heading,
-    passages,
-    chars: passages.reduce((sum, p) => sum + p.text.reduce((n, t) => n + t.length, 0), 0),
-    dropped: 0,
-  })
-  return {
-    general: cut(general.passages.slice(0, at), 'general', general.heading),
-    special: cut(general.passages.slice(at), 'special', null),
-  }
+  while (at > 0 && !general.passages[at - 1]!.text.length) at--
+  const special = specialOf(underArticles(general.passages.slice(at)))
+  // Nothing before the first address: the document is its Besonderer Teil
+  // (B171591E, 9A3C6C25, BACDB992, 30.12.2026). It stays printed as a whole,
+  // and its passages stand at their §§ all the same.
+  if (at === 0) return { general, special }
+  const passages = general.passages.slice(0, at)
+  return { general: { kind: 'general', heading: general.heading, passages, chars: charsOf(passages), dropped: 0 }, special }
+}
+
+function charsOf(passages: readonly ExplanationsPassage[]): number {
+  return passages.reduce((sum, p) => sum + p.text.reduce((n, t) => n + t.length, 0), 0)
+}
+
+/** A Besonderer Teil of our own delimiting: no heading, for the ministry printed none. */
+function specialOf(passages: ExplanationsPassage[]): ExplanationsPart {
+  return { kind: 'special', heading: null, passages, chars: charsOf(passages), dropped: 0 }
+}
+
+/**
+ * The Besonderer Teil under another name — „Zu den einzelnen Bestimmungen"
+ * (FE49FAAD, 25 passages), „Zum X. Abschnitt (Familie und Jugend):"
+ * (851FA896), „Zu Artikel 1 (Änderung des Umsatzsteuergesetz 1994)"
+ * (00E461DA) — in a document that heads no part „Besonderer Teil": the parts
+ * that hold addressed passages (30.12.2026). Until then none of them stood at
+ * its §.
+ */
+function addressedParts(parts: readonly ExplanationsPart[]): ExplanationsPart | null {
+  const held = parts.filter((p) => p.kind === 'other' && p.passages.some((q) => q.heading !== null && ADDRESS_HEADING_RE.test(q.heading)))
+  return held.length ? specialOf(held.flatMap((p) => underArticles(p.passages, p.heading !== null && isArticleHeading(p.heading) ? p.heading : null))) : null
 }
 
 /**

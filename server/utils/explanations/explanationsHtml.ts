@@ -22,7 +22,7 @@
  * „Zu Z 4 (§ 54c Abs. 1a und 1b):" has to mean the same Paragraph on both
  * sides, or the Begründung hangs on the wrong §.
  */
-import { headingAddress, ARTICLE_HEADING_RE, isAddressHeading, splitHeading, ziffernOf, type ExplanationsDocument, type ExplanationsPart } from './risExplanations'
+import { headingAddress, ARTICLE_HEADING_RE, isAddressHeading, isCitation, isCitedArticle, splitHeading, ziffernOf, type ExplanationsDocument, type ExplanationsPart } from './risExplanations'
 import { articleNumberKey, leadingArticleKey } from '../text/designation'
 import { normalizeText } from '../lawtext/normalize'
 import type { TextBlock } from '../lawtext/lawUnits'
@@ -134,28 +134,6 @@ function sectionOf(heading: string): string[] | null {
  * it is this package's Artikel or another act's (`isCitation`).
  */
 const ARTICLE_AND_NEXT_RE = /(?<![a-zäöü])art(?:ikel)?\.?\s*([0-9]+|[ivxlcdm]+)(?![0-9a-z])\s*(\S*)/gi
-
-/**
- * What stands after the number when the Artikel is a provision of another act
- * — „Zu Art. 7 Abs. 4 der RL Prozesskostenhilfe …" (Vorlage to 162/ME XXVI),
- * „Art. 13 der Verordnung (EU) Nr. 1151/2012 sieht vor …", „Art. 22 EMFG
- * verpflichtet …", „Zu Art. 79 Abs. 2 Z 2:" of a B-VG amendment: an Absatz,
- * a „der"/„des", or the act's abbreviation (two capitals, „RL", „B-VG").
- * A package's own Artikel is followed by its law in brackets, a Ziffer, a §,
- * a colon or nothing (02.10.2026).
- */
-const CITATION_WORD_RE = /^(?:abs|absatz|uabs|unterabs|lit|satz|buchst|der|des)\b/i
-const ACT_ABBREVIATION_RE = /^[A-ZÄÖÜ][A-Za-zÄÖÜäöüß-]*[A-ZÄÖÜ]/
-
-function isCitation(next: string): boolean {
-  return CITATION_WORD_RE.test(next) || ACT_ABBREVIATION_RE.test(next)
-}
-
-/** Whether a heading's leading „Art. N" cites another act rather than naming this package's Artikel. */
-function isCitedArticle(heading: string): boolean {
-  const m = /^(?:zu\s+)?art(?:ikel)?\.?\s*(?:[0-9]+[a-z]?|[ivxlcdm]+)(?![0-9a-z])\s*(\S*)/i.exec(heading)
-  return m !== null && isCitation(m[1]!)
-}
 
 /**
  * The package's Artikel a heading names — „Zu Art. 1 Z 5 sowie zu Art. 13 Z 1"

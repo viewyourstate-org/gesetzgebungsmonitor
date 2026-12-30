@@ -110,7 +110,9 @@ function view(
     passages: part.passages.map((p) => ({ heading: p.heading, text: p.text })),
     chars: part.chars,
     dropped: part.dropped,
-    hasSpecial: doc.special !== null,
+    // Where the document is nothing but its addressed passages, the part shown
+    // is all of it (`divide`): there is no other half to tell the reader about.
+    hasSpecial: doc.special !== null && !(doc.specialInferred && doc.special.chars === part.chars),
     paragraphs,
     // The second condition — the join bound passages at all — already sits
     // inside `annex`: without it the question is never asked (see `read`).

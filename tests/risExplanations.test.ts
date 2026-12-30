@@ -320,6 +320,70 @@ describe('explanationsByParagraph — die Unterpassagen eines § (30.12.2026)', 
   })
 })
 
+describe('parseExplanations — wo der Besondere Teil anders gesetzt ist (30.12.2026)', () => {
+  const specialOf = (body: string) => parseExplanations(doc(body)).special?.passages.map((p) => `${p.article ?? '–'} | ${p.heading ?? '–'} | ${p.text.join(' ')}`)
+
+  it('behält die Artikelüberschrift direkt über „Besonderer Teil" und nimmt sie aus dem Allgemeinen Teil', () => {
+    // BEGUT_B1484CC2: „Zu Art. 1 (…)" stands between the two parts.
+    const parsed = parseExplanations(
+      doc(head('erlz', 'Allgemeiner Teil') + head('erll', 'Kompetenzgrundlage:') + text('Art. 10 B-VG.') + head('para', 'Zu Art. 1 (Politische-Werbung-Gesetz)') + head('erlz', 'Besonderer Teil') + head('erll', 'Zu § 1:') + text('Zweck.')),
+    )
+    expect(parsed.special?.passages).toMatchObject([{ article: 'Zu Art. 1 (Politische-Werbung-Gesetz)', heading: 'Zu § 1:' }])
+    expect(parsed.general?.passages.map((p) => p.heading)).toEqual(['Kompetenzgrundlage:'])
+  })
+
+  it('liest einen Besonderen Teil je Artikel als einen', () => {
+    // BEGUT_0F9A8F06, 6E101FAC; 8A3D27A1 names the Artikel in brackets.
+    expect(
+      specialOf(
+        head('erlz', 'Allgemeiner Teil') + text('Ziel.') +
+        head('erlz', 'Zu Artikel 1 (AEV Futtermittel)') + head('erlz', 'Besonderer Teil') + head('erll', 'Zu § 1') + text('Eins.') +
+        head('erlz', 'Zu Artikel 3 (AEV Fischwirtschaft)') + head('erlz', 'Besonderer Teil') + head('erll', 'Zu § 1') + text('Drei.'),
+      ),
+    ).toEqual(['Zu Artikel 1 (AEV Futtermittel) | Zu § 1 | Eins.', 'Zu Artikel 3 (AEV Fischwirtschaft) | Zu § 1 | Drei.'])
+    expect(specialOf(head('erll', 'Besonderer Teil (Artikel I):') + head('erll', 'Zu Z 1 (§ 7):') + text('A.') + head('erll', 'Besonderer Teil (Artikel II):') + head('erll', 'Zu Z 1 (§ 17):') + text('B.'))).toEqual([
+      'Artikel I | Zu Z 1 (§ 7): | A.',
+      'Artikel II | Zu Z 1 (§ 17): | B.',
+    ])
+  })
+
+  it('teilt ein Dokument ohne „Besonderer Teil" unter seinen Artikelüberschriften', () => {
+    // The Erneuerbaren-Ausbau-Beschleunigungsgesetz (7EBA9C5C): 83 entries at its §§, none before.
+    const parsed = parseExplanations(
+      doc(text('Allgemeines.') + head('erll', 'Zu Artikel 1: Erneuerbaren-Ausbau-Beschleunigungsgesetz') + head('erll', 'Zu § 1:') + text('Eins.') + head('erll', 'Zu Artikel 2: Erneuerbaren-Ausbau-Gesetz') + text('Einleitung.') + head('erll', 'Zu Z 1 (§ 2):') + text('Zwei.')),
+    )
+    expect(parsed.general?.passages).toMatchObject([{ heading: null, text: ['Allgemeines.'] }])
+    expect(parsed.special?.passages).toMatchObject([
+      { article: 'Zu Artikel 1: Erneuerbaren-Ausbau-Beschleunigungsgesetz', heading: 'Zu § 1:' },
+      { article: 'Zu Artikel 2: Erneuerbaren-Ausbau-Gesetz', heading: null, text: ['Einleitung.'] },
+      { article: 'Zu Artikel 2: Erneuerbaren-Ausbau-Gesetz', heading: 'Zu Z 1 (§ 2):' },
+    ])
+  })
+
+  it('stellt ein Dokument, das nur aus adressierten Passagen besteht, auch an seine §§', () => {
+    // BEGUT_BACDB992 showed the one heading „Artikel 1 (Apothekengesetz):" as its general part.
+    const parsed = parseExplanations(doc(head('entwurf', 'Entwurf') + head('erlz', 'Erläuterungen') + head('erll', 'Artikel 1 (Apothekengesetz):') + head('erll', 'Zu Z 1 (§ 5 Abs. 2):') + text('Impfen.')))
+    expect(parsed.general?.passages.map((p) => p.heading)).toEqual(['Artikel 1 (Apothekengesetz):', 'Zu Z 1 (§ 5 Abs. 2):'])
+    expect(parsed.special?.passages).toMatchObject([{ article: 'Artikel 1 (Apothekengesetz):', heading: 'Zu Z 1 (§ 5 Abs. 2):', text: ['Impfen.'] }])
+  })
+
+  it('findet die adressierten Passagen auch unter einem anderen Namen', () => {
+    // FE49FAAD, 00E461DA, 851FA896.
+    const parsed = parseExplanations(doc(head('erlz', 'Allgemeines') + text('Ziel.') + head('erlz', 'Zu den einzelnen Bestimmungen') + head('erll', 'Zu § 1:') + text('Eins.')))
+    expect(parsed.general).toBeNull()
+    expect(parsed.special?.passages).toMatchObject([{ heading: 'Zu § 1:', text: ['Eins.'] }])
+    expect(specialOf(head('erlz', 'Zu Artikel 1 (Änderung des UStG)') + head('erll', 'Zu Z 1 (§ 10):') + text('Zehn.'))).toEqual(['Zu Artikel 1 (Änderung des UStG) | Zu Z 1 (§ 10): | Zehn.'])
+    expect(specialOf(head('erlz', 'Zum X. Abschnitt:') + head('erll', 'Zu Art. X1 (Änderung des ZDG):') + head('erll', 'Zu Z 1 (§ 3):') + text('Drei.'))).toEqual(['Zu Art. X1 (Änderung des ZDG): | Zu Z 1 (§ 3): | Drei.'])
+  })
+
+  it('liest einen zitierten Artikel nicht als Artikelüberschrift', () => {
+    // BEGUT_DC253FF4: a sentence typed as a heading took the law from the passages after it.
+    expect(specialOf(head('erlz', 'Besonderer Teil') + head('erlz', 'Zu Artikel 4 (Wettbewerbsgesetz)') + head('erll', 'Art. 22 EMFG verpflichtet die Mitgliedstaaten, Regelungen vorzusehen.') + head('erll', 'Zu Z 2 (§ 10):') + text('Zehn.'))?.at(-1)).toBe(
+      'Zu Artikel 4 (Wettbewerbsgesetz) | Zu Z 2 (§ 10): | Zehn.',
+    )
+  })
+})
+
 describe('ziffernOf — die Novellierungsanordnungen einer Passagenüberschrift (01.10.2026)', () => {
   const read = (heading: string) => ziffernOf(heading).map((z) => `${z.article ?? '–'}:${z.ziffer}`)
 
