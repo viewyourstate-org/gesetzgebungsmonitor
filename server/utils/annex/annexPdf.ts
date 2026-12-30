@@ -795,8 +795,11 @@ const ANNEX_TITLE_RE = /^textgeg(?:en)?b?ü?berstellung\b/i
  * the Jurisdiktionsnorm (1895). Unread, § 121 JN was front matter of its
  * Artikel and its change was in no row (Budgetbegleitgesetz 2027-2028,
  * 19.11.2026).
+ *
+ * „Artikel 10. (1)", the full stop behind the number, is how RIS prints the
+ * B-VG and the Umsatzsteuergesetz's Binnenmarktregelung („Art. 6. (1) …").
  */
-const UNIT_RE = new RegExp(String.raw`^(?:\[\s*(?:\.\.\.|…)\s*\]\s*|(?:\.\.\.|…)\s*)*(§\s*(?=\d+\.\d)${PARAGRAPH_NUMBER}\.?|§\.?\s*${PARAGRAPH_NUMBER}\.|Art(?:\.|ikel)\s*\d+[a-z]*(?=\s)|Anlage\s+[\dIVXL]+[a-z]?|Anhang\s+[\dIVXL]+[a-z]?)`)
+const UNIT_RE = new RegExp(String.raw`^(?:\[\s*(?:\.\.\.|…)\s*\]\s*|(?:\.\.\.|…)\s*)*(§\s*(?=\d+\.\d)${PARAGRAPH_NUMBER}\.?|§\.?\s*${PARAGRAPH_NUMBER}\.|Art(?:\.|ikel)\s*\d+[a-z]*(?:(?=\s)|\.(?=\s|$))|Anlage\s+[\dIVXL]+[a-z]?|Anhang\s+[\dIVXL]+[a-z]?)`)
 /**
  * What follows a designation that is a *citation* rather than a provision.
  *
@@ -828,6 +831,8 @@ const UNIT_RE = new RegExp(String.raw`^(?:\[\s*(?:\.\.\.|…)\s*\]\s*|(?:\.\.\.|
  * (RIS 571847EF, 19.11.2026).
  */
 const CITATION_TAIL_RE = /^\s*(?:Abs(?:\.|atz\b)|Satz\b|Z\s+\d|Ziffer\b|Punkte?\s+\d|Buchstabe|Unterabsatz|Teil\s+\d+\s+(?:und|bis|der|des)\b|Nr\.|Nummer|,|(?!zu\b)[a-zäöüß]|[\wÄÖÜäöüß-]*(?:[Rr]ichtlinie|[Vv]erordnung|-VO)\b|\((?:EU|EG|EWG)\)|(?:EMRK|B-VG|AEUV|EUV|GRC|DSGVO|StGG)\b)/
+/** Behind „Art. 1.": „ bis 25. …", „ und 27. …". */
+const ARTICLES_ELIDED_RE = /^\s+(?:bis|und)\s+\d+[a-z]*\.\s*(?:\.\.\.|…)$/
 /** "Artikel 3" with nothing else on the line. */
 const BARE_ARTICLE_RE = /^Artikel\s+(?:[Xx]?\d+[a-z]?|[IVXL]+)$/
 
@@ -1481,6 +1486,8 @@ function markerOf(text: string): RegExpExecArray | null {
   // Strategieplan-Anwendungsverordnung, RIS C3F4E0AD, 19.11.2026).
   if (paragraph && marker[1]!.endsWith('.') && /^\s*[,;]/.test(text.slice(marker[0].length))) return null
   if (paragraph && marker[1]!.endsWith('.')) return marker
+  // „Art. 26. und 27. …": several Artikel left out at once.
+  if (marker[1]!.startsWith('Art') && ARTICLES_ELIDED_RE.test(text.slice(marker[0].length))) return marker
   // The letter a designation may end in („§ 6.01a") is the number's, not the tail's.
   const tail = text.slice(marker[0].length).replace(paragraph ? /^[a-z]+(?=\s|$)/ : /^(?!)/, '')
   return CITATION_TAIL_RE.test(tail) ? null : marker

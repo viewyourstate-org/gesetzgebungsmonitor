@@ -1175,6 +1175,22 @@ describe('what looks like a provision but is not', () => {
     expect(row.ambiguous).toBeUndefined()
   })
 
+  // The B-VG as RIS prints it, „Artikel 10. (1) …": three drafts of
+  // December 2026 change it, and none showed a row of it (RIS 086E602B,
+  // 1617AB7F, F44BADBB). Nor did the UStG's „Art. 6. (1) …" (ED6B5BCB).
+  it('opens an Artikel whose number carries a full stop', () => {
+    const rows = parse([page([
+      { y: 714, left: 'Artikel 10. (1) Bundessache ist das Monopolwesen.', right: 'Artikel 10. (1) Bundessache ist das Glücksspielwesen.' },
+      { y: 700, left: 'Artikel 11. (1) Der Bund regelt nach', right: 'Artikel 11. (1) Der Bund regelt nach' },
+      { y: 686, left: 'Art. 14a. Abs. 2 und gemäß', right: 'Art. 14a. Abs. 2 und gemäß' },
+      { y: 672, left: 'Art. 15. das Wohnungswesen.', right: 'Art. 15. das Wohnungswesen und die Pflege.' },
+      { y: 658, left: 'Art. 26. und 27. …', right: 'Art. 26. und 27. …' },
+      { y: 644, right: 'Artikel 116c. Gemeinden können Aufgaben übertragen.' },
+    ])])
+    expect(rows.map((r) => [r.gld, r.change])).toEqual([['Artikel 10.', 'changed'], ['Artikel 11.', 'changed'], ['Art. 26.', 'unchanged'], ['Artikel 116c.', 'inserted']])
+    expect(rows[1]!.proposed).toBe('Artikel 11. (1) Der Bund regelt nach Art. 14a. Abs. 2 und gemäß Art. 15. das Wohnungswesen und die Pflege.')
+  })
+
   // BWG § 19a (RIS 70112EBB): „… keine qualifizierte Zweigstelle eines
   // ausländischen Kreditinstituts gemäß" over „§ 19b.". The citation opened
   // a § 19b, and § 19a ended at „gemäß" without its Abs. 2 and 3.
