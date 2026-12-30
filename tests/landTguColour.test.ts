@@ -328,6 +328,13 @@ describe('headings that stand over the next §', () => {
     expect(b).toMatchObject({ number: '3', division: { old: 'Vertrauenswürdigkeit' } })
   })
 
+  it('knows a heading over the next § that is too wide for the centre’s indent (Steiermark 94033248, Ortsbildgesetz)', () => {
+    const wide = 'II. Stadt- und Ortsbildsachverständige und Ortsbildkommission'
+    const [a, b] = read(line(CENTRE, 640, '§ 10a'), ...body(625), centred(560, wide), centred(548, '§ 11'), ...body(536))
+    expect(a!.neu.join(' ')).toMatch(/entscheiden,$/)
+    expect(b).toMatchObject({ number: '11', neu: expect.not.arrayContaining([wide]) })
+  })
+
   it('keeps with its § a last line that is no heading: not centred on the next number, or with its full stop', () => {
     const [a] = read(line(CENTRE, 640, '§ 20'), ...body(625), line(200, 560, 'nach Anhörung der Gemeinde'), line(CENTRE, 540, '§ 22'), ...body(525))
     expect(a!.neu.join(' ')).toMatch(/nach Anhörung der Gemeinde$/)

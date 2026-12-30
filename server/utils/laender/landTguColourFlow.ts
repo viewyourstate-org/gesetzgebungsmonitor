@@ -56,10 +56,13 @@ const CONTENTS_RE = /^Inhaltsverzeichnis$/i
 /** A division's heading runs over a few lines at most. */
 const DIVISION_LINES = 6
 
+/** A line of text begins or ends at an edge of its column; the widest heading stands three points in from both (Steiermark 94033248, Ortsbildgesetz). */
+const INSET = 2
+
 /**
- * Whether a line may be a heading over the next §: centred, with a word in
- * it, read with certainty, and no sentence that ends there. Whether it is
- * one, the line below it says (`headingsOver`).
+ * Whether a line set in from both edges may be a heading over the next §:
+ * with a word in it, read with certainty, and no sentence that ends there.
+ * Whether it is one, the line below it says (`headingsOver`).
  */
 const mayBeHeading = (line: ColourLine) => !line.unsure && /\p{L}/u.test(line.raw) && !/[.;,:!?“"]$/.test(line.raw)
 
@@ -344,7 +347,7 @@ export function colourFlow(pages: readonly FlowPage[], laws: readonly string[]):
         const o: Open = open
         const title = !o.titled.done && isTitleLine(line, { left, right }, middle)
         // Kept back until the line below says whose it is.
-        if (!title && o.titled.done && centred && mayBeHeading(line)) {
+        if (!title && o.titled.done && line.x0 - left >= INSET && right - line.x1 >= INSET && mayBeHeading(line)) {
           tail.push(line)
           continue
         }
