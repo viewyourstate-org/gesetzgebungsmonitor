@@ -24,7 +24,7 @@
  * of both readers. Of the 517 §§ compared so, this one files three
  * differently: 625 d.B. XXVIII §§ 90b and 96a, 1493 d.B. XXVII § 27.
  */
-import { candidateOf, headingOf, resolveBoundaries, type BoundaryCandidate } from './annexBoundaries'
+import { candidateByName, candidateOf, headingOf, resolveBoundaries, type BoundaryCandidate } from './annexBoundaries'
 import { diffTokens, isEditorialChange } from '../diff/wordDiff'
 import { normalizeText } from '../lawtext/normalize'
 import { isQualifierLine, type DraftArticle } from '../lawtext/draftArticles'
@@ -837,6 +837,9 @@ const CITATION_TAIL_RE = /^\s*(?:zu\s+§\s*\d+[a-z]*\s+[A-ZÄÖÜ][\w-]*,|Abs(?:
 const ARTICLES_ELIDED_RE = /^\s+(?:bis|und)\s+\d+[a-z]*\.\s*(?:\.\.\.|…)$/
 /** "Artikel 3" with nothing else on the line. */
 const BARE_ARTICLE_RE = /^Artikel\s+(?:[Xx]?\d+[a-z]?|[IVXL]+)$/
+
+/** „Art. 4" with nothing else on the line. */
+const ART_ALONE_RE = /^Art\.\s*\d+[a-z]?\.?$/
 
 const ARTICLE_ALONE_RE = /^(Artikel\s+(?:\d+[a-z]?|[IVXL]+)\.?)$/
 /**
@@ -2388,20 +2391,23 @@ function nextTexts<T>(lines: readonly T[], i: number, textOf: (line: T) => strin
  * the name would but is a qualifier, and stopping at anything that opens a
  * provision.
  */
-function candidateLines(lines: readonly AnnexLine[], edges: ColumnEdges, lawNames: readonly string[] = []): { candidates: BoundaryCandidate[]; roles: Map<number, Role> } {
+function candidateLines(lines: readonly AnnexLine[], edges: ColumnEdges, articles: readonly DraftArticle[], lawNames: readonly string[] = []): { candidates: BoundaryCandidate[]; roles: Map<number, Role> } {
   const candidates: BoundaryCandidate[] = []
   const roles = new Map<number, Role>()
 
   for (const [i, line] of lines.entries()) {
     if (roles.has(i)) continue
-    const text = headingText(line, edges)
+    // „Textgegenüberstellung –" and „Wehrgesetz 2001" set as two runs, one on each side of the gutter.
+    const across = line.spanning ?? (/^Textgegenüberstellung\s*[–-]$/.test(line.left) && line.right ? `${line.left} ${line.right}` : null)
+    const text = across ?? headingText(line, edges)
     if (text === null) continue
     if (!line.spanning && articleOverAbsatz(text, nextTexts(lines, i, line.left ? (l) => l.left : (l) => l.right))) continue
     // A law's bare name across both columns, or the same in each, where the
     // document heads its laws so (`AnnexLayout`) — titled as the draft names
     // it, which is what `resolveBoundaries` holds it against.
     const named = line.spanning || line.left === line.right ? lawNamed(text, lawNames, line.spanning !== null) : null
-    const candidate = candidateOf(text) ?? (named ? { text: normalizeText(text), numeral: null, title: named } : null)
+    const byName = across ? candidateByName(across, articles) : null
+    const candidate = candidateOf(text) ?? (named ? { text: normalizeText(text), numeral: null, title: named } : null) ?? byName
     if (!candidate) {
       if (line.spanning) roles.set(i, { role: 'heading' })
       continue
@@ -2410,11 +2416,13 @@ function candidateLines(lines: readonly AnnexLine[], edges: ColumnEdges, lawName
     // provision, not of a heading. Only the bare "Artikel 3" is taken from
     // one — an annex that leaves the other cell empty at a boundary does
     // print it bare (2026-09-09).
-    const oneSided = !line.spanning && line.left !== line.right
+    const oneSided = !across && line.left !== line.right
     if (oneSided && !BARE_ARTICLE_RE.test(text)) continue
     if (!line.spanning && candidate.numeral === null && midSentence(text, lines[i - 1])) continue
 
     const at = candidates.length
+    // „Art. 4" in one column over the law's name (529 d.B. XXVIII): the heading's, not the end of the § above.
+    if (candidate === byName && !roles.has(i - 1) && ART_ALONE_RE.test(headingText(lines[i - 1] ?? line, edges) ?? '')) roles.set(i - 1, { role: 'title', at })
     if (candidate.numeral !== null && !candidate.title) {
       for (let j = i + 1; j < lines.length; j++) {
         const next = headingText(lines[j]!, edges)
@@ -2784,7 +2792,7 @@ export function parseAnnexPdf(pages: readonly AnnexPage[], articles: readonly Dr
     for (const line of p.lines) frameOf.set(line, frame)
   }
 
-  const { candidates, roles } = candidateLines(lines, edges, layout.lawsByName ? articles.flatMap((a) => (a.title ? [a.title] : [])) : [])
+  const { candidates, roles } = candidateLines(lines, edges, articles, layout.lawsByName ? articles.flatMap((a) => (a.title ? [a.title] : [])) : [])
   const resolution = resolveBoundaries(candidates, articles)
 
   const sections: { article: DraftArticle | null; opened: boolean; lines: AnnexLine[] }[] = [

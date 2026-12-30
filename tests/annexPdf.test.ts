@@ -1226,6 +1226,35 @@ describe('what looks like a provision but is not', () => {
     expect(parsed.rows.find((r) => r.gld === 'Artikel I')!.proposed).toBe('Artikel I (Verfassungsbestimmung) (1) Das gilt bis 31. Dezember 2036.')
   })
 
+  // The Wehrdienstreformgesetz's annex (RIS 05224132) heads each of its five
+  // laws „Textgegenüberstellung – <Name>", the first one set as two runs, one
+  // on each side of the gutter; 529 d.B. XXVIII heads its last with the bare
+  // name, „Art. 4" in the right column over it. Both annexes were refused.
+  it('divides the laws where a heading across the annex is one\'s name alone', () => {
+    const articles = draft({ n: '1', title: 'Änderung des Wehrgesetzes 2001' }, { n: '2', title: 'Änderung des Heeresgebührengesetzes 2001' }, { n: '3', title: 'Änderung des Allgemeinen Sozialversicherungsgesetzes' })
+    const read = (last: string) => parseAnnexPdf([pageOf([
+      ...page([{ y: 760, left: 'Textgegenüberstellung –', right: 'Wehrgesetz 2001' }]).items,
+      ...headerPage().items,
+      ...page([{ y: 700, left: '§ 6. Der Dienstgrad ist alt.', right: '§ 6. Der Dienstgrad ist neu.' }]).items,
+      { x: 300, y: 660, width: 260, text: 'Textgegenüberstellung – Heeresgebührengesetz 2001' },
+      ...page([{ y: 640, left: '§ 6. Die Besoldung ist alt.', right: '§ 6. Die Besoldung ist neu.' }]).items,
+      ...page([{ y: 620, right: 'Art. 3' }]).items,
+      { x: 300, y: 606, width: 260, text: last },
+      ...page([{ y: 580, left: '§ 823. Es gilt das Alte.', right: '§ 823. Es gilt das Neue.' }]).items,
+    ])], articles)
+    const parsed = read('Allgemeines Sozialversicherungsgesetz')
+    expect(parsed.refusal).toBeNull()
+    expect(parsed.rows.filter((r) => r.kind === 'pair').map((r) => [r.law, r.gld, r.proposed])).toEqual([
+      ['Änderung des Wehrgesetzes 2001', '§ 6.', '§ 6. Der Dienstgrad ist neu.'],
+      ['Änderung des Heeresgebührengesetzes 2001', '§ 6.', '§ 6. Die Besoldung ist neu.'],
+      ['Änderung des Allgemeinen Sozialversicherungsgesetzes', '§ 823.', '§ 823. Es gilt das Neue.'],
+    ])
+    // A part of a sentence, or another law's name, divides nothing.
+    for (const other of ['das Allgemeine Sozialversicherungsgesetz geändert werden', 'Gewerbliches Sozialversicherungsgesetz']) {
+      expect(read(other).refusal).toContain('überspringt ein Gesetz')
+    }
+  })
+
   // BWG § 19a (RIS 70112EBB): „… keine qualifizierte Zweigstelle eines
   // ausländischen Kreditinstituts gemäß" over „§ 19b.". The citation opened
   // a § 19b, and § 19a ended at „gemäß" without its Abs. 2 and 3.
@@ -1817,8 +1846,8 @@ describe('a package that heads its laws by their bare names (Salzburg, 26.10.202
       ['Salzburger Nächtigungsabgabengesetz', '§ 11. (1) Die Abgabe ist jährlich zu entrichten.'],
       ['Benützungsgebührengesetz', '§ 11. (1) Die Gebühr wird fällig. Sonst später.'],
     ])
-    // Without the layout, the package is refused and read as one.
-    expect(read({}).refusal).not.toBeNull()
+    // Without the layout the exact name across both columns opens a law too (`candidateByName`).
+    expect(read({}).rows).toEqual(parsed.rows)
   })
 
   // 34728 prints each law's name in each column, the Land in front, and its

@@ -70,6 +70,30 @@ export function candidateOf(line: string): BoundaryCandidate | null {
   return null
 }
 
+/** „Textgegenüberstellung – ", „Textgegenüberstellung ", „Änderung ": what stands before a law's name in its heading. */
+const BEFORE_NAME_RE = /^(?:Textgegenüberstellung\s*(?:[–:-]\s*)?|Änderung\s+)/
+
+/**
+ * A heading across the annex that is one law's name and nothing else, held
+ * against the laws the draft amends: „Textgegenüberstellung –
+ * Heeresdisziplinargesetz 2014" (Wehrdienstreformgesetz, RIS 05224132),
+ * „Suchtgift-Grenzmengenverordnung" (950186EA), „Allgemeines
+ * Sozialversicherungsgesetz" (529 d.B. XXVIII). Neither has the word
+ * „Artikel" or „Änderung des" for `candidateOf`, and the annex was refused
+ * for not dividing the draft's laws. Every word of the name has to be the
+ * Artikel's, no more and no less; a part of a sentence is none („das
+ * Familienlastenausgleichsgesetz 1967 geändert werden", 04AE704E). The caller
+ * asks only of a line that belongs to no column, and a draft of one law has
+ * nothing to divide.
+ */
+export function candidateByName(line: string, articles: readonly DraftArticle[]): BoundaryCandidate | null {
+  const text = normalizeText(line)
+  const title = text.replace(BEFORE_NAME_RE, '')
+  const amending = articles.filter((a) => a.title && a.amends)
+  if (amending.length < 2 || !/^\p{Lu}/u.test(title) || /\b(?:geändert|aufgehoben|erlassen)\b/.test(title)) return null
+  return pickClearWinner(amending, title, (a) => a.title!, 1) ? { text, numeral: null, title } : null
+}
+
 export interface BoundaryResolution {
   /** Candidate index → the draft Artikel it opens. Refused candidates are absent. */
   accepted: Map<number, DraftArticle>
