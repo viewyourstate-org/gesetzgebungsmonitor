@@ -42,7 +42,8 @@ import { formatDateDe } from '#shared/utils/format'
 import { diffLawUnits, summarizeDiff } from '../diff/lawDiff'
 import { lawInForce, paragraphByPhrase, paragraphText } from './landKons'
 import { amendedLawsOf, bareLawName, columnParagraphs, cutShort, draftDeletes, joinLines, mergeParagraphs, onlyElided, onlyListed, packageArticles, paraId, renamedTo, renumberingsOf, replacementsOf, tguParagraphKey, searchPhrase, standsInRis, strikesOmitted, tguLines, tguParagraphs, tguUnits, withDocumentMarks, withHeadings, withoutDivision, withRenumberings, type ColumnRow, type TguParagraph, type TguReading } from './landTgu'
-import { withoutStampRuns } from './texts/signatureStamp'
+import { headLines } from './texts/pageHead'
+import { isWienStampLine, withoutStampRuns } from './texts/signatureStamp'
 import { draftSource, isMailTitle, landPdfBytes, pagesOfBytes, type PagesReader } from './texts/read'
 import { lawBlocksFromPdfPages } from './draftPdfLaw'
 import type { TextBlock } from '../lawtext/lawUnits'
@@ -332,8 +333,31 @@ export function withFullStops(page: AnnexPage): AnnexPage {
 /** What goes on after a § cited at a line's start: „;", „,", „Abs 2", „Z 3", „lit. a", a word in lower case. */
 const CITED_BY_RE = /^\s*(?:[,;:)]|Abs\b|Abs\.|Z\s|Satz\b|lit\.|\p{Ll})/u
 
-/** Wien's running head on every page: „Seite 1 von 2", the Zahl „821297/2026", the date. */
-const WIEN_HEAD_RE = /^(?:Seite \d+ von \d+|\d+\/\d{4}|\d{1,2}\. (?:Jänner|Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember) \d{4})$/
+/** The label over the §§ an Anweisung changes: „Art. I Z 2:", „Art. I Z 12 bis 14:", on a line of its own. */
+const WIEN_LABEL_RE = /^Art\. [IVX]+ Z \d+[a-z]?(?:(?:,| bis| und) \d+[a-z]?)*:$/
+
+/**
+ * A page of Wien's without its running head (`headLines`), its foot and its
+ * signature, whole lines at the page's edges, and without the labels over its
+ * §§, which read as the last words of the § above. Read text run by text run
+ * until 30.12.2026, a day inside a sentence went as well, for a justified
+ * line sets it as a run of its own: „… Aufzeichnungen, die vor dem
+ * [1. Jänner 2027] geführt wurden" (Pflanzenschutzmittelgesetz § 5, 2026003)
+ * — while „GZ: … Stand: …" stayed in each § over a page's end.
+ */
+export function withoutWienHead<P extends { items: readonly { text: string; x: number; y: number }[] }>(page: P): P {
+  const rows: { y: number; items: P['items'][number][] }[] = []
+  for (const item of page.items.filter((i) => i.text.trim() !== '').sort((a, b) => b.y - a.y)) {
+    const row = rows.at(-1)
+    if (row && row.y - item.y < 2) row.items.push(item)
+    else rows.push({ y: item.y, items: [item] })
+  }
+  const texts = rows.map((row) => row.items.sort((a, b) => a.x - b.x).map((i) => i.text.trim()).join(' '))
+  const head = headLines(texts)
+  const last = texts.findLastIndex((text) => !isWienStampLine(text) && !headLines([text]))
+  const out = new Set(rows.filter((_, k) => k < head || k > last || WIEN_LABEL_RE.test(texts[k]!)).flatMap((row) => row.items))
+  return out.size ? { ...page, items: page.items.filter((i) => !out.has(i)) } : page
+}
 
 /**
  * The page Wien's Textgegenüberstellung starts on: the first that carries
@@ -363,7 +387,7 @@ async function readWien(detail: LandDraftRecord, _draftPagesOf?: PagesReader, by
   if (!doc || !url) return NO_TGU
   const bytes = await bytesOf(url)
   const all = await pagesOf(bytes)
-  const pages = all.map((p) => ({ ...p, items: p.items.filter((i) => !WIEN_HEAD_RE.test(i.text.trim())) }))
+  const pages = all.map((p) => withoutPageNumber(withoutWienHead(p)))
   const start = wienTguStart(pages)
   if (start < 0) return NO_TGU_IN_DRAFT
   // The draft's own text stands in front of the Textgegenüberstellung, in the same PDF.

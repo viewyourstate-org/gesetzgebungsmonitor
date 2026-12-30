@@ -37,7 +37,7 @@ const { pagesOf } = vi.mocked(await import('../server/utils/annex/annexPdfPages'
 const { parseAnnexPdf } = vi.mocked(await import('../server/utils/annex/annexPdf'))
 const { tguPages } = vi.mocked(await import('../server/utils/laender/landTguPdf'))
 const { colourTguReading } = vi.mocked(await import('../server/utils/laender/landTguColour'))
-const { compareTgu, continuesParagraph, lawBetween, ooeColumnPages, sideBySide, withFullStops, withoutPageNumber } = await import('../server/utils/laender/landTguService')
+const { compareTgu, continuesParagraph, lawBetween, ooeColumnPages, sideBySide, withFullStops, withoutPageNumber, withoutWienHead } = await import('../server/utils/laender/landTguService')
 
 const LAW = 'Kärntner Beispielgesetz'
 const detail = (title = `Gesetz, mit dem das ${LAW} geändert wird`): LandDraftDetail => ({
@@ -405,6 +405,17 @@ describe('two-column documents for the federal reader (26.10.2026)', () => {
   it('leaves a § cited at a line\'s start without a full stop, and gives one to a § whose Absatz begins beside it', () => {
     const out = withFullStops(page(run('§ 15g', 460, 289, 23), run(';', 483, 289, 3), run('§ 64', 446, 260, 20), run('(1) Der Antrag ist schriftlich zu stellen.', 470, 260)))
     expect(out.items.map((i) => i.text)).toEqual(['§ 15g', ';', '§ 64.', '(1) Der Antrag ist schriftlich zu stellen.'])
+  })
+
+  // Wien's Tierhaltegesetz (2026012) and Pflanzenschutzmittelgesetz (2026003): the head stood in each § over a page's end, and a day set as a run of its own left its sentence.
+  it('takes Wien\'s running head, foot and signature out by whole lines at the page\'s edges, and no day out of a sentence', () => {
+    const out = withoutWienHead(page(run('GZ: 1083557-2026', 85, 554), run('2 von 9', 727, 554), run('Stand: 16. Dezember 2026', 85, 539), run('Geltende Fassung', 212, 498),
+      run('Aufzeichnungen, die vor dem', 85, 480), run('1. Jänner 2027', 240, 480), run('geführt wurden, bis', 310, 480), run('31. Dezember 2027', 85, 468), run('gelten nicht.', 85, 456), run('Art. I', 105, 440), run('Z 12 bis 14:', 131, 440), run('§ 5a.', 85, 425),
+      run('Dieses Dokument wurde amtssigniert.', 138, 316), run('Diese Amtssignatur gilt für Wien als Gemeinde und Land.', 138, 302), run('', 85, 60)))
+    expect(out.items.map((i) => i.text)).toEqual(['Geltende Fassung', 'Aufzeichnungen, die vor dem', '1. Jänner 2027', 'geführt wurden, bis', '31. Dezember 2027', 'gelten nicht.', '§ 5a.', ''])
+    // 2026003's „MA58-1668854-2025 | 1 von 3", 2026009's three lines, and 2026008's foot, one run a word.
+    expect(withoutWienHead(page(run('MA58-1668854-2025', 85, 554), run('1 von 3', 727, 554), run('Stand: 18.03.2026', 85, 539), run('§ 5.', 85, 500))).items.map((i) => i.text)).toEqual(['§ 5.'])
+    expect(withoutWienHead(page(run('Seite 1 von 2', 705, 554), run('821297/2026', 85, 539), run('15. September 2026', 85, 524), run('§ 2.', 85, 500), run('Seite', 708, 49), run('1', 735, 49), run('von', 744, 49), run('1', 765, 49))).items.map((i) => i.text)).toEqual(['§ 2.'])
   })
 
   // Read as text, the page number ended the § above it: „… in Kraft. 3" (18093), „… nicht über7" (18192).
