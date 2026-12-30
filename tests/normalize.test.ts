@@ -89,6 +89,19 @@ describe('the two law parsers read a marked-up word the same way', () => {
   })
 })
 
+describe('normalizeText — a degree sign where Word had a non-breaking space (30.12.2026)', () => {
+  it('reads the citation it stands in', () => {
+    // 174/ME and 226/ME XXVII.
+    expect(normalizeText('In §°93 Abs.°2 Z°6 entfällt')).toBe('In § 93 Abs. 2 Z 6 entfällt')
+    expect(normalizeText('Verordnung°(EU)°Nr.°600/2014, ABl.°Nr.°L°173')).toBe('Verordnung (EU) Nr. 600/2014, ABl. Nr. L 173')
+    expect(normalizeText('Der 5.°Abschnitt des 1.°Hauptstücks entfällt.')).toBe('Der 5. Abschnitt des 1. Hauptstücks entfällt.')
+  })
+
+  it('leaves a degree', () => {
+    for (const t of ['bei 20 °C', 'bei 20°C', 'mit 30°)', 'Grad Celsius (°C)', 'Gesamthärte°dH', '45° (Neigung)']) expect(normalizeText(t)).toBe(t)
+  })
+})
+
 describe('compareKey', () => {
   it('ignores hyphenation, because the two sources set it differently', () => {
     // Parliament's HTML carries a soft hyphen where the Bundesgesetzblatt has

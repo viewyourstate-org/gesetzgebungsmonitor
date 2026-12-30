@@ -12,6 +12,17 @@ import { FIGURE_MARK, withoutFigures } from '../../../shared/utils/figureMark'
 // ---------------------------------------------------------------------------
 
 /**
+ * „In §°93 Abs.°2 Z°6 entfällt …", „Verordnung°(EU)°Nr.°600/2014": Word's
+ * mark for a non-breaking space, printed. Read as a sign it glued a citation
+ * into one word, and 174/ME and 226/ME XXVII showed instructions the Vorlage
+ * kept word for word as gone and as new. Only after „§", a letter, a point or
+ * a bracket and before a digit or a bracket, or between a point or a bracket
+ * and a letter: a degree follows a number („20 °C") or stands between letters
+ * („Gesamthärte°dH").
+ */
+const DEGREE_AS_SPACE_RE = /(?<=[\p{L}.§)])°(?=[\d(])|(?<=[.)])°(?=\p{L})/gu
+
+/**
  * Typographic normalisation; keeps words, drops layout noise.
  *
  * **The format characters go, since 19.11.2026** (`\p{Cf}`: the soft
@@ -25,11 +36,15 @@ import { FIGURE_MARK, withoutFigures } from '../../../shared/utils/figureMark'
  * zero-width space is the one that is a boundary, so it becomes a space.
  *
  * An en dash becomes a hyphen, and the page shows it as one, on every path.
+ *
+ * A degree sign where Word had a non-breaking space becomes the space
+ * (`DEGREE_AS_SPACE_RE`, 30.12.2026).
  */
 export function normalizeText(t: string, printedQuotes = false): string {
   return t
     // eslint-disable-next-line no-irregular-whitespace -- the NBSP in the class is what this line replaces
     .replace(/ /g, ' ')
+    .replace(DEGREE_AS_SPACE_RE, ' ')
     .replace(/[‑–‒]/g, '-')
     .replace(/\u200b/g, ' ')
     .replace(/\p{Cf}/gu, '')
