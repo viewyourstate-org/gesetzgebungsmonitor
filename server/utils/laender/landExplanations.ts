@@ -363,6 +363,23 @@ function isSubHeading(line: string, above: string): boolean {
   return !own.article && !own.several
 }
 
+/*
+ * „Zu Abs. 1 Z 10 ist festzuhalten, dass Schlichtungsverfahren gemäß § 56
+ * …": a sentence of the entry it stands in, at the start of a line — read as
+ * a heading, it took the rest of § 55's Begründung to the § it cites. One
+ * that names another § than the entry's, or below „Zu Z 3:" another Ziffer,
+ * explains that one, and opens its own.
+ */
+const REMARK_RE = /^Zu\s+[^:(]{1,40}?\s(?:ist|wird)\s[^:(]{0,40}?(?:festzuhalten|festgehalten|auszuführen|anzuführen|anzumerken|angemerkt|zu bemerken|bemerkt|zu betonen|klargestellt|präzisiert)\b/
+function isRemark(line: string, above: string): boolean {
+  if (!REMARK_RE.test(line)) return false
+  const address = line.split(/\s(?:ist|wird)\s/)[0]!
+  const paras = headingParas(above)
+  if (!headingParas(address).every((p) => paras.includes(p))) return false
+  const ziffern = headingZiffern(above)
+  return !isBareZiffer(above) || headingZiffern(address).every((z) => ziffern.includes(z))
+}
+
 /** „Zu Z 3:", „Zu Z 1 lit a:", „Zu Z 1 („Drittstaat mit hohem Risiko“):", „Zu den Z 2 und 3:" — Ziffern, and no § and no Artikel of their own. */
 function isBareZiffer(line: string): boolean {
   if (!/^Zu\s+(?:den\s+)?Z(?:iffer)?n?\.?\s*\d/.test(line) || headingParas(line).length) return false
@@ -430,10 +447,10 @@ function particularOf(lines: readonly Line[], entry: RegExp): ParticularExplanat
     particular.push({ article: own.several ? null : mark, paras: headingParas(current.heading), heading: current.heading, text })
   }
   let headingOpen = false
-  const ziffern = ziffernOfParagraphs(body.map((l) => l.text).filter((t) => entry.test(t)))
+  const ziffern = ziffernOfParagraphs(body.map((l) => l.text).filter((t) => entry.test(t) && !REMARK_RE.test(t)))
   for (const l of body) {
     const line = l.text
-    if (current && (isSubHeading(line, current.heading) || (ziffern && isBareZiffer(line) && paragraphAlone(current.heading)))) {
+    if (current && (isSubHeading(line, current.heading) || isRemark(line, current.heading) || (ziffern && isBareZiffer(line) && paragraphAlone(current.heading)))) {
       headingOpen = false
       current.lines.push(l)
       continue

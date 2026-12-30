@@ -234,6 +234,24 @@ describe('parseLandExplanations — the Landesregierung\'s motion ends a Vorlage
   })
 })
 
+describe('parseLandExplanations — „Zu Abs. 1 Z 10 ist festzuhalten, dass …"', () => {
+  const entriesOf = (...lines: string[]) =>
+    parseLandExplanations([['Erläuterungen', 'I. Allgemeiner Teil', 'Die Novelle passt an.', 'II. Besonderer Teil', ...lines].join('\n')])!.particular.map((e) => [e.heading, e.paras, e.text.join(' ')])
+
+  it('is a sentence of the entry it stands in, not a heading of the § it cites', () => {
+    // Burgenland c372f0ea, the Vorlage: the rest of § 55's Begründung stood at § 56.
+    expect(entriesOf('Zu § 55:', 'Abs. 1 soll die Richtlinien umsetzen.', 'Zu Abs. 1 Z 10 ist festzuhalten, dass Schlichtungsverfahren gemäß § 56 von der oder dem', 'Gleichbehandlungsbeauftragten durchgeführt werden.', 'Zu § 56:', 'Das Verfahren.')).toEqual([
+      ['Zu § 55:', ['55'], 'Abs. 1 soll die Richtlinien umsetzen. Zu Abs. 1 Z 10 ist festzuhalten, dass Schlichtungsverfahren gemäß § 56 von der oder dem Gleichbehandlungsbeauftragten durchgeführt werden.'],
+      ['Zu § 56:', ['56'], 'Das Verfahren.'],
+    ])
+  })
+
+  it('explains the § or the Ziffer it names where the entry above is another\'s', () => {
+    expect(entriesOf('Zu § 19:', 'Erstens.', 'Zu § 20 ist festzuhalten, dass es bleibt.').map((e) => e[1])).toEqual([['19'], ['20']])
+    expect(entriesOf('Zu Z 3:', 'Erstens.', 'Zu Z 4 ist zu bemerken, dass es bleibt.', 'Zu Z 5:', 'Drittens.')).toHaveLength(3)
+  })
+})
+
 describe('parseLandExplanations — what is printed behind the last entry', () => {
   const lastOf = (...behind: string[]) =>
     parseLandExplanations([['Erläuterungen', 'I. Allgemeiner Teil', 'Die Novelle passt an.', 'II. Besonderer Teil', 'Zu Art. II (Inkrafttreten):', 'Diese Bestimmung regelt das Inkrafttreten.', ...behind].join('\n')])!.particular.at(-1)!.text.join(' ')
