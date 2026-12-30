@@ -499,7 +499,7 @@ Kurzinhalt, Würdigung).
 | Tirol | Gesetzblatt | Link zur Vorlage | vorhanden | alle 89 mit Link in `Materialien` |
 | Tirol | Gesetzblatt | EU‑Richtlinie | fehlt ganz oder teils | 16 von 89; leer trotz Umsetzung drei: LGBl. Nr. 73/2024, 70 und 71/2026 (17. und 18.08.2026). Seither vier umsetzende Gesetze, alle mit ausgefülltem Feld |
 | Vorarlberg | Gesetzblatt | Link zur Vorlage | fehlt ganz oder teils | alle 31 mit der Nummer, nur eines mit Link |
-| Vorarlberg | Gesetzblatt | EU‑Richtlinie | vorhanden | 7 von 31; leer trotz Umsetzung nur LGBl. Nr. 58/2026, kundgemacht am Tag vor der Zählung |
+| Vorarlberg | Gesetzblatt | EU‑Richtlinie | vorhanden | 7 von 31; leer trotz Umsetzung nur LGBl. Nr. 58/2026, kundgemacht am 23.12.2026 |
 | Wien | Gesetzblatt | Link zur Vorlage | vorhanden | alle 63 mit Link in `Materialien` |
 | Wien | Gesetzblatt | EU‑Richtlinie | vorhanden | 19 von 63; kein Gesetz gefunden, das eine Richtlinie umsetzt und das Feld leer lässt |
 | Wien | Entwurf mit Frist | Ende der Frist | vorhanden | beim Entwurf, solange er im Netz steht (Abschnitt 3, Begutachtung, „Bleibt alles auffindbar?“) |

@@ -406,7 +406,7 @@ const RUNDSCHREIBEN = {
   href: 'https://www.bundeskanzleramt.gv.at/dam/jcr:19904ea2-ee81-44ef-a3dd-1c779bf9cc58/rs_2026-0-118-013_richtlinien-umsetzungsdefizit_nb.pdf',
 }
 /** What the Bund and the Länder publish: the reading all three parts rest on. */
-const QUELLE_BESTAND: VisionLinkText = ['Was Bund und Länder veröffentlichen, hat der Gesetzgebungsmonitor vom 23. bis 29.12.2026 an ihren Seiten und Registern und an früheren Lesungen geprüft. Die Gesetzblätter, die Entwürfe des Bundes und die Einträge auf data.gv.at sind am 30.12.2026 noch einmal gezählt.']
+const QUELLE_BESTAND: VisionLinkText = ['Was Bund und Länder veröffentlichen, hat der Gesetzgebungsmonitor vom 23. bis 29.12.2026 an ihren Seiten und Registern und an früheren Lesungen geprüft, die Regierungsvorlagen Vorarlbergs am 30.12.2026. Die Gesetzblätter, die Entwürfe des Bundes und die Einträge auf data.gv.at sind am 30.12.2026 noch einmal gezählt.']
 
 /** The sources of a part, folded at its end. */
 export const VISION_QUELLEN: Readonly<Record<VisionTeil, readonly VisionLinkText[]>> = {
@@ -455,7 +455,7 @@ export const VISION_QUELLEN: Readonly<Record<VisionTeil, readonly VisionLinkText
       ...QUELLE_BESTAND,
       ' Für die Häkchen beim Gesetzblatt sind alle Gesetze von Bund und Ländern seit 01.10.2024 im RIS gezählt, am 30.12.2026. Die Einträge auf ',
       { label: 'data.gv.at', href: 'https://www.data.gv.at' },
-      ' sind abgefragt am 30.12.2026, ebenso die Entwürfe des Bundes im RIS, die Felder des RIS und bei EUR‑Lex, © Europäische Union, die Meldungen zur Richtlinie (EU) 2023/2413; die älteren Gesetzblätter im RIS am 25.12.2026. Wie Ministerien und Länder dem Bundeskanzleramt ihre Umsetzung melden (Datenbank EUREP), beschreibt ein ',
+      ' sind abgefragt am 30.12.2026, ebenso die Entwürfe des Bundes im RIS und bei EUR‑Lex, © Europäische Union, die Meldungen zur Richtlinie (EU) 2023/2413; die Felder des RIS und seine älteren Gesetzblätter am 25.12.2026. Wie Ministerien und Länder dem Bundeskanzleramt ihre Umsetzung melden (Datenbank EUREP), beschreibt ein ',
       RUNDSCHREIBEN,
       ' vom 20.08.2026. Nach Standards und Vorbildern für das Mitreden haben wir am 23.12.2026 in 50 Staaten Europas gesucht, nicht überall gleich gründlich. Feste Stufen für die Antwort auf eine Anregung fanden wir in Estland, Kosovo, Kroatien, Lettland, Serbien, der Slowakei und Tschechien.',
     ],

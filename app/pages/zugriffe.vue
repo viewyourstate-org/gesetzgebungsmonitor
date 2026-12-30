@@ -555,9 +555,9 @@ const KLASSE_ENTFALLEN = new Set(['so-funktionierts', 'eu-wege', 'datenlage'])
 
         <ProseSection v-if="stats.seit" id="herkunft" heading="Woher Besuche kommen">
           <p>
-            Hier stehen höchstens zwanzig Domains, jede ab fünf Besuchen, damit
-            ein einzelner Link von einer privaten Seite nicht auftaucht. Gezählt sind nur Besuche
-            über einen Link: Wer über ein Lesezeichen oder eine App kommt, fehlt
+            Hier stehen höchstens die zwanzig häufigsten Domains, jede ab fünf
+            Besuchen, damit ein einzelner Link von einer privaten Seite nicht
+            auftaucht. Gezählt sind nur Besuche über einen Link: Wer über ein Lesezeichen oder eine App kommt, fehlt
             hier. Interne Adressen, etwa aus dem Intranet oder einem
             Besprechungsraum einer Organisation, sind nicht aufgeführt, soweit
             sie als solche erkennbar sind. Diese Besuche zählen bei den
