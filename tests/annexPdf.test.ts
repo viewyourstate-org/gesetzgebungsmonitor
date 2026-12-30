@@ -1294,6 +1294,21 @@ describe('what looks like a provision but is not', () => {
     expect(rows[0]!.proposed).toContain('(2) Die FMA hat die Einstufung jährlich zu überprüfen.')
   })
 
+  // Patentamtsgebührengesetz (RIS 5C1E82D6): the left column drops the full
+  // stop of § 11's last Ziffer, and both its Ziffern headed § 12.
+  it('leaves a Ziffer without its full stop to the § above', () => {
+    const rows = parse([page([
+      { y: 714, left: '§ 11. Die Gebühren betragen für:', right: '§ 11. Die Gebühren betragen für:' },
+      { y: 700, left: '1. die Übermittlung der Anmeldung 50 Euro,', right: '1. die Übermittlung der Anmeldung 55 Euro,' },
+      { y: 686, left: '2. die Einleitung der Phase 50 Euro', right: '2. die Einleitung der Phase 55 Euro.' },
+      { y: 672, left: '§ 12. Die Gebühr beträgt 50 Euro.', right: '§ 12. Die Gebühr beträgt 70 Euro.' },
+    ])])
+    expect(rows.map((r) => r.current)).toEqual([
+      '§ 11. Die Gebühren betragen für: 1. die Übermittlung der Anmeldung 50 Euro, 2. die Einleitung der Phase 50 Euro',
+      '§ 12. Die Gebühr beträgt 50 Euro.',
+    ])
+  })
+
   // Sanierungs- und Abwicklungsgesetz (RIS 177344D8): the schedules stood as
   // text of the last §, the Vollziehung.
   it('opens a schedule headed by the § it belongs to, and none on a citation of one', () => {

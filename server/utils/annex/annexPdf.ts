@@ -1419,6 +1419,15 @@ function isContentsEntry(gld: string | null, text: string): boolean {
  * Rechtspflegergesetz — and those are headings (measured 26.10.2026).
  */
 const BODY_LINE_RE = /^\s*(?:\(\d+[a-z]*\)|\(Anm\b)/
+/**
+ * A Ziffer that goes on in lower case, not centred, is an item of the § above:
+ * „2. die Einleitung der nationalen Phase pro Schutzrecht 50 Euro", printed
+ * without its full stop, went from § 11 of the Patentamtsgebührengesetz to
+ * § 12 as its heading (RIS 5C1E82D6). The BAO's „1a. besondere Befugnisse" is
+ * centred, and a heading. „1. bis 3" without its „…" is left alone: in § 1 of
+ * the UVP-G (C3EB7091) the gate counts it as text the RIS does not hold.
+ */
+const ITEM_LINE_RE = /^\s*\d+[a-z]*\.\s+(?!bis\b)\p{Ll}/u
 
 /**
  * „(zu § 61 Abs. 5 und 5a)": the §§ a schedule names itself by, on the line
@@ -2126,7 +2135,7 @@ function unitsOfColumn(lines: readonly ColumnLine[], contents: ContentsLines, la
       // edge is body text, unless a centred heading's.
       // „entfällt", centred where the § above is repealed, is never a heading (22320, L-VBG § 8).
       const shaped = centredLayout ? onAxis(last, line) && !REPEALED_RE.test(last.text.trim()) : !(last.wrapped && !last.centred)
-      if ((!shaped && !continued) || SENTENCE_END.test(last.text) || BODY_LINE_RE.test(last.text)) break
+      if ((!shaped && !continued) || SENTENCE_END.test(last.text) || BODY_LINE_RE.test(last.text) || (ITEM_LINE_RE.test(last.text) && !last.centred)) break
       if (current.parts.at(-2) === current.opener && NAMES_ITS_PARAGRAPHS_RE.test(last.text)) break
       // A line at the body margin under a line that ran to the edge —
       // neither centred, the upper one ending no sentence — is where that
