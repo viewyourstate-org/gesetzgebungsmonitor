@@ -422,15 +422,16 @@ export async function withRelated(fact: EuRechtResponse, gp: string, key: string
 /**
  * `withRelated` for a draft without a period of its own — a RIS record, a
  * Land's draft: the map of the period its Begutachtung began in
- * (`relatedPeriodOf`), not the running one's.
+ * (`relatedPeriodOf`), not the running one's. `day` is that beginning, or
+ * the day the draft is filed under where its Land gives none (`filedAt`).
  *
  * READ, NEVER BUILT. `getEuMap` only joins a store a prewarm build wrote
  * (`assembleFromStore` → `loadEuStore`); a period without one answers null
  * and the field stays off — no related lines, which is the honest answer
  * for a period nobody mapped. Nothing on this path reaches `buildEuMap`.
  */
-export async function withRelatedOfOwnPeriod(fact: EuRechtResponse, key: string, currentGp: string): Promise<EuRechtResponse> {
-  const period = relatedPeriodOf(fact.begutachtungStart, currentGp)
+export async function withRelatedOfOwnPeriod(fact: EuRechtResponse, key: string, day: string | null, currentGp: string): Promise<EuRechtResponse> {
+  const period = relatedPeriodOf(day, currentGp)
   if (!period) return fact
   const map = await withinBudget(getEuMap(period.gp), RELATED_BUDGET_MS)
   if (!map || (period.onlyIfRead && !map.read.includes(key))) return fact

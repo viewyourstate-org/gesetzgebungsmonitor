@@ -14,12 +14,13 @@ import type { EuRechtResponse } from '#shared/types'
 import { getLandEuRecht } from '../../../../utils/eu/landEuService'
 import { landKey } from '../../../../utils/eu/euMapStore'
 import { landDraftParams, withLandDraft } from '../../../../utils/laender/landRoute'
+import { filedAt } from '../../../../utils/laender/lgblSearch'
 
 export default defineEventHandler(async (event): Promise<EuRechtResponse> => {
   const { land, number } = landDraftParams(event)
   return withLandDraft(land, number, 'EU-Recht', async (detail) => {
     const fact = await getLandEuRecht(land, number, detail)
     // `related` from the EU map of the period the Begutachtung began in, never stored with the fact.
-    return await withRelatedOfOwnPeriod(fact, landKey(land, number), await getCurrentGp())
+    return await withRelatedOfOwnPeriod(fact, landKey(land, number), filedAt(detail.draft), await getCurrentGp())
   })
 })

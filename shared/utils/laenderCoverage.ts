@@ -28,7 +28,8 @@ export type CoverageRow = (typeof COVERAGE_ROWS)[number]
  * Per Land what its list lacks. A Land that is not here gives the list
  * everything it needs: Burgenland shows every draft since 2007 (it names no
  * start of the Begutachtung, so a draft stands at the end of its Frist),
- * Salzburg every draft since 2004 (closed ones by their start alone).
+ * Salzburg every draft since 2004 (closed ones by their start alone, or by
+ * the day its register took them in).
  */
 const LAND_LIST_GAP_DE: Readonly<Partial<Record<LandCode, string | readonly string[]>>> = {
   noe: gapDe('notPublished', 'abgeschlossene Entwürfe. Niederösterreich zeigt einen Entwurf nur, solange seine Begutachtung läuft.'),

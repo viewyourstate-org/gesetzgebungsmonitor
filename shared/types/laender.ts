@@ -208,8 +208,9 @@ export interface LandStage {
   older?: true
   /**
    * `suche`: found by the monitor's own search of the Landesgesetzblatt
-   * (`matchLgbl`), not recorded by the Land — the page says whose finding
-   * it is. Absent: the Land's own record.
+   * (`matchLgbl`, or the committed list of `lgblChecked.ts`), not recorded
+   * by the Land — the page says whose finding it is. Absent: the Land's own
+   * record.
    */
   via?: 'suche'
   /**
@@ -227,11 +228,12 @@ export interface LandStage {
    * or, `treffer`, as the search's one candidate with nothing in the texts
    * against it; or, `beschluss`, by Kärnten's chain (`ktnKundmachung`) or
    * Steiermark's (`lgblOfBeschluss`, 17.12.2026): the Beschluss date and
-   * the draft's title words, with no text compared.
+   * the draft's title words, with no text compared; or, `abgleich`, by the
+   * committed list, before a page is read.
    * Absent: not decided, and nothing is compared against it.
    */
   certainBy?: LandKundmachungCertainty
-  /** The title search's find, where the text decided on another. */
+  /** The title search's find, where the text (or, `abgleich`, the committed list) decided on another. */
   searched?: string
   /**
    * With `via: 'suche'`: the Landesgesetzblatt the Land's own line under the
@@ -912,7 +914,7 @@ export type LandDraftUncheckedReason = 'unassigned' | 'wording' | 'long' | 'draf
  * 27.12.2026 — the one that names the committee's report on the
  * Regierungsvorlage found for the draft (`bgldLawOfVorlage`); or — Salzburg's
  * drafts of before 2015, `abgleich`, 30.12.2026 — the one that fits best of
- * all of its years by title and text, checked once and committed
+ * all of the years around it by the text, checked once and committed
  * (`lgblChecked.ts`).
  */
 export type LandKundmachungCertainty = 'land' | 'vorlage' | 'verweis' | 'wortlaut' | 'kette' | 'treffer' | 'beschluss' | 'ausschussbericht' | 'abgleich'

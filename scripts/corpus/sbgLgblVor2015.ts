@@ -13,19 +13,27 @@
  * runs that stands in the draft, whichever is more. The second, because many
  * a draft's PDF brings its Erläuterungen and the law is the small part.
  *
- * DECIDED BY TEXT: a strength of at least 0.6, and either twice the next
- * one's, or, against each rival nearer than that, the runs of the draft
- * which only one of the two holds stand with the best (at least ten, and four
- * times the rival's), with no other year in its title. That tells apart the
- * Verordnungen set anew each year. On 30.12.2026 it decided 461 drafts: 286
- * the server's own reading had decided too, each the same, and 175 more,
- * which were read by title.
+ * DECIDED, by rules alone and never by a reading, a person's or a model's
+ * (`/ueber` says that ordinary software works out what a page shows):
  *
- * READ BY HAND (`byHand`, kept as it stands): the text was rewritten, or two
- * years' Verordnungen are the same but for a figure; draft and
- * Landesgesetzblatt were read side by side. What neither decides is
- * printed, and stays with the server's search. To add one, read the two and
- * put it into the file.
+ *  - `strong`: a strength of at least 0.6, and either twice the next one's,
+ *    or, against each rival nearer than that, the runs of the draft which
+ *    only one of the two holds stand with the best (at least ten or a tenth of
+ *    the draft's, and four times the rival's), with no other year in its
+ *    title.
+ *  - `rewritten`: a strength of at least 0.4, for a text the Landtag or the
+ *    Regierung rewrote. Its title shares a word with the draft's and names no
+ *    other year, no draft holds it by the first rule, and it has no rival of
+ *    more than half its strength, or is the first of them after the draft's
+ *    day: the Verordnungen set anew each year.
+ *
+ * A Gesetz's draft becomes a Landesgesetz only: its page says „Gesetz
+ * geworden", which an agreement under Art. 15a B-VG filed among them is not.
+ *
+ * Checked on 30.12.2026: the server's own reading had decided 286 of the
+ * strong ones, each the same; 71 drafts the first rule leaves were read side
+ * by side with their Landesgesetzblatt, and the second contradicts none of
+ * them. What neither decides is printed, and stays with the server's search.
  *
  * The drafts' PDFs come from the harness caches alone: Salzburg's site is
  * not asked for them in a row. What is not there is counted („fehlt"), and
@@ -34,11 +42,11 @@
  */
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import type { LandDraftKind } from '../../shared/types'
+import type { LandConsultation, LandDraftKind } from '../../shared/types'
 import { LGBL_AUTHENTIC_FROM } from '../../shared/utils/lgblCollections'
 import { DERIVED_CACHE } from '../../server/utils/cache/base'
 import { parseSalzburgRegister, salzburgDrafts, SALZBURG_REGISTERS } from '../../server/utils/laender/salzburg'
-import { filedAt, matchLgbl, namesOtherYear, type LgblEntry } from '../../server/utils/laender/lgblSearch'
+import { filedAsLaw, filedAt, lgblWords, matchLgbl, namesOtherYear, type LgblEntry } from '../../server/utils/laender/lgblSearch'
 import { draftSource, pagesOfBytes } from '../../server/utils/laender/texts/read'
 import { MIN_SHINGLES, shingles, VORLAGE_CONTAINED } from '../../server/utils/laender/vorlageMatch'
 import { argFlag } from '../lib/args'
@@ -67,6 +75,10 @@ const DAY_MS = 86_400_000
 const windowOf = (filed: string, byRegisterDay: boolean) => ({ from: Date.parse(filed) - (byRegisterDay ? 1000 : 90) * DAY_MS, to: Date.parse(filed) + 1100 * DAY_MS })
 /** A Landesgesetzblatt of fewer runs is a formula and a day: its share in a draft says nothing. */
 const MIN_LAW_RUNS = 60
+/** The runs that must stand with the best alone against a near rival (see the head): of a draft of a page, a share. */
+const toldFrom = (own: ReadonlySet<string>) => Math.min(10, own.size / 10)
+/** What a rewritten text must still share with its draft (see the head). */
+const REWRITTEN_FROM = 0.4
 
 async function pagesOf(url: string): Promise<string[]> {
   const key = createHash('sha1').update(url).digest('hex')
@@ -91,61 +103,82 @@ await pool(index.filter((e) => e.datum < '2018'), 3, async (entry) => {
 const searched = matchLgbl(drafts, index, '9999')
 
 interface Scored extends Text { strength: number }
-/** The best Landesgesetzblatt, where the texts decide (see the head). */
-function decided(own: ReadonlySet<string>, title: string, scored: readonly Scored[]): LgblEntry | null {
-  const [best, ...others] = scored
+interface Read { draft: LandConsultation; own: ReadonlySet<string>; scored: Scored[] }
+
+/** The best Landesgesetzblatt where the texts alone decide (`strong`, see the head). */
+function strong({ draft, own, scored: [best, ...others] }: Read): LgblEntry | null {
   if (!best || best.strength < VORLAGE_CONTAINED) return null
   const rivals = others.filter((o) => o.strength > best.strength / 2)
   if (!rivals.length) return best.entry
   const only = (a: Text, b: Text) => [...own].filter((run) => a.runs.has(run) && !b.runs.has(run)).length
-  const told = rivals.every((r) => only(best, r) >= 10 && only(r, best) <= only(best, r) / 4)
-  return told && !namesOtherYear(title, best.entry.titel) ? best.entry : null
+  const told = rivals.every((r) => only(best, r) >= toldFrom(own) && only(r, best) <= only(best, r) / 4)
+  return told && !namesOtherYear(draft.title, best.entry.titel) ? best.entry : null
 }
 
-const file = JSON.parse(readFileSync(FILE, 'utf8')) as { byText: Record<string, string>; byHand: Record<string, string> }
-const byText: [string, string][] = []
+/** The best Landesgesetzblatt of a draft whose text was rewritten (`rewritten`, see the head); `taken`: those a draft holds by the first rule. */
+function rewritten({ draft, scored: [best, ...others] }: Read, taken: ReadonlySet<string>): LgblEntry | null {
+  if (!best || best.strength < REWRITTEN_FROM || taken.has(best.entry.nr) || namesOtherYear(draft.title, best.entry.titel)) return null
+  const words = lgblWords(draft.title)
+  if (![...lgblWords(best.entry.titel)].some((w) => words.has(w))) return null
+  const rivals = others.filter((o) => o.strength > best.strength / 2 && !namesOtherYear(draft.title, o.entry.titel))
+  const from = draft.startedAt ? Date.parse(draft.startedAt) : null
+  const first = from !== null && best.at >= from && rivals.every((r) => r.at < from || r.at > best.at)
+  return !rivals.length || first ? best.entry : null
+}
+
+const kept = JSON.parse(readFileSync(FILE, 'utf8')) as Record<string, string>
+const found: Record<string, string> = {}
 const open: string[] = []
 const said: string[] = []
 const count: Record<string, number> = {}
 const tally = (key: string) => { count[key] = (count[key] ?? 0) + 1 }
-for (const d of drafts) {
-  const source = draftSource(d.documents, '', pagesOf)
-  const read = await source?.read().catch(() => null)
-  if (!read) {
+const read: Read[] = []
+for (const draft of drafts) {
+  const text = await draftSource(draft.documents, '', pagesOf)?.read().catch(() => null)
+  if (!text) {
     tally('fehlt')
-    if (file.byText[d.id]) byText.push([d.id, file.byText[d.id]!])
+    if (kept[draft.id]) found[draft.id] = kept[draft.id]!
     continue
   }
-  const own = shingles(lawText(read))
-  const { from, to } = windowOf(filedAt(d)!, d.fristGap === 'registerDay')
-  const scored: Scored[] = texts.filter((t) => t.at >= from && t.at <= to).map((t) => {
-    let both = 0
-    for (const run of t.runs) if (own.has(run)) both++
-    return { ...t, strength: Math.max(both / (own.size || 1), t.runs.size >= MIN_LAW_RUNS ? both / t.runs.size : 0) }
-  }).sort((a, b) => b.strength - a.strength)
-  const found = own.size < MIN_SHINGLES ? null : decided(own, d.title, scored)
-  const search = searched.get(d.id)
+  const own = shingles(lawText(text))
+  const { from, to } = windowOf(filedAt(draft)!, draft.fristGap === 'registerDay')
+  const scored: Scored[] = texts
+    .filter((t) => own.size >= MIN_SHINGLES && t.at >= from && t.at <= to && (draft.kind !== 'gesetz' || filedAsLaw(t.entry)))
+    .map((t) => {
+      let both = 0
+      for (const run of t.runs) if (own.has(run)) both++
+      return { ...t, strength: Math.max(both / own.size, t.runs.size >= MIN_LAW_RUNS ? both / t.runs.size : 0) }
+    }).sort((a, b) => b.strength - a.strength)
+  read.push({ draft, own, scored })
+}
+const byText = new Map(read.map((r) => [r.draft.id, strong(r)]))
+const taken = new Set([...byText.values()].flatMap((e) => (e ? [e.nr] : [])))
+for (const r of read) {
+  const { draft, own, scored } = r
+  const entry = byText.get(draft.id) ?? rewritten(r, taken)
+  const search = searched.get(draft.id)
   const title = search?.state === 'gefunden' && search.stage.detail ? search.stage.detail : null
-  const byHand = file.byHand[d.id]
-  if (byHand) {
-    tally('von Hand gelesen')
-    if (found && found.nr !== byHand) said.push(`WIDERSPRUCH ${d.id}: von Hand ${byHand}, Text ${found.nr}`)
-    continue
-  }
-  if (!found) {
+  if (!entry) {
     tally('offen')
-    open.push(`${d.id} ${filedAt(d)} ${own.size} Folgen, Titelsuche ${title ?? '—'} | ${d.title.slice(0, 150)}\n${scored.slice(0, 2).map((s) => `    ${s.strength.toFixed(2)} ${s.entry.nr} ${s.entry.datum} ${s.entry.titel.slice(0, 110)}`).join('\n')}`)
+    open.push(`${draft.id} ${filedAt(draft)} ${own.size} Folgen, Titelsuche ${title ?? '—'} | ${draft.title.slice(0, 150)}\n${scored.slice(0, 2).map((s) => `    ${s.strength.toFixed(2)} ${s.entry.nr} ${s.entry.datum} ${s.entry.titel.slice(0, 110)}`).join('\n')}`)
     continue
   }
   // An authentic one the search found is the server's to confirm: it reads the Regierungsvorlage too, and with it the Landtag's part.
-  if (!found.older && title === found.nr) { tally('entscheidet der Server'); continue }
-  tally(title === found.nr ? 'wie die Titelsuche' : title ? 'statt des Funds der Titelsuche' : 'ohne Fund der Titelsuche')
-  if (title && title !== found.nr) said.push(`${d.id}: ${found.nr} statt ${title} | ${d.title.slice(0, 120)}`)
-  byText.push([d.id, found.nr])
+  if (!entry.older && title === entry.nr) { tally('entscheidet der Server'); continue }
+  tally(byText.get(draft.id) ? 'nach dem Text' : 'umgeschrieben')
+  if (title && title !== entry.nr) said.push(`${draft.id}: ${entry.nr} statt ${title} | ${draft.title.slice(0, 120)}`)
+  if (draft.startedAt && entry.datum < draft.startedAt) said.push(`BEGINN ${draft.id}: kundgemacht am ${entry.datum}, vor dem ${draft.startedAt} des Registers (\`FILED_LATE\`, salzburg.ts)`)
+  found[draft.id] = entry.nr
 }
 
-const number = ([id]: [string, string]) => Number(id.slice('sbg-'.length))
-const inOrder = (entries: [string, string][]) => Object.fromEntries(entries.sort((a, b) => number(a) - number(b)))
-const next = { ...file, byText: inOrder(byText), byHand: inOrder(Object.entries(file.byHand)) }
-console.log([`${drafts.length} Entwürfe von vor ${LGBL_AUTHENTIC_FROM.sbg.slice(0, 4)}, ${texts.length} Landesgesetzblätter`, ...Object.entries(count).map(([k, n]) => `${n}  ${k}`), '', ...said, '', 'OFFEN', ...open].join('\n'))
-if (argFlag('write')) writeFileSync(FILE, `${JSON.stringify(next, null, 1)}\n`)
+const number = (id: string) => Number(id.slice('sbg-'.length))
+const inOrder = Object.fromEntries(Object.entries(found).sort(([a], [b]) => number(a) - number(b)))
+const changed = [...new Set([...Object.keys(kept), ...Object.keys(found)])].filter((id) => kept[id] !== found[id])
+console.log([
+  `${drafts.length} Entwürfe von vor ${LGBL_AUTHENTIC_FROM.sbg.slice(0, 4)}, ${texts.length} Landesgesetzblätter, ${Object.keys(found).length} zugeordnet`,
+  ...Object.entries(count).map(([k, n]) => `${n}  ${k}`),
+  '', ...said,
+  '', `ANDERS ALS IN DER DATEI: ${changed.length}`, ...changed.map((id) => `${id}: ${kept[id] ?? '—'} → ${found[id] ?? '—'}`),
+  '', 'OFFEN', ...open,
+].join('\n'))
+if (argFlag('write')) writeFileSync(FILE, `${JSON.stringify(inOrder, null, 1)}\n`)

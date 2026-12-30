@@ -259,7 +259,7 @@ const LAND_STATE: Record<LandCode, Record<CoverageRow, StateAndText>> = {
     archive: ['published', 'seit 2004'],
     // The register's columns are Titel, Datum, Dokumente: 0 of 767 closed rows carry the end
     // (count of 14.12.2026, the register of 14.12.2026).
-    frist: ['partial', 'solange sie läuft; bei abgeschlossenen nur noch der Beginn'],
+    frist: ['partial', 'solange sie läuft; bei abgeschlossenen nur noch der Beginn, bei einigen von 2004 und 2013 auch der nicht'],
     // Read 14.12.2026: neither lists nor register name a Vorlage or an LGBl; RIS's LgblAuth
     // names the Vorlage (Nr. 5/2026: Beilage 97), only once promulgated.
     // „Teilweise" since 23.12.2026: a few Vorlagen name the address of the draft's

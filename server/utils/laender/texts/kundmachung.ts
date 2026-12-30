@@ -122,9 +122,9 @@ const likeTitled = (among: readonly LgblEntry[], entry: LgblEntry): LgblEntry[] 
  * without it sbg-8157 took the Verordnung of the same name of 2006. None
  * where the search found none and no short title fits: the draft is not read.
  */
-function wordingCandidates(index: readonly LgblEntry[], draft: Pick<LandConsultation, 'kind' | 'title' | 'startedAt' | 'deadline'>, startedAt: string, titleNr: string | null): LgblEntry[] {
-  const until = `${Number(startedAt.slice(0, 4)) + 2}${startedAt.slice(4)}`
-  const within = index.filter((e) => e.datum >= startedAt && e.datum <= until)
+function wordingCandidates(index: readonly LgblEntry[], draft: Pick<LandConsultation, 'kind' | 'title' | 'startedAt' | 'deadline' | 'placedAt' | 'fristGap'>, from: string, titleNr: string | null): LgblEntry[] {
+  const until = `${Number(from.slice(0, 4)) + 2}${from.slice(4)}`
+  const within = index.filter((e) => e.datum >= from && e.datum <= until)
   const found = within.find((e) => e.nr === titleNr)
   const likeFound = found ? likeTitled(within.filter((e) => e.typ === found.typ), found).slice(0, MAX_CANDIDATES) : []
   const older = within.filter((e) => e.older)
@@ -169,8 +169,8 @@ function scoredByWording(land: LandCode, candidates: readonly LgblEntry[], draft
  * that were other laws do (sbg-18538, sbg-18576). A draft without a find has
  * nothing to refute.
  */
-async function resolveByWording(land: LandCode, draft: LandConsultation, startedAt: string, titleNr: string | null, source: TextSource, reads: Reads): Promise<Decision | 'widerlegt' | null> {
-  const candidates = wordingCandidates(await fetchDraftLgblIndex(land), draft, startedAt, titleNr)
+async function resolveByWording(land: LandCode, draft: LandConsultation, from: string, titleNr: string | null, source: TextSource, reads: Reads): Promise<Decision | 'widerlegt' | null> {
+  const candidates = wordingCandidates(await fetchDraftLgblIndex(land), draft, from, titleNr)
   if (!candidates.length) return null
   const read = await source.read()
   const own = shingles(lawText(read))
@@ -189,13 +189,13 @@ async function resolveByWording(land: LandCode, draft: LandConsultation, started
  * holds no record of the find. Exported for the harness
  * (`scripts/harness/sbgVorlageShare.ts`), which scores the same candidates.
  */
-export async function gesetzCandidates(land: LandCode, startedAt: string, titleNr: string, draftText: string, reads: Reads): Promise<{ title: LgblRecord; withVorlage: LgblRecord[] } | null> {
+export async function gesetzCandidates(land: LandCode, from: string, titleNr: string, draftText: string, reads: Reads): Promise<{ title: LgblRecord; withVorlage: LgblRecord[] } | null> {
   const title = await lgblRecord(land, titleNr)
   if (!title) return null
   const candidates = new Map<string, LgblRecord>([[title.nr, title]])
   for (const [stamm, last] of lastAmendments(draftText)) {
     for (const rec of await soft(reads, lgblFullText(land, last), [])) {
-      if (candidates.has(rec.nr) || rec.nr.endsWith(` ${last}`) || !rec.xmlUrl || (rec.datum ?? '') < startedAt) continue
+      if (candidates.has(rec.nr) || rec.nr.endsWith(` ${last}`) || !rec.xmlUrl || (rec.datum ?? '') < from) continue
       const text = await soft(reads, upstreamText(rec.xmlUrl, TEXT_POLICY), '')
       if (lastAmendments(text.replace(/<[^>]+>/g, ' ')).get(stamm) === last) candidates.set(rec.nr, rec)
     }
@@ -225,8 +225,8 @@ async function readVorlage(url: string, reads: Reads): Promise<{ text: string; n
  * carries it: sbg-28633, whose Vorlage of a year later is Nr. 531 of the
  * 2nd session (LGBl. Nr. 85/2024).
  */
-async function resolveGesetz(land: LandCode, number: string, startedAt: string, titleNr: string, unique: boolean, draft: ReadText, reads: Reads): Promise<Decision | 'widerlegt' | null> {
-  const found = await gesetzCandidates(land, startedAt, titleNr, draft.text, reads)
+async function resolveGesetz(land: LandCode, number: string, from: string, titleNr: string, unique: boolean, draft: ReadText, reads: Reads): Promise<Decision | 'widerlegt' | null> {
+  const found = await gesetzCandidates(land, from, titleNr, draft.text, reads)
   if (!found) return null
   const { title, withVorlage } = found
   const own = shingles(lawText(draft))

@@ -349,7 +349,7 @@ export function salzburgDrafts(entries: RawEntry[], kind: LandDraftKind): LandCo
     const adjacent: LandConsultation | null = previous && own - previous.number <= ADJACENT_NUMBERS ? previous.draft : null
     previous = { draft: place(entry, own, adjacent), number: own }
   }
-  return drafts.map((d) => (d.startedAt && FILED_TOGETHER.has(d.startedAt) ? byRegisterDay(d) : d))
+  return drafts.map((d) => ((d.startedAt && FILED_TOGETHER.has(d.startedAt)) || FILED_LATE.has(d.id) ? byRegisterDay(d) : d))
 }
 
 /**
@@ -360,6 +360,8 @@ export function salzburgDrafts(entries: RawEntry[], kind: LandDraftKind): LandCo
  * that day as the Beginn of the Begutachtung.
  */
 const FILED_TOGETHER: ReadonlySet<string> = new Set(['2004-07-19', '2004-07-20', '2004-07-21', '2004-07-22', '2013-02-18'])
+/** Drafts filed alone and late: kundgemacht before their day in the register. `pnpm corpus:sbg-lgbl-vor-2015` names one that is missing here („BEGINN"). */
+const FILED_LATE: ReadonlySet<string> = new Set(['sbg-7578', 'sbg-7925'])
 
 /** A draft whose day in the register is not the start of its Begutachtung: the day places it in a period and in the list, and is given nowhere as its start. */
 export const byRegisterDay = (d: LandConsultation): LandConsultation =>

@@ -71,7 +71,7 @@ export const LAND_GAP_ROWS_DE = {
   noStartNorFrist: 'das Land nennt weder Beginn noch Frist.',
   noStartNorFristListed: (byVorlage: boolean) => `das Land nennt weder Beginn noch Frist dieser Begutachtung${byVorlage ? '; in der Liste steht der Entwurf beim Datum seiner Regierungsvorlage' : ''}.`,
   /** A day of Salzburg's register that is no start (`fristGap: 'registerDay'`). */
-  noStartNorFristRegister: (day: string) => `das Land nennt weder Beginn noch Frist dieser Begutachtung. In der Liste steht der Entwurf beim ${day}, unter dem ihn das Register des Landes führt.`,
+  noStartNorFristRegister: (day: string) => `das Land nennt sie nicht. Im Register des Landes und in der Liste steht der Entwurf beim ${day}; ob die Begutachtung an diesem Tag begann, ist nicht belegt.`,
   vorlageNotLinked: 'Die Regierungsvorlage ist im RIS nicht verlinkt.',
   vorlageTextNotFound: 'ihren Text fand der Monitor nicht; mit dem Entwurf vergleicht er sie deshalb nicht.',
   vorlageNotFound: 'der Monitor fand sie in den Unterlagen des Landes nicht; mit dem Entwurf vergleicht er sie deshalb nicht.',
@@ -137,6 +137,7 @@ export const LAND_GAP_ROWS_DE = {
 const DE = LAND_GAP_ROWS_DE
 
 const VORLAGE_OF_LGBL_DE = 'Die Regierungsvorlage, die das Rechtsinformationssystem mit diesem Landesgesetzblatt verknüpft,'
+const CLOSEST_TEXT_DE = 'Von allen Landesgesetzblättern aus den Jahren um den Entwurf stimmt dieses im Text am besten mit ihm überein.'
 const CONFIRMED_DE = 'Vom Monitor über den Titel im Rechtsinformationssystem gefunden und bestätigt:'
 /** The two sentences on what a Landesgesetzblatt the monitor found rests: under the find itself, and as the reason why it is not the one the title search had. */
 type LgblCertain = { found: string | ((land: LandCode) => string | null); instead: string }
@@ -151,7 +152,7 @@ const LGBL_CERTAIN_DE: Record<Exclude<LandKundmachungCertainty, 'land'>, LgblCer
   // Kärnten (`ktnKundmachung`), Steiermark (`lgblOfBeschluss`), Burgenland (`bgldLawOfVorlage`), each by its own record.
   beschluss: { found: lgblByBeschlussDe, instead: 'Dieses Landesgesetzblatt trägt den Tag des Landtagsbeschlusses und den Titel seiner Regierungsvorlage.' },
   // Salzburg's drafts of before 2015, each held against every Landesgesetzblatt of its years (`server/utils/laender/lgblChecked.ts`).
-  abgleich: { found: 'Vom Monitor im Rechtsinformationssystem gefunden: Von allen Landesgesetzblättern dieser Jahre passt dieses nach Titel und Text am besten zum Entwurf.', instead: 'Von allen Landesgesetzblättern dieser Jahre passt dieses nach Titel und Text am besten zum Entwurf.' },
+  abgleich: { found: `Vom Monitor im Rechtsinformationssystem gefunden: ${CLOSEST_TEXT_DE}`, instead: CLOSEST_TEXT_DE },
   ausschussbericht: { found: LGBL_BY_REPORT_DE, instead: 'Dieses Landesgesetzblatt nennt den Bericht des Ausschusses zu seiner Regierungsvorlage.' },
 }
 

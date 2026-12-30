@@ -1,7 +1,9 @@
 <!--
   How a Land's draft is matched to its Kundmachung — the „Methode" of
   `LandLawDiffSection` where it compares against the Landesgesetzblatt
-  (14.11.2026; until then a paragraph of /so-funktionierts#laender).
+  (14.11.2026; until then a paragraph of /so-funktionierts#laender), and of
+  „Im Landesgesetzblatt" (`LandStationSections`) where the match is the
+  monitor's and no comparison follows.
 
   The slot takes entries on the comparison itself, where no other method text
   stands beside this one.
@@ -18,7 +20,9 @@
         Rechtsinformationssystems: über den Titel, in Salzburg entschieden
         über den Text der Regierungsvorlage, im Burgenland und in der
         Steiermark auch über den Beschluss des Landtags<template v-if="!LAND_DRAFTS_CLOSED.includes('ktn')">, in Kärnten über das Datum des
-          Landtagsbeschlusses</template>. Ist die Zuordnung unsere, sagt die Seite das.
+          Landtagsbeschlusses</template>. Einen Teil der Salzburger Entwürfe von vor
+        {{ LGBL_AUTHENTIC_FROM.sbg.slice(0, 4) }} hat er mit allen Landesgesetzblättern aus den Jahren
+        um den Entwurf verglichen. Ist die Zuordnung unsere, sagt die Seite das.
       </dd>
     </div>
     <div>
@@ -40,4 +44,5 @@
 
 <script setup lang="ts">
 import { LAND_DRAFTS_CLOSED } from '#shared/utils/laender'
+import { LGBL_AUTHENTIC_FROM } from '#shared/utils/lgblCollections'
 </script>

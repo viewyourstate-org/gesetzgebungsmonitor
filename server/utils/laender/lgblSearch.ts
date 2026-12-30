@@ -90,6 +90,9 @@ const TYPES: Record<LandConsultation['kind'], ReadonlySet<string>> = {
   verordnung: new Set(['Verordnung', 'Kundmachung']),
 }
 
+/** Whether RIS files an entry as a law, in either collection: what the draft of a Gesetz can become. Whether it has a page as one, `isLawEntry` says (`landLaws.ts`). */
+export const filedAsLaw = (e: Pick<LgblEntry, 'typ'>): boolean => TYPES.gesetz.has(e.typ)
+
 /** The months as Austrian law writes them, for a day in a title. */
 export const MONTHS = 'jänner|januar|februar|märz|april|mai|juni|juli|august|september|oktober|november|dezember'
 const STOP = new Set(`gesetz gesetzes landesgesetz verordnung kundmachung landesverfassungsgesetz mit dem der die das des den wird werden
@@ -228,7 +231,7 @@ export function textDecisionDate(text: string, promulgated: string): string | nu
  * day apart. Null for anything but a law: a Verordnung has no Beschluss.
  */
 export function lawDecidedAt(e: LgblEntry): string | null {
-  return TYPES.gesetz.has(e.typ) ? e.meta?.beschluss ?? titleDecisionDate(e.titel) : null
+  return filedAsLaw(e) ? e.meta?.beschluss ?? titleDecisionDate(e.titel) : null
 }
 
 const DAY_MS = 86_400_000

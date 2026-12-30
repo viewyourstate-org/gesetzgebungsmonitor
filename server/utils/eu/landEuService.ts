@@ -50,6 +50,7 @@ import { storageKeyOf } from '../cache/key'
 import { onlyComplete, type Gathered } from '../cache/gathered'
 import { DERIVED_ANALYSIS_TTL_S, PUBLISHED_DOCUMENT_TTL_S } from '../cache/ttl'
 import { landDraftCacheKey, readLandDraftTexts } from '../laender/landDraftTexts'
+import { filedAt } from '../laender/lgblSearch'
 import { NOT_A_DRAFT } from '../laender/texts/read'
 import type { LandDraftRecord } from '../laender/texts/stations'
 
@@ -121,13 +122,14 @@ export async function assembleLandEu(land: LandCode, detail: LandDraftRecord): P
   const input = texts.input
 
   // D4, has the Land transposed the act already? Asked as of the first day
-  // of the Begutachtung — Burgenland dates none, so its Frist's end stands
-  // in; without either the question is not asked and no deadline is
+  // of the Begutachtung, or the day Salzburg's register files the draft
+  // under (`filedAt`) — Burgenland dates none, so its Frist's end stands
+  // in; without any the question is not asked and no deadline is
   // printed. Asked for every directive since 05.11.2026, dated or not
   // (`askedOfLawInForce`): 2002/73/EG has no deadline in the Cellar and
   // counted new on bgld-c372 although the Landes-Gleichbehandlungsgesetz
   // lists it in its Umsetzungshinweis.
-  const asOf = start ?? detail.draft.deadline ?? null
+  const asOf = filedAt(detail.draft) ?? detail.draft.deadline ?? null
   // The draft's own Kundmachung, where it has one: a head document lists it already.
   const stage = detail.draft.stage && detail.draft.stage !== 'unknown' ? detail.draft.stage : null
   const ownLgbl = stage?.station === 'bgbl' ? lgblKey(stage.detail) : null

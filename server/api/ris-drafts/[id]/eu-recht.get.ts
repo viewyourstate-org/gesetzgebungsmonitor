@@ -11,5 +11,5 @@ export default defineEventHandler(async (event): Promise<EuRechtResponse> => {
   const id = readRisId(event)
   const fact = await getRisEuRecht(id)
   // A record has no period of its own: the map of the one whose window holds its Beginn.
-  return withRelatedOfOwnPeriod(fact, risKey(id), await getCurrentGp())
+  return withRelatedOfOwnPeriod(fact, risKey(id), fact.begutachtungStart, await getCurrentGp())
 })

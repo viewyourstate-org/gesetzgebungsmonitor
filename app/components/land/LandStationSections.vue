@@ -150,10 +150,13 @@ const lgblFacts = computed<Fact[]>(() => [
   ...(furtherLgbls.value.length ? [{ key: 'weiteres', title: LAND_GAP_ROWS_DE.furtherLaw }] : []),
 ])
 const lgblCertainDe = computed(() => (kundmachung.value ? landLgblCertainDe(props.land, kundmachung.value) : null))
+const foundByUs = computed(() => kundmachung.value?.via === 'suche')
 /* Whose finding the Landesgesetzblatt is, where the Land does not name it: ours, and on what it rests; or by the title alone, and that it can be wrong. */
-const lgblFoundDe = computed(() => (kundmachung.value?.via === 'suche'
+const lgblFoundDe = computed(() => (kundmachung.value && foundByUs.value
   ? lgblCertainDe.value ?? landLgblFoundDe(kundmachung.value, LAND_NAMES_LGBL.includes(props.land), props.kind)
   : null))
+/* The comparison under the frame, whose „Methode" then says how the match was made. */
+const comparesWithLgbl = computed(() => !!kundmachung.value && offers('entwurf', 'lgbl'))
 /* Vorarlberg's own file, where RIS was not read or does not hold the number yet (`LandStage.from`). */
 const lgblAtLand = computed(() => kundmachung.value?.from === 'land')
 /* RIS did not answer: what only it could say is „gerade nicht abrufbar", never the Land's gap. */
@@ -170,7 +173,7 @@ const lgblLandCreditDe = computed(() => {
   if (lgblNotInRis.value) return landCreditDe.value
   if (ofProject.value) return lgblAtLand.value ? recordCreditDe.value : `Zuordnung: Land ${props.landName}`
   // A find of the monitor's own has its sentence in the row (`lgblFoundDe`).
-  return props.enacted && kundmachung.value?.via !== 'suche' ? `${enactedRow.value ? 'Erlassung und Zuordnung' : 'Zuordnung'}: Land ${props.landName}` : null
+  return props.enacted && !foundByUs.value ? `${enactedRow.value ? 'Erlassung und Zuordnung' : 'Zuordnung'}: Land ${props.landName}` : null
 })
 /* Why nothing on a draft's page is held against its Kundmachung: a row of its own, for beside other drafts, which have the comparison below, its absence would read as a gap of the page. */
 const comparisonGap = computed((): LandGap | null => {
@@ -514,8 +517,11 @@ function withheldLinkDe(to: 'zur Regierungsvorlage' | 'zum Initiativantrag'): st
       <!-- The Landesgesetzblatt is RIS's (CC BY 4.0), its number and link on
            either page kind (06.12.2026; on a draft's page without a credit
            until then). -->
-      <SectionCredits :sources="lgblNotInRis || lgblAtLand ? [] : [risSource('Landesgesetzblatt')]" :marked="false">
+      <SectionCredits :sources="lgblNotInRis || lgblAtLand ? [] : [risSource('Landesgesetzblatt')]" :marked="false" :own="foundByUs ? 'Zuordnung' : undefined">
         <span v-if="lgblLandCreditDe">{{ lgblLandCreditDe }}</span>
+        <template v-if="foundByUs && !comparesWithLgbl" #method>
+          <MethodLandKundmachung />
+        </template>
       </SectionCredits>
     </div>
     <!-- What became of the draft, § by § — only where the Kundmachung is
@@ -525,7 +531,7 @@ function withheldLinkDe(to: 'zur Regierungsvorlage' | 'zum Initiativantrag'): st
          server decides after reading, and
          says so where it does not compare; against a wrong match the
          comparison would report a whole law rewritten. -->
-    <LandLawDiffSection v-if="kundmachung && offers('entwurf', 'lgbl')" :land="land" :number="number" :cite-as="citeAs" from="entwurf" to="lgbl" :kind="kind" :further-laws="further" />
+    <LandLawDiffSection v-if="comparesWithLgbl" :land="land" :number="number" :cite-as="citeAs" from="entwurf" to="lgbl" :kind="kind" :further-laws="further" />
   </DetailSection>
 
   <!-- One Begutachtung, several laws (Vorarlberg, 26.12.2026): the page

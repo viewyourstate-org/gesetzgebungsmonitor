@@ -209,8 +209,8 @@ export type DraftListRow =
 export function rowOrderKey(row: DraftListRow): OrderedDraft {
   if (row.kind === 'me') return draftOrderKey(row.draft)
   if (row.kind === 'ris') return row.item
-  // A closed Land row without a Frist (Salzburg's register) is ordered by its start.
-  if (row.kind === 'land') return { active: row.item.active, deadline: row.item.deadline, startedAt: row.item.startedAt, title: row.item.title }
+  // A closed Land row without a Frist (Salzburg's register) is ordered by its start, one without either by the day that places it (`landDraftDate`).
+  if (row.kind === 'land') return { active: row.item.active, deadline: row.item.deadline, startedAt: row.item.startedAt ?? row.item.placedAt ?? null, title: row.item.title }
   /* An enacted law without a Begutachtung: nothing can be filed
    * any more, and the day that pins it down is its Kundmachung — so it sorts
    * among the closed rows by that day, beside the drafts that became law the
@@ -369,8 +369,9 @@ export function rowPathOf(row: DraftListRow): string | null {
 /**
  * The date that places a Land's draft in a period: the start of its
  * Begutachtung, or — where the Land kept only the end (OÖ's archive and
- * Verordnungen) — the end of its Frist, or — where it kept neither
- * (Kärnten's archive) — the date of the Regierungsvorlage (`placedAt`).
+ * Verordnungen) — the end of its Frist, or — where it kept neither — the
+ * one day its record holds (`placedAt`): the Regierungsvorlage's in
+ * Kärnten's archive, the register's in Steiermark's and Salzburg's.
  * The server places the rows in a Bund period by it (`readLaenderInWindow`),
  * the list in a span of the reader's own (`rowDay`).
  */

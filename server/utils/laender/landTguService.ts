@@ -55,6 +55,7 @@ import { tirolTguReading } from './landTguTirol'
 import { colourTguPages, type ColourTguPage } from './landTguColourPages'
 import { colourTguDated, colourTguReading } from './landTguColour'
 import { stmkColumnPages, withoutOrientation } from './landTguSteiermark'
+import { filedAt } from './lgblSearch'
 import { guardTguUnits, instructedAccount, notHeld, undrafted, unprintedInstructed, withoutDraftRules } from './landTguGuard'
 import type { Gathered } from '../cache/gathered'
 
@@ -459,7 +460,7 @@ async function readSalzburg(detail: LandDraftRecord, draftPagesOf?: PagesReader,
   return {
     ...columnReading(pages, detail.draft.title, draftText, { headingsCentred: true, lawsByName: true, cutAtGaps: true, hyphensByWord: true, designationsAcross: true }),
     fromDocument: { label: doc.title, url, publisher: 'Land Salzburg' },
-    date: doc.date ?? detail.draft.startedAt ?? new Date().toISOString().slice(0, 10),
+    date: doc.date ?? filedAt(detail.draft) ?? new Date().toISOString().slice(0, 10),
     bareOmissions: true,
   }
 }

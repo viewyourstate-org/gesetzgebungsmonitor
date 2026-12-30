@@ -16,6 +16,7 @@
 import type { LandBundesrechtResponse } from '#shared/types'
 import { withinBudget } from '../../../../utils/http/budget'
 import { landDraftParams, withLandDraft } from '../../../../utils/laender/landRoute'
+import { filedAt } from '../../../../utils/laender/lgblSearch'
 import { relatedPeriodOf } from '../../../../utils/eu/euMap'
 import { landKey } from '../../../../utils/eu/euMapStore'
 import { readLandAusfuehrung, viewOfFact } from '../../../../utils/bund-land/landBundesrechtService'
@@ -29,7 +30,7 @@ export default defineEventHandler(async (event): Promise<LandBundesrechtResponse
   return withLandDraft(land, number, 'Bundesrecht', async (detail) => {
     const { value } = await readLandAusfuehrung(land, number, detail)
     // The map of the period the Begutachtung began in, as the EU fact's `related`.
-    const period = relatedPeriodOf(detail.draft.startedAt ?? null, await getCurrentGp())
+    const period = relatedPeriodOf(filedAt(detail.draft), await getCurrentGp())
     const map = period ? await withinBudget(getBundLandMap(period.gp), MAP_BUDGET_MS) : null
     const key = landKey(land, number)
     const mapped = Object.values(map?.acts ?? {}).find((a) => a.drafts.some((d) => d.key === key))?.bgbl ?? null

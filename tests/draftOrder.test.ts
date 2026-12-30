@@ -507,6 +507,12 @@ describe('draftRows', () => {
     ).sort(compareRowsByFrist)
     expect(sorted.map((r) => r.key)).toEqual(['ris-BALD', 'me-XXVIII-9', 'me-XXVIII-1'])
   })
+
+  it('places a Land\'s closed draft without start and Frist by the one day its record holds', () => {
+    const land = (key: string, dates: object) => ({ kind: 'land', key, item: { active: false, deadline: null, startedAt: null, title: key, ...dates } } as unknown as DraftListRow)
+    const sorted = [land('ohne Tag', {}), land('2004', { startedAt: '2004-07-01' }), land('Register', { placedAt: '2004-07-22' }), land('2005', { startedAt: '2005-01-10' })].sort(compareRowsByFrist)
+    expect(sorted.map((r) => r.key)).toEqual(['2005', 'Register', '2004', 'ohne Tag'])
+  })
 })
 
 describe('rowDay — the day a span of the reader\'s own cuts by (18.11.2026)', () => {
