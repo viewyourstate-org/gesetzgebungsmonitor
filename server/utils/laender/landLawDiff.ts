@@ -34,7 +34,7 @@ const QUOTES_RE = /[„“”"»«‚‘]/g
    dots on `normalizeText` folds it, and one row of a table pads with fewer
    (Burgenland LGBl. Nr. 79/2020, § 3; 27.12.2026). Not the blank a draft
    leaves in a date, „mit ........2025" (Salzburg 32001). */
-const LEADER_RE = /\.{4,}(?:\s+\.{2,})*\s*(?=\d[\d.]*(?:,\d|\s*(?:Euro|€|%)))/g
+const LEADER_RE = /\.{4,}(?:\s+\.+)*\s*(?=\d[\d.]*(?:,\d|\s*(?:Euro|€|%)))/g
 function clean(text: string): string {
   return printedPowers(text).replace(QUOTES_RE, '').replace(LEADER_RE, ' ').replace(/(\p{L})- (?=\p{Lu})/gu, '$1-').replace(/\s*&\s*/g, '&')
     // One bullet glyph („•" in the PDF, „●" in RIS), and no image path RIS

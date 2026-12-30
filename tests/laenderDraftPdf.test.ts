@@ -514,6 +514,9 @@ describe('diffLandDraft — the draft against the Landesgesetzblatt', () => {
     const units = (dots: string, sum: string) => landDraftUnits([page('Der Landtag hat beschlossen:', '§ 1', 'Abgabe', '(1) Die Abgabe beträgt', `a) bei einer Fläche bis 70 m²${dots}120,52 Euro`, `b) darüber${dots}${sum} Euro.`)])!
     const [unit] = diffLandDraft(units(' ......... ', '156,49'), units(' ', '160,00'))
     expect(unit!.segments!.filter((x) => x.type !== 'equal').map((x) => x.text.trim())).toEqual(['156,49', '160,00'])
+    // A last dot set off from the rest, as the Burgenland's Richtsätze print it (LGBl. Nr. 41/2020).
+    expect(diffLandDraft(units(' ...................... . ', '688,00'), units(' ', '688,00')).map((x) => x.change)).toEqual(['unchanged'])
+    expect(diffLandDraft(units(' ...................... . ', '688,00'), units(' ', '690,00')).map((x) => x.change)).toEqual(['changed'])
     // The blank a draft leaves in a date stays a blank (Salzburg 32001).
     const date = (day: string) => landDraftUnits([page('Der Landtag hat beschlossen:', '§ 1', 'Inkrafttreten', `Dieses Gesetz tritt mit ${day} in Kraft.`)])!
     expect(diffLandDraft(date('........2025'), date('1. September 2025'))[0]!.segments!.some((x) => x.type === 'removed' && x.text.includes('........'))).toBe(true)
