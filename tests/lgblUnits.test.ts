@@ -150,6 +150,17 @@ describe('an instruction', () => {
     expect(text(head('g1', '„2. Abschnitt'), head('g2', 'Wahlen'))).toBe('§ 5 lautet: § 5 Neu."')
   })
 
+  it('leaves out a division typed as a §\'s heading, above the § it opens (Salzburg LGBl. Nr. 143/2026, Artikel I Z 1, 33/2019, Artikel X Z 5, and Vorarlberg LGBl. Nr. 29/2025, Z 7)', () => {
+    const text = (...above: string[]) => read(changes('Erste Gesetz'), abs('1. § 5 lautet:', 'novao1'), ...above, abs('Neu.“'))[0]![3]
+    const own = [head('para', 'Wahl'), head('para', '§ 5')]
+    expect(text(head('para', '„IV. Abschnitt'), head('para', 'Von den Wahlen'), head('para', '§ 5'))).toBe('§ 5 lautet: § 5 Neu."')
+    expect(text(head('para', '„4b. Abschnitt'), head('para', 'Wahlen'), ...own)).toBe('§ 5 lautet: Wahl § 5 Neu."')
+    expect(text(head('para', '„4. Abschnitt<br />Wahlen'), ...own)).toBe('§ 5 lautet: Wahl § 5 Neu."')
+    expect(text(head('g2', '„2. Teil'), ...own), 'the title of the § under a division typed as one (Salzburg LGBl. Nr. 130/2025, § 45c)').toBe('§ 5 lautet: Wahl § 5 Neu."')
+    expect(read(changes('Erste Gesetz'), abs('1. Im 2. Abschnitt lautet die Überschrift des 1. Teils:', 'novao1'), head('para', '„1. Teil'), head('para', 'Wahlen“'), abs('2. § 6 entfällt.', 'novao2'))[0]![3], 'a heading stated for its own sake (Salzburg LGBl. Nr. 51/2017, Z 4)')
+      .toBe('Im 2. Abschnitt lautet die Überschrift des 1. Teils: 1. Teil Wahlen')
+  })
+
   it('keeps the heading it gives a division, which is all it says (Burgenland LGBl. Nr. 23/2022, Z 1 and 20)', () => {
     const units = read(changes('Erste Gesetz'), abs('1. Im Inhaltsverzeichnis lautet die Überschrift zum 1. Abschnitt:', 'novao1'), '<inhaltsvz typ="spalte" halign="c">„Genehmigungsverfahren“</inhaltsvz>',
       abs('2. Die Überschrift zum 1. Abschnitt lautet:', 'novao1'), head('g2', '„Genehmigungsverfahren“'), abs('3. § 6 entfällt.', 'novao2'))

@@ -141,6 +141,31 @@ const otherArtHeadings = (xml: string): string => mapHeadings(xml, ({ typ, attrs
 })
 
 /**
+ * The heading of a division RIS types as a §'s, above the § it opens
+ * (30.12.2026): „„IV. Abschnitt" / „Von den Landesstraßen" / „§ 17" (Salzburg
+ * LGBl. Nr. 143/2026, Artikel I Z 1). The PDF side leaves a division out
+ * (`draftPdfLaw`), so its heading stood as added by the Landesgesetzblatt.
+ * Told by its number, with its title in the same heading or in the next, and
+ * only where a § follows in the same run: an instruction can state such a
+ * heading for its own sake (LGBl. Nr. 51/2017, Z 4), and an Anlage has parts.
+ * Under a division RIS types as one the next heading is the §'s own title
+ * (LGBl. Nr. 130/2025, „2. Teil" above § 45c).
+ */
+const DIVISION_AND_TITLE_RE = /^[„"]?\s*(?:\d+[a-z]?|[IVXL]+)\.\s*(?:Abschnitt|Unterabschnitt|Hauptstück|Teil)(?!\p{L})\s*(.*)$/su
+const HEADING_RUN_RE = /(?:<ueberschrift typ="(?:para|erlz|g2)"[^>]*>(?:(?!<\/ueberschrift>)[\s\S])*<\/ueberschrift>\s*){2,}/g
+const divisionsAboveParagraphs = (xml: string): string => xml.replace(HEADING_RUN_RE, (run) => {
+  let titleBelow = false
+  return !/<ueberschrift typ="para"[^>]*>\s*(?:<[^>]+>\s*)*§/.test(run)
+    ? run
+    : mapHeadings(run, ({ typ, attrs, inner, text }) => {
+        const division = DIVISION_AND_TITLE_RE.exec(text)
+        const isPart = division !== null || (titleBelow && !text.startsWith('§'))
+        titleBelow = typ !== 'g2' && division?.[1] === ''
+        return isPart ? `<ueberschrift typ="g1"${attrs}>${inner}</ueberschrift>` : null
+      })
+})
+
+/**
  * „(Verfassungsbestimmung)" right under the heading of a division or an
  * Artikel is a note on it, set as a § heading. It goes with that heading,
  * which a comparison leaves out on both sides (Salzburg LGBl. Nr. 98/2017,
@@ -371,7 +396,7 @@ function mistypedInstructions(xml: string): string {
  */
 export function lgblBlocks(xml: string): TextBlock[] {
   const words = raisedPowers(inOnePiece(closedUpWords(quotedHeadings(formulasSetAsHeadings(statedHeadings(mistypedInstructions(instructionsInTurn(strayArticleHeadings(withoutSignature(xml))))))))))
-  const headings = joinedTitles(restoreLostSigns(notesOnHeadings(otherArtHeadings(markOwnArticles(paragraphHeadings(mistypedParagraphs(words)))))))
+  const headings = joinedTitles(restoreLostSigns(notesOnHeadings(divisionsAboveParagraphs(otherArtHeadings(markOwnArticles(paragraphHeadings(mistypedParagraphs(words))))))))
   return parseRisXml(atArticles(headings).map((part) => {
     const from = amendsFrom(part)
     return enacted(part.slice(0, from)) + part.slice(from)
