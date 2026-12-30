@@ -12,7 +12,7 @@ import { acrossGapKey, expandLaw, resolveKey, standingKey, type RecordedLaw } fr
 import type { KonsParagraphRef } from '../server/utils/ris/konsLaw'
 
 /**
- * Five real gate runs, frozen — verdicts, not parses.
+ * Real gate runs, frozen — verdicts, not parses.
  *
  * `annexGolden.test.ts` freezes what the two parsers make of a document. What
  * the *gate* concludes from it was watched by nothing but the weekly drift
@@ -38,7 +38,7 @@ import type { KonsParagraphRef } from '../server/utils/ris/konsLaw'
  * the verdict map: that diff is the change, in the only terms the reader of
  * the page cares about.
  *
- * All five are RIS open data, CC-BY 4.0 (data.bka.gv.at) — the settled source
+ * All are RIS open data, CC-BY 4.0 (data.bka.gv.at) — the settled source
  * for a draft and its Textgegenüberstellung. Parliament's copy of the same
  * annex is the one excluded from open data and is deliberately not used.
  *
@@ -50,8 +50,8 @@ import type { KonsParagraphRef } from '../server/utils/ris/konsLaw'
  *   `notRunReason` changes with it. These two are the guard.
  * - `gate-organtransplantation`, `gate-avg` and `gate-informationssicherheit`
  *   do not move, and are kept for the other reason: between them they hold
- *   all three withholding causes — `alreadyStanding`, `notInDraft` (the cause
- *   that moved under the plural-§§ fix) and `standing` — and both annex
+ *   two withholding causes — `notInDraft` (the cause that moved under the
+ *   plural-§§ fix) and `standing` — and both annex
  *   paths, the XML table and the scanned PDF whose geometry the fixture
  *   carries as `annex-uwg-pages.json` does.
  */
@@ -122,9 +122,11 @@ const FIXTURES: { name: string; withholds: string | null }[] = [
   // alarm — Z 3 inserts into Abs. 5 a sentence § 4 already carries elsewhere —
   // and it verifies now (`WordBag.carries`, the test below).
   { name: 'gate-organtransplantation', withholds: null },
-  // The rule-1 case since: § 11a's right column opens with the § heading the
-  // left one lacks, under an instruction that restates only Abs. 5 Z 3.
-  { name: 'gate-nlav', withholds: 'alreadyStanding' },
+  // The rule-1 case (`alreadyStanding`) until 31.12.2026, and a false alarm
+  // too: the heading § 11a's left column seemed to lack stood at the end of
+  // § 11, put there by the reader (`columnMargin` in `annex/annexPdf.ts`).
+  // The rule itself is held by `rightColumn.test.ts`.
+  { name: 'gate-nlav', withholds: null },
   { name: 'gate-avg', withholds: 'notInDraft' },
   { name: 'gate-informationssicherheit', withholds: 'standing' },
 ]

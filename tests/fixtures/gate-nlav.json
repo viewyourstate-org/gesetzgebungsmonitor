@@ -6876,13 +6876,10 @@
    "Verordnung des Bundesministers für Land- und Forstwirtschaft, Klima- und Umweltschutz, Regionen und Wasserwirtschaft, mit der die Nachhaltige landwirtschaftliche Ausgangsstoffe-Verordnung - NLAV geändert wird#§ 8.": "verified",
    "Verordnung des Bundesministers für Land- und Forstwirtschaft, Klima- und Umweltschutz, Regionen und Wasserwirtschaft, mit der die Nachhaltige landwirtschaftliche Ausgangsstoffe-Verordnung - NLAV geändert wird#§ 9.": "verified",
    "Verordnung des Bundesministers für Land- und Forstwirtschaft, Klima- und Umweltschutz, Regionen und Wasserwirtschaft, mit der die Nachhaltige landwirtschaftliche Ausgangsstoffe-Verordnung - NLAV geändert wird#§ 10.": "unchecked",
-   "Verordnung des Bundesministers für Land- und Forstwirtschaft, Klima- und Umweltschutz, Regionen und Wasserwirtschaft, mit der die Nachhaltige landwirtschaftliche Ausgangsstoffe-Verordnung - NLAV geändert wird#§ 11.": "withheld",
-   "Verordnung des Bundesministers für Land- und Forstwirtschaft, Klima- und Umweltschutz, Regionen und Wasserwirtschaft, mit der die Nachhaltige landwirtschaftliche Ausgangsstoffe-Verordnung - NLAV geändert wird#§ 11a.": "withheld",
+   "Verordnung des Bundesministers für Land- und Forstwirtschaft, Klima- und Umweltschutz, Regionen und Wasserwirtschaft, mit der die Nachhaltige landwirtschaftliche Ausgangsstoffe-Verordnung - NLAV geändert wird#§ 11.": "verified",
+   "Verordnung des Bundesministers für Land- und Forstwirtschaft, Klima- und Umweltschutz, Regionen und Wasserwirtschaft, mit der die Nachhaltige landwirtschaftliche Ausgangsstoffe-Verordnung - NLAV geändert wird#§ 11a.": "verified",
    "Verordnung des Bundesministers für Land- und Forstwirtschaft, Klima- und Umweltschutz, Regionen und Wasserwirtschaft, mit der die Nachhaltige landwirtschaftliche Ausgangsstoffe-Verordnung - NLAV geändert wird#§ 12.": "verified"
   },
-  "withheldCauses": {
-   "Verordnung des Bundesministers für Land- und Forstwirtschaft, Klima- und Umweltschutz, Regionen und Wasserwirtschaft, mit der die Nachhaltige landwirtschaftliche Ausgangsstoffe-Verordnung - NLAV geändert wird#§ 11.": "standing",
-   "Verordnung des Bundesministers für Land- und Forstwirtschaft, Klima- und Umweltschutz, Regionen und Wasserwirtschaft, mit der die Nachhaltige landwirtschaftliche Ausgangsstoffe-Verordnung - NLAV geändert wird#§ 11a.": "alreadyStanding"
-  }
+  "withheldCauses": {}
  }
 }
