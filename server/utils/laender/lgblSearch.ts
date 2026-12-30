@@ -95,6 +95,14 @@ const TYPES: Record<LandConsultation['kind'], ReadonlySet<string>> = {
   verordnung: new Set(['Verordnung', 'Kundmachung']),
 }
 
+/**
+ * Whether a Landesgesetzblatt can carry out a draft of this kind, by RIS's
+ * type. Under „Sonstiges" it files agreements, Beschlüsse of the Landtag and
+ * twelve of the Verlautbarungen on the Kostenbeiträge that Salzburg puts
+ * out as a draft every year (30.12.2026).
+ */
+const isOfKind = (kind: LandConsultation['kind'], e: Pick<LgblEntry, 'typ' | 'titel'>): boolean =>
+  TYPES[kind].has(e.typ) || (kind === 'verordnung' && e.typ === 'Sonstiges' && /^Verlautbarung\b/.test(e.titel))
 /** Whether RIS files an entry as a law, in either collection: what the draft of a Gesetz can become. Whether it has a page as one, `isLawEntry` says (`landLaws.ts`). */
 export const filedAsLaw = (e: Pick<LgblEntry, 'typ'>): boolean => TYPES.gesetz.has(e.typ)
 
@@ -298,7 +306,7 @@ function bestForWords(words: Set<string>, draft: LandConsultation, index: readon
   let setAside = false
   const year = yearRule(draft.title)
   for (const e of index) {
-    if (!TYPES[draft.kind].has(e.entry.typ)) continue
+    if (!isOfKind(draft.kind, e.entry)) continue
     const at = Date.parse(e.entry.datum)
     if (at < from || at > to) continue
     if (year.isOther(e.years)) continue

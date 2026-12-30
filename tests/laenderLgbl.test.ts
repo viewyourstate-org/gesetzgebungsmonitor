@@ -144,6 +144,17 @@ describe('matchLgbl — the rule', () => {
     expect(find('Gesetz über den Bergsport – StBSpG', 'Gesetz vom 5. Februar 2025 über Bergführer und Bergsport')).toBe('nicht-gefunden')
   })
 
+  it('finds a Verlautbarung, which RIS files as „Sonstiges", and no agreement filed there too', () => {
+    const verlautbarung = (year: number, start: string) => draft({ kind: 'verordnung', startedAt: start, title: `Verlautbarung der Salzburger Landesregierung über die Höhe der Kostenbeiträge gemäß § 62 Abs 1 des Salzburger Krankenanstaltengesetzes 2000 für das Jahr ${year}` })
+    const r = match([verlautbarung(2025, '2024-12-10')], [
+      lgbl({ nr: 'LGBl. Nr. 116/2024', typ: 'Sonstiges', datum: '2024-12-19', titel: 'Verlautbarung der Salzburger Landesregierung vom 18. Dezember 2024 über die Höhe der Kostenbeiträge gemäß § 62 Abs 1 des Salzburger Krankenanstaltengesetzes 2000 für das Jahr 2025' }),
+      lgbl({ nr: 'LGBl. Nr. 115/2025', typ: 'Sonstiges', datum: '2025-12-12', titel: 'Verlautbarung der Salzburger Landesregierung vom 11. Dezember 2025, über die Höhe der Kostenbeiträge gemäß § 62 Abs 1 des Salzburger Krankenanstaltengesetzes 2000 für das Jahr 2026' }),
+    ])
+    expect(r.get('sbg-1')).toMatchObject({ state: 'gefunden', stage: { detail: 'LGBl. Nr. 116/2024', unique: true } })
+    const agreement = 'Vereinbarung gemäß Art 15a B-VG über die Pflege'
+    expect(match([draft({ kind: 'verordnung', title: agreement })], [lgbl({ typ: 'Sonstiges', titel: agreement })]).get('sbg-1')?.state).toBe('nicht-gefunden')
+  })
+
   it('finds a short-named law under the title that lists every law it amends', () => {
     const r = match(
       [draft({ land: 'ooe', title: 'Oö. Deregulierungsgesetz 2025' })],
