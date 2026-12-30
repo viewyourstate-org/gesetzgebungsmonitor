@@ -2444,11 +2444,13 @@ function applyOne(law: StandingLaw, instruction: Instruction, renamed: Renaming[
       // law and reported success, the failure class of 09.09.2026 one level
       // up. Reachable on its own ("Die Überschrift zu § 8 entfällt.") and now
       // also as half of a compound line, since those are split at "und".
+      // Of every § named: „Die Überschriften zu den §§ 20 bis 43 entfallen."
+      // took § 20's away and left the other 23 (04AE704E, 30.12.2026).
       if (op.target.heading) {
-        const node = resolveTarget(law, op.target)
-        if (!node) return `Nicht im geltenden Text: ${op.target.raw.slice(0, 60)}`
-        if (!node.heading) return 'Überschrift nicht im geltenden Text'
-        node.heading = null
+        const nodes = [resolveTarget(law, op.target), ...op.target.siblings.map((id) => findParagraph(law, op.target, id))]
+        if (nodes.includes(null)) return `Nicht im geltenden Text: ${op.target.raw.slice(0, 60)}`
+        if (nodes.some((n) => !n!.heading)) return 'Überschrift nicht im geltenden Text'
+        for (const n of nodes) n!.heading = null
         return null
       }
       // "In § 37 Abs. 2 entfällt der zweite Satz" removes a sentence, not the
@@ -2495,6 +2497,16 @@ function applyOne(law: StandingLaw, instruction: Instruction, renamed: Renaming[
       let host = resolveTarget(law, op.target)
       if (!host) return `Nicht im geltenden Text: ${op.target.raw.slice(0, 60)}`
       if (payload.length === 0) return 'Anfügung ohne Text'
+      // „Der Überschrift des § 1a wird folgende Wortfolge angefügt": words of
+      // the heading. They went behind the last Absatz of the § (E-Government-
+      // Gesetz, BGBl. I Nr. 117/2024; 30.12.2026).
+      if (op.target.heading) {
+        const added = payload.map((p) => plainText(p)).join(' ').trim()
+        if (op.child !== 'halbsatz' || !added) return 'Anfügung an eine Überschrift ohne Wortfolge'
+        if (!host.heading) return 'Überschrift nicht im geltenden Text'
+        host.heading = joinPhrase(host.heading, added, '')
+        return null
+      }
       // „nach der Z 3 folgender Satz angefügt" (`behind`, `kons/novao.ts`):
       // the closing part of the list, so only behind its last unit. Behind
       // another one the text would stand inside the list, and in front of a

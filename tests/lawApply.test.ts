@@ -1527,6 +1527,17 @@ describe('compound lines and punctuation (2026-09-09)', () => {
     expect(read(novao('a) § 24 Abs. 1 lautet:'), satz('b) In Abs. 2 wird das Wort "Amt" durch das Wort "Behörde" ersetzt.')).lines).toHaveLength(1)
   })
 
+  it('acts on every heading a line names, and on the heading only', () => {
+    // „Die Überschriften zu den §§ 20 bis 43 entfallen." (04AE704E) took § 20's away and reported success.
+    const several = run(law(), instr('Die Überschriften zu den §§ 5 und 6 entfallen.'))
+    expect(several.law.paragraphs.map((p) => p.heading)).toEqual([null, null])
+    expect(run(law(), instr('Die Überschriften zu den §§ 5 bis 7 entfallen.')).results.map((r) => r.applied)).toEqual([false])
+    // E-Government-Gesetz § 1a (BGBl. I Nr. 117/2024): the words went behind the last Absatz.
+    const longer = run(law(), instr('Der Überschrift des § 6 wird folgende Wortfolge angefügt:', ['und Wahlfreiheit']))
+    expect(longer.law.paragraphs[1]!.heading).toBe('Zuständigkeit und Wahlfreiheit')
+    expect(plainText(longer.law.paragraphs[1]!)).toBe('Zuständigkeit und Wahlfreiheit Zuständig ist die Behörde am Sitz der Partei.')
+  })
+
   it('leaves no space in front of a comma the operand brought along', () => {
     // "die Wort- und Zeichenfolge „ , 10c“" inserted after a word read
     // "Erzeugnissen , die"; four §§ diverged on that space alone.
