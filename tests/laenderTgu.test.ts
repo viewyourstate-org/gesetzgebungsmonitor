@@ -206,6 +206,44 @@ describe('tguParagraphs', () => {
     expect(paras[0]!.old).toEqual(['(1) Nach diesem', 'Landesgesetz ist anzuzeigen.'])
   })
 
+  it('opens the law a long title names where no short title follows it', () => {
+    // 2025-16094: the Gutachterkommission's § 3 stood under the Landesrechnungshofgesetz, and the title ended that law's § 7a.
+    const paras = tguParagraphs([
+      line('Oö. Landesrechnungshofgesetz 2013 (Oö. LRHG 2013)'),
+      line('§ 7a'),
+      line('(1) Der Landesrechnungshof ist berechtigt.'),
+      line('Gesetz vom 30. Juni 1978 über die Gutachterkommission nach dem'),
+      line('Stadterneuerungsgesetz und nach dem Bodenbeschaffungsgesetz'),
+      line('§ 3'),
+      line('(1) Die Mitglieder sind unabhängig.'),
+      line('Landesgesetz, mit dem das Oö. Elektrizitätswirtschafts- und -organisationsgesetz'),
+      line('2006 erlassen wird (Oö. ElWOG 2006)'),
+      line('6. TEIL'),
+      line('ORGANISATORISCHE BESTIMMUNGEN'),
+      line('§ 59'),
+      line('(1) Zur Beratung.'),
+    ])
+    expect(paras.map((p) => [p.law, p.number, p.old.join(' ')])).toEqual([
+      ['Oö. Landesrechnungshofgesetz 2013', '7a', '(1) Der Landesrechnungshof ist berechtigt.'],
+      ['Gesetz vom 30. Juni 1978 über die Gutachterkommission nach dem Stadterneuerungsgesetz und nach dem Bodenbeschaffungsgesetz', '3', '(1) Die Mitglieder sind unabhängig.'],
+      ['Oö. Elektrizitätswirtschafts- und -organisationsgesetz 2006', '59', '(1) Zur Beratung.'],
+    ])
+  })
+  it('keeps a sentence that opens with „Landesgesetz" in its § when the next § follows', () => {
+    // 2025-16105: a list's end, „Landesgesetz, in ihrer geltenden Fassung nicht berührt."
+    const paras = tguParagraphs([
+      line('Oö. Bauordnung 1994 (Oö. BauO 1994)'),
+      line('§ 3'),
+      line('(1) Es gilt Folgendes:'),
+      line('Landesgesetz, in ihrer geltenden Fassung nicht berührt.'),
+      line('§ 4'),
+      line('(1) Text.'),
+    ])
+    expect(paras.map((p) => [p.law, p.number, p.old.join(' ')])).toEqual([
+      ['Oö. Bauordnung 1994', '3', '(1) Es gilt Folgendes: Landesgesetz, in ihrer geltenden Fassung nicht berührt.'],
+      ['Oö. Bauordnung 1994', '4', '(1) Text.'],
+    ])
+  })
   it('closes a § at the next division heading', () => {
     const paras = tguParagraphs([line('Oö. Bauordnung 1994 (Oö. BauO 1994)'), line('§ 3'), line('(1) Text.'), line('2. Hauptstück'), line('Bauplätze')])
     expect(paras[0]!.old).toEqual(['(1) Text.'])

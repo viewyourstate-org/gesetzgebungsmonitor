@@ -425,6 +425,20 @@ export const RUNS_ON_RE = /(?:^|\s)(?:bis|und|oder|sowie|bzw\.|des|der|dem|den|d
 const DIVISION_RE = /^(?:\d+[a-z]?|[IVXL]+[a-z]?)\.\s+(?:Hauptstück|Abschnitt|Teil|Unterabschnitt)(?=$|[\s:])/i
 /** The law's long title, which the short title in brackets follows within a few lines. */
 const LONG_TITLE_RE = /^(?:Landes)?(?:[Gg]esetz|Verordnung)\b/
+/** „Landesgesetz, mit dem das Oö. Elektrizitätswirtschafts- und -organisationsgesetz 2006 erlassen wird": the law's name inside its long title. */
+const ENACTING_TITLE_RE = /,? mit dem (?:das|die|der) (.+?) erlassen wird\b/
+/**
+ * The law a long title without a short one names: „Gesetz vom 30. Juni 1978
+ * über die Gutachterkommission nach dem Stadterneuerungsgesetz …" (2025-16094,
+ * 30.12.2026). Its §§ stood under the law before it, the Landesrechnungshofgesetz,
+ * and the title at the end of that law's § 7a. Null where a line of the
+ * stretch ends a sentence: then it is text that opens with „Landesgesetz".
+ */
+function longTitleLaw(title: readonly string[]): string | null {
+  if (!title.length || title.length > 3 || title.some((l) => /[.;:,]$/.test(l))) return null
+  const whole = joinLines(title)
+  return ENACTING_TITLE_RE.exec(whole)?.[1] ?? whole.replace(/\s*\([^()]*\)$/, '')
+}
 /** „(Oö. Bautechnikgesetz 2013 - Oö. BauTG 2013)": the short title, and the abbreviation after the dash. */
 const SHORT_TITLE_RE = /\(([^()]*?)(?:\s+-\s+[^()]*)?\)\s*$/
 /** „Oö. Gemeindeordnung 1990 (Oö. GemO 1990)": the short title standing alone, its abbreviation in brackets. */
@@ -562,6 +576,8 @@ export function tguParagraphs(lines: readonly TguLine[]): TguParagraph[] {
   const out: TguParagraph[] = []
   let law: string | null = null
   let titleAt = -10
+  /** Where a long title begins that no short title has named a law by yet */
+  let longTitleAt: number | null = null
   /** Where the open unit's text in force goes and where its new text goes: one §, but two for a renumbered one (`opened`). */
   let open: { old: TguParagraph; neu: TguParagraph } | null = null
   /** The line each of the open unit's texts came from, to take a law's title back out of it */
@@ -591,6 +607,17 @@ export function tguParagraphs(lines: readonly TguLine[]): TguParagraph[] {
   lines.forEach((line, i) => {
     const raw = line.raw
     if (NOISE_RE.test(raw)) return
+    // A long title that ran down to the next § or division without a short one names the law itself.
+    if (longTitleAt !== null && (DIVISION_RE.test(raw) || opened(line, law, prev))) {
+      const named = longTitleLaw(lines.slice(longTitleAt, i).map((l) => l.raw).filter((l) => !NOISE_RE.test(l)))
+      if (named) {
+        law = named
+        retractFrom(longTitleAt)
+        open = null
+        division = null
+      }
+      longTitleAt = null
+    }
     const unit = opened(line, law, prev)
     if (unit) {
       open = unit
@@ -622,7 +649,10 @@ export function tguParagraphs(lines: readonly TguLine[]): TguParagraph[] {
       prev = raw
       return
     }
-    if (LONG_TITLE_RE.test(raw)) titleAt = i
+    if (LONG_TITLE_RE.test(raw)) {
+      titleAt = i
+      longTitleAt = !line.marked && (!prev || /[.;:]$/.test(prev)) ? i : null
+    }
     const joined = /\([^()]*$/.test(prev) ? `${prev} ${raw}` : raw
     const bare = BARE_TITLE_RE.exec(raw)
     const short = SHORT_TITLE_RE.exec(joined)
@@ -631,6 +661,7 @@ export function tguParagraphs(lines: readonly TguLine[]): TguParagraph[] {
       law = bare[1]!.replace(/\s+/g, ' ').trim()
       if (line.marked) titled()
       open = null
+      longTitleAt = null
       division = null
     } else if (short && i - titleAt <= 3 && /gesetz|ordnung/i.test(short[1]!)) {
       law = short[1]!.replace(/\s+/g, ' ').trim()
@@ -638,10 +669,12 @@ export function tguParagraphs(lines: readonly TguLine[]): TguParagraph[] {
       // The long title above it was read as the end of the last § of the law before.
       retractFrom(titleAt)
       open = null
+      longTitleAt = null
       division = null
     } else if (NAME_ONLY_RE.test(raw) && /[.;:]$/.test(prev) && !line.marked) {
       law = raw.replace(/\s+/g, ' ').trim()
       open = null
+      longTitleAt = null
       division = null
     } else if (DIVISION_RE.test(raw) || sideDivision) {
       open = null
