@@ -418,6 +418,32 @@ function ziffernOfParagraphs(headings: readonly string[]): boolean {
   return any
 }
 
+/* „Artikel 2 - Änderung des Burgenländischen …", „Art 29 (Salzburger Motorschlittengesetz 2016):"; and „Artikel 2" alone, over „Änderung des …", the law's name or its first entry. */
+const NAMED_ARTICLE_RE = /^Art(?:ikel|\.)?\s+(?:[IVXL]+|\d+)\s*(?:[-–]\s*Änderung\b.*|\(\p{L}[^()]*(?:gesetz|ordnung|recht|verfassung)[^()]*\):?)$/iu
+const BARE_ARTICLE_RE = /^Art(?:ikel|\.)?\s+(?:[IVXL]+|\d+):?$/
+const BELOW_ARTICLE_RE = /^(?:\(?Änderung\b|Zu\s+(?:den\s+)?(?:Z|§)|\p{Lu}.*(?:gesetz|ordnung)(?: \d{4})?$)/u
+/* „Artikel V (Änderung des …), Artikel" over „XIII (…)" (Kärnten): several laws in one heading. */
+const SEVERAL_ARTICLES_RE = /^Art(?:ikel|\.)?\s+(?:[IVXL]+|\d+)\s*\(.*\)\s*(?:,|und\b)/
+
+/**
+ * The lines that head a law of a package without the „Zu" its entries carry.
+ * Missed, the entries below stood under the law before: what Salzburg's
+ * 32374 says on the Teilhabegesetz under the Pflanzenschutzmittelgesetz, and
+ * a Steiermark draft's „Zu Z 1:" on the Baugesetz as a Ziffer of the new
+ * law's § 18. A line that a sentence or a heading runs on into is none; and
+ * in a document that also heads several laws at once so, none is read: the
+ * law after such a heading would be taken for the one before it.
+ */
+function articleHeadings(lines: readonly Line[]): Set<number> {
+  const out = new Set<number>()
+  if (lines.some((l) => SEVERAL_ARTICLES_RE.test(l.text))) return out
+  lines.forEach(({ text }, i) => {
+    if (!NAMED_ARTICLE_RE.test(text) && !(BARE_ARTICLE_RE.test(text) && BELOW_ARTICLE_RE.test(lines[i + 1]?.text ?? ''))) return
+    if (!/(?:,|\b(?:und|oder|sowie|zu|bis|der|des|dem|den|die|nach|von|vom|in|im|auf|gemäß|mit|iVm|iSd))$/.test(lines[i - 1]?.text ?? '')) out.add(i)
+  })
+  return out
+}
+
 /**
  * The particular part from its first entry on: one entry per „Zu …"
  * heading (`entry`), up to what follows them (`endOfEntries`).
@@ -447,15 +473,16 @@ function particularOf(lines: readonly Line[], entry: RegExp): ParticularExplanat
     particular.push({ article: own.several ? null : mark, paras: headingParas(current.heading), heading: current.heading, text })
   }
   let headingOpen = false
-  const ziffern = ziffernOfParagraphs(body.map((l) => l.text).filter((t) => entry.test(t) && !REMARK_RE.test(t)))
-  for (const l of body) {
+  const laws = articleHeadings(body)
+  const ziffern = ziffernOfParagraphs(body.filter((l, i) => laws.has(i) || (entry.test(l.text) && !REMARK_RE.test(l.text))).map((l) => l.text))
+  for (const [i, l] of body.entries()) {
     const line = l.text
     if (current && (isSubHeading(line, current.heading) || isRemark(line, current.heading) || (ziffern && isBareZiffer(line) && paragraphAlone(current.heading)))) {
       headingOpen = false
       current.lines.push(l)
       continue
     }
-    if (entry.test(line)) {
+    if (entry.test(line) || laws.has(i)) {
       flush()
       current = { heading: line, lines: [] }
       headingOpen = !/:$/.test(line)
@@ -540,7 +567,10 @@ export function parseLandExplanations(
   // „Zu Art 1 Z 5 …" before it is a row of the general part's tables (the
   // costs per provision, Salzburg's Raumordnungs-Novelle 2025).
   const particularHead = rest.findIndex((l, i) => i > 0 && PARTICULAR_RE.test(l.text))
-  const particularAt = particularHead >= 0 ? particularHead : rest.findIndex((l, i) => i > 0 && ENTRY_RE.test(l.text))
+  const firstEntry = rest.findIndex((l, i) => i > 0 && ENTRY_RE.test(l.text))
+  // The heading of the first law, „Artikel 1" over „Änderung des …", belongs to the entries below it.
+  const firstLaw = Math.max(-1, ...[...articleHeadings(rest)].filter((i) => i > 0 && i < firstEntry && i >= firstEntry - 3))
+  const particularAt = particularHead >= 0 ? particularHead : firstLaw > 0 ? firstLaw : firstEntry
   const generalLines = particularAt < 0 ? rest : rest.slice(0, particularAt)
   const generalEnd = generalLines.findIndex((l, i) => i > 0 && END_RE.test(l.text))
   const general = paragraphs(generalEnd < 0 ? generalLines : generalLines.slice(0, generalEnd))

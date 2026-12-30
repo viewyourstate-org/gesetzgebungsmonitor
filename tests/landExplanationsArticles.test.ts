@@ -85,6 +85,38 @@ describe('a bare „Zu Z n:" stands under the Artikel heading above it', () => {
 })
 
 /*
+ * Many packages head a law without „Zu": „Artikel 2" over „Änderung des
+ * Steiermärkischen Baugesetzes", „Art 37 (Salzburger Teilhabegesetz):",
+ * „Artikel V" (Burgenland). Not read as a heading, what followed stood under
+ * the law before: Salzburg's 32374 explained the Teilhabegesetz under the
+ * Pflanzenschutzmittelgesetz.
+ */
+describe('a law headed without „Zu" heads the entries below it', () => {
+  const entriesOf = (...lines: string[]) =>
+    parseLandExplanations([['Erläuterungen', '1. Allgemeines:', 'Die Novelle ändert mehrere Gesetze.', '2. Zu den einzelnen Bestimmungen:', ...lines].join('\n')])!
+      .particular.map((e) => [e.heading, e.article, e.text.join(' ')])
+
+  it('takes „Artikel 2" over the name of its law, and no Ziffer below it for one of the § above', () => {
+    expect(entriesOf('Artikel 1', 'Steiermärkisches Energieeffizienzgesetz', 'Zu § 18:', 'Text eins.', 'Artikel 2', 'Änderung des Steiermärkischen Baugesetzes', 'Zu Z 1:', 'Text zwei.')).toEqual([
+      ['Artikel 1', '1', 'Steiermärkisches Energieeffizienzgesetz'],
+      ['Zu § 18:', '1', 'Text eins.'],
+      ['Artikel 2', '2', 'Änderung des Steiermärkischen Baugesetzes'],
+      ['Zu Z 1:', '2', 'Text zwei.'],
+    ])
+  })
+
+  it('takes „Artikel V" right over its first entry, and an Artikel that names its law in the line', () => {
+    expect(entriesOf('Artikel I - Änderung des Landesbedienstetengesetzes 2020', 'Zu Z 1 (§ 4):', 'Text eins.', 'Artikel V', 'Zu Z 1 (§ 10 Abs. 1):', 'Text zwei.', 'Art 37 (Salzburger Teilhabegesetz):', 'Text drei.').map((e) => e[1])).toEqual(['I', 'I', 'V', 'V', '37'])
+  })
+
+  it('takes no Artikel a sentence cites at the start of a line, and none beside a heading over several laws', () => {
+    expect(entriesOf('Zu § 3:', 'Das entspricht der Regelung in', 'Artikel 2', 'Änderung des Baugesetzes vorbehalten.', 'Zu § 4:', 'Text.').map((e) => e[0])).toEqual(['Zu § 3:', 'Zu § 4:'])
+    // Kärnten: the law after a heading over two would be taken for the law before it.
+    expect(entriesOf('Artikel V (Änderung des Jagdgesetzes), Artikel', 'XIII (Änderung des Fischereigesetzes)', 'Zu Z 1 (§ 3):', 'Text eins.', 'Artikel VI (Änderung des Grundversorgungsgesetzes)', 'Zu Z 1 (§ 2):', 'Text zwei.').map((e) => e[1])).toEqual([null, null])
+  })
+})
+
+/*
  * Which law an Artikel is, from the draft's own Artikel headings, never by
  * its place in the title (20.11.2026): the title's list of amended laws
  * leaves out a law the draft enacts, so Artikel II stood for the third law
