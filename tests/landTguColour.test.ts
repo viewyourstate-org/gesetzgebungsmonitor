@@ -202,6 +202,17 @@ describe('colourTguReading: Vorarlberg’s Kunsttext', () => {
     expect(lawNamed(lines, LEFT).filter((l) => l.law !== undefined).map((l) => l.law)).toEqual(['Bezügegesetz 1998', 'Landesverwaltungsgerichtsgesetz'])
   })
 
+  // Vorarlberg 34213298 (30.12.2026): the Spitalgesetz is itself set in Artikel.
+  it('keeps the law where its own „Artikel I“ stands right under its name, and lets go of it at the next Artikel', () => {
+    const one = page(line(277, 740, 'Artikel I'), line(250, 725, '(Patientenschutzgesetz)'), line(LEFT, 713, 'LGBl.Nr. 26/1999'), line(CENTRE, 690, '§ 12'), ...body(675, 8))
+    const two = page(
+      line(277, 740, 'Artikel II'), line(270, 725, '(Spitalgesetz)'), line(LEFT, 713, 'LGBl.Nr. 54/2005, Nr. 7/2006, Nr.'), line(LEFT, 701, '14/2013, Nr. 60/2024'), line(277, 685, 'Artikel I'),
+      line(CENTRE, 660, '§ 12'), ...body(645, 8),
+      line(277, 500, 'Artikel II'), line(CENTRE, 480, '§ 1'), ...body(465, 8),
+    )
+    expect(colourTguReading([one, two], []).paragraphs.map((p) => [p.law, p.number])).toEqual([['Patientenschutzgesetz', '12'], ['Spitalgesetz', '12'], [null, '1']])
+  })
+
   it('takes no law text for a law’s name: a „LGBl.Nr." line inside a § names nothing', () => {
     const lines = [['§ 3', 291], ['(1) Es gilt das Baugesetz in der Fassung', 105], ['LGBl.Nr. 52/2001.', LEFT]]
       .map(([raw, x]): ColourLine => ({ raw: raw as string, old: raw as string, neu: raw as string, marked: false, unsure: false, foreign: false, x0: x as number, x1: 510, page: 1 }))

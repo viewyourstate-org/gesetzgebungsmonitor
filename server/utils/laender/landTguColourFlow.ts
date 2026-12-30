@@ -123,6 +123,8 @@ export function colourFlow(pages: readonly FlowPage[], laws: readonly string[]):
   const annexes: TguParagraph[] = []
   let law: string | null = laws.length === 1 ? laws[0]! : null
   let open: Open | null = null
+  /** The line above named the law: an Artikel heading right under it is the law's own */
+  let justNamed = false
   /** After „Artikel II": its title lines, until the first § */
   let articleTitle: string[] | null = null
   /** Inside the law's table of contents: no line is a §'s text until the first centred § heading */
@@ -164,11 +166,14 @@ export function colourFlow(pages: readonly FlowPage[], laws: readonly string[]):
         if (line.law !== undefined) {
           close()
           law = line.law
+          justNamed = true
           articleTitle = null
           division = null
           contents = false
           continue
         }
+        const ownArticle = justNamed
+        justNamed = false
         const centred = line.x0 - left > CENTRED_INDENT
         const raw = line.raw
         if (CONTENTS_RE.test(raw)) {
@@ -261,6 +266,10 @@ export function colourFlow(pages: readonly FlowPage[], laws: readonly string[]):
         if (centred && FLOW_ARTICLE_RE.test(raw)) {
           close()
           division = null
+          // „(Spitalgesetz)" / „LGBl.Nr. 54/2005, …" / „Artikel I": the law is itself set in Artikel, and the
+          // package's stands over its name. Read as the package's, 17 §§ lost their law and were held against
+          // the other one's (Vorarlberg 34213298, 30.12.2026).
+          if (ownArticle) continue
           law = null
           articleTitle = []
           continue
