@@ -61,7 +61,7 @@ round: skill `harness-round`.
 - **When what the monitor reads changes between two rounds, the sentences follow
   at once and no figure moves** (maintainer). A Land read since the round is named
   as read and not yet measured (`LAND_READ_SINCE_DE`); a Land no longer read keeps
-  the round's figures, told in the past tense (`KAERNTEN_PAST`).
+  the round's figures, told in the past tense, until a round without it.
 
 ## What `/genauigkeit` may say
 

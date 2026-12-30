@@ -481,7 +481,7 @@ export interface GenauigkeitArt {
    * (20.11.2026): the warning stays at the bar.
    */
   /** What a § of this kind can be, out of 100: the marks a reader meets on a draft's page, as one stacked bar. */
-  split?: { caption: string; parts: HundertTeil[]; after?: string }
+  split?: { caption: string; parts: HundertTeil[] }
   /** Where nothing can be split into parts: the few figures that say the result, as numbers. */
   facts?: { value: string; label: string }[]
   /** What the facts' words mean, in one or two sentences under them: „Regelverstöße" alone left both readers of 24.11.2026 asking which rules. */
@@ -605,12 +605,9 @@ function landsMissingDe(r: GenauigkeitRecord): string {
   return [`Die Textgegenüberstellungen von ${landList(landsNotRead(r))} liest der Monitor noch nicht.`, ...landsUnmeasured(r).map((c) => LAND_READ_SINCE_DE[c])].join(' ')
 }
 
-/** Kärnten's drafts are not read since 24.12.2026 (`closedSources.ts`). */
-const KAERNTEN_PAST = LAND_DRAFTS_CLOSED.includes(LAND_UNCHECKED)
-
 /** The Länder whose drafts are read no more, as a sentence of its own; null where none is. `reader`: „er" where the sentence before names the monitor. */
 function landsClosedDe(reader: 'er' | 'der Monitor' = 'er'): string | null {
-  const closed = [KAERNTEN_PAST ? 'Entwürfe aus Kärnten' : null, LAND_LAW_DRAFTS_CLOSED.includes('t') ? 'Gesetzesentwürfe aus Tirol' : null].filter((c) => c !== null)
+  const closed = [...LAND_DRAFTS_CLOSED.map((land) => `Entwürfe aus ${LAND_NAME[land]}`), ...LAND_LAW_DRAFTS_CLOSED.map((land) => `Gesetzesentwürfe aus ${LAND_NAME[land]}`)]
   return closed.length ? `Die ${closed.join(' und die ')} liest ${reader} nicht mehr.` : null
 }
 
@@ -982,7 +979,7 @@ export function genauigkeitKurz(r: GenauigkeitRecord = GENAUIGKEIT): { kacheln: 
       { lead: '„nicht bestätigt“:', text: 'Eine der Prüfungen ging nicht auf. Den Wortlaut im verlinkten Entwurf nachsehen.' },
       { lead: '„nicht geprüft“:', text: 'Es gab nichts, woran der Monitor den Text prüfen konnte. Den Wortlaut im verlinkten Entwurf nachsehen.' },
       { lead: 'Kein Vermerk:', text: 'Die Prüfungen haben nichts gefunden. Das heißt nicht, dass der Text sicher stimmt.' },
-      { lead: 'Bundesländer:', text: `Bei ${landList(tgu.lands)} sind ${partDe(landHeld, tgu.shown)}\u00a0% der gezeigten Paragraphen Wort für Wort am Entwurf geprüft, der alte Text nur teilweise. ${KAERNTEN_PAST ? '' : 'In Kärnten gibt es diese Prüfung nicht. '}${landsMissingDe(r)}${landsClosedDe() ? ` ${landsClosedDe()}` : ''} Wer den alten Wortlaut zitiert, sieht im verlinkten Dokument des Landes nach.` },
+      { lead: 'Bundesländer:', text: `Bei ${landList(tgu.lands)} sind ${partDe(landHeld, tgu.shown)}\u00a0% der gezeigten Paragraphen Wort für Wort am Entwurf geprüft, der alte Text nur teilweise. ${LAND_DRAFTS_CLOSED.includes(LAND_UNCHECKED) ? '' : 'In Kärnten gibt es diese Prüfung nicht. '}${landsMissingDe(r)}${landsClosedDe() ? ` ${landsClosedDe()}` : ''} Wer den alten Wortlaut zitiert, sieht im verlinkten Dokument des Landes nach.` },
     ],
   }
 }

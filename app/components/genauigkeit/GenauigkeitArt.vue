@@ -51,7 +51,6 @@ const details = computed(() => [
       <ChartFigure :caption="art.split.caption">
         <StackChart :rows="splitRows" />
       </ChartFigure>
-      <p v-if="art.split.after" class="text-sm text-ink">{{ art.split.after }}</p>
     </template>
     <GapNote v-if="art.gap" :text="art.gap" as="p" class="text-sm" />
     <!-- In a div: a list right under the section takes the method text's spacing and bold terms. -->

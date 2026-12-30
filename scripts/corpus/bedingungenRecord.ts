@@ -11,11 +11,9 @@
  *     # the classes read by hand: data/bedingungen-gp28-klassen.json
  *     pnpm corpus:bedingungen-record -- --gp XXVIII --since 2025-03-03 [--cache <dir>] [--laws <totals.json>] [--laws-detail <laws.json>]
  *
- * WHY A RECORD AND NOT THE ROWS. The ministries are sent their figures
- * before a page shows them, so the page must show the figures they were
- * sent, not whatever a later run of the lists would count; and condition 1
- * is read by hand and dated anyway. The record is regenerated only on
- * purpose, and `tests/bedingungen.test.ts` fails when a number moves.
+ * WHY A RECORD AND NOT THE ROWS: `docs/decisions/framing.md`, „`/zahlen`".
+ * The record is regenerated only on purpose, and `tests/bedingungen.test.ts`
+ * fails when a number moves.
  *
  * THE DEFINITIONS ARE THE SCRIPTS'. The Frist is `fristDays`: from the start
  * the ministry recorded in RIS where RIS has the draft, else from

@@ -597,7 +597,7 @@ describe('the Länder and the rules, named (24.11.2026)', () => {
     expect(landsUnmeasured()).toEqual([])
     // Kärnten's and Tirol's drafts are read no more, and since that round the figures hold none of theirs: the gap names them.
     expect(land.rule).toContain('bei Oberösterreich, Salzburg, Steiermark, Vorarlberg und Wien.')
-    expect([...land.result, land.rule, land.split!.after ?? ''].join(' ')).not.toMatch(/Kärnten|Tirol/)
+    expect([...land.result, land.rule].join(' ')).not.toMatch(/Kärnten|Tirol/)
     expect(genauigkeitArten(r).find((a) => a.id === 'land-gegenueberstellung')!.gap).toBe('Nicht im Monitor: Die Textgegenüberstellungen von Niederösterreich liest der Monitor noch nicht. Die Entwürfe aus Kärnten und die Gesetzesentwürfe aus Tirol liest er nicht mehr.')
   })
 
@@ -648,7 +648,7 @@ describe('the Länder and the rules, named (24.11.2026)', () => {
   it('says „Anweisung" for what a draft orders, one word on the whole page', () => {
     const kurz = genauigkeitKurz()
     const all = [
-      ...genauigkeitArten().flatMap((a) => [a.against, ...a.result, a.rule, ...a.measured, ...a.missed, a.factsNote ?? '', a.gap ?? '', a.split?.after ?? '', ...a.faults.map((f) => `${f.label} ${f.why ?? ''}`)]),
+      ...genauigkeitArten().flatMap((a) => [a.against, ...a.result, a.rule, ...a.measured, ...a.missed, a.factsNote ?? '', a.gap ?? '', ...a.faults.map((f) => `${f.label} ${f.why ?? ''}`)]),
       ...kurz.kacheln.flatMap((k) => [k.label, k.note ?? '']),
       ...kurz.check.map((c) => `${c.lead} ${c.text}`),
     ].join(' ')
@@ -673,8 +673,6 @@ describe('out of 100', () => {
     expect(split.parts.map((p) => p.art)).toEqual(['ohne', 'nichtGeprueft', 'nichtGezeigt'])
     expect(split.parts.reduce((n, p) => n + p.of100, 0)).toBe(100)
     expect(split.parts.reduce((n, p) => n + p.count, 0)).toBe(r.laender.tgu.shown + r.laender.tgu.withheldAll)
-    // Kärnten's §§, which no check held, are in no round since its site closed (24.12.2026).
-    expect(split.after).toBeUndefined()
   })
 })
 

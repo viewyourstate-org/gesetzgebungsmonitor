@@ -6,18 +6,10 @@
  * Usage:  npx vite-node -c vitest.config.ts scripts/harness/genauigkeit.ts -- --in=<dir> [--out=<file>]
  *                [--erlaube-ungehalten=<Klasse,…>] [--erlaube-gemischt [--commit=<hash>]]
  *
- * `<dir>` holds what the round wrote, under these names:
- *
- *   kons.json        kons.ts -- --seit=2024-10-24 --cache --oracle --entwurf --erstsicht=scripts/harness/firstSight.json --json=<dir>/kons.json  (the period's start, GP_STARTS)
- *   fi-pdf.json      faultInjection.ts -- --gp=XXVIII --nur-periode --mindestens=95 --json=<dir>/fi-pdf.json
- *   fi-xml.json      faultInjection.ts -- --gp=XXVIII --nur-periode --xml --mindestens=95 --json=<dir>/fi-xml.json
- *   annex-pdf.json   annexPdf.ts -- --gp=XXVIII --nur-periode --json=<dir>/annex-pdf.json
- *   annex-xml.json   annexPdf.ts -- --gp=XXVIII --nur-periode --xml --json=<dir>/annex-xml.json
- *   station.json     station.ts -- --gp=XXVIII --cache --json=<dir>/station.json
- *   land-guard/      landGuard.ts -- --out <dir>/land-guard --cached-only
- *   land-st/         landStations.ts -- --out <dir>/land-st --cached-only
- *   acc.json         accounting.ts -- --json=<dir>/acc.json           (asks a running server)
- *   acc-ris.json     accounting.ts -- --ris --json=<dir>/acc-ris.json  (asks a running server)
+ * `<dir>` holds what the round wrote (`pnpm harness:round <dir>`): `kons.json`,
+ * `fi-pdf.json`, `fi-xml.json`, `annex-pdf.json`, `annex-xml.json`,
+ * `station.json`, `land-guard/`, `land-st/`, `acc.json` and `acc-ris.json`.
+ * Which harness writes each, and with what options: `scripts/harness/round.sh`.
  *
  * WHY A SCRIPT. Every figure the page shows comes out of a harness record,
  * never out of a hand: the count of Lesefassungen shown moved by two within
