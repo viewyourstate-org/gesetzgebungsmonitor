@@ -893,9 +893,17 @@ function lcsShare(text: string, risText: string): number | null {
   const trailer = b.findIndex((w, i) => (w === 'im' && b[i + 1] === 'ris' && b[i + 2] === 'seit') || (w === 'zuletzt' && b[i + 1] === 'aktualisiert'))
   if (trailer > 0) b = b.slice(0, trailer)
   const head = a.slice(0, 4).join(' ')
-  const at = b.findIndex((_, i) => b.slice(i, i + 4).join(' ') === head)
-  if (at < 0) return null
-  b = b.slice(at, at + Math.round(a.length * 1.15) + 4)
+  let best: number | null = null
+  // The first words may stand more than once („für je drei Gruppen ein Bewegungsraum …", six
+  // times in Steiermark's 41497f29, § 42): the stretch is held against each place, and stands where one holds it.
+  for (let at = 0; at < b.length && best !== 1; at++) {
+    if (b.slice(at, at + 4).join(' ') === head) best = Math.max(best ?? 0, lcsLength(a, b.slice(at, at + Math.round(a.length * 1.15) + 4)) / a.length)
+  }
+  return best
+}
+
+/** How many words two texts share in the same order. */
+function lcsLength(a: readonly string[], b: readonly string[]): number {
   // One row at a time: a long § is thousands of words on each side.
   let prevRow = new Uint16Array(b.length + 1)
   let row = new Uint16Array(b.length + 1)
@@ -905,7 +913,7 @@ function lcsShare(text: string, risText: string): number | null {
     }
     ;[prevRow, row] = [row, prevRow]
   }
-  return prevRow[b.length]! / a.length
+  return prevRow[b.length]!
 }
 
 /** At or above this share a § counts as the law in force (the corpus parts at 0.98). */
@@ -978,15 +986,7 @@ export function coverOfRis(text: string, risText: string): number | null {
   const a = bare(text)
   const b = bare(law)
   if (!a.length || !b.length) return null
-  let prevRow = new Uint16Array(b.length + 1)
-  let row = new Uint16Array(b.length + 1)
-  for (let i = 1; i <= a.length; i++) {
-    for (let j = 1; j <= b.length; j++) {
-      row[j] = a[i - 1] === b[j - 1] ? prevRow[j - 1]! + 1 : Math.max(prevRow[j]!, row[j - 1]!)
-    }
-    ;[prevRow, row] = [row, prevRow]
-  }
-  return prevRow[b.length]! / b.length
+  return lcsLength(a, b) / b.length
 }
 
 /**

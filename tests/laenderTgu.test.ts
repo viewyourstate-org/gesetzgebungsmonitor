@@ -623,6 +623,15 @@ describe('two-column Textgegenüberstellung (Wien)', () => {
     expect(standsInRis('5. Ermöglichung der Vermittlungstätigkeit durch die Stadt gemäß Abs. 8 .', 'Text 5. Ermöglichung der Vermittlungstätigkeit durch die Stadt gemäß Abs. 7.')).toBe(false)
   })
 
+  // Steiermark 41497f29, § 42 (30.12.2026): six litterae end with the same words.
+  it('holds a stretch against every place its first words stand at', () => {
+    const inForce = 'Text § 42. (1) b) Kindergarten: – für je drei Gruppen ein Bewegungsraum mit 60 Quadratmeter Bodenfläche. c) Hort: – ein Lernraum; – für je drei Gruppen ein Bewegungsraum mit 60 Quadratmeter Bodenfläche. d) Kinderhaus: – ein Gruppenraum; – für je drei Gruppen ein Bewegungsraum mit 60 Quadratmeter Bodenfläche. (2) Ende.'
+    const printed = '(1) b) … für je drei Gruppen ein Bewegungsraum mit 60 Quadratmeter Bodenfläche. c) Hort: … für je drei Gruppen ein Bewegungsraum mit 60 Quadratmeter Bodenfläche. d) Kinderhaus: …'
+    expect(standsInRis(printed, inForce)).toBe(true)
+    expect(standsInRis(printed.replace('d) Kinderhaus', 'd) Krippe'), inForce)).toBe(false)
+    expect(standsInRis(printed.replace('60 Quadratmeter Bodenfläche. d)', '80 Quadratmeter Bodenfläche. d)'), inForce)).toBe(false)
+  })
+
   // Salzburg 32848, § 10 and Vorarlberg 33862546, § 34 (30.12.2026).
   it('takes a row of dots before a figure or for a name to fill in as no omission, and asks for the figure', () => {
     const inForce = 'Text § 10. Der Zuschlag beträgt a) für die erste minderjährige Person ........... 12 % b) für die zweite .......... 9 % c) für jede weitere minderjährige Person ..... 3 %;'
