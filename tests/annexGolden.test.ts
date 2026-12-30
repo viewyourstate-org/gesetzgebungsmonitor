@@ -131,8 +131,10 @@ describe('the XML annex of the Verbraucherkreditrechts-Änderungsgesetz 2026', (
   const rows = parseTextComparison(fixture('annex-vkrg.xml'), VKRG_DRAFT).rows
 
   it('reads the whole document', () => {
-    expect(rows).toHaveLength(39)
-    expect(counted(rows)).toEqual({ article: 3, unchanged: 23, changed: 9, inserted: 3, removed: 1, elided: 15 })
+    // 40 since 30.12.2026: the last row, a cell wide enough for both columns behind an empty one, was read as a heading and lost.
+    expect(rows).toHaveLength(40)
+    expect(counted(rows)).toEqual({ article: 3, unchanged: 23, changed: 9, inserted: 4, removed: 1, elided: 15 })
+    expect(rows.at(-1)).toMatchObject({ para: 'Anhang', change: 'inserted', proposed: expect.stringMatching(/^i\) Richtlinie \(EU\) 2023\/2225/) as unknown })
     invariants(rows)
   })
 
@@ -151,7 +153,7 @@ describe('the XML annex of the Verbraucherkreditrechts-Änderungsgesetz 2026', (
     expect(rows.map((r) => r.gld)).toEqual([
       null, '§ 34.', null, null, null, null, '§ 39.', null, null, null, '§ 41.', null,
       null, '§ 13a.', null, null, null, null, null, null, '§ 41a.', null,
-      null, '§ 14.', null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+      null, '§ 14.', null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
     ])
     // Two rows in three open no paragraph of their own and inherit one.
     expect(rows[4]).toMatchObject({ gld: null, para: '§ 34.', change: 'changed' })
@@ -172,7 +174,7 @@ describe('the XML annex of the Verbraucherkreditrechts-Änderungsgesetz 2026', (
       null, '§ 34.', '§ 34.', '§ 34.', '§ 34.', '§ 34.', '§ 39.', '§ 39.', '§ 39.', '§ 39.', '§ 41.', '§ 41.',
       null, '§ 13a.', '§ 13a.', '§ 13a.', '§ 13a.', '§ 13a.', '§ 13a.', '§ 13a.', '§ 41a.', '§ 41a.',
       null, '§ 14.', '§ 14.',
-      'Anhang', 'Anhang', 'Anhang', 'Anhang', 'Anhang', 'Anhang', 'Anhang', 'Anhang', 'Anhang', 'Anhang', 'Anhang', 'Anhang', 'Anhang', 'Anhang',
+      'Anhang', 'Anhang', 'Anhang', 'Anhang', 'Anhang', 'Anhang', 'Anhang', 'Anhang', 'Anhang', 'Anhang', 'Anhang', 'Anhang', 'Anhang', 'Anhang', 'Anhang',
     ])
     // The line that opens it is printed in both columns and stays the pair
     // row it is; it opens no paragraph, so `gld` stays null.

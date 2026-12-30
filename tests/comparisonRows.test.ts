@@ -223,6 +223,32 @@ describe('an annex that spans its columns', () => {
   })
 })
 
+describe('a wide cell behind an empty one', () => {
+  // A new Absatz whose cell also covers the spacer column at the right: as wide as both columns, and no heading. Taken for
+  // one it stood above the next § (LAG 2021 § 107 Abs. 6 over § 127), or, with no row behind it, nowhere (30.12.2026).
+  const added = '<tr><td><nbsp /></td><td colspan="2"><absatz typ="abs">(6) Die Kündigungsfrist beträgt vier Wochen.</absatz></td></tr>'
+
+  it('is a provision the draft adds to the § above', () => {
+    const rows = parse(annex([pair('<gldsym>§ 107.</gldsym> (1) bis (5) …', '<gldsym>§ 107.</gldsym> (1) bis (5) …'), added, pair('<gldsym>§ 127.</gldsym> Alt.', '<gldsym>§ 127.</gldsym> Neu.')]))
+    expect(rows.map((r) => [r.para, r.heading, r.change, r.proposed])).toEqual([
+      ['§ 107.', null, 'unchanged', '(1) bis (5) …'],
+      ['§ 107.', null, 'inserted', '(6) Die Kündigungsfrist beträgt vier Wochen.'],
+      ['§ 127.', null, 'changed', 'Neu.'],
+    ])
+    expect(parse(annex([pair('<gldsym>§ 107.</gldsym> Alt.', '<gldsym>§ 107.</gldsym> Neu.'), added])).map((r) => r.change)).toEqual(['changed', 'inserted'])
+  })
+
+  it('stays the heading it is typed as behind a spacer narrower than the left column', () => {
+    const xml = `<table>
+      <tr><td colspan="2">Geltende Fassung</td><td colspan="2">Vorgeschlagene Fassung</td></tr>
+      <tr><td><nbsp /></td><td colspan="4"><ueberschrift typ="g1">Artikel 2</ueberschrift><ueberschrift typ="g2">Änderung des GmbH-Gesetzes</ueberschrift></td></tr>
+      <tr><td colspan="2"><gldsym>§ 5.</gldsym>Alt.</td><td colspan="2"><gldsym>§ 5.</gldsym>Neu.</td></tr>
+    </table>`
+    const articles = draft({ n: '1', title: 'Änderung des Aktiengesetzes' }, { n: '2', title: 'Änderung des GmbH-Gesetzes' })
+    expect(parse(xml, articles).map((r) => [r.kind, r.law])).toEqual([['article', 'Änderung des GmbH-Gesetzes'], ['pair', 'Änderung des GmbH-Gesetzes']])
+  })
+})
+
 describe('an annex that wraps its comparison in a layout table', () => {
   // Some annexes put the whole comparison inside one full-width cell of an
   // outer table. A non-greedy <tr>…</tr> match stopped at the *first* closing

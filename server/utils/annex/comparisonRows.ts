@@ -472,9 +472,17 @@ export function parseTextComparison(xml: string | readonly string[], articles: r
     const cells = own.map((c, i) => ({ html: liftTables(c.inner, wide[i]!).text, span: Number(COLSPAN_RE.exec(c.attrs)?.[1] ?? 1) }))
     if (cells.length === 0) continue
     // A heading occupies the whole width. Anything narrower is a pair row,
-    // however many columns each of its cells happens to span.
+    // however many columns each of its cells happens to span — and so is a
+    // cell that wide behind an empty one: the left column is empty and the
+    // draft adds the text (30.12.2026: the new § 107 Abs. 6 LAG 2021, set
+    // `1 | 2` in a table headed `1 | 1`, stood in the heading of § 127). Only a
+    // spacer narrower than the left column may stand before a heading, where
+    // RIS types it as one („Artikel 5" of the EMFG-Begleitgesetz, `1 | 4`
+    // under `2 | 2`).
     const firstFilled = cells.find((c) => cellText(c.html) !== '') ?? cells[0]!
-    if (cells.length === 1 || firstFilled.span >= span.left + span.right) {
+    const start = cells.slice(0, cells.indexOf(firstFilled)).reduce((n, c) => n + c.span, 0)
+    const atTheEdge = start === 0 || (start < span.left && headingOnly(firstFilled.html))
+    if (cells.length === 1 || (atTheEdge && firstFilled.span >= span.left + span.right)) {
       const heading = cellText(firstFilled.html)
       if (heading) parsed.push({ item, heading, mirrored: null, straddling: null, cells })
       continue
