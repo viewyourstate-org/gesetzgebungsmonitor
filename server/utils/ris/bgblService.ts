@@ -16,7 +16,7 @@
  * the kind of rule that still changes.
  */
 import type { BgblOutcome, RisConsultation } from '#shared/types'
-import { BGBL_WINDOW_DAYS, bgblRecordOf, bgblVerdictAmong, bgblVerdictState, isRunningYear, type BgblJoinDraft, type BgblRecord, type BgblVerdict, type BgblVerdictSources } from './bgblJoin'
+import { BGBL_WINDOW_DAYS, bgblRecordOf, bgblVerdictAmong, bgblVerdictState, dayBefore, isRunningYear, type BgblJoinDraft, type BgblRecord, type BgblVerdict, type BgblVerdictSources } from './bgblJoin'
 import { bgblIRecordsOfItem, pickBgblForTreaty } from './bgblVorlage'
 import { DERIVED_CACHE, DOCUMENT_CACHE } from '../cache/base'
 import { BGBL_RUNNING_STALE_S, PUBLISHED_DOCUMENT_TTL_S, UNFOUND_MS } from '../cache/ttl'
@@ -532,7 +532,7 @@ function outcomeOf(c: Pick<RisConsultation, 'deadline' | 'active'>, verdict: Bgb
  * count since 30.12.2026 (`bgblVerdictAmong`). The pass needs both periods'
  * joins, hence the whole corpus and Parliament's lists, and every Jahrgang
  * the period touches; a page needs one record, three Jahrgänge and the
- * drafts of the months between its Frist and its Kundmachung, and all but
+ * drafts of the months around its Frist and its Kundmachung, and all but
  * the Jahrgänge come out of the corpus's index. What makes the two agree is
  * the one function they share.
  */
@@ -578,11 +578,12 @@ export const getBgblOutcomesForGp = defineCachedFunction(
     // Verordnungen only: a Gesetzesentwurf without a Gegenstand is
     // promulgated in Teil I, and this join does not search that.
     const relevant = items.filter((i) => i.kind === 'verordnung' && i.deadline)
-    // The drafts of the period and after it, read once.
+    // The drafts of the period and after it, read once — and those before it
+    // that can hold a Kundmachung of its window (`bgblJoin.carriedByAnother`).
     let all: Promise<BgblJoinDraft[]> | null = null
     const first = relevant.map((i) => i.deadline!).sort()[0]
     const sources = verdictSources(async (from, to) =>
-      (await (all ??= getRegulationsBegun(first!, todayIso()).then((drafts) => drafts.map(draftOf)))).filter((d) => d.beginn! >= from && d.beginn! <= to),
+      (await (all ??= getRegulationsBegun(dayBefore(first!, BGBL_WINDOW_DAYS[1] - BGBL_WINDOW_DAYS[0]), todayIso()).then((drafts) => drafts.map(draftOf)))).filter((d) => d.beginn! >= from && d.beginn! <= to),
     )
     // The period's Jahrgänge at once; the loop below finds them read.
     await Promise.all([...new Set(relevant.map((i) => i.deadline!))].map((ende) => sources.recordsFor(ende)))

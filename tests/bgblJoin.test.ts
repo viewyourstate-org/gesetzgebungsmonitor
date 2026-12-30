@@ -912,6 +912,42 @@ describe('bgblVerdictAmong — a Kundmachung that is a later draft\'s', () => {
     expect(await bgblVerdictAmong({ ...lehrberufe2021, ende: null }, { recordsFor: async () => [ii94], draftsBegun })).toEqual({ match: null, undecided: false })
   })
 
+  /* Two drafts of the Bildungsministerium, a day apart, one word apart (read 30.12.2026). */
+  const bereich = (schulen: string) => `Verordnung des Bundesministers für Bildung, mit der die Verordnung über die Lehrpläne der ${schulen} Schulen geändert wird; Bekanntmachung der Lehrpläne für den Religionsunterricht`
+  const humanberuflich = draft({ kurztitel: bereich('humanberuflichen'), titel: bereich('humanberuflichen'), stelle: BMB, beginn: '2026-07-15', ende: '2026-08-12' })
+  const allgemeinbildend = draft({ kurztitel: bereich('allgemeinbildenden höheren'), titel: bereich('allgemeinbildenden höheren'), stelle: BMB, beginn: '2026-07-14', ende: '2026-08-11' })
+  const ii323 = record({
+    id: '323/2026',
+    datum: '2026-11-06',
+    kurztitel: 'Änderung der Verordnung über die Lehrpläne der allgemeinbildenden höheren Schulen; Bekanntmachung der Lehrpläne für den Religionsunterricht',
+    titel: bereich('allgemeinbildenden höheren'),
+    stelle: BMB,
+  })
+
+  it('leaves a Kundmachung that only resembles a title to the draft whose title it carries (Lehrpläne 2026)', async () => {
+    const sourcesOf = (drafts: BgblJoinDraft[]) => ({ recordsFor: async () => [ii323], draftsBegun: async (from: string, to: string) => drafts.filter((d) => d.beginn! >= from && d.beginn! <= to) })
+    expect(joinDraftToBgbl(humanberuflich, [ii323])?.record.id).toBe('323/2026')
+    // Not „keine Kundmachung": that the one found is another's proves nothing about this draft's.
+    expect(await bgblVerdictAmong(humanberuflich, sourcesOf([humanberuflich, allgemeinbildend]))).toEqual({ match: null, undecided: true })
+    expect(await among([allgemeinbildend, humanberuflich], [ii323])).toBe('323/2026')
+  })
+
+  it('keeps a resemblance no other draft contests', async () => {
+    expect(await among([humanberuflich], [ii323])).toBe('323/2026')
+    expect(await among([humanberuflich, { ...allgemeinbildend, stelle: BMDW }], [ii323])).toBe('323/2026')
+    // Issued more than thirty days before the other draft's Frist: not that draft's own.
+    expect(await among([humanberuflich, { ...allgemeinbildend, ende: '2026-12-31' }], [ii323])).toBe('323/2026')
+  })
+
+  it('lets two drafts whose titles a Kundmachung both carries share it (Universitätszugangsverordnung)', async () => {
+    const BMBWF = 'BMBWF (Bundesministerium für Bildung, Wissenschaft und Forschung)'
+    const zugang2017 = draft({ kurztitel: 'Universitätszugangsverordnung', titel: 'Universitätszugangsverordnung', stelle: BMBWF, beginn: '2017-08-02', ende: '2017-09-14' })
+    const zugang2018 = draft({ kurztitel: 'UniZugangsV', titel: 'Universitätszugangsverordnung – UniZugangsV', stelle: BMBWF, beginn: '2018-11-22', ende: '2018-12-21' })
+    const ii51 = record({ id: '51/2019', datum: '2019-02-22', kurztitel: 'Universitätszugangsverordnung – UniZugangsV', titel: 'Universitätszugangsverordnung – UniZugangsV', stelle: BMBWF })
+    expect(await among([zugang2017, zugang2018], [ii51])).toBe('51/2019')
+    expect(await among([zugang2018, zugang2017], [ii51])).toBe('51/2019')
+  })
+
   /* The later draft's window ends on 25.07.2023: the Jahrgänge 2021 to 2023
    * read for the earlier one hold it, those of 2021 and 2022 alone do not. */
   it('reads a further Jahrgang only where the later window leaves those read', async () => {

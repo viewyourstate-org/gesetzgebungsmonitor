@@ -283,9 +283,9 @@ export const BGBL_WINDOW_DAYS: readonly [number, number] = [-30, 540]
  *
  * Rejected on the measurement: a lower threshold (the band from 0,45 to 0,72
  * is almost entirely non-pairs); one Kundmachung per draft and period (it
- * removes 8 wrong matches and hides 20 defensible ones; what holds instead is
- * `bgblVerdictAmong`, which hides none); an identical title
- * as a witness (descriptive titles recur with other content).
+ * removes 8 wrong matches and hides 20 defensible ones; what holds instead
+ * are the two rules of `bgblVerdictAmong`, which hide none); an identical
+ * title as a witness (descriptive titles recur with other content).
  */
 export const BGBL_ACCEPT = 0.72
 export const BGBL_MARGIN = 0.08
@@ -800,7 +800,7 @@ export interface BgblVerdictSources {
  * the Kundmachungen issued between its Frist and that later Begutachtung: one
  * from its own Begutachtung is the draft's before it.
  *
- * WHAT IT NEVER DOES is leave a draft without a Kundmachung: where nothing
+ * WHAT THIS RULE NEVER DOES is leave a draft without a Kundmachung: where nothing
  * before the later draft fits, or two fit alike, the first verdict stands.
  * One Verordnung can go into Begutachtung twice (the 2. Novelle zur
  * Bäderhygieneverordnung 2012, December 2024 and November 2025), and then
@@ -817,27 +817,73 @@ export interface BgblVerdictSources {
  * Lehrpläne für Berufsschulen of 2016, whose successor says „Begutachtungs-
  * und Konsultationsverfahren" in its title and scores lower for it.
  *
+ * THE OTHER RULE: a Kundmachung whose title only resembles this draft's goes
+ * to the draft whose title it carries (`carriedByAnother`), and this one has
+ * no answer.
+ *
  * A failed read of what lies behind the first verdict keeps that verdict: it
- * is the answer the draft had before this rule, and no reason to have none.
+ * is the answer the draft had before these rules, and no reason to have none.
  */
 export async function bgblVerdictAmong(draft: BgblJoinDraft, sources: BgblVerdictSources): Promise<BgblVerdict> {
   if (!draft.ende) return { match: null, undecided: false }
   const records = await sources.recordsFor(draft.ende)
   const verdict = bgblVerdict(draft, records)
   const held = verdict.match?.record
-  if (!held || held.datum <= draft.ende) return verdict
+  if (!held) return verdict
+  /** Whether the Kundmachung is this other draft's by its own verdict. */
+  const holds = async (other: BgblJoinDraft) =>
+    bgblVerdict(other, reaches(records, other.ende!) ? records : await sources.recordsFor(other.ende!)).match?.record.id === held.id
   try {
-    const later = laterDraftsFitting(draft, held, await sources.draftsBegun(draft.ende, held.datum))
+    const later = held.datum > draft.ende ? laterDraftsFitting(draft, held, await sources.draftsBegun(draft.ende, held.datum)) : []
     for (const next of later) {
-      const own = bgblVerdict(next, reaches(records, next.ende!) ? records : await sources.recordsFor(next.ende!)).match?.record
-      if (own?.id !== held.id) continue
+      if (!(await holds(next))) continue
       const before = bgblVerdict(draft, records.filter((r) => r.datum > draft.ende! && r.datum < next.beginn!))
-      return before.match ? before : verdict
+      if (before.match) return before
+      break
     }
+    if (await carriedByAnother(draft, verdict.match!, sources, holds)) return { match: null, undecided: true }
   } catch {
     return verdict
   }
   return verdict
+}
+
+/** From this score on one title carries the other whole (`coreScore`); below it, two titles only resemble each other. */
+const BGBL_CARRIED = 0.9
+
+/**
+ * Whether a Kundmachung this draft holds by a resemblance is another draft's
+ * by its title (30.12.2026).
+ *
+ * The Verordnung on the Lehrpläne of the humanberufliche Schulen (Begutachtung
+ * from 15.07.2026) read as kundgemacht with BGBl. II Nr. 323/2026, which is on
+ * the allgemeinbildende höhere Schulen: the two titles differ in that one
+ * word, and score 0.72. The draft on those schools had begun the day before.
+ * The Niederlassungsverordnung 2017 stood with the one for 2018 the same way.
+ *
+ * Only below `BGBL_CARRIED`. Two drafts whose titles the Kundmachung carries
+ * both may share it: the Universitätszugangsverordnung went into Begutachtung
+ * in 2017 and in 2018 and was issued once. And only where the other draft is
+ * there to be read: most resemblances are right (a year moved on, a law
+ * renamed), and none loses its Kundmachung for the resemblance alone.
+ *
+ * MEASURED over the 3.040 drafts with a Frist since 2004: four move, all read
+ * and all wrong before. They say nothing now (`undecided`): the Kundmachung
+ * found is not theirs, and that is no proof there is none.
+ */
+async function carriedByAnother(draft: BgblJoinDraft, match: BgblMatch, sources: BgblVerdictSources, holds: (other: BgblJoinDraft) => Promise<boolean>): Promise<boolean> {
+  if (match.named || match.score >= BGBL_CARRIED) return false
+  const codes = new Set([ministryCodeOf(draft.stelle)])
+  const { datum } = match.record
+  const others = (await sources.draftsBegun(dayBefore(datum, BGBL_WINDOW_DAYS[1]), datum))
+    .filter((o) => o.ende && ministryScore(codes, ministryCodeOf(o.stelle)) > 0 && bgblTitleScore(o, match.record) >= BGBL_CARRIED)
+  for (const other of others) if (await holds(other)) return true
+  return false
+}
+
+/** The day so many days before another, ISO. */
+export function dayBefore(iso: string, days: number): string {
+  return new Date(Date.parse(iso) - days * 86_400_000).toISOString().slice(0, 10)
 }
 
 /** The drafts that began after this one's Frist, of its Ministerium or a successor, whose title the Kundmachung fits; the earliest first. */
@@ -850,14 +896,19 @@ function laterDraftsFitting(draft: BgblJoinDraft, held: BgblRecord, others: read
 }
 
 /**
- * Whether the Jahrgänge read for one Frist hold the whole window of a later
- * one. On a cold cache a further Jahrgang is eight to eleven requests to RIS
- * after the first ones, so it is asked for only where its days can count: for
- * 12 of the 3.039 drafts.
+ * Whether the Jahrgänge read for one Frist hold the whole window of another.
+ * On a cold cache a further Jahrgang is eight to eleven requests to RIS after
+ * the first ones, so it is asked for only where its days can count.
  */
 function reaches(records: readonly BgblRecord[], ende: string): boolean {
-  const last = records.reduce((day, r) => (r.datum > day ? r.datum : day), '').slice(0, 4)
-  return daysBetween(ende, `${last}-12-31`) >= BGBL_WINDOW_DAYS[1]
+  let [first, last] = ['9999', '0000']
+  for (const { datum } of records) {
+    if (!datum) continue
+    const year = datum.slice(0, 4)
+    if (year < first) first = year
+    if (year > last) last = year
+  }
+  return daysBetween(`${first}-01-01`, ende) >= -BGBL_WINDOW_DAYS[0] && daysBetween(ende, `${last}-12-31`) >= BGBL_WINDOW_DAYS[1]
 }
 
 /** The match alone, without the drafts around it. */
