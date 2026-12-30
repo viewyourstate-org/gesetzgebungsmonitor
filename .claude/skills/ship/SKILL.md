@@ -156,11 +156,12 @@ wording.
 - **Only a large update earns an entry** (30.12.2026, maintainer; until
   then everything a reader would notice did, and the list filled with one
   more Land or document read). The test: does the monitor's name, address or
-  structure change, or can a reader do something with it they could not
-  before (subscribe to a filtered list)? No: a Land, a span of years, a
-  document, a station or a vote the monitor newly reads, however much data
-  it brings; a fuller or better text comparison; a reworked view and every
-  other change to how a page looks; a link preview and whatever else serves
+  structure change (a new area of the site, as `/vision`), or does it get a
+  function it did not have (subscribing to a filtered list)? No: a Land, a
+  span of years, a document, a station or a vote the monitor newly reads,
+  however much data it brings; a fuller or better text comparison; one more
+  filter, tab or sort order on a list; a reworked view and every other
+  change to how a page looks; a link preview and whatever else serves
   search engines; figures counted again; a bug fix or a correction, a
   refactor, tooling, tests, docs, skills, a wording, the list of changes
   itself, and a source that is not read for the time being or is read again
@@ -175,8 +176,8 @@ wording.
 - **At most one entry per branch.** `id` a short slug; `day` from
   `date +%F` on the day of the merge; `where` the page a reader sees it on;
   `title` a noun phrase that names the thing, at most 60 characters, no full
-  stop (no arrival says so: „Umbenennung in …"; a Land's change opens with
-  the Land: „Steiermark: Vergleich mit dem geltenden Recht"); `text` one or
+  stop (no arrival says so: „Umbenennung in …"; an entry about one Land
+  opens with its name and a colon); `text` one or
   two plain German sentences in the past tense, from a reader's side. No
   „jetzt", „neu" or „besser", no praise, no promise, no internal name, and
   not the page's name again: the page adds it.
