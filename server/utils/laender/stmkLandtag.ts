@@ -80,6 +80,7 @@
  */
 import type { LandChainGap, LandChainGapKind, LandConsultation, LandLandtag, LandProcedureStep, LandStage } from '#shared/types'
 import { gapDe } from '#shared/utils/gaps'
+import { landPeriodWindow } from '#shared/utils/periodCalendar'
 import { decodeEntities } from '../parliament/htmlText'
 import { UpstreamHttpError, UpstreamTooLargeError } from '../upstream/fetch'
 import { LandSourceError } from './gate'
@@ -737,6 +738,7 @@ export function stmkVorlageStage(v: StmkVorlage): LandStage {
  * title search's only where it is itself the Kundmachung, dated by the
  * Beschluss (`certainBy: 'beschluss'`): a Vorlage or a Beschluss is
  * earlier than any Kundmachung, and most matched drafts are law already.
+ * A find that is another Vorlage's law is taken off before (`stmkOwnFind`).
  * Where the chain could not read the Landesgesetzblatt its Beschluss
  * dates (`lgblUnread`), the draft says so (`lgblSearch`).
  */
@@ -749,23 +751,63 @@ export function stmkStageOn<D extends LandConsultation>(draft: D, chain: Pick<St
 }
 
 /**
+ * Whether a Landesgesetzblatt the title search found is another Vorlage's
+ * law, not `own`'s (30.12.2026): it was kundgemacht before `own` was filed;
+ * or it is not titled as `own` is (`stmkTitleCheck`), and either a later
+ * Landtag passed it or another Vorlage of the same Landtag bears its title.
+ * The search asks only for the draft's words, and a law that amends twenty
+ * others holds those of every amendment of one of them: the 12.
+ * Grundverkehrsgesetz-Novelle, whose Vorlage EZ 2033/1 the Landtag never
+ * passed, stood there as LGBl. Nr. 63/2018, the law of EZ 2498/1.
+ *
+ * A later Landtag alone says nothing: the Geodateninfrastrukturgesetz of
+ * 2010 was filed again after the election and passed under its title
+ * (EZ 3826/1, EZ 237/1). And the first by the Kundmachung's day, not the
+ * Beschluss's, which a title can get wrong (LGBl. Nr. 165/2013, dated four
+ * days before its own Vorlage).
+ */
+export function stmkIsAnothersLaw(law: LgblEntry, own: StmkVorlage, vorlagen: readonly StmkVorlage[], decidedAt: (e: LgblEntry) => string | null): boolean {
+  if (own.submittedAt && law.datum < own.submittedAt) return true
+  const words = lgblWords(law.titel)
+  const isTitled = (v: StmkVorlage) => titleCheckOf(stmkTitleWords(v.title), words) === 'gleich'
+  if (isTitled(own)) return false
+  const passed = decidedAt(law) ?? law.datum
+  const lastDay = landPeriodWindow('stmk', Number(own.period))?.to
+  return Boolean(lastDay && passed > lastDay) ||
+    vorlagen.some((v) => v.ref !== own.ref && v.period === own.period && v.submittedAt !== null && v.submittedAt <= passed && isTitled(v))
+}
+
+/** The draft without the title search's find where that is another Vorlage's law (`stmkIsAnothersLaw`); as it was where the index does not hold the find. */
+export function stmkOwnFind<D extends LandConsultation>(draft: D, own: StmkVorlage, vorlagen: readonly StmkVorlage[], lgbl: readonly LgblEntry[], decidedAt: (e: LgblEntry) => string | null): D {
+  const { stage } = draft
+  if (!stage || stage === 'unknown' || stage.via !== 'suche') return draft
+  const law = lgbl.find((e) => e.nr === stage.detail)
+  return law && stmkIsAnothersLaw(law, own, vorlagen, decidedAt) ? { ...draft, stage: undefined, lgblSearch: 'nicht-gefunden' } : draft
+}
+
+/**
  * A list's rows with the stage the chain's index gives them (17.12.2026):
  * a closed Gesetzesentwurf whose Vorlage the index found (`finds`, by
  * `stmkEntwurfKey`) takes the Vorlage's stage by `stmkStageOn`. No further
  * than the Vorlage: the Beschluss is read on the page only. Where the
  * index decides nothing, or holds no such draft, the row stays as it was.
- * `parts`: a row's period key and UUID from its id (`stmkPartsOf`).
+ * A find of the title search that is another Vorlage's law goes first
+ * (`stmkOwnFind`). `parts`: a row's period key and UUID from its id
+ * (`stmkPartsOf`); `lgbl`: the Land's Landesgesetzblatt, empty where it is
+ * not read.
  */
 export function stmkListStages<D extends LandConsultation>(
   rows: readonly D[],
-  finds: Readonly<Record<string, StmkVorlageFind>>,
+  { finds, vorlagen }: Pick<StmkLandtagMatch, 'finds' | 'vorlagen'>,
   parts: (id: string) => { period: string; ref: string } | null,
+  lgbl: readonly LgblEntry[],
+  decidedAt: (e: LgblEntry) => string | null,
 ): D[] {
   return rows.map((row) => {
     if (row.active || row.kind !== 'gesetz') return row
     const p = parts(row.id)
     const find = p ? finds[stmkEntwurfKey(p)] : undefined
-    return find?.state === 'gefunden' ? stmkStageOn(row, { stage: stmkVorlageStage(find.vorlage), lgblUnread: false }) : row
+    return find?.state === 'gefunden' ? stmkStageOn(stmkOwnFind(row, find.vorlage, vorlagen, lgbl, decidedAt), { stage: stmkVorlageStage(find.vorlage), lgblUnread: false }) : row
   })
 }
 

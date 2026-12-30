@@ -116,6 +116,7 @@ import {
   stmkLandtagRowsOf,
   stmkListStages,
   stmkListUnread,
+  stmkOwnFind,
   stmkSkipsRead,
   stmkStageOn,
   stmkVorlageFinds,
@@ -1594,18 +1595,24 @@ const stmkBeschluss = (period: StmkPeriod, ref: string) => (period.key
  */
 const STMK_CHAIN_BUDGET_MS = 3_000
 
+/** The Landesgesetzblatt the title search's finds are held against the Vorlagen in (`stmkOwnFind`): the search has just read it, and without a find it is not asked for. */
+const stmkLgblOfFinds = async (rows: readonly LandConsultation[]): Promise<LgblEntry[]> =>
+  (rows.some((d) => d.stage && d.stage !== 'unknown' && d.stage.via === 'suche') ? fetchDraftLgblIndex('stmk').catch(() => []) : [])
+
 /**
  * A draft's chain: its Vorlage as the index found it (`finds`), the
  * Beschluss under the Vorlage's EZ, the Landesgesetzblatt its day dates
- * (`stmkChainOf`). A part not read in time is said as such. A draft filed
+ * (`stmkChainOf`), and the draft with the stage it gives (`stmkStageOn`).
+ * A part not read in time is said as such. A draft filed
  * since the index was built is matched on its own, over the same index.
  */
-async function stmkChain(period: StmkPeriod, ref: string): Promise<StmkChain> {
+async function stmkChain(period: StmkPeriod, ref: string, listed: LandConsultation): Promise<{ chain: StmkChain; draft: LandConsultation }> {
+  const without = (chain: StmkChain) => ({ chain, draft: listed })
   const index = await withinBudget(stmkLandtagIndex(stmkIndexOf(period)), STMK_CHAIN_BUDGET_MS)
-  if (!index) return stmkChainOf(undefined, undefined, undefined, null, STMK_PERIODS, lawDecidedAt)
+  if (!index) return without(stmkChainOf(undefined, undefined, undefined, null, STMK_PERIODS, lawDecidedAt))
   const find = index.finds[stmkEntwurfKey({ period: period.key, ref })] ??
     stmkVorlageOf(period.early ? await STMK_LANDTAG_READS.entwurf(period, ref) : parseStmkEntwurf(await fetchStmkDetail(stmkDetailUrl(ref, period)), ref, period), index)
-  if (find.state !== 'gefunden') return stmkChainOf(find, undefined, undefined, null, STMK_PERIODS, lawDecidedAt)
+  if (find.state !== 'gefunden') return without(stmkChainOf(find, undefined, undefined, null, STMK_PERIODS, lawDecidedAt))
   const vp = STMK_PERIODS.find((p) => p.key === find.vorlage.period)!
   const landtag = await withinBudget((async () => {
     const rows = stmkBeschlussRowsOf(find.vorlage, await stmkBeschlussRows(vp))
@@ -1613,7 +1620,8 @@ async function stmkChain(period: StmkPeriod, ref: string): Promise<StmkChain> {
     const [beschluss, lgbl] = await Promise.all([stmkBeschluss(vp, rows[0]!.ref), fetchDraftLgblIndex('stmk').catch(() => null)])
     return { rows, beschluss, lgbl }
   })(), STMK_CHAIN_BUDGET_MS)
-  return stmkChainOf(find, landtag?.rows, landtag?.beschluss, landtag?.lgbl ?? null, STMK_PERIODS, lawDecidedAt)
+  const chain = stmkChainOf(find, landtag?.rows, landtag?.beschluss, landtag?.lgbl ?? null, STMK_PERIODS, lawDecidedAt)
+  return { chain, draft: stmkStageOn(stmkOwnFind(listed, find.vorlage, index.vorlagen, await stmkLgblOfFinds([listed]), lawDecidedAt), chain) }
 }
 
 /** The reads of `all`: the running list's and each closed period's. */
@@ -1655,16 +1663,17 @@ const steiermark: LandReader = {
   listUrl: STMK_LIST,
   listStages: async (rows) => {
     const partsOf = (id: string) => stmkPartsOf(id.slice('stmk-'.length))
+    const lgbl = await stmkLgblOfFinds(rows)
     const laid = new Map<string, LandConsultation>()
     await Promise.all((Object.keys(STMK_INDEX_PERIODS) as StmkIndexName[]).map(async (name) => {
       const own = rows.filter((row) => stmkIndexOf(partsOf(row.id)?.period ?? STMK_PERIODS[0]!) === name)
       if (!own.length) return
       const index = await settleWithinBudget(takingStale(() => stmkLandtagIndex(name)), STMK_LIST_INDEX_BUDGET_MS)
       const staged = index.state === 'answered'
-        ? stmkListStages(own, index.value.finds, (id) => {
+        ? stmkListStages(own, index.value, (id) => {
             const p = partsOf(id)
             return p ? { period: p.period.key, ref: p.ref } : null
-          })
+          }, lgbl, lawDecidedAt)
         : stmkListUnread(own, landtagUnreadOf(index))
       for (const row of staged) laid.set(row.id, row)
     }))
@@ -1735,10 +1744,10 @@ const steiermark: LandReader = {
   chain: async (record, number) => {
     const parts = stmkPartsOf(number)
     if (!parts || record.draft.active || record.draft.kind !== 'gesetz') return record
-    const chain = await stmkChain(parts.period, parts.ref)
+    const { chain, draft } = await stmkChain(parts.period, parts.ref, record.draft)
     return {
       ...record,
-      draft: stmkStageOn(record.draft, chain),
+      draft,
       procedure: chain.procedure.length ? chain.procedure : record.procedure,
       landtag: chain.landtag ?? record.landtag,
       ...(chain.gap ? { chainGap: chain.gap } : {}),
