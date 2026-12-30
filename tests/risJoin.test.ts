@@ -204,3 +204,28 @@ function writeGp27Artefact(rows: ReturnType<typeof joinRisToMe>, previous: MapFi
   }
   writeFileSync(new URL('../data/ris-me-map-gp27.json', import.meta.url), JSON.stringify(out, null, 1) + '\n')
 }
+
+describe('a Ministerium the two sources shorten differently (14/ME XXV)', () => {
+  it('finds the record whose only other difference is the days until the Einlangen', () => {
+    const record: RisBegutRecord = {
+      id: 'BEGUT_MOG',
+      kurztitel: 'Bundesgesetz, mit dem das Marktordnungsgesetz 2007 geändert wird',
+      titel: 'Bundesgesetz, mit dem das Marktordnungsgesetz 2007 geändert wird',
+      abk: null,
+      stelle: 'BMLFUW (Bundesministerium für Land- und Forstwirtschaft, Umwelt und Wasserwirtschaft)',
+      beginn: '2014-03-27',
+      ende: '2014-04-25',
+    }
+    const draft: MeListRow = {
+      gp: 'XXV',
+      inr: 14,
+      cite: '14/ME',
+      title: 'Marktordnungsgesetz 2007, Änderung',
+      ministryCode: 'BMLFU',
+      arrival: '2014-03-20',
+      frist: '2014-04-25',
+    }
+    const [row] = joinRisToMe(dedupeMeRows([draft]), [record])
+    expect(row).toMatchObject({ status: 'matched', risId: 'BEGUT_MOG' })
+  })
+})

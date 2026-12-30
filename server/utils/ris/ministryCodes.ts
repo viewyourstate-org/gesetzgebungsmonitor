@@ -7,8 +7,18 @@
  * ministry weight.
  */
 
-/** RIS spells some codes without umlauts. */
-const SPELLING: Record<string, string> = { BMKOES: 'BMKÖS' }
+/**
+ * One Ministerium, two codes: RIS writes some without umlauts, and the two
+ * sources shorten the same long name differently. RIS's code → Parliament's,
+ * each read off the pairs whose title and Frist agree (GP XXII–XXVI).
+ */
+const SPELLING: Record<string, string> = {
+  BMKOES: 'BMKÖS',
+  BMOEDS: 'BMÖDS',
+  BMLFUW: 'BMLFU',
+  BMSG: 'BMSGK',
+  BMWA: 'BMWUA',
+}
 
 /**
  * Ministry lineage groups for GP XXVII (competence moves, state-secretary

@@ -33,6 +33,19 @@ describe('ministry codes', () => {
     expect(ministryScore(new Set(['BMKOES']), 'BKA')).toBe(0.5)
   })
 
+  // Parliament's code and RIS's for one Ministerium. Read as two, 14/ME XXV
+  // (Marktordnungsgesetz 2007) and 36 more drafts of GP XXII–XXV stood
+  // without their RIS record.
+  it.each([
+    ['BMLFU', 'BMLFUW'],
+    ['BMSGK', 'BMSG'],
+    ['BMWUA', 'BMWA'],
+    ['BMÖDS', 'BMOEDS'],
+  ])('reads %s and %s as one Ministerium', (parliament, ris) => {
+    expect(ministryScore(new Set([parliament]), ris)).toBe(1)
+    expect(ministryScore(new Set([ris]), ris)).toBe(1)
+  })
+
   // Energy moved from the BMK to the BMWET in March 2025 (BGBl. II
   // Nr. 76/2025); the BMWET is no kin of the BMK's other successors.
   it('knows the BMK → BMWET move, and only that pair', () => {
