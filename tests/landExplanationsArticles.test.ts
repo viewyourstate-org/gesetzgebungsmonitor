@@ -100,6 +100,32 @@ describe('a bare „Zu Z n:" stands under the Artikel heading above it', () => {
 })
 
 /*
+ * „Zu Z 12:" below „Zu Art. I Z 52 (§ 26 Z 12 und 13):" is § 26's Ziffer 12,
+ * not instruction 12, though the document heads its instructions by Ziffer.
+ */
+describe('a run of Ziffern out of the instructions\' count is the §\'s above it', () => {
+  const headingsOf = (...headings: string[]) =>
+    parseLandExplanations([['Erläuterungen', '1. Allgemeines:', 'Text.', '2. Zu den einzelnen Bestimmungen:', ...headings.flatMap((h, i) => [h, `Text ${i}.`])].join('\n')])!.particular.map((e) => e.heading)
+
+  it('keeps them in its Begründung', () => {
+    // Oberösterreich (Bauordnung), Burgenland 2026.
+    expect(headingsOf('Zu Z 2:', 'Zu Art. I Z 52 (§ 26 Z 12 und 13):', 'Zu Z 12:', 'Zu Z 13:', 'Zu Art. I Z 55 (§ 28 Abs. 2 Z 2):')).toEqual(['Zu Z 2:', 'Zu Art. I Z 52 (§ 26 Z 12 und 13):', 'Zu Art. I Z 55 (§ 28 Abs. 2 Z 2):'])
+    expect(headingsOf('Zu Z 5 (§ 3, vormals § 2):', 'Zu Z 1: In Umsetzung der Richtlinie wird klargestellt.', 'Zu Z 4 bis 7: Zur Umsetzung.', 'Zu Z 6 (§ 4, vormals § 3):')).toEqual(['Zu Z 5 (§ 3, vormals § 2):', 'Zu Z 6 (§ 4, vormals § 3):'])
+    // Oberösterreich 16122: above the count, the last of them behind the next instruction's number.
+    expect(headingsOf('Zu Z 1:', 'Zu Art. I Z 2 bis 9 (§ 2 Z 17a bis 17f, 19a):', 'Zu Z 17a', 'Zu Z 19a', 'Zu Art. I Z 10 und 11 (§ 35 Abs. 3 und 4):')).toHaveLength(3)
+  })
+
+  it('leaves an instruction that says what it is on, one in the count, and the first of a law without a heading', () => {
+    const own = (...headings: string[]) => expect(headingsOf(...headings)).toEqual(headings)
+    own('Zu Z 9 (§ 60):', 'Zu Z 10:', 'Zu Z 11 (§ 61):')
+    own('Zu Z 4 (§ 22):', 'Zu Z 1 (Inhaltsverzeichnis):', 'Zu Z 5 (§ 25 Abs. 7):')
+    own('Zu Z 4 (§ 22):', 'Zu Z 1:', 'Zu Z 2 (§ 25 Abs. 7):')
+    own('Zu Z 6, 8 und 21 (§ 22 Abs. 1, § 24 Abs. 1):', 'Zu Z 3, 7 und 9:', 'Zu Z 25 (§ 53 Abs. 1):')
+    own('Zu Z 9 (§ 60):', 'Zu Z 9.1:', 'Zu Z 10 (§ 61):')
+  })
+})
+
+/*
  * Many packages head a law without „Zu": „Artikel 2" over „Änderung des
  * Steiermärkischen Baugesetzes", „Art 37 (Salzburger Teilhabegesetz):",
  * „Artikel V" (Burgenland). Not read as a heading, what followed stood under

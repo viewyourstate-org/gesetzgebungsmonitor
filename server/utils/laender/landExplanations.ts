@@ -418,6 +418,39 @@ function ziffernOfParagraphs(headings: readonly string[]): boolean {
   return any
 }
 
+/* „Zu Z 12:", „Zu Z 3 und 3a", „Zu Z 5 (neu):", „Zu Z 1: In Umsetzung …" — not „Zu Z 1 (Inhaltsverzeichnis):", which says what the instruction is on, nor „Zu Z 9.1:", a part of instruction 9. */
+const ZIFFER_ALONE_RE = /^Zu\s+(?:den\s+)?Z(?:iffer)?n?\.?\s*\d+(?!\.?\d)[a-z]*(?:\s*(?:,|und|bis)\s*(?:Z\s*)?\d+(?!\.?\d)[a-z]*)*(?:\s*\((?:neu|alt)\))?\s*(?::|$)/
+/* „(§ 3, vormals § 2)": one §, under its number before. */
+const FORMER_RE = /[,;]\s*(?:vormals|bisher)\s+§\s*\d+[a-z]*/g
+const firstZiffer = (heading: string): number => Number(/\bZ(?:iffer)?n?\.?\s*(\d+)/.exec(heading.split(/[§:]/)[0]!)?.[1] ?? Number.NaN)
+
+/**
+ * The bare „Zu Z …:" headings that are Ziffern of the § above them though
+ * the document heads its instructions by Ziffer too: a run of them between
+ * two instructions, out of their count — „Zu Art. I Z 52 (§ 26 Z 12 und
+ * 13):", „Zu Z 12:", „Zu Z 13:", „Zu Art. I Z 55 …". Read as instructions,
+ * the passages on § 26 stood at the §§ instructions 12 and 13 change. Only
+ * where the count goes on behind the run: in a package whose next law has no
+ * heading, „Zu Z 1:" is that law's.
+ */
+function ziffernBetweenInstructions(lines: readonly { at: number; text: string }[]): Set<number> {
+  const out = new Set<number>()
+  const headings = lines.filter((h) => !(/^Zu\s+Abs\b/.test(h.text) && !headingParas(h.text).length))
+  for (let i = 1; i < headings.length; i++) {
+    if (!isBareZiffer(headings[i]!.text) || isBareZiffer(headings[i - 1]!.text)) continue
+    let end = i
+    while (end < headings.length && isBareZiffer(headings[end]!.text)) end++
+    const above = headings[i - 1]!.text
+    const below = headings[end]?.text ?? ''
+    const run = headings.slice(i, end)
+    const [from, to] = [firstZiffer(above), firstZiffer(below)]
+    if (headingParas(above.replace(FORMER_RE, '')).length !== 1 || !(from < to) || ownArticles(above).article !== ownArticles(below).article) continue
+    const [first, last] = [run[0]!.text, run.at(-1)!.text]
+    if ((ZIFFER_ALONE_RE.test(first) && firstZiffer(first) <= from) || (ZIFFER_ALONE_RE.test(last) && firstZiffer(last) >= to)) for (const h of run) out.add(h.at)
+  }
+  return out
+}
+
 /* „Artikel 2 - Änderung des Burgenländischen …", „Art 29 (Salzburger Motorschlittengesetz 2016):"; and „Artikel 2" alone, over „Änderung des …", the law's name or its first entry. */
 const NAMED_ARTICLE_RE = /^Art(?:ikel|\.)?\s+(?:[IVXL]+|\d+)\s*(?:[-–]\s*Änderung\b.*|\(\p{L}[^()]*(?:gesetz|ordnung|recht|verfassung)[^()]*\):?)$/iu
 const BARE_ARTICLE_RE = /^Art(?:ikel|\.)?\s+(?:[IVXL]+|\d+):?$/
@@ -474,10 +507,12 @@ function particularOf(lines: readonly Line[], entry: RegExp): ParticularExplanat
   }
   let headingOpen = false
   const laws = articleHeadings(body)
-  const ziffern = ziffernOfParagraphs(body.filter((l, i) => laws.has(i) || (entry.test(l.text) && !REMARK_RE.test(l.text))).map((l) => l.text))
+  const headings = body.flatMap((l, at) => (laws.has(at) || (entry.test(l.text) && !REMARK_RE.test(l.text)) ? [{ at, text: l.text }] : []))
+  const ziffern = ziffernOfParagraphs(headings.map((h) => h.text))
+  const between = ziffernBetweenInstructions(headings)
   for (const [i, l] of body.entries()) {
     const line = l.text
-    if (current && (isSubHeading(line, current.heading) || isRemark(line, current.heading) || (ziffern && isBareZiffer(line) && paragraphAlone(current.heading)))) {
+    if (current && (isSubHeading(line, current.heading) || isRemark(line, current.heading) || (ziffern && isBareZiffer(line) && paragraphAlone(current.heading)) || between.has(i))) {
       headingOpen = false
       current.lines.push(l)
       continue
