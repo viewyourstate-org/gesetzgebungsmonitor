@@ -1241,6 +1241,22 @@ describe('the whole law text of a draft, whatever its form (26.12.2026)', () => 
     expect(landDraftUnits([skips])!.map((u) => u.articleNumber)).toEqual(['Artikel 1', 'Artikel 3'])
   })
 
+  it('opens the instruction behind an unclosed quote where it is lettered in, or says its verb in another form (30.12.2026)', () => {
+    const open = ['1. § 2 lautet:', '„§ 2', '(1) Text ohne Ende.']
+    // Salzburg LGBl Nr 93/2022 and Burgenland's Kinderbildungs- und -betreuungsgesetz.
+    expect(ids(...NOVELLE, ...open, '1a. § 13 Abs. 3 wird folgender Abs. 3a angefügt:', '„(3a) Text.“', '2. § 5 entfällt.')).toEqual(['Z1', 'Z1a', 'Z2'])
+    // Salzburg LGBl Nr 85/2024 and 55/2022, Burgenland's Kinder- und Jugendhilfegesetz.
+    for (const verb of ['Im § 24a wird nach Abs 1eingefügt:', 'Die Tabelle in § 2 wird wie folgt abgeändert:', 'In § 20 ist folgender Absatz einzufügen:']) {
+      expect(ids(...NOVELLE, ...open, `2. ${verb}`, '„(1a) Text.“')).toEqual(['Z1', 'Z2'])
+    }
+    // An item of the quoted list, lettered in as well.
+    expect(ids(...NOVELLE, '1. § 2 lautet:', '„§ 2', '1. Text,', '1a. eine Voraussetzung nach Abs. 1 entfällt,', '2. Text.')).toEqual(['Z1'])
+  })
+
+  it('opens an instruction on a division printed in capitals: „14. Im IV. TEIL wird das 4. HAUPTSTÜCK … zum 5. HAUPTSTÜCK" (Oberösterreich LGBl. Nr. 68/2021)', () => {
+    expect(ids(...NOVELLE, '1. § 2 entfällt.', '2. Im IV. TEIL wird das 4. HAUPTSTÜCK „PEER-BERATUNG“ zum 5. HAUPTSTÜCK und das', '5. HAUPTSTÜCK „X“ zum 6. HAUPTSTÜCK.', '3. § 5 entfällt.')).toEqual(['Z1', 'Z2', 'Z3'])
+  })
+
   it('opens both instructions a draft counts under one number', () => {
     expect(texts(...NOVELLE, '1. § 40 entfällt.', '2. § 74 entfällt.', '2. In § 79 wird das Wort „a“ durch das Wort „b“ ersetzt.', '3. § 80 entfällt.'))
       .toEqual(['Z1 § 40 entfällt.', 'Z2 § 74 entfällt.', 'Z2#dup In § 79 wird das Wort „a“ durch das Wort „b“ ersetzt.', 'Z3 § 80 entfällt.'])

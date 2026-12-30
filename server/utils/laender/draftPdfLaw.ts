@@ -290,9 +290,9 @@ const SUB_NUMBERED_RE = new RegExp(`^${SUB_INSTRUCTION}`)
    only as the next number of the sequence, saying what it does. */
 const UNDOTTED_RE = /^(\d+)\s+(?=(?:Im|Dem|Nach|Vor|Der|Die|Das|In|§)\s)/
 /** What an instruction does to its place, as the participle of „wird … eingefügt". */
-const DONE = 'eingefügt|angefügt|ersetzt|eingeführt|aufgehoben|vorgenommen|geändert|bezeichnet|gestrichen|vorangestellt|vorangesetzt|ergänzt'
-/** What an instruction says it does — the second signal beside the number; „lautete" is a draft's slip (Burgenland LGBl. Nr. 35/2021). */
-const INSTRUCTION_VERB_RE = new RegExp(String.raw`\b(?:lautete?|lauten|entfällt|entfallen|erhält|erhalten|${DONE})\b`)
+const DONE = 'eingefügt|angefügt|ersetzt|eingeführt|aufgehoben|vorgenommen|(?:ab)?geändert|bezeichnet|gestrichen|vorangestellt|vorangesetzt|ergänzt'
+/** What an instruction says it does — the second signal beside the number; „lautete" is a draft's slip (Burgenland LGBl. Nr. 35/2021), and so is „nach Abs 1eingefügt" (Salzburg LGBl Nr 85/2024). */
+const INSTRUCTION_VERB_RE = new RegExp(String.raw`(?<!\p{L})(?:lautete?|lauten|entfällt|entfallen|erhält|erhalten|(?:ein|an)zufügen|${DONE})(?!\p{L})`, 'u')
 /**
  * A law cited with its last amendment, „…, zuletzt geändert durch das
  * Gesetz BGBl. I Nr. 117/2025," (12.12.2026): „geändert" there names an
@@ -315,7 +315,7 @@ const NAMES_PLACE_RE = /§|\bArt\.?\s?[\dIVXL]|\b(?:Abs|Anlagen?|Artikel|Abschni
 /** The words before a place: „Im § 9", „Nach dem IV. Hauptstück". */
 const PLACE_LEAD = String.raw`(?:In|Im|Dem|Den|Der|Die|Das|Nach|Vor)\s+(?:(?:dem|den|der)\s+)?`
 /** The place right behind the number: „5. Im § 9", „2. Die Überschrift", „4. Nach dem IV. Hauptstück" — a division only behind such a word, for „1. Hauptstück" is a heading. */
-const OPENS_WITH_PLACE_RE = new RegExp(String.raw`^\d+[a-z]?\.\s?(?:(?:${PLACE_LEAD})?(?:§|(?:Abs|Anlage|Artikel|Inhaltsverzeichnis|Titel|Überschrift)\b)|${PLACE_LEAD}(?:[IVXL]+|\d+)[a-z]?\.\s+(?:Abschnitt|Unterabschnitt|Hauptstück|Teil)\b)`)
+const OPENS_WITH_PLACE_RE = new RegExp(String.raw`^\d+[a-z]?\.\s?(?:(?:${PLACE_LEAD})?(?:§|(?:Abs|Anlage|Artikel|Inhaltsverzeichnis|Titel|Überschrift)\b)|${PLACE_LEAD}(?:[IVXL]+|\d+)[a-z]?\.\s+(?:Abschnitt|ABSCHNITT|Unterabschnitt|Hauptstück|HAUPTSTÜCK|Teil|TEIL)\b)`)
 
 /** As many numbers as a draft may skip where the next instruction shows by its words that it is one. */
 const MOST_SKIPPED = 5
@@ -724,7 +724,8 @@ export function lawBlocksFromPdfPages(pages: readonly string[]): TextBlock[] | n
      number or one skipped (26.12.2026: three drafts that skip one there lost
      every instruction behind it, one of Kärnten's 42 of 83). */
   const saysNext = (text: string, n: number) =>
-    saysInstruction(text) && opensInstruction(text) && (n === lastNumber + 1 || n === lastNumber + 2)
+    saysInstruction(text) && opensInstruction(text) &&
+    (n === lastNumber + 1 || n === lastNumber + 2 || (n === lastNumber && /^\d+[a-z]\./.test(text)))
   /* A Novelle that leaves out its clause: „1. § 3 entfällt." right under
      „… wird verordnet:", the Artikel, or a clause in other words („… wird
      geändert wir folgt:"; 26.12.2026: seven drafts of three Länder, all of
