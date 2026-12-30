@@ -59,8 +59,12 @@ const LAW_HEADING_WORD = /Umsetzungshinweis|Bezugnahmen?\s+auf\s+(?:das\s+)?Unio
  * Durchführungsbeschluss. „in den nationalen Rechtsvorschriften des
  * Aufnahmemitgliedstaats zur Umsetzung der Richtlinie (EU) 2015/849"
  * (BEGUT_69B6B86A, the KKG, 31.12.2026) is another state's law, no hint.
+ * Nor is the title of the Verordnung a Novelle amends: „… mit der die
+ * Verordnung des Bundesministers … zur Umsetzung der Richtlinie 1999/13/EG
+ * … (VOC-Anlagen-Verordnung - VAV) geändert wird" (BEGUT_4C50FBA3), whose
+ * § 15 now names 2010/75. A new Verordnung's own title carries no article.
  */
-const LAW_UMSETZUNG = /Umsetzungshinweis|\b(?:wird|werden)\s+[\s\S]{0,300}?\b(?:Richtlinien?|RL|Rechtsakte?|Durchführungsbeschlusses|Durchführungsbeschluss|Beschluss)\b[\s\S]{0,800}?(?<!nicht\s)\bumgesetzt\b|dient\s+(?:der|zur)\s+Umsetzung|(?<!staat(?:s|es|en)?\s+)zur\s+Umsetzung\s+(?:der|von|einer)\s+[\s\S]{0,60}?Richtlinie/
+const LAW_UMSETZUNG = /Umsetzungshinweis|\b(?:wird|werden)\s+[\s\S]{0,300}?\b(?:Richtlinien?|RL|Rechtsakte?|Durchführungsbeschlusses|Durchführungsbeschluss|Beschluss)\b[\s\S]{0,800}?(?<!nicht\s)\bumgesetzt\b|dient\s+(?:der|zur)\s+Umsetzung|(?<!staat(?:s|es|en)?\s+|\b[Dd]ie\s+Verordnung\s+de[rs]\s+Bundesminister[^.;]{0,160}\s)zur\s+Umsetzung\s+(?:der|von|einer)\s+[\s\S]{0,60}?Richtlinie/
 /** A sentence that flanks a regulation. */
 const LAW_DURCHFUEHRUNG = /Bezugnahmen?\s+auf\s+(?:das\s+)?Unionsrecht|Durchführung\s+(?:der|von|zur)\s+[\s\S]{0,40}?(?:Verordnung|Durchführungsverordnung|Delegierten\s+Verordnung)\s*\((?:EU|EG)|begleitende[n]?\s+(?:Regelungen|Bestimmungen|Maßnahmen)\s+zu[rm]?\s+(?:unmittelbar\s+anwendbaren\s+)?(?:Verordnung|Durchführungsverordnung)|flankierende[n]?\s+(?:Regelungen|Bestimmungen)\s+zu/
 

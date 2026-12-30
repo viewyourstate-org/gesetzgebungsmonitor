@@ -339,6 +339,9 @@ describe('readUmsetzungshinweis', () => {
       '7. Bestimmungen der Mitgliedstaaten zur Umsetzung der Richtlinie 2014/17/EU.',
     ].join('\n'))
     expect(r.acts.map((a) => a.celex)).toEqual(['32021L2167'])
+    // The title of the Verordnung the draft amends (BEGUT_4C50FBA3), against a new one's own.
+    expect(readUmsetzungshinweis('Verordnung des Bundesministers für Wirtschaft, Energie und Tourismus, mit der die Verordnung des Bundesministers für Wirtschaft, Familie und Jugend zur Umsetzung der Richtlinie 1999/13/EG über die Begrenzung der Emissionen (VOC-Anlagen-Verordnung - VAV) geändert wird').acts).toEqual([])
+    expect(readUmsetzungshinweis('Verordnung des Bundesministers für Wirtschaft, Familie und Jugend zur Umsetzung der Richtlinie 1999/13/EG über die Begrenzung der Emissionen (VOC-Anlagen-Verordnung - VAV)').acts.map((a) => a.celex)).toEqual(['31999L0013'])
     // The draft's own noun form still speaks (BEGUT_A93F21DF).
     expect(readUmsetzungshinweis('§ 1. Dieses Bundesgesetz regelt zur Umsetzung der Richtlinie (EU) 2023/2225 über Verbraucherkreditverträge den Schutz der Verbraucher.').acts.map((a) => a.celex)).toEqual(['32023L2225'])
   })
