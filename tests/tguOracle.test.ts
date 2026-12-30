@@ -113,6 +113,24 @@ describe('rowsByParagraph — a § opened without a row of its own (25.10.2026)'
 })
 
 describe('stripMarkers', () => {
+  it('keeps the number a sentence ends on where a word before it cites it (30.12.2026)', () => {
+    expect(stripMarkers('Durchführungszeitraums gemäß § 60. (2) Der')).toBe('Durchführungszeitraums gemäß § 60 Der')
+    expect(stripMarkers('nach den §§ 105 und 105a. (2a) Weder')).toBe('nach den §§ 105 und 105a Weder')
+    expect(stripMarkers('nach Abs. 1 bis 3. Die')).toBe('nach Abs. 1 bis 3 Die')
+    expect(stripMarkers('bei Salzwasserbecken gemäß Anlage 9. Die')).toBe('bei Salzwasserbecken gemäß Anlage 9 Die')
+    // A list's marker behind „oder" is one, whatever stands before it.
+    expect(stripMarkers('gemäß Abs. 1 oder 2. die Behörde')).toBe('gemäß Abs. 1 oder die Behörde')
+    expect(stripMarkers('nach § 5. § 6. (1) Der')).toBe('nach § 5 Der')
+  })
+
+  it('so a result with another § at a sentence\'s end is contradicted', () => {
+    const standing = 'Die Frist endet mit dem Zeitraum gemäß § 58.'
+    const rows = [pair('§ 86. (1) Die Frist endet mit dem Zeitraum gemäß § 58.', '§ 86. (1) Die Frist endet mit dem Zeitraum gemäß § 60.', '§ 86.')]
+    expect(oracleVerdict('86', standing, 'Die Frist endet mit dem Zeitraum gemäß § 60.', rows)).toMatchObject({ verdict: 'bestätigt' })
+    expect(oracleVerdict('86', standing, 'Die Frist endet mit dem Zeitraum gemäß § 61.', rows)).toMatchObject({ verdict: 'widersprochen' })
+    expect(oracleVerdict('86', 'Die Frist endet mit dem Zeitraum gemäß § 57.', 'Die Frist endet mit dem Zeitraum gemäß § 60.', rows)).toMatchObject({ verdict: 'fremd' })
+  })
+
   it('drops the markers the tree does not carry', () => {
     expect(stripMarkers('§ 5. (1) Der Text 1. erste a) zweite')).toBe('Der Text erste zweite')
   })

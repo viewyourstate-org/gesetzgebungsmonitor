@@ -497,15 +497,17 @@ const PARAGRAPH_MARKER_RE = new RegExp(String.raw`§+\.?\s*(?=(${PARAGRAPH_NUMBE
  * Konzessionär hat …" — so the designation stood in the middle of the cell
  * and stayed. It is not law text on either side: `konsTree` carries it as
  * `marker`, and `plainText` never prints it. Dropping it globally keeps the
- * two sides symmetrical, because both go through this function; a citation
- * that ends a sentence („gemäß § 5.") loses its number in the comparison
- * form on both sides at once, which costs a little sharpness and cannot
- * create a false match.
+ * two sides symmetrical, because both go through this function.
+ *
+ * **Not where the word before it cites it** (30.12.2026, `CITING`): „gemäß
+ * § 5." ending a sentence lost its number too, on both sides alike, so a
+ * „§ 60." that read „§ 61." in the annex was confirmed.
  */
 export function stripMarkers(t: string): string {
   return normalizeText(
     normalizeText(t)
-      .replace(PARAGRAPH_MARKER_RE, ' ')
+      .replace(PARAGRAPH_MARKER_RE, (whole: string, num: string, offset: number, all: string) =>
+        CITED_BEFORE_RE.test(tail(all, offset)) ? `§ ${num} ` : ' ')
       .replace(/(^|\s)\(\d+[a-z]*\)(?=\s|$)/g, '$1')
       .replace(/(^|\s)(\d+[a-z]*)\.(?=\s|$)/g, (_whole, pre: string, num: string, offset: number, all: string) =>
         keepsNumber(all.slice(0, offset), all.slice(offset + _whole.length), num) ? `${pre}${num}` : pre)
@@ -529,6 +531,7 @@ export function stripMarkers(t: string): string {
  */
 function keepsNumber(before: string, after: string, num: string): boolean {
   if (MONTH_AFTER_RE.test(after) || CITATION_BEFORE_RE.test(before) || /^\d{4,}$/.test(num)) return true
+  if (CITED_SCHEDULE_RE.test(tail(before)) || CITED_SERIES_RE.test(tail(before))) return true
   // „ist der 1. Handel mit Finanzinstrumenten, … 2. die Annahme …" sets a
   // list's first marker after the article its items share, so „1." stays a
   // marker after a determiner too. Not decided by whether a „2." follows:
@@ -536,6 +539,22 @@ function keepsNumber(before: string, after: string, num: string): boolean {
   // gets two answers for one sentence (19.11.2026, 23 §§ moved).
   return num !== '1' && (ORDINAL_BEFORE_RE.test(before) || ORDINAL_RANGE_BEFORE_RE.test(before))
 }
+/** What stands in front of `offset`, as much of it as a citation's words need. */
+const tail = (t: string, offset = t.length): string => t.slice(Math.max(0, offset - 60), offset)
+/**
+ * The words a citation of a § or an Anlage follows — its own designation
+ * follows a heading, a full stop or nothing. „ss" because check 1 reads the
+ * left column so (`sharpS`).
+ */
+const CITING = String.raw`(?<!\p{L})(?:gemä(?:ß|ss)|nach|laut|des|der|dem|den|die|im|in|von|vom|zu|zum|zur|mit|aus|auf|unter|durch|für|ab|bis|und|oder|sowie|entgegen|au(?:ß|ss)er)\s*`
+const CITED_BEFORE_RE = new RegExp(`${CITING}$`, 'u')
+const CITED_SCHEDULE_RE = new RegExp(String.raw`${CITING}(?:Anlage|Anhang)\s*$`, 'u')
+/**
+ * The last number of a series: „§§ 105 und 105a.", „Abs. 1 bis 3.". After
+ * „und" or „oder" only where „§§" announces it — „Abs. 1 oder 2. die Behörde"
+ * is a list's marker, which the annex prints and RIS's text does not.
+ */
+const CITED_SERIES_RE = /(?:§§\s*\d+[a-z]*(?:\s*,\s*\d+[a-z]*)*\s+(?:und|oder|sowie|bis)|(?<!\p{L})(?:Abs|Art|lit|Nr|Z)\.?\s*\d+[a-z]*\s+bis)\s*$/u
 const MONTH_AFTER_RE = /^\s*(?:Jänner|Januar|Feber|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember)(?!\p{L})/u
 // „S. 1." is the page of an Official Journal citation („ABl. Nr. L 283 vom
 // 31.10.2017 S. 1."), and only with its stop: „S" alone is no designator.
