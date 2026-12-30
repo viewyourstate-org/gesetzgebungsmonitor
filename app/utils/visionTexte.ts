@@ -219,9 +219,10 @@ export const VISION_BEISPIEL_DE = {
  * did (`docs/decisions/framing.md`, „No change figure is read as the effect"),
  * and that the parliaments pass laws, never that they should: `/impressum`
  * says that the vision asks only for what the ten should publish.
- * The third names the regulation, because without a law in it AI had nothing
- * to do with this page. That AI will decide more is what we expect, not what
- * we counted. The monitor is not named: here it is proof only.
+ * The third is about AI in lawmaking itself, not about AI that decides on
+ * people (maintainer, 30.12.2026). That it will work on laws more and more is
+ * what we expect, not what we counted, so the sentence says „wohl"; and it
+ * never says that AI decides. The monitor is not named: here it is proof only.
  */
 export const VISION_ANGEHT_DE = {
   heading: 'Warum das alle angeht',
@@ -236,11 +237,7 @@ export const VISION_ANGEHT_DE = {
     },
     {
       heading: 'Mit KI wird das noch wichtiger',
-      text: [
-        'Vieles ändert sich immer schneller, und künstliche Intelligenz (KI) wird immer mehr Entscheidungen treffen. Die Grenzen dafür setzen Regeln wie die ',
-        { label: 'KI-Verordnung der EU', href: euPagePath('verordnung', 2024, 1689) },
-        '. Umso wichtiger wird, dass wir als Gesellschaft verfolgen und verstehen können, wie Regeln entstehen, von der EU bis zu den Ländern.',
-      ],
+      text: ['Künftig wird wohl auch künstliche Intelligenz (KI) immer mehr in die Gesetzgebung involviert sein, etwa beim Schreiben von Gesetzestexten. Umso wichtiger wird, dass viele Menschen die Entwürfe lesen und verstehen können, wer was entscheidet und warum, von der EU bis zu den Ländern.'],
     },
   ] satisfies readonly { heading: string; text: VisionLinkText }[],
 } as const
