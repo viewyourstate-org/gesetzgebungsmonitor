@@ -503,6 +503,21 @@ describe('cutShort — a § printed unchanged and cut short in both columns (19.
     expect(cutShort(same(whole), wien)).toBe(false)
     expect(cutShort(same(cut), wien)).toBe(true)
   })
+  // 79 §§ of eleven drafts stood as „nicht sicher gelesen" for this note alone (Steiermark 17-353c38f3, § 44b).
+  it('is no § cut short for the note RIS prints under Steiermark\'s §§, „Anm.: in der Fassung LGBl. Nr. …" (30.12.2026)', () => {
+    for (const note of [
+      '<absatz typ="abs" ct="text" halign="j"><i>Anm.: in der Fassung LGBl. Nr. 21/2007, LGBl. Nr. 64/2011</i></absatz>',
+      '<absatz typ="abs" ct="text" halign="j"><i>Anm.: in der Fassung</i> <i>LGBl. Nr. 72/2018</i></absatz>',
+      '<n><i>Anm.: ist in der Fassung LGBl. Nr. 78/2005</i></n>',
+    ]) {
+      const noted = ris(law + note)
+      expect(risLawText(noted)).not.toMatch(/Anm|Fassung/)
+      expect(cutShort(same(whole), noted)).toBe(false)
+      expect(cutShort(same(whole.replace(' kundzumachen.', '')), noted)).toBe(true)
+    }
+    // A note inside an Absatz takes nothing but itself.
+    expect(risLawText(ris('<absatz typ="abs" ct="text" halign="j">(5) (Anm.: entfallen) Es bleibt.</absatz>'))).toMatch(/\(5\)\s+Es bleibt\./)
+  })
   it('is no confirmation where RIS\'s law text cannot be told apart', () => {
     expect(risLawText('<nutzdaten><absatz>(1) Ein Text ohne die Überschrift „Text".</absatz></nutzdaten>')).toBeNull()
     expect(cutShort(same(whole), `<nutzdaten>${law}</nutzdaten>`)).toBe(true)

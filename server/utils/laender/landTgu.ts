@@ -943,6 +943,12 @@ export function risLawText(risText: string): string | null {
     // Kunsttext prints unchanged lacked its words and was withheld as cut
     // short. All 238 RIS §§ of the harness cache that carry it are Vorarlberg's.
     .replace(/<absatz\b[^>]*>\s*\*\)\s*Fassung\s*LGBl[^<]*<\/absatz>/g, ' ')
+    // Steiermark's note under a §, not in brackets: „Anm.: in der Fassung LGBl.
+    // Nr. 21/2007, LGBl. Nr. 64/2011" (30.12.2026), the whole of its element.
+    // Left in, the § printed unchanged lacked its words as Vorarlberg's did.
+    // 2,981 of the 9,018 RIS §§ of the harness cache carry it, every one read
+    // by its words: nothing but Landesgesetzblätter and what names them.
+    .replace(/<(absatz|n|schlussteil)\b[^>]*>(?:\s|<[^>]*>)*Anm\b(?:(?!<\/\1>)[\s\S])*<\/\1>/g, ' ')
 }
 
 /**
