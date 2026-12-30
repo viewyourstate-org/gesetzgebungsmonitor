@@ -131,6 +131,43 @@ function tocArticleOwnsBody(blocks: readonly TextBlock[], at: number): boolean {
   return isAmendmentClause(after) || after.kind === 'novao' || after.kind === 'abs' || Boolean(after.gld) || /^Inhalts(?:verzeichnis|übersicht)$/i.test(textOf(after))
 }
 
+/** An Artikel line in any heading class, „Art. 18" (67EA4AA3, 2018) included. */
+const ANY_ARTICLE_LINE_RE = /^Art(?:ikel|\.)\s*((?:[Xx]?\d+[a-z]?|[IVXL]+))\s*\.?$/
+const HEADING_CLASS_RE = /ueberschr|^11Titel$|^3[01]Inhalt|^inhaltsvz\/spalte$/i
+/** The clause that names its law by a Gesetzblatt and no § before it: „Das ASVG, BGBl. Nr. 189/1955, … wird wie folgt geändert:". */
+const LAW_CLAUSE_RE = /^D(?:as|ie|er)\s[^§]*?(?<![\p{L}])(?:d?RGBl|BGBl|StGBl|JGS|LGBl)(?![\p{L}])/u
+/** The first line of a quotation that re-enacts Artikel. */
+const QUOTED_ARTICLE_RE = /^"\s*Art(?:ikel|\.)\s*[\dIVXLx]/
+/** What a Verordnung prints above the clause: „Auf Grund des § 36b … wird verordnet:". */
+const ENACTING_RE = /^(?:Auf\s?[Gg]rund|Gemäß)\s.*verordnet:$/
+
+/**
+ * The Artikel line that opens the next law, in the spelling the readers know,
+ * or null: at most two lines of a name behind it, then the
+ * Promulgationsklausel with the law's Gesetzblatt. **Whatever its class, and
+ * whatever quotation is still open above it**: a ressort that forgot one
+ * closing mark left every law behind it inside the quotation. Of the nineteen
+ * Artikel in the draft of the Dienstrechts-Novelle 2012 the readers saw four,
+ * and the instructions for fifteen laws stood under laws they do not change
+ * (31.12.2026). Only a quotation that itself begins with an Artikel line, a
+ * novella re-enacting another one's Artikel, could quote such a clause; the
+ * caller leaves that one alone (`QUOTED_ARTICLE_RE`).
+ */
+function opensLaw(blocks: readonly TextBlock[], at: number): string | null {
+  const line = blocks[at]!
+  const m = HEADING_CLASS_RE.test(line.cls) && !line.gld ? ANY_ARTICLE_LINE_RE.exec(textOf(line)) : null
+  if (!m) return null
+  let next = at + 1
+  for (let names = 0; names < 2; names++) {
+    const n = blocks[next]
+    if (!n || n.gld || !HEADING_CLASS_RE.test(n.cls) || ANY_ARTICLE_LINE_RE.test(textOf(n)) || textOf(n).startsWith('"')) break
+    next++
+  }
+  if (blocks[next] && ENACTING_RE.test(textOf(blocks[next]!))) next++
+  const clause = blocks[next]
+  return clause && isAmendmentClause(clause) && LAW_CLAUSE_RE.test(textOf(clause)) ? (/^Artikel/.test(textOf(line)) ? line.text : `Artikel ${m[1]}`) : null
+}
+
 /**
  * How a block changes the quotation state — the same parity and depth
  * `segmentUnits` tracks. An Artikel quoted inside amendment text (a B-VG
@@ -212,7 +249,7 @@ function missingArticleLines(blocks: readonly TextBlock[]): TextBlock[] {
 /**
  * Blocks → the same blocks with the package's Artikel headings, their names
  * and a missing law title marked. Changes `kind` only — and, for a
- * mistyped line, the text to the word it stands for — never order; the
+ * mistyped line or „Art. 18", the text to the word it stands for — never order; the
  * count only where an Artikel line is missing altogether
  * (`missingArticleLines`).
  */
@@ -221,12 +258,16 @@ export function refineArticleHeadings(input: readonly TextBlock[]): TextBlock[] 
 
   // 1. Artikel lines the class mapping could not see.
   let quoted = false
+  let quotesArticles = false
   let guillemets = 0
   for (let i = 0; i < blocks.length; i++) {
     const b = blocks[i]!
     if (i > 0) {
       const { flips, depth } = quoteShift(blocks[i - 1]!.text)
-      if (flips % 2 === 1) quoted = !quoted
+      if (flips % 2 === 1) {
+        quoted = !quoted
+        quotesArticles = quoted && QUOTED_ARTICLE_RE.test(textOf(blocks[i - 1]!))
+      }
       guillemets = Math.max(0, guillemets + depth)
     }
     const inPayload = quoted || guillemets > 0
@@ -237,7 +278,11 @@ export function refineArticleHeadings(input: readonly TextBlock[]): TextBlock[] 
       guillemets = 0
       continue
     }
-    if (b.kind === 'section' && MISTYPED_ARTICLE_RE.test(b.text)) {
+    const opening = quoted && quotesArticles ? null : opensLaw(blocks, i)
+    if (opening) {
+      b.text = opening
+      b.kind = 'article'
+    } else if (b.kind === 'section' && MISTYPED_ARTICLE_RE.test(b.text)) {
       const text = b.text.replace(MISTYPED_ARTICLE_RE, 'Artikel')
       if (ARTICLE_RE.test(text)) {
         b.text = text

@@ -434,6 +434,76 @@ describe('what stays as it was', () => {
   })
 })
 
+describe('an Artikel line above the clause that names its law', () => {
+  const lines = (xml: string) => parseRisXml(xml).filter((b) => b.kind === 'article').map((b) => b.text)
+
+  it('opens the next law behind a quotation the ressort never closed (Dienstrechts-Novelle 2012)', () => {
+    const units = parseLawUnitsFromRis(
+      ris([
+        ['ueberschrift/titel', 'Bundesgesetz, mit dem das Beamten-Dienstrechtsgesetz 1979 und das Gehaltsgesetz 1956 geändert werden'],
+        ['ueberschrift/para', 'Artikel 1'],
+        ['ueberschrift/para', 'Änderung des Beamten-Dienstrechtsgesetzes 1979'],
+        ['absatz/promkleinlsatz', 'Das Beamten-Dienstrechtsgesetz 1979, BGBl. Nr. 333, wird wie folgt geändert:'],
+        ['absatz/novao1', '1. In § 4 Abs. 1 wird das Zitat „§ 5 durch das Zitat „§ 6“ ersetzt.'],
+        ['ueberschrift/para', 'Artikel 2'],
+        ['ueberschrift/para', 'Änderung des Gehaltsgesetzes 1956'],
+        ['absatz/promkleinlsatz', 'Das Gehaltsgesetz 1956, BGBl. Nr. 54, wird wie folgt geändert:'],
+        ['absatz/novao1', '1. § 12 entfällt.'],
+      ]),
+    )
+    expect(articles(units)).toEqual(['Änderung des Beamten-Dienstrechtsgesetzes 1979', 'Änderung des Gehaltsgesetzes 1956'])
+  })
+
+  it('reads „Art. 18" as the Artikel line it is', () => {
+    expect(
+      lines(
+        ris([
+          ['ueberschrift/g1', 'Artikel 17'],
+          ['ueberschrift/g2', 'Änderung des Luftfahrtgesetzes'],
+          ['absatz/promkleinlsatz', 'Das Luftfahrtgesetz, BGBl. Nr. 253/1957, wird wie folgt geändert:'],
+          ['absatz/novao1', '1. § 3 entfällt.'],
+          ['ueberschrift/g1', 'Art. 18'],
+          ['ueberschrift/g2', 'Änderung des Patentgesetzes 1970'],
+          ['absatz/promkleinlsatz', 'Das Patentgesetz 1970, BGBl. Nr. 259, wird wie folgt geändert:'],
+        ]),
+      ),
+    ).toEqual(['Artikel 17', 'Artikel 18'])
+  })
+
+  it('leaves the Artikel of another novella alone that an instruction re-enacts', () => {
+    expect(
+      lines(
+        ris([
+          ['ueberschrift/g1', 'Artikel 1'],
+          ['ueberschrift/g2', 'Änderung der Sammelnovelle 2025'],
+          ['absatz/promkleinlsatz', 'Die Sammelnovelle 2025, BGBl. I Nr. 5/2025, wird wie folgt geändert:'],
+          ['absatz/novao1', '1. Die Artikel 5 und 6 lauten:'],
+          ['ueberschrift/para', '„Artikel 5'],
+          ['ueberschrift/para', 'Änderung des Meldegesetzes 1991'],
+          ['absatz/promkleinlsatz', 'Das Meldegesetz 1991, BGBl. Nr. 9/1992, wird wie folgt geändert:'],
+          ['absatz/novao1', '1. § 3 entfällt.'],
+          ['ueberschrift/para', 'Artikel 6'],
+          ['ueberschrift/para', 'Änderung des Passgesetzes 1992'],
+          ['absatz/promkleinlsatz', 'Das Passgesetz 1992, BGBl. Nr. 839/1992, wird wie folgt geändert:'],
+          ['absatz/novao1', '1. § 4 entfällt.“'],
+        ]),
+      ),
+    ).toEqual(['Artikel 1'])
+  })
+
+  it('opens nothing where the text below names a § and no law', () => {
+    expect(
+      lines(
+        ris([
+          ['absatz/novao1', '3. Die Art. VII und VIII lauten: „'],
+          ['ueberschrift/para', 'Artikel VIII'],
+          ['absatz/abs', 'Das in § 3 des Meldegesetzes 1991, BGBl. Nr. 9/1992, genannte Register wird weitergeführt.“'],
+        ]),
+      ),
+    ).toEqual([])
+  })
+})
+
 describe('an Artikel line the ressort left out (83/ME XXVIII)', () => {
   const toc: [string, string][] = [
     ['inhaltsvz/spalte', 'Artikel 1 Änderung des Patentverträge-Einführungsgesetzes'],
