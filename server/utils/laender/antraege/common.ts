@@ -79,6 +79,19 @@ export interface AntragPeriodRead {
   completeFrom: string | null
 }
 
+/**
+ * A read as it stands once its period is over (30.12.2026): a motion the
+ * register still shows as open is open no longer, and what became of it the
+ * register does not say, so it is `unknown` under the register's word, as
+ * Salzburg's, Steiermark's and Wien's readers give it. Burgenland's 22 - 1460,
+ * adjourned in committee in June 2023, read „Im Landtag in Behandlung" two
+ * years into the next Landtag. A report or a Beschluss stays what it is.
+ */
+export function readOfPeriod(read: AntragPeriodRead, period: Pick<AntragPeriod, 'to'>): AntragPeriodRead {
+  if (period.to === null) return read
+  return { ...read, items: read.items.map((a) => (a.state === 'open' ? { ...a, state: 'unknown' as const } : a)) }
+}
+
 export interface LandAntragReader {
   land: LandCode
   /**

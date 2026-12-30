@@ -60,7 +60,7 @@ import { landJoins } from '../sources'
 import { STMK_ORIGIN, STMK_PACER } from '../steiermark'
 import { BGLD_LANDTAG_PACER } from '../bgldLandtagStore'
 import { BGLD_LANDTAG_ORIGIN } from './burgenland'
-import { antragPeriod, antragPeriodsIn, publicAntrag, type AntragFetch, type AntragFetchInit, type AntragPeriod, type AntragPeriodRead, type LandAntragReader } from './common'
+import { antragPeriod, antragPeriodsIn, publicAntrag, readOfPeriod, type AntragFetch, type AntragFetchInit, type AntragPeriod, type AntragPeriodRead, type LandAntragReader } from './common'
 import { devStubReaders } from './devStub'
 import { LAND_ANTRAG_READERS } from './index'
 import { joinMotionsToLaws, type JoinLaw } from './join'
@@ -194,7 +194,7 @@ async function readPeriodUncached(land: LandCode, id: number): Promise<AntragPer
   const period = antragPeriod(land, id)
   // Only the periods `antragPeriodsIn` and `pagePeriods` give reach here, so the hold's keys stay bounded.
   if (!reader || !period) throw new Error(`[laender] Anträge ${land}: kein Leser oder keine Periode ${id}`)
-  return failures.run(`${land}-${id}`, () => oneAtATime(land, () => reader.read(COOKIE_LANDS.has(land) ? sessionFetch() : pacedFetch, period)))
+  return failures.run(`${land}-${id}`, () => oneAtATime(land, async () => readOfPeriod(await reader.read(COOKIE_LANDS.has(land) ? sessionFetch() : pacedFetch, period), period)))
 }
 
 const periodKey = (land: LandCode, id: number) => `${land}-${id}`
