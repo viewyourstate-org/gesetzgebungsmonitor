@@ -168,8 +168,9 @@ const decode = (s: string) => normalizeText(decodeEntities(stripMarkup(
  */
 const LGBL_LIST = String.raw`LGBl\.?\s*Nr\.?\s*\d+/\d{4}(?:\s*,\s*(?:LGBl\.?\s*Nr\.?\s*)?\d+/\d{4})*`
 const RIS_NOTE = new RegExp(String.raw`\s*\(Anm\.?:?\s*(?:in der Fassung\s*)?${LGBL_LIST}\s*\)`, 'g')
-// A line of its own: „*) Fassung LGBl…" or „Anm.: in der Fassung LGBl…", whatever follows („(seit LGBl. Nr. 97/2020 …)").
-const RIS_NOTE_LINE = /^(?:\*\)|Anm\.?:?)\s*(?:in der\s*)?Fassung\s*LGBl/
+// A line of its own: „*) Fassung LGBl…" or „Anm.: in der Fassung LGBl…", whatever follows („(seit LGBl. Nr. 97/2020 …)") — and as
+// Steiermark's records word it besides: „In der Fassung", „ist in der Fassung", „in der Fassung:", „in der Fassung (1) LGBl…" (30.12.2026).
+const RIS_NOTE_LINE = /^(?:\*\)\s*Fassung|Anm\.?:?\s*(?:\(seit|(?:ist\s+)?in der(?:\s+Fassungn?)?)?)[\s:,]*(?:\(\d+\)\s*)?LGB[lI]/i
 
 /** A § or Artikel number standing alone, Vorarlberg's note mark after it included („§ 40*)"). */
 const DESIGNATION = /^(?:§|Art(?:ikel|\.))\s*\d+[a-z]*\.?\s*(?:\*\))?$/

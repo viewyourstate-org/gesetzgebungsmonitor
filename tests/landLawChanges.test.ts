@@ -222,6 +222,12 @@ describe('konsUnit', () => {
       '(16) In der Fassung der 16. Novelle, LGBl. Nr. 103/2018, treten § 26 und § 29 in Kraft.',
     ])
   })
+
+  it('leaves the note out in the other words Steiermark\'s records use for it, and no other line that opens with „Anm." (30.12.2026)', () => {
+    const lines = (note: string) => konsUnit(`<nutzdaten><absatz typ="abs" ct="text">Die Behörde entscheidet.</absatz><absatz typ="satz" ct="text">${note}</absatz></nutzdaten>`, { key: '§5', law: 'X' }, 'X')!.blocks.map((b) => b.text)
+    for (const note of ['Anm.: In der Fassung LGBl. Nr. 74/2001', 'Anm.: ist in der Fassung LGBl. Nr. 78/2005', 'Anm.: in der Fassung: LGBl. Nr. 15/1995', 'Anm.: in der Fassung, LGBl. Nr. 78/2003', 'Anm.: in der Fassung (1) LGBl. Nr. 195/1969', 'Anm.: (seit LGBl. Nr. 97/2020 Steiermärkisches Gesetz)', 'Anm.: LGBl. Nr. 62/2004']) expect(lines(note), note).toEqual(['Die Behörde entscheidet.'])
+    expect(lines('Anm. 1: gemäß LGBl. Nr. 5/2020 ab 1.4.2025: 31 Euro')).toHaveLength(2)
+  })
   it('keeps the Schlussteil that closes a list, so a change made only there is a change (Tirol LGBl. Nr. 39/2026 § 23, 19.11.2026)', () => {
     const xml = (frist: string) => '<nutzdaten><absatz typ="abs" ct="text">(9) Ansprüche sind</absatz><listelem ct="text"><symbol>a)</symbol>gegenüber dem Land binnen sechs Monaten,</listelem>' +
       `<listelem ct="text"><symbol>b)</symbol>gegenüber dem Belästiger binnen drei Jahren</listelem><schlussteil ebene="1" art="normal" ct="text">gerichtlich geltend zu machen. ${frist}</schlussteil>` +
