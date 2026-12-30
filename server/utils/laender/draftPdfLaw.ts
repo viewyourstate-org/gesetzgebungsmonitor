@@ -234,6 +234,18 @@ function lawUnsigned(lines: readonly string[]): readonly string[] {
 }
 
 const ARTICLE_LINE_RE = /^Artikel\s+(?:[IVXL]+|\d+[a-z]?)\.?$/
+/**
+ * An Artikel of the law that is amended, quoted in its new wording (30.12.2026):
+ * „7. Art. 48 und Art. 49 lauten:" / „„Artikel 48" / … / „Artikel 49". The
+ * second stands without a quote of its own, opened a law of the package, and
+ * every instruction behind it was lost: against the Landesgesetzblatt twelve
+ * of Steiermark's Landes-Verfassungsgesetz read as inserted by the Landtag
+ * (LGBl. Nr. 69/2025). Told by its number, for a package counts its Artikel
+ * from one and a quote is not always closed. Of 3,992 Artikel in the 3,259
+ * cached Land PDFs, 6 in 4 documents, each a Landesverfassung's.
+ */
+const isQuotedArticle = (line: string, articlesBefore: number): boolean =>
+  Number(/^Artikel\s+(\d+)/.exec(line)?.[1] ?? 0) > articlesBefore + MOST_SKIPPED
 /** What an Artikel's title line says — never the amending clause under an untitled Artikel. */
 const ARTICLE_TITLE_RE = /^(?:Änderung|Inkrafttreten|Außerkrafttreten|Übergangs|Schluss|Aufhebung|Erlassung|Umsetzung|Verweis|(?:Landes)?[Gg]esetz\b|Verordnung\b)/
 /** The clause that turns the paragraphs after it into instructions. */
@@ -831,7 +843,7 @@ export function lawBlocksFromPdfPages(pages: readonly string[]): TextBlock[] | n
       continue
     }
     inTocEntry = false
-    if (ARTICLE_LINE_RE.test(line)) {
+    if (ARTICLE_LINE_RE.test(line) && !(amending && isQuotedArticle(line, blocks.filter((b) => b.kind === 'article').length))) {
       flush()
       depth = 0
       amending = false

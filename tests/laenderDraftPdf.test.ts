@@ -1220,6 +1220,19 @@ describe('the whole law text of a draft, whatever its form (26.12.2026)', () => 
     expect(ids(...NOVELLE, '1. § 9 Abs. 2 lautet:', '„(2) Bauland umfasst', '1. Baugebiete nach § 3,', '2. Flächen, die im Plan nach § 4 als Grünland bezeichnet sind,', '3. sonstige Flächen.“', '2. § 10 entfällt.')).toEqual(['Z1', 'Z2'])
   })
 
+  it('keeps an Artikel quoted from the amended law in its instruction, and every instruction behind it (Steiermark LGBl. Nr. 69/2025, Salzburg LGBl Nr 10/2018)', () => {
+    const lines = (quoted: string[]) => page('Gesetz vom …, mit dem das Landes-Verfassungsgesetz geändert wird', 'Der Landtag hat beschlossen:', 'Artikel 1',
+      'Das Landes-Verfassungsgesetz, LGBl. Nr. 77/2010, wird wie folgt geändert:', '1. Art. 48 und Art. 49 lauten:', ...quoted,
+      '2. Art. 78 Abs. 2 entfällt.', 'Artikel 2', 'Das Y-Gesetz, LGBl. Nr. 2/2000, wird wie folgt geändert:', '1. § 5 entfällt.')
+    const units = landDraftUnits([lines(['„Artikel 48', 'Befugnisse', '(1) Text.', 'Artikel 49', 'Prüfungsmaßstab', '(1) Maßstab.“'])])!
+    expect(units.map((u) => `${u.articleNumber} ${u.id}`)).toEqual(['Artikel 1 Z1', 'Artikel 1 Z2', 'Artikel 2 Z1'])
+    expect(units[0]!.text).toContain('Artikel 49 Prüfungsmaßstab (1) Maßstab.')
+    // A package that skips numbers of its own opens its laws all the same (Kärnten: „Artikel XXV" behind „Artikel XXIII").
+    const skips = page('Gesetz vom …', 'Der Landtag hat beschlossen:', 'Artikel 1', 'Das X-Gesetz, LGBl. Nr. 1/2000, wird wie folgt geändert:', '1. § 1 entfällt.',
+      'Artikel 3', 'Das Y-Gesetz, LGBl. Nr. 2/2000, wird wie folgt geändert:', '1. § 5 entfällt.')
+    expect(landDraftUnits([skips])!.map((u) => u.articleNumber)).toEqual(['Artikel 1', 'Artikel 3'])
+  })
+
   it('opens both instructions a draft counts under one number', () => {
     expect(texts(...NOVELLE, '1. § 40 entfällt.', '2. § 74 entfällt.', '2. In § 79 wird das Wort „a“ durch das Wort „b“ ersetzt.', '3. § 80 entfällt.'))
       .toEqual(['Z1 § 40 entfällt.', 'Z2 § 74 entfällt.', 'Z2#dup In § 79 wird das Wort „a“ durch das Wort „b“ ersetzt.', 'Z3 § 80 entfällt.'])
