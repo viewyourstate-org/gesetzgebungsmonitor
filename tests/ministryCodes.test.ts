@@ -53,4 +53,26 @@ describe('ministry codes', () => {
     expect(ministryScore(new Set(['BMWET']), 'BMK')).toBe(0.5)
     expect(ministryScore(new Set(['BMLUK']), 'BMWET')).toBe(0)
   })
+
+  // The changes of 2016 and 2018 were missing here, and the drafts they caught
+  // under way read „keine Kundmachung gefunden" (BGBl. II Nr. 230/2016,
+  // 86/2018, 24/2018, 93/2018, 9/2018).
+  it.each([
+    ['BMBF', 'BMB'],
+    ['BMG', 'BMGF'],
+    ['BMGF', 'BMASGK'],
+    ['BMASGK', 'BMGF'],
+    ['BMLFUW', 'BMNT'],
+    ['BMWFW', 'BMBWF'],
+    ['BMWFW', 'BMDW'],
+    ['BMLVS', 'BMLV'],
+  ])('knows that %s was followed by %s', (draft, kundmachung) => {
+    expect(ministryScore(new Set([draft]), kundmachung)).toBe(0.5)
+  })
+
+  it('makes no kin of two Ministerien that only share a predecessor', () => {
+    expect(ministryScore(new Set(['BMB']), 'BMGF')).toBe(0)
+    expect(ministryScore(new Set(['BMBWF']), 'BMDW')).toBe(0)
+    expect(ministryScore(new Set(['BMG']), 'BMASGK')).toBe(0)
+  })
 })

@@ -44,6 +44,18 @@ const MINISTRY_LINEAGE: readonly (readonly string[])[] = [
   // BGBl. II Nr. 76/2025 under the same title the BMWET's). A group of its
   // own: the BMK's other successors are not the BMWET's kin.
   ['BMK', 'BMWET'],
+  // The ministries of July 2016 and January 2018, each pair read off drafts
+  // whose Kundmachung the successor issued under the same title (30.12.2026:
+  // without them 43 drafts read „keine Kundmachung gefunden" and two named
+  // the next Novelle). RIS files the BMASGK's Verordnungen under the BMGF
+  // until December 2018, so that pair works both ways.
+  ['BMBF', 'BMB'],
+  ['BMG', 'BMGF'],
+  ['BMGF', 'BMASGK'],
+  ['BMLFU', 'BMNT'],
+  ['BMWFW', 'BMBWF'],
+  ['BMWFW', 'BMDW'],
+  ['BMLVS', 'BMLV'],
 ]
 
 /** "BKA (Bundeskanzleramt)" → "BKA"; two long-name-only variants mapped by hand. */

@@ -177,6 +177,17 @@ describe('joinDraftToBgbl', () => {
     expect(hit?.ministry).toBe(0.5)
   })
 
+  it('prefers the Kundmachung RIS files under the predecessor to the next Novelle', () => {
+    // GuK-LFV-Novelle 2018: a draft of the BMASGK, promulgated as Nr. 365/2018
+    // under the BMGF's code. Refused as foreign, it left the draft to the
+    // Novelle of 2019.
+    const titel = 'Verordnung der Bundesministerin für Arbeit, Soziales, Gesundheit und Konsumentenschutz, mit der die Gesundheits- und Krankenpflege-Lehr- und Führungsaufgaben-Verordnung geändert wird'
+    const d = draft({ kurztitel: 'GuK-LFV-Novelle 2018', titel, stelle: 'BMASGK (Bundesministerium für Arbeit, Soziales, Gesundheit und Konsumentenschutz)', beginn: '2018-09-04', ende: '2018-10-03' })
+    const own = record({ id: 'OWN', nummer: 'BGBl. II Nr. 365/2018', datum: '2018-12-21', kurztitel: 'GuK-LFV-Novelle 2018', titel: `${titel} (GuK-LFV-Novelle 2018)`, stelle: 'BMGF (Bundesministerium für Gesundheit und Frauen)' })
+    const next = record({ id: 'NEXT', nummer: 'BGBl. II Nr. 357/2019', datum: '2019-11-28', kurztitel: 'GuK-LFV-Novelle 2019', titel: `${titel} (GuK-LFV-Novelle 2019)`, stelle: 'BMASGK (Bundesministerium für Arbeit, Soziales, Gesundheit und Konsumentenschutz)' })
+    expect(joinDraftToBgbl(d, [next, own])?.record.id).toBe('OWN')
+  })
+
   it('ignores Teil I — a Verordnung is never promulgated there', () => {
     expect(joinDraftToBgbl(draft(), [record({ teil: 'Teil1' })])).toBeNull()
   })
