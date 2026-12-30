@@ -2641,3 +2641,51 @@ describe('„sie lauten" behind an insertion (30.12.2026)', () => {
     expect(parseInstruction('Nach § 14 Abs. 6 Z 2 wird folgende Z 3 eingefügt und der Schlussteil lautet:').ops.map((o) => o.kind)).toEqual(['insertAfter', 'replace'])
   })
 })
+
+describe('every unit a line names is one of its operations\' (30.12.2026)', () => {
+  // Each was carried out without the unit, or on the wrong one, and reported as whole.
+  it('refuses the line and names the unit', () => {
+    for (const [line, unit] of [
+      ['In § 101 Abs. 1 entfallen in Z 4 das Wort "oder" und die Z 5.', 'Z 5'],
+      ['In § 135 Abs. 1 entfallen im ersten Satz das Wort "laufenden" und der zweite Satz.', 'zweiter Satz'],
+      ['In § 23 Abs. 2 wird am Ende der Z 2 lit. c das Wort "oder" und folgende lit. d eingefügt:', 'lit. d'],
+      ['In § 6 Abs. 2 entfällt im Schlussteil der letzte Satz.', 'letzter Satz'],
+      ['In § 360 Abs. 5 wird im Schlussteil nach dem ersten Satz folgender Satz eingefügt:', 'erster Satz'],
+      ['§ 12 Abs. 1 Z 7 wird entfernt; der letzte Satz des § 12 Abs. 3 lautet:', 'Abs. 3'],
+      ['Der bisherige § 8a Abs. 4 wird nach § 8 Abs. 3 eingereiht; § 8a Abs. 4 lautet:', 'Abs. 3'],
+      ['Im § 17 Abs. 1 (zweimal) und 2 wird das Wort "a" jeweils durch die Wendung "b" ersetzt.', 'Abs. 2'],
+      ['§ 90 Abs. 4 Z 4 wird gestrichen; die bisherigen Z 5, 6 und 7 werden zu Z 4, 5 und 6.', 'Z 5'],
+      ['§ 12 entfällt. der bisherige § 13 erhält die Paragraphenbezeichnung "12.".', '§ 13'],
+      ['§ 88 samt Überschrift entfällt.92. § 90 Abs. 1 lautet:', '§ 90'],
+      ['Nach § 21 wird folgender § 21a samt Überschrift lautet:', '§ 21a'],
+      ['In § 5a Abs. 7 wird nach dem zweiten Satz, in § 5b Abs. 2 nach dem ersten Satz und in § 5b Abs. 5 nach dem zweiten Satz folgender Satz eingefügt:', 'Abs. 2'],
+      ['Die §§ 258, 259, 261a in der Fassung des Bundesgesetzes BGBl. I Nr. 238/2021 und 273 samt Überschriften entfallen.', '§ 273'],
+      ['In § 42 Abs. 2 wird nach Z 2 folgende Z 2a und nach Z 21 folgende Z 21a eingefügt:', 'Z 21'],
+    ] as const) expect(parseInstruction(line), line).toMatchObject({ ops: [], reason: `Einheit ohne Operation: ${unit}` })
+  })
+
+  it('does not count what the line names without acting on it', () => {
+    for (const line of [
+      'Z 8. § 12 Abs. 5 lautet:',
+      'In Z 49 (§ 82) wird in Abs. 5s Z 4 das Wort "a" durch das Wort "b" ersetzt.',
+      'Nach § 10a und vor § 11 wird folgender § 10b samt Überschrift eingefügt:',
+      'In § 120 wird folgender Abs. 10 nach Abs. 9 angefügt:',
+      'In den §§ 48 Abs. 13, 192 Abs. 1 und 217 Abs. 13 wird das Wort "a" jeweils durch das Wort "b" ersetzt.',
+      'In § 12 Abs. 1, 8 und 9 erster Satz wird jeweils das Wort "a" durch das Wort "b" ersetzt.',
+      'In § 7 wird Abs. 2 durch folgende Abs. 2 bis 4 ersetzt:',
+      '§ 11 Abs. 1 werden folgender vierter und fünfter Satz angefügt:',
+      'In § 37 Abs. 2 erster Satzteil wird das Wort "a" durch das Wort "b" ersetzt.',
+      'Der Anlage 2 zu § 8 Abs. 2 wird folgende Anlage 3 zu § 10d Abs. 2 angefügt:',
+    ]) expect(parseInstruction(line), line).toMatchObject({ reason: null })
+  })
+
+  it('reads the list of the new units to its end', () => {
+    const announced = (line: string) => parseInstruction(line).ops.map((o) => ('childIds' in o ? o.childIds : []))
+    expect(announced('Nach § 76j werden folgende §§ 76k samt Überschrift und 76l eingefügt:')).toEqual([['76k', '76l']])
+    expect(announced('Nach § 14 werden folgende § 14a samt Überschrift und § 14b samt Überschrift eingefügt:')).toEqual([['14a', '14b']])
+    expect(announced('Dem § 75 werden ein neuer Abs. 34 und ein neuer Abs. 35 angefügt:')).toEqual([['34', '35']])
+    expect(announced('In § 1 werden nach Abs. 5e (neu) folgende Abs. 5f (neu) und 5g angefügt:')).toEqual([['5f', '5g']])
+    // A run no reader can count: its two ends.
+    expect(announced('Nach § 17 werden folgende §§ 18 bis 21a eingefügt:')).toEqual([['18', '21a']])
+  })
+})

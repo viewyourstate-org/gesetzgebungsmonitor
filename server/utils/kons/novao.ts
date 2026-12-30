@@ -2213,15 +2213,25 @@ function childLevel(payload: string): ChildLevel {
   return 'unknown'
 }
 
-/** The ids the payload announces: "folgende Abs. 4 und 5" → ["4","5"]. */
+/**
+ * The ids the payload announces: "folgende Abs. 4 und 5" → ["4","5"]. The
+ * list goes on behind a bracket, a heading and a second sign: „§§ 76k samt
+ * Überschrift und 76l", „Abs. 5f (neu) und 5g", „ein neuer Abs. 34 und ein
+ * neuer Abs. 35" (30.12.2026). Of a run no reader can count („§§ 18 bis 21a")
+ * the two ends are announced; the payload prints what lies between.
+ */
 function childIds(announced: string, level: ChildLevel): string[] {
   const payload = withoutOwnerUnitsOutsideQuotes(announced)
+  // A second place opens a second announcement: „folgende Z 3a, nach Z 6 folgende Z 6a".
+  const own = maskQuotes(payload).replace(/\([^()]*\)/g, ' ').split(/(?<![\p{L}])(?:nach|vor|angefügt|eingefügt|ergänzt|hinzugefügt|ersetzt)(?![\p{L}])/iu)[0]!
+  const below = NAMED_BELOW.find((n) => n.level === level)
+  const all = below ? [...own.matchAll(below.list)].flatMap((m) => [...m[1]!.matchAll(below.ids)].map((id) => id[2]!)) : level === 'para' && !announcesSchedule(payload) ? signedParagraphs(own).map((p) => bareParaId(p)!) : []
   const re = level === 'abs' ? ABS_RE : level === 'z' ? Z_RE : level === 'lit' ? LIT_RE : PARA_RE
   const m = re.exec(payload)
   if (!m) return []
   const first = m[1] ?? m[2] ?? m[4] ?? ''
   const more = siblingsAfter(payload.slice(m.index + m[0].length), first, level === 'z' || level === 'lit' || level === 'abs' ? level : 'para')
-  return more === null ? [first] : [first, ...more.ids]
+  return [...new Set([first, ...(more?.ids ?? []), ...all])]
 }
 
 /**
@@ -4253,6 +4263,140 @@ function splitLaterPlaces(line: string): string[] | null {
   return out
 }
 
+type UnitBelow = 'abs' | 'z' | 'lit'
+/**
+ * How a line names units below the §: a sign and its list („Abs. 2, 4 und 6
+ * bis 8"). A number behind a join with a component of its own is a § („§§ 48
+ * Abs. 13 und 217 Abs. 13"), and „und in Z 4" is no Litera „in".
+ */
+const NAMED_BELOW = ([
+  ['abs', 'Abs.', String.raw`Abs(?:\.|atz(?:es)?|ätzen?)`, String.raw`\d+[a-z]{0,2}`],
+  ['z', 'Z', String.raw`Z(?:iffern?)?`, String.raw`\d+[a-z]{0,2}`],
+  ['lit', 'lit.', String.raw`lit(?:\.|erae?)`, String.raw`(?!(?:am|an|es|im|in|um|zu)\b)[a-z]{1,2}`],
+] as const).map(([level, sign, written, number]) => {
+  const id = String.raw`${number}(?![\p{L}\p{N}/])`
+  return {
+    level: level as UnitBelow,
+    sign,
+    list: new RegExp(String.raw`(?<![\p{L}])${written}\s*(${id}(?:(?:\s*,\s*(?:und\s+)?|\s+(?:und|sowie|bis|oder)\s+)${id}(?!\s*(?:Abs|Z\b|lit\b)))*)`, 'gu'),
+    ids: new RegExp(String.raw`(bis\s+)?(?<![\p{L}\p{N}])(${id})`, 'gu'),
+  }
+})
+/** „im ersten Satz", „der zweite und dritte Satz", „Schlussteil"; not „ersten Satzteil", not „der letzte Satz ‚…'". */
+const NAMED_SENTENCE_RE = /(?<![\p{L}])((?:vor)?letzte|erste|zweite|dritte|vierte|fünfte|sechste|siebente|siebte|achte|neunte|zehnte)[rnms]?(?=(?:\s*(?:,|und|sowie|bis)\s+(?:(?:der|des|den|im)\s+)?\p{Ll}+te[rnms]?)*\s+(?:Halb)?S(?:atz(?:es)?|ätzen?)(?![\p{L}]|\s*""))|(?<![\p{L}]|Allgemeine[nr]?\s)(Einleitung|Schluss)(?:s?teil\p{Ll}{0,2}|s{0,2}[aä]tz\p{Ll}{0,2})?(?![\p{L}])/gu
+/** „siebenter" and „siebter" are one sentence. */
+const sentenceKey = (word: string): string => {
+  const stem = word.replace(/r$/, '')
+  return String(ORDINAL_INDEX[stem] ?? stem)
+}
+/** What a line names without acting on it. */
+const NAMED_ONLY_RES = [
+  // The Ziffer of the amending law: „Z 8. § 12 Abs. 5 lautet:", „In Z 49 (§ 82) wird …".
+  /^\s*Z\s*\d+[a-z]*\.\s/g,
+  /(?<![\p{L}])Z(?:iffer)?\s*\d+[a-z]*(?:\.\d+)*\s*(?=\((?:§|Inhaltsv))/gu,
+  /\([^()]*\)/g,
+  // The § a schedule belongs to: „der Anlage 1 zu § 8 Abs. 2".
+  new RegExp(`${BEHIND_SCHEDULE}${SCHEDULE_OWNER}(?:${OWNER_UNITS})?`, 'gu'),
+  // „Die §§ 735, 742a in der Fassung des Bundesgesetzes BGBl. I Nr. 238/2021, 748 und 750 … entfallen."
+  /\s+in\s+der\s+Fassung\s+(?:de[rs]\s+)?[^,;]*?\d+\/\d{4}/g,
+  // „Nach § 10a und vor § 11 wird folgender § 10b …": one place, named twice.
+  new RegExp(String.raw`(?<=(?:^|\s)[Nn]ach\s[^,;]{0,40}?)\s+und\s+vor\s+(?:dem\s+)?§\s*${PARAGRAPH_NUMBER}`, 'gu'),
+  // What is new: „folgender letzter Satz", „als Schlussteil".
+  /(?<![\p{L}])(?:folgende[rns]?(?:\s+neue[rns]?)?|als|ein(?:en)?\s+neue[rn]?)\s+(?:(?:\p{Ll}+te[rns]?(?:\s*,\s*|\s+(?:und\s+)?))+(?=(?:Halb)?S(?:atz|ätze))|(?=Schluss))\p{Lu}\p{L}+/gu,
+]
+
+/**
+ * **Every unit a line names is carried by one of its operations, or the line
+ * is refused** (30.12.2026). A clause the grammar passed by left no trace: the
+ * rest of the line was carried out and reported as whole. „In § 101 Abs. 1
+ * entfallen in Z 4 das Wort ‚oder' und die Z 5" kept the Z 5, „§ 12 Abs. 1
+ * Z 7 wird entfernt; der letzte Satz des § 12 Abs. 3 lautet:" replaced a
+ * sentence of the Z 7, „In § 6 Abs. 2 entfällt im Schlussteil der letzte
+ * Satz" struck the whole Schlussteil, „§ 88 samt Überschrift entfällt.92. § 90
+ * Abs. 1 lautet:" struck § 88 and lost § 90. Each has a shape of its own; what
+ * they share is a unit no operation names.
+ *
+ * So the line is read a second time, by a reader that knows signs and numbers
+ * and no verbs, and held by value against the operations: their places, the
+ * new units, the new designations. Held over the line and not over its
+ * clauses, because the splitting is one of the places a unit gets lost
+ * (`unaccounted` holds the §§ of a clause, its quotations and its marks).
+ * Which unit stands for which operation it does not ask.
+ */
+function unitWithoutOperation({ line, ops }: ParsedInstruction): string | null {
+  if (ops.some((op) => op.kind === 'toc' || op.kind === 'container')) return null
+  // „In § 10 entfällt nach Abs. 2 der Abs. 3": where it stands, not what goes.
+  let text = maskQuotes(instructionHead(line)).replace(DELETION_LOCATOR_RE, '$1 ')
+  for (const re of NAMED_ONLY_RES) text = text.replace(re, ' ')
+  // „durch folgende Abs. 4 bis 6 ersetzt": the payload is held by the applier.
+  if (ops.some((op) => op.kind === 'replace' && op.run)) text = text.replace(/(?<![\p{L}])durch\s+(?:(?:die|den|das)\s+)?(?:neuen?\s+)?(?:nach)?folgende.*?ersetzt/gu, ' ')
+
+  const carried = new Set<string>()
+  const carry = (level: string, id: string | null | undefined): void => void (id && carried.add(`${level} ${id.toLowerCase()}`))
+  /**
+   * Levels whose new units no operation numbers („Nach § 5 wird § 5a
+   * eingefügt"): the payload does, and what stands behind the verb is new.
+   */
+  const open = new Set<string>()
+  const verb = /(?<![\p{L}])(?:wird|werden)(?![\p{L}])/u.exec(text)?.index ?? 0
+  /** Levels whose new units go to the end or where their number puts them: „folgender Abs. 10 nach Abs. 9 angefügt". */
+  const numbered = new Set<string>()
+  for (const op of ops) {
+    const a = opAddress(op)
+    if (!a) continue
+    const below: UnitBelow | null = a.lit ? 'lit' : a.z ? 'z' : a.abs ? 'abs' : null
+    for (const p of namedParagraphs(a)) carry('para', bareParaId(p))
+    carry('abs', a.abs)
+    carry('z', a.z)
+    carry('z', a.ownerZ)
+    carry('lit', a.lit)
+    // Beside a sentence the siblings are units the sentence is named in.
+    for (const id of a.siblings) carry(a.satz || a.halbsatz ? (below ?? 'para') : a.level, id)
+    for (const s of [a.satz, a.halbsatz]) {
+      if (!s) continue
+      const from = sentenceKey(s)
+      carry('satz', from)
+      if (s === 'letzter' && a.satzCount > 1) carry('satz', 'vorletzte')
+      for (let i = 1; i < a.satzCount; i++) carry('satz', String(Number(from) + i))
+    }
+    if (op.kind === 'append' || op.kind === 'insertAfter') {
+      if (op.childIds.length === 0) open.add(op.child)
+      if (op.kind === 'append' || op.where === 'number') numbered.add(op.child)
+      for (const id of op.childIds) carry(op.child, id)
+      if (op.child === 'schluss') carry('satz', 'schluss')
+      if (op.kind === 'append' && op.behind) carry(op.behind.level, op.behind.id)
+    }
+    if (op.kind === 'renumber') {
+      carry('para', op.after)
+      for (const m of `${op.to} ${op.toLast ?? ''}`.matchAll(/(?<![\p{L}\p{N}])(?:\d+[a-z]*|[a-z]{1,2})(?![\p{L}\p{N}])/gu)) for (const level of ['para', 'abs', 'z', 'lit']) carry(level, m[0])
+    }
+  }
+  const missing = (level: string, id: string): boolean => !carried.has(`${level} ${id.toLowerCase()}`)
+
+  for (const { level, sign, list, ids } of NAMED_BELOW) {
+    for (const m of text.matchAll(list)) {
+      if (open.has(level) && m.index > verb) continue
+      if (numbered.has(level) && /(?<![\p{L}])nach\s+(?:de[rnm]\s+)?$/iu.test(text.slice(0, m.index))) continue
+      let previous: string | null = null
+      for (const one of m[1]!.matchAll(ids)) {
+        const id = one[2]!
+        const run = one[1] && previous ? (expandRange(previous, id) ?? [id]) : [id]
+        // „§§ 3, 7 Abs. 1, 12": the number behind an Absatz may be a § of the list.
+        const lost = run.find((u) => missing(level, u) && !(level !== 'lit' && text.includes('§§') && !missing('para', u)))
+        if (lost) return `${sign} ${lost}`
+        previous = id
+      }
+    }
+  }
+  const para = signedParagraphs((open.has('para') ? text.slice(0, verb) : text).replace(NUMBERED_SENTENCE_RE, ' ')).find((p) => missing('para', bareParaId(p)!))
+  if (para) return para
+  for (const m of text.matchAll(NAMED_SENTENCE_RE)) {
+    if (m[2] && m[0] === 'Schluss') continue
+    if (missing('satz', m[1] ? sentenceKey(m[1]) : m[2]!.toLowerCase())) return m[1] ? `${m[1]}r Satz` : m[0]
+  }
+  return null
+}
+
 /**
  * One Novellierungsanordnung line → its operations, or a reason why not.
  *
@@ -4260,6 +4404,12 @@ function splitLaterPlaces(line: string): string[] | null {
  * that "a) In Abs. 5 wird …" under "§ 12 wird wie folgt geändert:" resolves.
  */
 export function parseInstruction(raw: string, inherited?: NovaoAddress | null): ParsedInstruction {
+  const parsed = readInstruction(raw, inherited)
+  const lost = parsed.reason === null && parsed.ops.length > 0 ? unitWithoutOperation(parsed) : null
+  return lost ? { ops: [], reason: `Einheit ohne Operation: ${lost}`, line: parsed.line } : parsed
+}
+
+function readInstruction(raw: string, inherited: NovaoAddress | null | undefined): ParsedInstruction {
   const line = rejoinBrokenNouns(readText(raw).replace(NUMBER_PREFIX, ''))
   // „Im Inhaltsverzeichnis entfällt der Eintrag zu § 17; die Einträge zu den
   // §§ 18 und 19 lauten:" — the second clause has lost its subject, and split
