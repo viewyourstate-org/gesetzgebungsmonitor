@@ -19,7 +19,7 @@
  * which no phase lists — is placed by the monitor (`assignArticles`), in
  * this order:
  *   1. Parliament's phase;
- *   2. an arrival's title („Neu im …", „Vorlagen: …") → the arrival;
+ *   2. an arrival's title („Neu im …", „Neu für den …", „Vorlagen: …") → the arrival;
  *   3. the first of „Bundesrat", „Nationalrat", „…ausschuss" in the title →
  *      that chamber's or committee's step, where the record has it (a
  *      committee „des Bundesrates" is the Bundesrat's);
@@ -51,7 +51,8 @@ export interface RawCorrespondencePhase extends RawVerlaufPhase {
 }
 
 const ARTICLE_PATH = /^\/aktuelles\/pk\//
-const ARRIVAL_TITLE = /^(?:Neu im\b|Vorlagen?\s*[:.])/i
+/** „Neu im Justizausschuss", in autumn 2019 „Neu für den Justizausschuss": sent there, weeks before the committee sat. */
+const ARRIVAL_TITLE = /^(?:Neu (?:im|für den)\b|Vorlagen?\s*[:.])/i
 /**
  * The words of a title that name a step, by where they stand: the first one
  * wins. A committee named as the Bundesrat's („EU-Ausschuss des

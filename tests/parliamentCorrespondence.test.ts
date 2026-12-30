@@ -75,6 +75,12 @@ describe('assignArticles', () => {
     ])
   })
 
+  // 31/A XXVII: „Neu für den Verfassungsausschuss" of 29.10.2019, a committee that first had the motion on 22.01.2020.
+  it('places „Neu für den …ausschuss" at the arrival', () => {
+    const r = record([['Einlangen NR', '23.10.2019', '16.01.2020', []], ['Ausschussberatungen NR', '22.01.2020', '04.07.2022', []]], [['29.10.2019', 'Neu für den Verfassungsausschuss'], ['25.01.2020', 'Neu im Verfassungsausschuss']])
+    expect(assignArticles(r).map((a) => a.step)).toEqual(['einlangen-nr', 'einlangen-nr'])
+  })
+
   // „EU-Ausschuss des Bundesrates": the first step word is „Ausschuss", but the committee is the Bundesrat's.
   it('places a title naming the Bundesrat’s committee at the Bundesrat', () => {
     const r = record(
