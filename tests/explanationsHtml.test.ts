@@ -127,6 +127,12 @@ describe('the Artikel of a passage (27.09.2026)', () => {
     expect(passagesByArticleParagraph(parsed).size).toBe(0)
   })
 
+  it('takes no § from the reasoning that opens on the heading line behind an Absatz', () => {
+    // 302 d.B. XXVIII: the passage and the „Zu Abs. 2 und 4:" below it stood at § 2 too.
+    const parsed = parseExplanationsHtml(doc('Besonderer Teil', 'Zu den §§ 59 und 229: Zu Abs. 1: Die Bekanntmachung ändert sich nicht (siehe § 2 Z 23a).', 'Zu Abs. 2 und 4:', 'Es erfolgt eine sprachliche Vereinfachung.'))
+    expect(parsed.special[0]).toMatchObject({ heading: 'Zu den §§ 59 und 229:', paragraphs: ['§ 59', '§ 229'], text: ['Zu Abs. 1: Die Bekanntmachung ändert sich nicht (siehe § 2 Z 23a).'] })
+  })
+
   it('starts over at a part heading', () => {
     // Behind the Artikel's own passage; right under its heading the part is the Artikel's (69 d.B. XXVI, 30.12.2026).
     const parsed = parseExplanationsHtml(doc('Besonderer Teil', 'Zu Art. 2 (Änderung des X)', 'Technisch.', 'Allgemeiner Teil', 'Prosa.', 'Besonderer Teil', 'Zu Z 1 (§ 3):', 'Text.'))

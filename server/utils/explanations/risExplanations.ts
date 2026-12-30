@@ -617,7 +617,10 @@ export interface SplitHeading {
  * brackets. Cut only where what follows is prose, not more heading:
  *  - it has letters (`ziffernOf`'s own test for a heading that runs on);
  *  - it is no address of its own (`isAddressHeading`) and no bracketed
- *    continuation of the address („(§ …");
+ *    continuation of the address („(§ …") — unless the address names its §
+ *    and the one behind it runs on into its reasoning: „Zu den §§ 59 und 229:
+ *    Zu Abs. 1: Die Bekanntmachung … (siehe § 2 Z 23a) …" (302 d.B. XXVIII)
+ *    stood at § 2 as well while the whole line was the address (31.12.2026);
  *  - the address is no Artikel heading of the package — „Zu Artikel 1:
  *    Elektrizitätswirtschaftsgesetz" names the law, not a reason;
  *  - and it ends a sentence. „Zu § 1: Ziel", „Zu § 5: Qualitätsanforderungen
@@ -639,8 +642,9 @@ export function splitHeading(heading: string): SplitHeading {
   const address = heading.slice(0, at + 1).trim()
   const rest = heading.slice(at + 1).trim()
   if (!/[A-Za-zÄÖÜäöüß]/.test(rest)) return { address: heading, prose: null }
-  if (isAddressHeading(rest) || /^\(\s*§/.test(rest)) return { address: heading, prose: null }
   const own = headingAddress(address)
+  if (isAddressHeading(rest) && own.paragraphs.length > 0 && splitHeading(rest).prose !== null) return { address, prose: rest }
+  if (isAddressHeading(rest) || /^\(\s*§/.test(rest)) return { address: heading, prose: null }
   if (ARTICLE_HEADING_RE.test(address) && !own.paragraphs.length && !own.items.length) return { address: heading, prose: null }
   if (!SENTENCE_END_RE.test(rest) && (own.paragraphs.length > 0 || wordCount(rest) <= TITLE_MAX_WORDS)) return { address: heading, prose: null }
   return { address, prose: rest }
