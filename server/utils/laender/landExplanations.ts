@@ -67,7 +67,7 @@ const PARTICULAR_RE = /^(?:[A-Z]\.|[IVX]+\.|\d+\.)?\s*(?:Besonderer Teil|(?:Erl�
 /* „Zu Art. I Z 2", and in Salzburg's packages „Zu Art 2 Z 1" (23.10.2026); „Zu den §§ 124 bis 130" (21.11.2026: 19 lines in 14 documents, whose block ran into the § before it). */
 const ENTRY_RE = /^Zu\s+(?:(?:Art(?:ikel)?\.?\s*(?:[IVXL]+|\d+)|Z(?:iffer)?n?\.?\s*\d|(?:den\s+)?§§?\s*\d|den\s+Z|Abs)|Art\.)/
 /* „TEXTGEGENÜBERSTELLUNG" in capitals in Wien's drafts (w-2026006); the last „Zu …" entry ran on into the table. */
-export const END_RE = /^(?:Textgegenüberstellung|TEXTGEGENÜBERSTELLUNG|Der (?:Oö\. |Salzburger |Wiener )?Landtag hat beschlossen|Die (?:Oö\. |Salzburger |Wiener )?Landesregierung hat (?:beschlossen|verordnet)|Vorblatt)\b/
+export const END_RE = /^(?:(?:[A-Z]\. )?Textgegenüberstellung|TEXTGEGENÜBERSTELLUNG|Der (?:Oö\. |Salzburger |Wiener )?Landtag hat beschlossen|Die (?:Oö\. |Salzburger |Wiener )?Landesregierung hat (?:beschlossen|verordnet)|Vorblatt)\b/
 const HEADING_RE = /^(?:[A-Z]|[IVX]+|\d+)\.\s+\S/
 /*
  * The Landesregierung's motion behind a Vorlage's Erläuterungen (21.11.2026):
@@ -84,6 +84,36 @@ const HEADING_RE = /^(?:[A-Z]|[IVX]+|\d+)\.\s+\S/
  * are quotes and law text, and stay.
  */
 const MOTION_RE = /^Die (?:Oö\. )?Landesregierung (?:stellt (?:sohin )?den(?: Antrag\b.*)?$|beantragt, der (?:Oö\. )?Landtag möge\b)/
+
+/* A regulation's enacting words, on the line that ends them: „…, wird verordnet:" (Oberösterreich). */
+const DECREED_RE = /\bwird verordnet:$/
+/* The law's own Anlage, printed behind its Erläuterungen (Burgenland's Vorlagen): „Anlage 2" alone on the line, and in the next ones the § it belongs to, its law or its contents. „Anhang 1" in a table that sets the Anlagen against a directive's has none of them. */
+const ANNEX_RE = /^(?:Anlage|Anhang) (?:\d+|\p{Lu}|[IVX]+)(?: \(zu §+ ?\d[^)]*\))?$/u
+const ANNEX_OF_RE = /^(?:\((?:zu )?§|zum \S.*gesetz\b|Inhaltsverzeichnis$)/
+/* „Landesgesetz," over „mit dem das Oö. Feuerwehrgesetz 2015 geändert wird": the line that opens a law's title. */
+const LAW_TITLE_RE = /^(?:Landesgesetz|Gesetz|Verordnung)(?:,?$|,? mit de[mr]\b| über\b| vom\b)/
+
+/**
+ * Where the entries end: at the law text, its title above included, at the
+ * motion, at the law's Anlage. The last entry took in what stands there:
+ * in Oberösterreich, where the law follows the Erläuterungen, its title; in
+ * Burgenland the Anlage of a Vorlage, 50,000 characters of a Verfahrensordnung
+ * behind one sentence on the Inkrafttreten, which read „geändert" against
+ * the draft's same sentence. An Anlage „zu den Erläuterungen" is theirs, and
+ * one with an entry behind it ends nothing.
+ */
+function endOfEntries(body: readonly Line[], entry: RegExp): number {
+  const isAnnex = (i: number) =>
+    ANNEX_RE.test(body[i]!.text) && (body[i]!.text.endsWith(')') || body.slice(i + 1, i + 4).some((l) => ANNEX_OF_RE.test(l.text))) && !body.slice(i + 1).some((l) => entry.test(l.text))
+  const end = body.findIndex((l, i) => i > 0 && (END_RE.test(l.text) || MOTION_RE.test(l.text) || DECREED_RE.test(l.text) || isAnnex(i)))
+  if (end < 0 || !(/hat (?:beschlossen|verordnet)/.test(body[end]!.text) || DECREED_RE.test(body[end]!.text))) return end
+  // The nearest line above that opens a title, unless a sentence ends first: then it is prose.
+  for (let i = end - 1; i > 0 && i >= end - 14; i--) {
+    if (/[a-zäöüß]{3}\.$/.test(body[i]!.text)) break
+    if (LAW_TITLE_RE.test(body[i]!.text)) return i
+  }
+  return end
+}
 
 /** A line of the document, and whether all of it is set in bold (`pdfStyledPages`). */
 interface Line {
@@ -373,12 +403,12 @@ function ziffernOfParagraphs(headings: readonly string[]): boolean {
 
 /**
  * The particular part from its first entry on: one entry per „Zu …"
- * heading (`entry`), up to the document's end marker (`END_RE`).
+ * heading (`entry`), up to what follows them (`endOfEntries`).
  */
 function particularOf(lines: readonly Line[], entry: RegExp): ParticularExplanation[] {
   const particular: ParticularExplanation[] = []
   let body = lines
-  const end = body.findIndex((l, i) => i > 0 && (END_RE.test(l.text) || MOTION_RE.test(l.text)))
+  const end = endOfEntries(body, entry)
   if (end > 0) body = body.slice(0, end)
   let current: { heading: string; lines: Line[] } | null = null
   /*

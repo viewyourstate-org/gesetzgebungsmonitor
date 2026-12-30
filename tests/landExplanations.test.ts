@@ -234,6 +234,30 @@ describe('parseLandExplanations — the Landesregierung\'s motion ends a Vorlage
   })
 })
 
+describe('parseLandExplanations — what is printed behind the last entry', () => {
+  const lastOf = (...behind: string[]) =>
+    parseLandExplanations([['Erläuterungen', 'I. Allgemeiner Teil', 'Die Novelle passt an.', 'II. Besonderer Teil', 'Zu Art. II (Inkrafttreten):', 'Diese Bestimmung regelt das Inkrafttreten.', ...behind].join('\n')])!.particular.at(-1)!.text.join(' ')
+
+  it('is not the Begründung: Oberösterreich\'s Textgegenüberstellung and the title of the law that follows', () => {
+    // Oö. 16116: the Vorlage's title had another year, and the Begründung of §§ 61 and 62 read „geändert".
+    const law = ['Landesgesetz,', 'mit dem das Oö. Pflichtschulorganisationsgesetz 1992 geändert wird', '(Oö. Pflichtschulorganisationsgesetz-Novelle 2026)', 'Der Oö. Landtag hat beschlossen:', 'Artikel I']
+    expect(lastOf('C. Textgegenüberstellung', 'Vgl. die Subbeilage.', ...law)).toBe('Diese Bestimmung regelt das Inkrafttreten.')
+    expect(lastOf(...law)).toBe('Diese Bestimmung regelt das Inkrafttreten.')
+    expect(lastOf('Verordnung', 'der Oö. Landesregierung, mit der die Oö. Bautechnikverordnung 2013 geändert wird', 'Auf Grund des § 36b Abs. 2 des Oö. Bautechnikgesetzes 2013, LGBl. Nr.', '35/2013, wird verordnet:', 'Artikel I')).toBe('Diese Bestimmung regelt das Inkrafttreten.')
+  })
+
+  it('is not the Begründung: the law\'s own Anlage', () => {
+    expect(lastOf('Anlage 2', '(zu § 79)', 'Gehaltsschema B1')).toBe('Diese Bestimmung regelt das Inkrafttreten.')
+    expect(lastOf('Anlage 1', 'Verfahrensordnung für Untersuchungsausschüsse des Burgenländischen Landtages', 'Inhaltsverzeichnis', '1. Abschnitt')).toBe('Diese Bestimmung regelt das Inkrafttreten.')
+  })
+
+  it('keeps a law named in the prose, a table\'s „Anhang 1" and an Anlage to the Erläuterungen', () => {
+    expect(lastOf('Zugleich tritt das', 'Landesgesetz über Musikschulen außer Kraft.', 'Der Oö. Landtag hat beschlossen:')).toMatch(/Musikschulen außer Kraft\.$/)
+    expect(lastOf('Anhang 1', 'Anlage 3 Kriterien für die Ermittlung der besten verfügbaren', 'Techniken')).toMatch(/Techniken$/)
+    expect(lastOf('Anlage 1', 'zu den Erläuterungen', 'Entsprechungstabelle')).toMatch(/Entsprechungstabelle$/)
+  })
+})
+
 describe('parseLandExplanations — Burgenland\'s Vorblatt (30.10.2026)', () => {
   const pages = [
     'E n t w u r f\nGesetz vom ……, mit dem das Burgenländische Raumplanungsgesetz 2019 geändert wird\n§ 22h\nBatterie-Energiespeicheranlagen',

@@ -94,7 +94,7 @@ describe('Oberösterreich\'s draft 16101', () => {
       ['Zu Art. I Z 12 bis 17 (§ 41 Abs. 1, Abs. 7 und Abs. 7a):', sohag, ['41'], 5312],
       ['Zu Art. II (Änderung Oö. Sozialhilfegesetz 1998):', 'Oö. Sozialhilfegesetz 1998', [], 166],
       // The Inkrafttreten amends no law: under none.
-      ['Zu Art. III (Inkrafttreten):', null, [], 248],
+      ['Zu Art. III (Inkrafttreten):', null, [], 42],
     ])
   })
 })
