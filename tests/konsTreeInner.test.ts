@@ -66,6 +66,25 @@ describe('a closing part that leads into dashes', () => {
   })
 })
 
+describe('text between a Ziffer and its Literae (31.12.2026)', () => {
+  // ASVG § 258 Abs. 4 as RIS sends it: the middle is an Absatz block of its own.
+  const xml = `<risdok><nutzdaten><abschnitt>
+    <absatz typ="abs" ct="text"><gldsym>§ 258.</gldsym> (4) Die Pension gebührt auch</absatz>
+    <liste><aufzaehlung ebene="1"><listelem ct="text"><symbol>1.</symbol>der Frau,</listelem>
+    <listelem ct="text"><symbol>2.</symbol>dem Mann,</listelem></aufzaehlung></liste>
+    <absatz typ="abs" ct="text">deren (dessen) Ehe geschieden worden ist, wenn Unterhalt zu leisten war, und zwar</absatz>
+    <liste><aufzaehlung ebene="2"><listelem ct="text"><symbol>a)</symbol>auf Grund eines gerichtlichen Urteiles,</listelem>
+    <listelem ct="text"><symbol>b)</symbol>auf Grund eines gerichtlichen Vergleiches.</listelem></aufzaehlung></liste>
+    <absatz typ="abs" ct="text">Dies gilt sinngemäß.</absatz>
+  </abschnitt></nutzdaten></risdok>`
+
+  it('stands in front of the Literae it introduces, and is no closing part', () => {
+    const node = parseKonsParagraph(xml)!
+    expect(bodyText(node)).toContain('2. dem Mann,\nderen (dessen) Ehe geschieden worden ist, wenn Unterhalt zu leisten war, und zwar\na) auf Grund eines gerichtlichen Urteiles,')
+    expect(shape(node)).toEqual(['abs:4', '  z:1', '  z:2', '    schluss:zwischentext', '    lit:a', '    lit:b', '  schluss:schluss'])
+  })
+})
+
 describe('a schedule whose text is made of §§ (14.12.2026)', () => {
   // Sparkassengesetz, „Anlage zu § 24" (Prüfungsordnung für Sparkassen), as
   // RIS sends it: one document „Anl. 1", its §§ 1 to 11 inside it.

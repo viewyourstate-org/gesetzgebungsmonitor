@@ -608,6 +608,7 @@ export function parseKonsParagraph(xml: string): LawNode | null {
       const node = makeNode(z ? 'z' : lit || sub ? 'lit' : 'z', z?.[1] ?? lit?.[1] ?? marker.replace(/[.)]$/, ''), opens ? `${opens[2]}.` : marker, t)
       // Litera hang off the Ziffer above them, Ziffern off the Absatz.
       const host = sub ? lastItem!.node : node.level === 'lit' ? (lastChild(absatz(), 'z') ?? absatz()) : absatz()
+      if (host.level === 'z') takeLeadIn(absatz(), host)
       host.children.push(node)
       if (!sub) {
         lastItem = { node, abs: absatz(), ebene }
@@ -761,6 +762,20 @@ export function parseKonsParagraph(xml: string): LawNode | null {
 /** The block a heading stands over opens a numbered Absatz: „(11) Ein im Inland …". */
 function opensNumberedAbsatz(next: RegExpMatchArray | undefined): boolean {
   return next !== undefined && next[1] === 'absatz' && ABS_MARKER_RE.test(text(next[3]!.replace(GLD_RE, ' ')))
+}
+
+/**
+ * What stands between a Ziffer and a Litera below it is the Ziffer's, not the
+ * Absatz's closing part (31.12.2026). RIS writes „deren (dessen) Ehe mit dem
+ * (der) Versicherten für nichtig erklärt … worden ist," of ASVG § 258 Abs. 4
+ * Z 2 as an Absatz block of its own, and left on the Absatz it was read
+ * behind the Literae it introduces.
+ */
+function takeLeadIn(abs: LawNode, ziffer: LawNode): void {
+  for (const node of abs.children.splice(abs.children.indexOf(ziffer) + 1)) {
+    if (node.id === 'schluss') node.id = 'zwischentext'
+    ziffer.children.push(node)
+  }
 }
 
 /** The block behind a closing part is an unnumbered list item: a dash, a bullet. */
