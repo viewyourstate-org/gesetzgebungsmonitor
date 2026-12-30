@@ -170,6 +170,14 @@ export const SETTLED_TTL_S = 60 * 60 * 24 * 7
 export const PUBLISHED_DOCUMENT_TTL_S = 60 * 60 * 24 * 30
 
 /**
+ * How long a lookup that found nothing stands, where what it finds is kept
+ * for weeks (`keepUnfoundFor`): six hours, as long as the running
+ * Bundesgesetzblatt year — RIS and the Cellar take in a new act within days,
+ * and an act neither will ever have costs one short query four times a day.
+ */
+export const UNFOUND_MS = DAY_SCALE_TTL_S * 1000
+
+/**
  * The organisations that gave feedback on the Commission's portal
  * (`eu/portalService.ts`, `feedbackOf`): six hours, in memory only
  * (`DERIVED_CACHE`), never the disk or the fact store. A sender can

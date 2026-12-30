@@ -5,7 +5,7 @@
  * start's gap does not outlive the build by ten minutes.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { keepIncompleteFor, onlyComplete } from '../server/utils/cache/gathered'
+import { keepIncompleteFor, keepUnfoundFor, onlyComplete } from '../server/utils/cache/gathered'
 
 const TEN_MIN = 10 * 60 * 1000
 const FIVE_S = 5_000
@@ -42,5 +42,28 @@ describe('keepIncompleteFor', () => {
   it('never keeps no value', () => {
     expect(keep({})).toBe(false)
     expect(onlyComplete({ value: { complete: false, pending: true } })).toBe(false)
+  })
+})
+
+describe('keepUnfoundFor', () => {
+  afterEach(() => vi.useRealTimers())
+  const at = (ageMs: number) => {
+    vi.useFakeTimers()
+    vi.setSystemTime(1_000_000_000)
+    return 1_000_000_000 - ageMs
+  }
+  const keep = keepUnfoundFor<string | null>(TEN_MIN, (value) => value !== null)
+
+  it('leaves what was found to the maxAge', () => {
+    expect(keep({ value: 'BGBLA_2026_I_69', mtime: at(TEN_MIN * 100) })).toBe(true)
+  })
+
+  it('asks again for what was not there', () => {
+    expect(keep({ value: null, mtime: at(TEN_MIN - 1) })).toBe(true)
+    expect(keep({ value: null, mtime: at(TEN_MIN + 1) })).toBe(false)
+  })
+
+  it('never keeps no value', () => {
+    expect(keep({})).toBe(false)
   })
 })

@@ -8,7 +8,8 @@ import { CELEX_RE, CELLAR_QUERY_VERSION, fetchOjAnswer, fetchTranspositionAnswer
 import { DOSSIER_QUERY_VERSION, fetchDossierAnswer, parseDossierAnswer } from './cellarDossier'
 import { PROPOSAL_CELEX_RE, PROPOSAL_QUERY_VERSION, fetchProposalAnswer, parseProposalAnswer } from './cellarVorschlag'
 import { UMSETZUNG_QUERY_VERSION, DIRECTIVE_CELEX_RE, actMeasuresQuery, directivesQuery, fetchUmsetzungAnswer, measureCountsQuery, parseActMeasures, parseDirectives, parseMeasureCounts } from './cellarUmsetzung'
-import { DERIVED_ANALYSIS_TTL_S, PUBLISHED_DOCUMENT_TTL_S } from '../cache/ttl'
+import { keepUnfoundFor } from '../cache/gathered'
+import { DERIVED_ANALYSIS_TTL_S, PUBLISHED_DOCUMENT_TTL_S, UNFOUND_MS } from '../cache/ttl'
 import { directiveHeadOf } from './umsetzung'
 import type { EuActHead, EuActRail, EuDirectiveToTranspose, EuNationalMeasure, EuProposalRecord } from '../../../shared/types/eu'
 
@@ -37,6 +38,9 @@ async function inCellarTurn<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
+/** An act the Cellar does not hold yet is asked for again within hours, whatever is kept a month. */
+const actFound = keepUnfoundFor<SparqlAnswer>(UNFOUND_MS, (answer) => (answer.results?.bindings?.length ?? 0) > 0)
+
 /**
  * The Cellar's answer for one CELEX, as it arrived. A month: a directive's
  * transposition dates are fixed in its own text; a later act that moves
@@ -44,7 +48,7 @@ async function inCellarTurn<T>(fn: () => Promise<T>): Promise<T> {
  */
 const fetchCellarAnswer = defineCachedFunction(
   (celex: string): Promise<SparqlAnswer> => inCellarTurn(() => fetchTranspositionAnswer(celex)),
-  { name: 'eu-cellar', getKey: (celex: string) => `${celex}|q${CELLAR_QUERY_VERSION}`, maxAge: PUBLISHED_DOCUMENT_TTL_S, swr: false },
+  { name: 'eu-cellar', getKey: (celex: string) => `${celex}|q${CELLAR_QUERY_VERSION}`, maxAge: PUBLISHED_DOCUMENT_TTL_S, swr: false, validate: actFound },
 )
 
 /** One act's dates, or null where the Cellar did not answer. */
@@ -77,7 +81,7 @@ export async function directiveHeadFromCellar(celex: string): Promise<{ state: '
  */
 const fetchOjAnswerCached = defineCachedFunction(
   (celex: string): Promise<SparqlAnswer> => inCellarTurn(() => fetchOjAnswer(celex)),
-  { name: 'eu-cellar-oj', getKey: (celex: string) => celex, maxAge: PUBLISHED_DOCUMENT_TTL_S, swr: false },
+  { name: 'eu-cellar-oj', getKey: (celex: string) => celex, maxAge: PUBLISHED_DOCUMENT_TTL_S, swr: false, validate: actFound },
 )
 
 /** One act's Amtsblatt reference and ELI, or null where the Cellar did not answer — the page then cites without them. */
@@ -100,7 +104,7 @@ export async function ojReferenceOf(celex: string): Promise<OjAnswer | null> {
  */
 const fetchDossierAnswerCached = defineCachedFunction(
   (celex: string): Promise<SparqlAnswer> => inCellarTurn(() => fetchDossierAnswer(celex)),
-  { name: 'eu-cellar-dossier', getKey: (celex: string) => `${celex}|d${DOSSIER_QUERY_VERSION}`, maxAge: PUBLISHED_DOCUMENT_TTL_S, swr: false },
+  { name: 'eu-cellar-dossier', getKey: (celex: string) => `${celex}|d${DOSSIER_QUERY_VERSION}`, maxAge: PUBLISHED_DOCUMENT_TTL_S, swr: false, validate: actFound },
 )
 
 /**

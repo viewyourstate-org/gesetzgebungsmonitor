@@ -74,3 +74,17 @@ export function keepIncompleteFor(ms: number, pendingMs: number = ms): (entry: E
     return Date.now() - (entry.mtime ?? 0) < (entry.value.pending ? pendingMs : ms)
   }
 }
+
+/**
+ * `validate` for a lookup kept for weeks because what it finds never
+ * changes: an answer that found nothing is kept `ms` only (30.12.2026).
+ *
+ * That a source does not hold a document is true of the day it was asked.
+ * Parliament links a law's Bundesgesetzblatt, RIS has it hours later, and
+ * the reader who came in between left „no such Kundmachung" standing for 30
+ * days, or until the next restart: the comparison with the Kundmachung was
+ * missing that long on the law's page.
+ */
+export function keepUnfoundFor<T>(ms: number, isFound: (value: T) => boolean): (entry: { value?: T; mtime?: number }) => boolean {
+  return (entry) => entry.value !== undefined && (isFound(entry.value) || Date.now() - (entry.mtime ?? 0) < ms)
+}

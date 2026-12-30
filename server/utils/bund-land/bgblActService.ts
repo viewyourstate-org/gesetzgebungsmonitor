@@ -10,7 +10,8 @@
  */
 import { DERIVED_CACHE } from '../cache/base'
 import { storageKeyOf } from '../cache/key'
-import { PUBLISHED_DOCUMENT_TTL_S } from '../cache/ttl'
+import { keepUnfoundFor } from '../cache/gathered'
+import { PUBLISHED_DOCUMENT_TTL_S, UNFOUND_MS } from '../cache/ttl'
 import { fetchBgblByNumber } from '../ris/bgblService'
 import { upstreamText, type UpstreamPolicy } from '../upstream/fetch'
 import { bgblActOf, bgblCitationDe, fristClauseOf, type BgblAct } from './bundesgesetzblatt'
@@ -26,7 +27,7 @@ export const getBgblAct = defineCachedFunction(
     const act = refs.map(bgblActOf).find((a) => a && a.nummer === bgblCitationDe({ year, number })) ?? null
     return act
   },
-  { name: 'bund-land-bgbl', base: DERIVED_CACHE, getKey: (year: number, number: number) => `${year}-${number}`, maxAge: PUBLISHED_DOCUMENT_TTL_S, swr: false },
+  { name: 'bund-land-bgbl', base: DERIVED_CACHE, getKey: (year: number, number: number) => `${year}-${number}`, maxAge: PUBLISHED_DOCUMENT_TTL_S, swr: false, validate: keepUnfoundFor<BgblAct | null>(UNFOUND_MS, (act) => act !== null) },
 )
 
 /** The record for a citation the reader found. */

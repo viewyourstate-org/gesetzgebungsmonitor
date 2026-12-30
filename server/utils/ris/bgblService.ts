@@ -19,7 +19,8 @@ import type { BgblOutcome, RisConsultation } from '#shared/types'
 import { bgblRecordOf, bgblVerdict, bgblVerdictState, isRunningYear, type BgblJoinDraft, type BgblRecord, type BgblVerdict } from './bgblJoin'
 import { bgblIRecordsOfItem, pickBgblForTreaty } from './bgblVorlage'
 import { DERIVED_CACHE, DOCUMENT_CACHE } from '../cache/base'
-import { BGBL_RUNNING_STALE_S, PUBLISHED_DOCUMENT_TTL_S } from '../cache/ttl'
+import { BGBL_RUNNING_STALE_S, PUBLISHED_DOCUMENT_TTL_S, UNFOUND_MS } from '../cache/ttl'
+import { keepUnfoundFor } from '../cache/gathered'
 import { staleWithin } from '../cache/stale'
 import { storageKeyOf } from '../cache/key'
 import { getRisConsultation, getRisOnlyForGp } from './risOnly'
@@ -267,30 +268,6 @@ interface RisContentReference {
   Urls?: { ContentUrl?: OneOrMany<{ DataType?: string | null; Url?: string | null }> } | null
 }
 
-/**
- * The search for ONE Kundmachung, by its citation.
- *
- * `Bgblnummer` is the one exact filter `BgblAuth` has — „BGBl. I Nr.
- * 69/2026" returns exactly one record (checked 18.09.2026). For the BGBl
- * station of the § comparison that is the whole path: Parliament names the
- * citation in structured form, we look the document up. No join, no
- * similarity.
- */
-export const fetchBgblByNumber = defineCachedFunction(
-  async (nummer: string): Promise<BgblAuthSearchResult> => {
-    const params = new URLSearchParams({
-      Applikation: 'BgblAuth',
-      DokumenteProSeite: 'Ten',
-      Seitennummer: '1',
-      // Parliament writes „Bundesgesetzblatt I Nr. 69/2026", RIS expects its
-      // own short form.
-      Bgblnummer: bgblShort(nummer),
-    })
-    return risJson<BgblAuthSearchResult>(`${RIS_API_BASE}?${params}`, BGBL_POLICY)
-  },
-  { name: 'bgbl-nummer-suche', getKey: (nummer: string) => storageKeyOf(nummer), maxAge: PUBLISHED_DOCUMENT_TTL_S, swr: false },
-)
-
 /** A Kundmachung's main document, in the formats the comparison needs. */
 interface BgblDocument {
   id: string
@@ -314,33 +291,65 @@ interface BgblDocument {
   datum: string | null
 }
 
+/** The Kundmachung in one search answer; null where RIS holds none under the citation. */
+function bgblDocumentOf(result: BgblAuthSearchResult): BgblDocument | null {
+  const refs = [result.OgdDocumentResults?.OgdDocumentReference ?? []].flat()
+  const ref = refs[0]
+  if (!ref) return null
+  const id = String(ref?.Data?.Metadaten?.Technisch?.ID ?? '')
+  if (!id) return null
+  const crs = [ref?.Data?.Dokumentliste?.ContentReference ?? []].flat()
+  const main = crs.find((c) => c?.ContentType === 'MainDocument')
+  const urls = [main?.Urls?.ContentUrl ?? []].flat()
+  return {
+    id,
+    // Held to the upstream allowlist: the comparison fetches the XML and
+    // the page links the HTML. A refused URL reads as a missing format.
+    xml: safeExternalUrl(urls.find((u) => u?.DataType === 'Xml')?.Url),
+    html: safeExternalUrl(urls.find((u) => u?.DataType === 'Html')?.Url),
+    page: `https://www.ris.bka.gv.at/Dokument.wxe?Abfrage=BgblAuth&Dokumentnummer=${encodeURIComponent(id)}`,
+    kurztitel: String(ref?.Data?.Metadaten?.Bundesrecht?.Kurztitel ?? '').trim() || null,
+    datum: String(ref?.Data?.Metadaten?.Bundesrecht?.BgblAuth?.Ausgabedatum ?? '').slice(0, 10) || null,
+  }
+}
+
+/** Found means its XML too: the comparison reads nothing else. */
+const isWhole = (doc: BgblDocument | null): boolean => Boolean(doc?.xml)
+
+/**
+ * The search for ONE Kundmachung, by its citation.
+ *
+ * `Bgblnummer` is the one exact filter `BgblAuth` has — „BGBl. I Nr.
+ * 69/2026" returns exactly one record (checked 18.09.2026). For the BGBl
+ * station of the § comparison that is the whole path: Parliament names the
+ * citation in structured form, we look the document up. No join, no
+ * similarity.
+ *
+ * A month for a Kundmachung RIS holds; hours for one it does not hold yet
+ * (`keepUnfoundFor`), here and in what is read from the answer.
+ */
+export const fetchBgblByNumber = defineCachedFunction(
+  async (nummer: string): Promise<BgblAuthSearchResult> => {
+    const params = new URLSearchParams({
+      Applikation: 'BgblAuth',
+      DokumenteProSeite: 'Ten',
+      Seitennummer: '1',
+      // Parliament writes „Bundesgesetzblatt I Nr. 69/2026", RIS expects its
+      // own short form.
+      Bgblnummer: bgblShort(nummer),
+    })
+    return risJson<BgblAuthSearchResult>(`${RIS_API_BASE}?${params}`, BGBL_POLICY)
+  },
+  { name: 'bgbl-nummer-suche', getKey: (nummer: string) => storageKeyOf(nummer), maxAge: PUBLISHED_DOCUMENT_TTL_S, swr: false, validate: keepUnfoundFor<BgblAuthSearchResult>(UNFOUND_MS, (result) => isWhole(bgblDocumentOf(result))) },
+)
+
 /**
  * The Kundmachung for a citation — derived, because walking the document
  * list is our code and can change.
  */
 export const getBgblDocument = defineCachedFunction(
-  async (nummer: string): Promise<BgblDocument | null> => {
-    const result = await fetchBgblByNumber(nummer)
-    const refs = [result.OgdDocumentResults?.OgdDocumentReference ?? []].flat()
-    const ref = refs[0]
-    if (!ref) return null
-    const id = String(ref?.Data?.Metadaten?.Technisch?.ID ?? '')
-    if (!id) return null
-    const crs = [ref?.Data?.Dokumentliste?.ContentReference ?? []].flat()
-    const main = crs.find((c) => c?.ContentType === 'MainDocument')
-    const urls = [main?.Urls?.ContentUrl ?? []].flat()
-    return {
-      id,
-      // Held to the upstream allowlist: the comparison fetches the XML and
-      // the page links the HTML. A refused URL reads as a missing format.
-      xml: safeExternalUrl(urls.find((u) => u?.DataType === 'Xml')?.Url),
-      html: safeExternalUrl(urls.find((u) => u?.DataType === 'Html')?.Url),
-      page: `https://www.ris.bka.gv.at/Dokument.wxe?Abfrage=BgblAuth&Dokumentnummer=${encodeURIComponent(id)}`,
-      kurztitel: String(ref?.Data?.Metadaten?.Bundesrecht?.Kurztitel ?? '').trim() || null,
-      datum: String(ref?.Data?.Metadaten?.Bundesrecht?.BgblAuth?.Ausgabedatum ?? '').slice(0, 10) || null,
-    }
-  },
-  { name: 'bgbl-dokument', base: DERIVED_CACHE, getKey: (nummer: string) => storageKeyOf(nummer), maxAge: PUBLISHED_DOCUMENT_TTL_S, swr: false },
+  async (nummer: string): Promise<BgblDocument | null> => bgblDocumentOf(await fetchBgblByNumber(nummer)),
+  { name: 'bgbl-dokument', base: DERIVED_CACHE, getKey: (nummer: string) => storageKeyOf(nummer), maxAge: PUBLISHED_DOCUMENT_TTL_S, swr: false, validate: keepUnfoundFor<BgblDocument | null>(UNFOUND_MS, isWhole) },
 )
 
 /**
