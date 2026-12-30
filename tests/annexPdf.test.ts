@@ -1626,6 +1626,21 @@ describe('a line-final hyphen', () => {
       .toBe('§ 6. (1) Das Staatsschutz- und Nachrichtendienst-Gesetz ist anzuwenden, soweit nichts anderes bestimmt ist.')
   })
 
+  // BVergG 2018 § 362: „des EWR-" / „Abkommens" on the left, „des EWR-Abkommens"
+  // on the right, and the § was withheld for two words the law did not have (30.12.2026).
+  it.each([
+    ['des EWR-', 'Abkommens', 'des EWR-Abkommens'],
+    ['der CO2-', 'Emissionen', 'der CO2-Emissionen'],
+    ['ein UVP-', 'pflichtiges Vorhaben', 'ein UVP-pflichtiges Vorhaben'],
+    ['der EU-', 'und EWR-Staaten', 'der EU- und EWR-Staaten'],
+    ['STRAF-', 'UND ÜBERGANGSRECHT', 'STRAF- UND ÜBERGANGSRECHT'],
+  ])('is the word\'s own after a capital or a figure: „%s" „%s"', (above, below, joined) => {
+    for (const edge of [SHORT, REACHES]) {
+      const rows = parse([pageOf([...both(700, `§ 8. (1) Es gilt nach ${above}`, edge), ...both(680, `${below}.`, SHORT)])])
+      expect(rows.find((r) => r.gld === '§ 8.')!.current).toBe(`§ 8. (1) Es gilt nach ${joined}.`)
+    }
+  })
+
   // Salzburg breaks words at lines that end short of the edge („Höchs-
   // tausmaß", 18186), and a drafter's hyphen at the edge went with the word
   // („Kinderund Jugendhilfe", 34413): there the word after decides.

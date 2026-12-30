@@ -1061,6 +1061,11 @@ function isChrome(line: AnnexLine): boolean {
  * parser was written and without effect on the right column until 2026-09-10,
  * because no right-column line ever counted as wrapped before each column was
  * measured against its own edge (`columnEdge`).
+ *
+ * After a capital or a figure the hyphen is always the word's own, wherever
+ * the line ends (30.12.2026): „EWR-" „Abkommens", „CO2-" „Emissionen". Left
+ * apart, „EU- OzonV" in one column against „EU-OzonV" in the other read as a
+ * word the draft changes.
  */
 function joinLines(parts: { text: string; wrapped: boolean }[], hyphensByWord = false): string {
   let out = ''
@@ -1071,6 +1076,7 @@ function joinLines(parts: { text: string; wrapped: boolean }[], hyphensByWord = 
     if (out === '') out = part.text
     else if (hyphensByWord && /\p{L}-$/u.test(out)) out = joinedAtHyphen(out, part.text)
     else if (/[a-zäöüß]-$/.test(out) && carrierWrapped) out = joinedAtEdge(out, part.text)
+    else if (/[\p{Lu}\d]-$/u.test(out)) out = joinedAtHyphen(out, part.text)
     else out = `${out} ${part.text}`
     carrierWrapped = part.wrapped
   }
@@ -1091,7 +1097,7 @@ function joinedAtEdge(out: string, next: string): string {
 }
 
 /** The words after which a line-final hyphen is the drafter's: „Landes- und Bundesrecht", „sowohl Wohn- als auch …". */
-const AFTER_DRAFTERS_HYPHEN_RE = /^(?:und|oder|bzw\.?|beziehungsweise|sowie|bis|als|wie|noch|sondern|aber)\b/
+const AFTER_DRAFTERS_HYPHEN_RE = /^(?:und|UND|oder|ODER|bzw\.?|beziehungsweise|sowie|bis|als|wie|noch|sondern|aber)\b/
 
 /**
  * A line ending in a hyphen and the line after it, where the word after
