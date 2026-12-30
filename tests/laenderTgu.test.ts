@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { draftNameOf, isDraftTgu, kaerntenDated, readableLawName, tirolDated, wienTguStart } from '../server/utils/laender/landTguService'
 import { parseAnnexPdf, type AnnexItem, type AnnexPage } from '../server/utils/annex/annexPdf'
 import { amendedLawOf, amendedLawsOf, bareLawName, columnParagraphs, comparableWords, cutShort, risLawText, withMarkedOmissions, draftDeletes, joinLines, mergeParagraphs, onlyElided, onlyListed, packageArticles, renamedTo, renumberingsOf, replacementsOf, searchPhrase, shareInRis, STANDS_IN_RIS, standsInRis, strikesOmitted, tguLines, tguParagraphs, tguUnits, withHeadings, withRenumberings, type Renumbering, type TguLine, type TguPage, type TguParagraph } from '../server/utils/laender/landTgu'
+import { diffLawUnits } from '../server/utils/diff/lawDiff'
 import type { LawDiffSegment } from '../shared/types'
 
 /** A run at (x, y), each character 5 pt wide; glyph widths equal, so centres fall evenly. */
@@ -117,6 +118,48 @@ describe('tguLines', () => {
   it('reads lines top to bottom', () => {
     const page: TguPage = { items: [run('unten', 0, 100), run('oben', 0, 200)], rules: [], glyphs: glyphsOf('unten', 'oben') }
     expect(tguLines(page).map((l) => l.raw)).toEqual(['oben', 'unten'])
+  })
+})
+
+describe('the heading of a §, as Oberösterreich sets it (30.12.2026)', () => {
+  /** A line of the page: 5 pt a character, the text from x 71 to 525, „§ 42" and every heading centred on 298. */
+  const at = (raw: string, x0: number, x1 = x0 + raw.length * 5, old = raw, neu = raw): TguLine => ({ raw, old, neu, marked: old !== neu, x0, x1 })
+  const centred = (raw: string) => at(raw, 298 - raw.length * 2.5)
+  const full = (raw: string) => at(raw, 71, 525)
+  const opening = (raw: string, old = raw) => at(raw, 91, 525, old)
+  /** Most lines stand in a list, further in than the text's edge (2026-16122). */
+  const list = Array.from({ length: 12 }, (_, k) => at(`${k + 1}. Eintrag der Liste,`, 105, 320))
+  const shown = (lines: TguLine[]) => {
+    const ps = tguParagraphs(lines)
+    const { from, to } = tguUnits(ps)
+    return withHeadings(diffLawUnits(from, to), ps).map((u) => ({ heading: u.heading, from: u.fromText, to: u.toText }))
+  }
+
+  it('reads a heading over two lines whole (2026-16122, § 42)', () => {
+    const [u] = shown([centred('§ 42'), centred('Baufertigstellung von Wohngebäuden mit höchstens drei Wohnungen und'), centred('Nebengebäuden'), opening('(1) Beim Neubau von Wohngebäuden ist die Fertigstellung', 'Beim Neubau von Wohngebäuden ist die Fertigstellung'), full('vom Bauherrn der Baubehörde anzuzeigen, und zwar durch'), ...list])
+    expect(u!.heading).toBe('Baufertigstellung von Wohngebäuden mit höchstens drei Wohnungen und Nebengebäuden')
+    expect(u!.from).toMatch(/^Beim Neubau/)
+    expect(u!.to).toMatch(/^\(1\) Beim Neubau/)
+  })
+
+  it('takes no first line of the text for the heading of a unit that has none (2025-16094, Art. 46a)', () => {
+    const [u] = shown([centred('Artikel 46a'), full('Die Mitglieder der Landesregierung sind - auch nach ihrem Ausscheiden aus dem Amt -'), full('zur Geheimhaltung verpflichtet, die sie im Amt erfahren haben'), ...list])
+    expect(u!.heading).toBeNull()
+    expect(u!.to).toMatch(/^Die Mitglieder der Landesregierung sind/)
+  })
+
+  it('takes a line that reaches the text’s edge for no heading, though the „§ 6" over it is set off the centre (2026-16120)', () => {
+    const [u] = shown([at('§ 6', 301, 316), centred('Ausschreibung von Dienstposten'), opening('In Ausschreibungen von Dienstposten und Funktionen sind die Erfordernisse der'), full('Aufgaben so zu formulieren, dass sie die Geschlechter gleichermaßen betreffen'), ...list])
+    expect(u!.heading).toBe('Ausschreibung von Dienstposten')
+    expect(u!.to).toMatch(/^In Ausschreibungen/)
+  })
+
+  it('gives a § struck whole and written anew each its own heading', () => {
+    const struck = (l: TguLine): TguLine => ({ ...l, neu: '', marked: true })
+    const added = (l: TguLine): TguLine => ({ ...l, old: '', marked: true })
+    const ps = mergeParagraphs(tguParagraphs([struck(centred('§ 6')), struck(full('Die Landesregierung hat die Stellen auszuschreiben und das Ergebnis der')), struck(full('Kommission mitzuteilen')), added(centred('§ 6')), added(centred('Ausschreibung')), added(full('Die Landesregierung hat die Dienstposten auszuschreiben und das Ergebnis der')), added(full('Kommission mitzuteilen')), ...list.map(added)]))
+    expect(ps).toHaveLength(1)
+    expect(ps[0]!.titled).toEqual({ old: false, neu: true })
   })
 })
 

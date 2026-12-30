@@ -304,7 +304,7 @@ interface TguAnswer {
   reason: string | null
   /** The date the left column was held against RIS at, as the answer names it (`toDocument`). */
   date: string | null
-  units: { law: string | null; id: string; fromId: string | null; change: string; editorial: boolean; fromText: string | null; toText: string | null }[]
+  units: { law: string | null; id: string; fromId: string | null; heading: string | null; leadingDivision?: string; change: string; editorial: boolean; fromText: string | null; toText: string | null }[]
   withheld: { law: string | null; id: string; fromId?: string; reason?: string }[]
 }
 const answers: TguAnswer[] = []
@@ -410,7 +410,7 @@ for (const item of items) {
       available: value.available,
       reason: value.unavailableReason,
       date: date ? `${date[3]}-${date[2]}-${date[1]}` : null,
-      units: value.units.map((u) => ({ law: u.article, id: u.id, fromId: u.fromId, change: u.change, editorial: !!u.editorial, fromText: u.fromText, toText: u.toText })),
+      units: value.units.map((u) => ({ law: u.article, id: u.id, fromId: u.fromId, heading: u.heading, leadingDivision: u.leadingDivision, change: u.change, editorial: !!u.editorial, fromText: u.fromText, toText: u.toText })),
       withheld: value.withheld,
     })
     baselineDocs[item.id] = baselineDocument(item.land, 'beantwortet', value)

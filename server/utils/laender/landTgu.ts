@@ -65,6 +65,44 @@ export interface TguLine {
   marked: boolean
   /** The line's words as the document marks them (`lineSegments`); absent where they could not be traced */
   segments?: LawDiffSegment[]
+  /** Where the line stands on the page, which tells a § heading from text (`isTitleLine`) */
+  x0?: number
+  x1?: number
+}
+
+/** A heading stands centred: further in from the column's left edge than any indented first line (+20) or list item (+45). */
+export const CENTRED_INDENT = 60
+/** How far the middle of a heading's line may stand from the middle of the „§ 4" over it: in 3,135 of 3,157 headings of Oberösterreich, Vorarlberg and Steiermark, not a point. */
+const HEADING_OFFSET = 2
+/** A wide heading leaves at least this much at either edge; one that does not is told by the „(1)" below it (`headedLines`). */
+const HEADING_MARGIN = 6
+/** A heading runs over at most this many lines. */
+const TITLE_LINES = 4
+/** A line of text that happens to be set in from both edges alike opens an Absatz or runs on. */
+const TEXT_LINE_RE = /^\(\d|[.:;,–]$/
+
+/**
+ * Whether a line right under „§ 4" is the §'s heading. `left`, `right`: the
+ * text's edges; `middle`: that of the „§ 4", which a heading shares —
+ * „Inkrafttretens- und Übergangsbestimmungen zur Novelle LGBl.Nr. 4/2022"
+ * is wider than the centre's indent leaves room for.
+ */
+export function isTitleLine(line: { raw: string; x0: number; x1: number }, { left, right }: { left: number; right: number }, middle: number | null): boolean {
+  if (line.x0 - left > CENTRED_INDENT) return true
+  return middle !== null && line.x0 - left >= HEADING_MARGIN && right - line.x1 >= HEADING_MARGIN && Math.abs((line.x0 + line.x1) / 2 - middle) <= HEADING_OFFSET && !TEXT_LINE_RE.test(line.raw)
+}
+
+/**
+ * A §'s two texts with its heading as one first line of each side
+ * (`TguParagraph.titled`); `seen`: how many of their first lines the page
+ * sets as one. A heading as wide as the text stands at its left edge like a
+ * line of it; what stands over „(1)" is the heading.
+ */
+export function headedLines(p: Pick<TguParagraph, 'old' | 'neu'>, seen: { old: number; neu: number }): Pick<TguParagraph, 'old' | 'neu' | 'titled'> {
+  const count = (side: 'old' | 'neu') => Math.max(seen[side], p[side].slice(0, TITLE_LINES + 1).findIndex((l) => /^\(1\)/.test(l)))
+  const side = (lines: string[], n: number) => (n ? [joinLines(lines.slice(0, n)), ...lines.slice(n)] : lines)
+  const [old, neu] = [count('old'), count('neu')]
+  return { old: side(p.old, old), neu: side(p.neu, neu), titled: { old: old > 0, neu: neu > 0 } }
 }
 
 /**
@@ -256,7 +294,7 @@ export function tguLines(page: TguPage): TguLine[] {
     const old = text((c) => !c.ins)
     const neu = text((c) => !c.del)
     const segments = lineSegments(chars, old, neu)
-    lines.push({ raw, old, neu, marked: chars.some((c) => (c.ins || c.del) && c.c.trim() !== ''), ...(segments ? { segments } : {}) })
+    lines.push({ raw, old, neu, marked: chars.some((c) => (c.ins || c.del) && c.c.trim() !== ''), ...(segments ? { segments } : {}), x0: runs[0]!.it.x, x1: lastEnd })
   }
   return lines
 }
@@ -295,6 +333,12 @@ export interface TguParagraph {
    * with the § (`tguUnits`), and not part of what RIS checks (`old`).
    */
   division?: { old?: string; neu?: string }
+  /**
+   * Whether a side's first line is the §'s printed heading, whole, where the
+   * reader sees it on the page (30.12.2026). Without it the first line is
+   * guessed at (`splitHeading`).
+   */
+  titled?: { old: boolean; neu: boolean }
   /**
    * The number the § has in force, where the draft gives it another
    * (`number`, 26.10.2026): read off the document — OÖ's „§ 9§ 13", Tirol's
@@ -479,6 +523,20 @@ function opened(line: TguLine, law: string | null, prev: string): { old: TguPara
  */
 const SIDE_DIVISION_RE = /^(?:\d+[a-z]?|[IVXL]+)\.\s*(?:Hauptstück|Abschnitt|Teil|Unterabschnitt)(?=$|[\s:])/i
 
+/** At least this share of a document's lines starts, and ends, at its text's edges: its lists are set in, and most lines may be theirs (2026-16122). */
+const EDGE_SHARE = 0.03
+
+/** The text's left and right edge: the outermost places enough of its lines start and end at; null without places. */
+function textEdges(lines: readonly TguLine[]): { left: number; right: number } | null {
+  const at = (side: 'x0' | 'x1') => {
+    const tally = new Map<number, number>()
+    for (const l of lines) if (l[side] !== undefined) tally.set(Math.round(l[side]), (tally.get(Math.round(l[side])) ?? 0) + 1)
+    return [...tally].filter(([, n]) => n >= EDGE_SHARE * lines.length).map(([x]) => x)
+  }
+  const [starts, ends] = [at('x0'), at('x1')]
+  return starts.length && ends.length ? { left: Math.min(...starts), right: Math.max(...ends) } : null
+}
+
 /**
  * The §§ of the document, each under the law whose title came last.
  *
@@ -508,6 +566,10 @@ export function tguParagraphs(lines: readonly TguLine[]): TguParagraph[] {
   let open: { old: TguParagraph; neu: TguParagraph } | null = null
   /** The line each of the open unit's texts came from, to take a law's title back out of it */
   let openAt: { old: number[]; neu: number[] } = { old: [], neu: [] }
+  const edges = textEdges(lines)
+  /** How many of each §'s first lines the page sets as its heading (`isTitleLine`), and whether the open one's may still go on */
+  const headings = new Map<TguParagraph, { old: number; neu: number }>()
+  let title: { middle: number; seen: { old: number; neu: number } } | null = null
   /** Units printed with an opening quote, whose closing quote is the draft's and not the text's */
   const quoted = new Set<TguParagraph>()
   /** The division headings since the last § of each side, and whether the draft marks any of them. */
@@ -538,6 +600,11 @@ export function tguParagraphs(lines: readonly TguLine[]): TguParagraph[] {
       // A renumbered § is two entries: its marks are not one run.
       else unit.old.marks = []
       if (line.marked) { unit.old.changed = true; unit.neu.changed = true }
+      title = null
+      if (unit.neu === unit.old && line.x0 !== undefined && line.x1 !== undefined) {
+        title = { middle: (line.x0 + line.x1) / 2, seen: { old: 0, neu: 0 } }
+        headings.set(unit.old, title.seen)
+      }
       if (/^[„"“]/.test(raw)) quoted.add(unit.neu)
       // The division headings above it, on each side its designation stands on.
       if (division && unit.old.because !== 'annex') {
@@ -584,8 +651,9 @@ export function tguParagraphs(lines: readonly TguLine[]): TguParagraph[] {
       division = null
     } else if (open) {
       const { old, neu }: { old: TguParagraph; neu: TguParagraph } = open
-      if (line.old) { old.old.push(line.old); openAt.old.push(i) }
-      if (line.neu) { neu.neu.push(line.neu); openAt.neu.push(i) }
+      if (title && !(edges && line.x0 !== undefined && line.x1 !== undefined && isTitleLine({ raw, x0: line.x0, x1: line.x1 }, edges, title.middle))) title = null
+      if (line.old) { old.old.push(line.old); openAt.old.push(i); if (title) title.seen.old++ }
+      if (line.neu) { neu.neu.push(line.neu); openAt.neu.push(i); if (title) title.seen.neu++ }
       if (line.marked) { old.changed = true; neu.changed = true }
       if ((line.old || line.neu) && old.marks) {
         if (line.segments) old.marks.push(line.segments)
@@ -603,6 +671,7 @@ export function tguParagraphs(lines: readonly TguLine[]): TguParagraph[] {
     const last = p.neu.length - 1
     if (last >= 0) p.neu[last] = p.neu[last]!.replace(/\s*[“"]\s*$/, '')
   }
+  for (const [p, seen] of headings) Object.assign(p, headedLines(p, seen))
   // An annex the document prints and does not change is not one it changes.
   return out.filter((p) => p.because !== 'annex' || p.changed)
 }
@@ -621,6 +690,9 @@ export function mergeParagraphs(paragraphs: readonly TguParagraph[]): TguParagra
     const seen = byKey.get(key)
     if (!seen) byKey.set(key, { ...p, old: [...p.old], neu: [...p.neu], ...(p.marks ? { marks: [...p.marks] } : {}) })
     else {
+      // Each side's heading is the first entry's that has that side.
+      if (seen.titled && p.titled) seen.titled = { old: (seen.old.length ? seen : p).titled!.old, neu: (seen.neu.length ? seen : p).titled!.neu }
+      else delete seen.titled
       seen.old.push(...p.old)
       seen.neu.push(...p.neu)
       if (seen.marks && p.marks) seen.marks.push(...p.marks)
@@ -657,16 +729,31 @@ function splitHeading(text: string[]): { heading: string | null; body: string[] 
   return { heading: null, body: text }
 }
 
+/**
+ * One side of a § with its heading set apart, a changed division heading
+ * (`division`) in front of it. Where the reader knows the heading
+ * (`TguParagraph.titled`), by what it saw: guessed, the first line of a §
+ * without a heading passed for one — „§ 18 Die Gemeinde hat in jeder
+ * Ortschaft Brandmeldestellen zu bestimmen und als solche mit roter" over a
+ * text that began „Schrift auf weißem Grund" (Vorarlberg 33862546) — and of a
+ * heading over two lines the second opened the text.
+ */
+function headedSide(p: TguParagraph, side: 'old' | 'neu', division: string | null): { heading: string | null; body: string[] } {
+  const lines = p[side]
+  if (!p.titled || !lines.length) return splitHeading(withDivision(lines, division))
+  const own = p.titled[side] && lines.length > 1 ? lines[0]! : null
+  return { heading: joinLines([division, own].filter((x) => x !== null)) || null, body: own === null ? lines : lines.slice(1) }
+}
+
 /** One side of a § as a unit — under `number`: the side in force of a renumbered § is under its old number (`from`). */
-function unitOf(p: TguParagraph, lines: string[], keepHeading = false, number = p.number): LawUnit | null {
-  if (!lines.length) return null
-  const { heading, body } = keepHeading ? { heading: null, body: lines } : splitHeading(lines)
-  const text = joinLines(body.length ? body : lines)
+function unitOf(p: TguParagraph, { heading, body }: { heading: string | null; body: string[] }, keepHeading = false, number = p.number): LawUnit | null {
+  if (!heading && !body.length) return null
+  const text = joinLines(heading && (keepHeading || !body.length) ? [heading, ...body] : body)
   return {
     article: p.law,
     articleNumber: null,
     id: paraId(number),
-    heading,
+    heading: keepHeading ? null : heading,
     quotedHeadings: [],
     text,
     blocks: [{ kind: 'abs', cls: 'abs', text, gld: /^\d/.test(number) ? `§ ${number}.` : number }],
@@ -693,17 +780,18 @@ export function tguUnits(paragraphs: readonly TguParagraph[]): { from: LawUnit[]
   const to: LawUnit[] = []
   for (const p of paragraphs) {
     // The heading of a division the draft changes, over the § (`division`, 26.10.2026).
-    const old = withDivision(p.old, p.division?.old)
-    const neu = withDivision(p.neu, p.division?.neu)
+    const old = headedSide(p, 'old', p.division?.old ?? null)
+    const neu = headedSide(p, 'neu', p.division?.neu ?? null)
     // A heading the draft changes is a change (24.10.2026): set aside on
     // both sides, „§ 52 Herstellung des gesetzmäßigen Zustandes" → „… nach
     // Abbruch" (Tirol 723/2026) read as „unverändert". Where the two printed
     // headings differ, they stay in the text that is compared.
-    const retitled = old.length > 0 && neu.length > 0 && splitHeading(old).heading !== splitHeading(neu).heading
+    const retitled = old.body.length > 0 && neu.body.length > 0 && old.heading !== neu.heading
     // A renumbered § pairs with its origin by the marker alone: the unit in force
     // under its old number, the new one under its new (`from`, 26.10.2026).
-    const a = unitOf(p, old, retitled, p.from ?? p.number)
-    const b = unitOf(p, neu, retitled)
+    // A changed division heading stands in the text on its side, also where the § has only that side: nothing else shows it (`leadingDivision`).
+    const a = unitOf(p, old, retitled || !!p.division?.old, p.from ?? p.number)
+    const b = unitOf(p, neu, retitled || !!p.division?.neu)
     const mark = markOf(p)
     if (a) from.push({ ...a, heading: mark })
     if (b) to.push({ ...b, heading: mark })
@@ -715,7 +803,7 @@ export function tguUnits(paragraphs: readonly TguParagraph[]): { from: LawUnit[]
  * A §'s lines with a division heading over it, on one line with the first —
  * as the Bund's reader gives a division heading to the provision below it.
  */
-function withDivision(lines: readonly string[], division: string | undefined): string[] {
+function withDivision(lines: readonly string[], division: string | null): string[] {
   if (!division) return [...lines]
   return lines.length ? [`${division} ${lines[0]}`, ...lines.slice(1)] : [division]
 }
@@ -743,7 +831,7 @@ export function withHeadings<U extends { heading: string | null; article: string
   return units.map((u) => {
     const p = u.heading?.startsWith(SAME_PARA) ? byMark.get(u.heading) : undefined
     if (!u.heading?.startsWith(SAME_PARA)) return u
-    const heading = p ? (unitOf(p, p.neu.length ? p.neu : p.old)?.heading ?? null) : null
+    const heading = p ? headedSide(p, p.neu.length ? 'neu' : 'old', null).heading : null
     // The division heading `withDivision` put at the start of the new text (`LawDiffUnit.leadingDivision`).
     const division = p?.division?.neu && p.neu.length ? { leadingDivision: p.division.neu } : {}
     return { ...u, heading, ...(p?.from && !u.fromId ? { fromId: paraId(p.from) } : {}), ...division }

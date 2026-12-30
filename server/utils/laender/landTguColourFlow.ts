@@ -35,7 +35,7 @@
  *  - a division heading in capitals, „I. HAUPTSTÜCK";
  *  - a line that names the law the lines below belong to (`ColourLine.law`).
  */
-import { joinLines, tguParagraphKey, type TguParagraph, type TguReading } from './landTgu'
+import { CENTRED_INDENT, headedLines, isTitleLine, joinLines, tguParagraphKey, type TguParagraph, type TguReading } from './landTgu'
 import type { ColourLine } from './landTguColourLines'
 import type { LawDiffSegment } from '../../../shared/types'
 
@@ -52,8 +52,6 @@ export const FLOW_ARTICLE_RE = /^Artikel\s+(?:[IVXL]+|\d+)$/
 /** „Anlage 1 (§§ 39 Abs. 1 und 41)": an annex after the last §, which it would otherwise run on into (Tirol 730/2026). */
 const ANNEX_RE = /^Anlage(?:\s+\d+[a-z]?)?(?:\s+\(.*\))?$/
 const CONTENTS_RE = /^Inhaltsverzeichnis$/i
-/** A heading stands centred: further in from the column's left edge than any indented first line (+20) or list item (+45). */
-export const CENTRED_INDENT = 60
 
 /** A column of a page, and where its text's left edge is (the leftmost line where not given). */
 export interface FlowColumn {
@@ -142,6 +140,8 @@ export function colourFlow(pages: readonly FlowPage[], laws: readonly string[]):
     if (open) done.push(open)
     open = null
   }
+  /** Where the open § has the middle of its „§ 4" */
+  let middle: number | null = null
   let dropped = 0
   for (const page of pages) {
     // No reading order: the page's would be ours. The § running into it,
@@ -160,6 +160,7 @@ export function colourFlow(pages: readonly FlowPage[], laws: readonly string[]):
     for (const column of page.columns) {
       const lines = column.lines
       const left = column.left ?? Math.min(...lines.map((l) => l.x0))
+      const right = Math.max(...lines.map((l) => l.x1))
       for (const line of lines) {
         // A line that names the law below it (Vorarlberg's name over its
         // „LGBl.Nr." list): the law from here on, and no text.
@@ -205,6 +206,7 @@ export function colourFlow(pages: readonly FlowPage[], laws: readonly string[]):
         contents = false
         if (para) {
           close()
+          middle = (line.x0 + line.x1) / 2
           let number = para[1]!
           let side: Open['side'] = 'both'
           let bad = line.unsure
@@ -282,7 +284,7 @@ export function colourFlow(pages: readonly FlowPage[], laws: readonly string[]):
           continue
         }
         const o: Open = open
-        const title = !o.titled.done && centred
+        const title = !o.titled.done && isTitleLine(line, { left, right }, middle)
         if (!title) o.titled.done = true
         if (line.old) { o.old.push(line.old); if (title) o.titled.old++ }
         if (line.neu) { o.neu.push(line.neu); if (title) o.titled.neu++ }
@@ -324,7 +326,7 @@ function pairTwins(entries: readonly Open[]): TguParagraph[] {
     if (group.length === 2) {
       const [a, b] = group as [Open, Open]
       p = a.side === 'old' && !a.neu.length && b.side === 'neu' && !b.old.length
-        ? { ...a, side: 'both', neu: b.neu, marks: a.marks && b.marks ? [...a.marks, ...b.marks] : null, bad: a.bad || b.bad, foreign: a.foreign || b.foreign, marked: true, ...(a.division || b.division ? { division: { ...b.division, ...a.division } } : {}) }
+        ? { ...a, side: 'both', neu: b.neu, titled: { ...a.titled, neu: b.titled.neu }, marks: a.marks && b.marks ? [...a.marks, ...b.marks] : null, bad: a.bad || b.bad, foreign: a.foreign || b.foreign, marked: true, ...(a.division || b.division ? { division: { ...b.division, ...a.division } } : {}) }
         : null
     } else if (group.length > 2) p = null
     // Withheld, and named as unsure (25.10.2026). Handed on without text
@@ -347,26 +349,10 @@ function pairTwins(entries: readonly Open[]): TguParagraph[] {
       out.push(withheld('unsure'))
       continue
     }
-    out.push({ law: p.law, number: p.number, ...(p.from ? { from: p.from } : {}), ...retitled(p), changed: p.marked || !!p.division, ...(p.division ? { division: p.division } : {}), ...(p.marks ? { marks: p.marks } : {}) })
+    out.push({ law: p.law, number: p.number, ...(p.from ? { from: p.from } : {}), ...headedLines(p, p.titled), changed: p.marked || !!p.division, ...(p.division ? { division: p.division } : {}), ...(p.marks ? { marks: p.marks } : {}) })
   }
   // A placeholder under a number a § read in full also carries is dropped:
   // the page would name „§ 72" as withheld beside „§ 72" shown.
   const shown = new Set(out.filter((p) => p.old.length || p.neu.length).map(tguParagraphKey))
   return out.filter((p) => p.old.length || p.neu.length || !shown.has(tguParagraphKey(p)))
-}
-
-/**
- * A § whose heading the draft changes, adds or drops. The comparison sets
- * the heading aside and compares the text below it (`tguUnits`), so „§ 52
- * Herstellung des gesetzmäßigen Zustandes" → „… nach Abbruch" (Tirol
- * 723/2026) and a heading added over § 8 (575/2026) came out „unverändert".
- * Where the two headings differ, each goes into the §'s first line of text
- * instead: the change is then in the text compared, at the cost of the
- * printed heading above it.
- */
-function retitled(p: Open): { old: string[]; neu: string[] } {
-  const glue = (lines: string[], n: number) => (n && lines.length > n ? [lines.slice(0, n + 1).join(' '), ...lines.slice(n + 1)] : lines)
-  const same = p.old.slice(0, p.titled.old).join(' ') === p.neu.slice(0, p.titled.neu).join(' ')
-  if (same || !p.old.length || !p.neu.length) return { old: p.old, neu: p.neu }
-  return { old: glue(p.old, p.titled.old), neu: glue(p.neu, p.titled.neu) }
 }

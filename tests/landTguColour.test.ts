@@ -261,6 +261,54 @@ describe('colourTguReading: Vorarlberg’s Kunsttext', () => {
   })
 })
 
+describe('the heading of a §, as the page sets it', () => {
+  /** The § as the comparison shows it: the heading beside its number, and the draft's text. */
+  const shown = (p: ColourTguPage) => {
+    const { paragraphs } = colourTguReading([p], [])
+    const { from, to } = tguUnits(paragraphs)
+    return withHeadings(diffLawUnits(from, to), paragraphs).map((u) => ({ id: u.id, heading: u.heading, text: u.toText ?? u.fromText }))
+  }
+  const law = [line(276, 700, 'Baugesetz'), line(LEFT, 685, 'LGBl.Nr. 52/2001')]
+  /** Lines of 85 characters and more run from edge to edge, as the document's text does. */
+  const full = 'Die Gemeinde hat in jeder Ortschaft Brandmeldestellen zu bestimmen und als solche mit'
+
+  it('takes no first line of the text for the heading of a § that has none (Vorarlberg 33862546, § 18)', () => {
+    expect(shown(page(...law, line(CENTRE, 640, '§ 18'), line(LEFT, 625, full), line(LEFT, 613, 'roter Schrift auf weißem Grund zu bezeichnen.'), ...body(601)))[0]).toMatchObject({
+      heading: null, text: expect.stringMatching(/^Die Gemeinde hat in jeder Ortschaft .* mit roter Schrift/),
+    })
+  })
+
+  it('reads a heading over two lines whole (Vorarlberg 34986492, § 27)', () => {
+    expect(shown(page(...law, line(CENTRE, 640, '§ 27'), line(214.5, 625, 'Anwendung von Bestimmungen des'), line(207, 613, 'Gemeindeangestelltengesetzes 2005'), ...body(601)))[0]).toMatchObject({
+      heading: 'Anwendung von Bestimmungen des Gemeindeangestelltengesetzes 2005', text: expect.stringMatching(/^Die Behörde/),
+    })
+  })
+
+  it('knows a heading wider than the centre’s indent by its middle, and one as wide as the text by the „(1)" below it', () => {
+    const wide = 'Inkrafttretens- und Übergangsbestimmungen zur Novelle LGBl.Nr. 4/2022'
+    const wider = 'Vorhaben in Beschleunigungs- sowie in Netz- und Speicherinfrastrukturgebieten, Übergang'
+    const units = shown(page(
+      ...law,
+      line(CENTRE, 640, '§ 62'), line(297 - wide.length * 2.5, 625, wide), line(105, 613, '(1) Dieses Gesetz tritt am 1. März 2022 in Kraft.'), ...body(601),
+      line(CENTRE, 540, '§ 63'), line(LEFT, 525, wider), line(105, 513, '(1) Für folgende Vorhaben gelten Erleichterungen.'), ...body(501),
+    ))
+    expect(units.map((u) => u.heading)).toEqual([wide, wider])
+    expect(units.every((u) => u.text!.startsWith('(1)'))).toBe(true)
+  })
+
+  it('keeps the heading’s own words beside the number where the draft changes them, and the change in the text (Vorarlberg 34986492, § 84)', () => {
+    expect(shown(page(...law, line(CENTRE, 640, '§ 84'), line(262, 625, del('Ermahnung'), ins('Ermahnungen')), line(105, 613, '(1) Der Dienstgeber kann den Bediensteten'), ...body(601)))[0]).toMatchObject({
+      heading: 'Ermahnungen', text: expect.stringMatching(/^Ermahnungen \(1\) Der Dienstgeber/),
+    })
+  })
+
+  it('shows a division the draft adds in the text of the new § under it (Vorarlberg 33667757, § 56i)', () => {
+    expect(shown(page(...law, line(CENTRE, 660, ins('5. Abschnitt')), line(262, 648, ins('Windenergie')), line(CENTRE, 630, ins('§ 56i')), line(269.5, 618, ins('Allgemeines')), line(105, 606, ins('(1) Dieser Abschnitt gilt für Windkraftanlagen.')), line(CENTRE, 580, '§ 57'), ...body(568)))[0]).toMatchObject({
+      heading: 'Allgemeines', text: '5. Abschnitt Windenergie Allgemeines (1) Dieser Abschnitt gilt für Windkraftanlagen.',
+    })
+  })
+})
+
 describe('the document’s own marks, from the page to the compared unit', () => {
   it('shows a § as the document marks it, where the word diff would align it otherwise, with the changed division heading it opens with', () => {
     // As Landesbedienstetengesetz § 57: the document moves words the word diff would keep.

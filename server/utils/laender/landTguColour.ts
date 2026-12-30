@@ -64,8 +64,8 @@
 import type { AnnexPage } from '../annex/annexPdf'
 import { isColourPage, type ColourRun, type ColourTguPage, type Hue } from './landTguColourPages'
 import { DEL, INS, PLAIN, UNSURE, blackUnsure, inkLines, inkText, markedLine, ruleOf, type ColourLine, type InkLine, type Marker } from './landTguColourLines'
-import { FLOW_ARTICLE_RE, CENTRED_INDENT, DIVISION_SOURCE, colourFlow, type FlowPage } from './landTguColourFlow'
-import type { TguReading } from './landTgu'
+import { FLOW_ARTICLE_RE, DIVISION_SOURCE, colourFlow, type FlowPage } from './landTguColourFlow'
+import { CENTRED_INDENT, type TguReading } from './landTgu'
 
 /* ------------------------------------------------------------------ *
  * The form

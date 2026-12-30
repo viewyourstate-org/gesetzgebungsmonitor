@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { pageLines, tirolTguParagraphs, tirolTguReading } from '../server/utils/laender/landTguTirol'
 import { lawOfArticle } from '../server/utils/laender/landTguColourFlow'
+import { tguUnits } from '../server/utils/laender/landTgu'
 import type { ColourRun, ColourTguPage } from '../server/utils/laender/landTguColourPages'
 
 /*
@@ -38,7 +39,7 @@ function page(...lines: { runs: ColourRun[]; rules: ColourTguPage['rules'] }[]):
 }
 
 /** A § without its marks (`TguParagraph.marks`), which `landTguMarks.test.ts` holds. */
-const unmarked = <T extends { marks?: unknown }>({ marks: _, ...rest }: T) => rest
+const unmarked = <T extends { marks?: unknown; titled?: unknown }>({ marks: _, titled: __, ...rest }: T) => rest
 const ins = (s: string): Piece => ({ s, mark: 'ins' })
 const del = (s: string): Piece => ({ s, mark: 'del' })
 
@@ -189,9 +190,9 @@ describe('tirolTguParagraphs', () => {
       line(180, 485, 'Herstellung des Zustandes', ins(' nach Abbruch')),
       line(LEFT + 20, 470, '(1) Text, der bleibt.'),
     )
-    const [p52] = tirolTguParagraphs([p], laws)
-    expect(p52!.old).toEqual(['Herstellung des Zustandes (1) Text, der bleibt.'])
-    expect(p52!.neu).toEqual(['Herstellung des Zustandes nach Abbruch (1) Text, der bleibt.'])
+    const { from, to } = tguUnits(tirolTguParagraphs([p], laws))
+    expect(from[0]!.text).toBe('Herstellung des Zustandes (1) Text, der bleibt.')
+    expect(to[0]!.text).toBe('Herstellung des Zustandes nach Abbruch (1) Text, der bleibt.')
   })
 
   it('files a package\'s §§ under the law each Artikel names', () => {
