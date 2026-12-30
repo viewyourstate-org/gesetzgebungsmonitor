@@ -539,6 +539,10 @@ describe('readExplanationsEuSignal — whether only, never which act', () => {
     // What the Bund's law does.
     expect(read('Das EABG dient gleichermaßen der Umsetzung der genannten unionsrechtlichen Vorgaben und führt zudem ein konzentriertes Genehmigungsverfahren für bestimmte Energieanlagen ein.').signal).toBeNull()
     expect(read('Die Richtlinie wurde bereits mit der letzten Novelle in der NÖ Jagdverordnung inhaltlich umgesetzt.').signal).toBeNull()
+    // What the next Novelle will do (bgld-7652ffc5), or a draft of its own (BEGUT_ADED53AC, 31.12.2026).
+    expect(read('Stattdessen soll die aktuelle OIB-Richtlinie 6 nicht in dieser sondern aus thematischen Gründen gemeinsam mit der nachfolgenden Novelle zur Bgld, Bauverordnung mit der die Richtlinie (EU) 2024/1275 des Europäischen Parlaments und des Rates vom 24. April 2024 über die Gesamtenergieeffizienz von Gebäuden (Neufassung) in wesentlichen Bereichen, in nationales Recht umgesetzt werden soll, verbindlich erklärt werden.').signal).toBeNull()
+    expect(read('Die Richtlinie (EU) 2024/2810 soll in einem gesonderten Gesetzentwurf umgesetzt werden.').signal).toBeNull()
+    expect(read('Die Richtlinie (EU) 2024/2810 soll in einem eigenen Gesetz umgesetzt werden.').signal).toBe('umsetzung')
     // The draft's own statements still count, beside a sentence about the past.
     expect(read('Mit dem Gesetz LGBl. Nr. 12/2020 wurde die Richtlinie 2018/2001 umgesetzt. Der Entwurf dient der Umsetzung der Richtlinie (EU) 2023/2413.').signal).toBe('umsetzung')
     expect(read('Das vorliegende Landesgesetz dient der Umsetzung der Richtlinie (EU) 2023/2413.').signal).toBe('umsetzung')

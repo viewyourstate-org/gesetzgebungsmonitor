@@ -440,12 +440,20 @@ export function withoutNegatedSignals(text: string): string {
  * article, never „Der Entwurf", „Das vorliegende Gesetz", „Diese Novelle" —
  * to the sentence end. Only the Erläuterungen' prose road: a Vorblatt
  * sentence speaks of its own draft by form.
+ *
+ * And a clause about the draft that comes after this one (31.12.2026):
+ * „… gemeinsam mit der nachfolgenden Novelle …, mit der die Richtlinie (EU)
+ * 2024/1275 … umgesetzt werden soll" (bgld-7652ffc5…), whose page said
+ * „Setzt EU-Recht um" for the draft that leaves it to the next. „in einem
+ * eigenen Gesetz" is not in the list: that may be the draft itself.
  */
 const ERL_ELSEWHERE = new RegExp([
   // „… wurden … umgesetzt", „wurde in Umsetzung … erlassen"
   String.raw`\bwurden?\b[^.;]{0,300}?\b(?:umgesetzt|erlassen)\b`,
   // „Das EABG dient …", „Das Erneuerbaren-Ausbau-Gesetz dient …"
   String.raw`\b(?:Das|Der|Die)\s+(?:[A-ZÄÖÜ][\wäöüß-]*\s+){0,2}?(?:[A-ZÄÖÜ]{2,}[\wäöüß-]*|[\wäöüß-]+-?(?:gesetz|verordnung)(?:es)?)\s+(?:dient|diente)\b[^.;]*`,
+  // „mit der nachfolgenden Novelle, mit der die Richtlinie … vom 24. April 2024 … umgesetzt werden soll", „in einem gesonderten Gesetzentwurf umgesetzt"
+  String.raw`\b(?:nachfolgende|gesonderte|separate)[nrm]?\s+(?:Novelle|(?:Gesetz|Verordnungs)?[Ee]ntwurf)\b(?:[^.;]|(?<=\d)\.(?=\s)){0,400}?\bumgesetzt\b`,
 ].join('|'), 'g')
 
 /** A paragraph with its negated clauses and its clauses about other texts blanked. */
