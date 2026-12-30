@@ -210,6 +210,14 @@ describe('explanationsByParagraph — die Passage an ihrem Paragraphen', () => {
     ])
   })
 
+  it('liest das Gesetz am Kürzel hinter dem §, wo keine Überschrift den Artikel nennt', () => {
+    // 97 d.B. XXVIII: twelve Begründungen „Zu § 1 EheG:", „Zu § 45 EPG:", and no Artikel heading.
+    const parsed = besonderer(head('erll', 'Zu § 1 EheG:') + text('Ehefähigkeit.') + head('erll', 'Zu § 45 EPG:') + text('Inkrafttreten.') + head('erll', 'Zu § 7 ABGB:') + text('Fremd.') + head('erll', 'Zu § 8:') + text('Offen.'))
+    const [ehe, epg] = articles({ numeral: '1', key: 'Änderung des Ehegesetzes' }, { numeral: '2', key: 'Änderung des Eingetragene Partnerschaft-Gesetzes' })
+    const pack = [{ ...ehe!, clause: { name: 'Ehegesetz', abbreviation: null } }, { ...epg!, clause: { name: 'Eingetragene Partnerschaft-Gesetz', abbreviation: 'EPG' } }]
+    expect(explanationsByParagraph(parsed, pack).map((e) => [e.law, e.para])).toEqual([['Änderung des Ehegesetzes', '1'], ['Änderung des Eingetragene Partnerschaft-Gesetzes', '45']])
+  })
+
   it('verwirft eine Überschrift über mehrere Artikel: ihre §§ sind mehrerer Gesetze', () => {
     // The shape of the social-insurance packages: under the first Artikel
     // (the ASVG) the GSVG's § 36 would stand at the ASVG's § 36.

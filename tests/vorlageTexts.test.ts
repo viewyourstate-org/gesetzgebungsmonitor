@@ -31,10 +31,18 @@ describe('a Vorlage’s Erläuterungen from Parliament’s HTML', () => {
 
   it('goes through the draft’s join and its rule: no passage whose law is unknown', () => {
     const articles = draftArticles(parseParliamentHtml(html('XXVIII-I-97-gesetzestext.html')))
-    // Two laws, and the passages name theirs only as „EheG" and „EPG" under
-    // no Artikel heading: the join discards them rather than guess — as it
-    // does for a draft's (`explanationsByParagraph`).
-    expect(explanationsByParagraph(doc, articles)).toEqual([])
+    // Two laws and no Artikel heading: „EheG" and „EPG" behind the § say
+    // which (30.12.2026). The abbreviations gone, the join discards the
+    // passages rather than guess, as it does for a draft's.
+    expect(explanationsByParagraph(doc, articles).map((p) => [p.law, p.para]).slice(-4)).toEqual([
+      ['Änderung des Ehegesetzes', '131'],
+      ['Änderung des Eingetragene Partnerschaft-Gesetzes', '5'],
+      ['Änderung des Eingetragene Partnerschaft-Gesetzes', '19'],
+      ['Änderung des Eingetragene Partnerschaft-Gesetzes', '45'],
+    ])
+    const unnamed = explanationsDocumentOfHtml(parseExplanationsHtml(html('XXVIII-I-97-erlaeuterungen.html').replace(/ (?:EheG|EPG):/g, ':')), true)
+    expect(unnamed.special?.passages).toHaveLength(doc.special!.passages.length)
+    expect(explanationsByParagraph(unnamed, articles)).toEqual([])
     // With one law to belong to, every addressed passage lands at its §.
     const one = articles.filter((a) => a.numeral === '1')
     const at = explanationsByParagraph(doc, one)

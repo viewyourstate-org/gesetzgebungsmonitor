@@ -116,6 +116,23 @@ function articleKeyOf(heading: string | null, articles: readonly DraftArticle[])
   return best?.key ?? null
 }
 
+/** „Zu §§ 40 und 42 EheG:", „Zu § 5 Abs. 1 EPG:" — the law's abbreviation right behind the §§. */
+const LAW_BEHIND_PARAGRAPH_RE = /^Zu\s+(?:den\s+)?§[^():]*\s([A-ZÄÖÜ][\wÄÖÜäöüß-]*G)\s*(?:[:(]|$)/
+
+/**
+ * The law whose abbreviation a heading prints behind its §§, where neither an
+ * Artikel nor a law's name said it (30.12.2026): 97 d.B. XXVIII amends the
+ * Ehegesetz and the EPG, heads no Artikel, and showed none of its twelve
+ * Begründungen. The abbreviation is the one the draft's own instruction
+ * prints, or the name with its „gesetz" as „G"; two laws it fits give none.
+ */
+function abbreviatedLaw(heading: string, articles: readonly DraftArticle[]): string | null {
+  const printed = LAW_BEHIND_PARAGRAPH_RE.exec(heading)?.[1]
+  if (!printed) return null
+  const hits = articles.filter((a) => a.key && (a.clause?.abbreviation === printed || a.clause?.name.replace(/gesetz$/, 'G') === printed))
+  return hits.length === 1 ? hits[0]!.key : null
+}
+
 /**
  * Whether an entry is the draft's own title above „Artikel 1" („Bundesgesetz,
  * mit dem … geändert wird"), which `draftArticles` reads as an Artikel without
@@ -239,7 +256,7 @@ export function explanationsByParagraph(
     // itself, and that is the more precise statement than the Artikel heading
     // it stands under.
     const law =
-      keyed.length <= 1 ? only : articleKeyOf(passage.heading, articles) ?? articleKeyOf(passage.article, articles)
+      keyed.length <= 1 ? only : articleKeyOf(passage.heading, articles) ?? articleKeyOf(passage.article, articles) ?? abbreviatedLaw(passage.heading, articles)
     // A package of several laws and a passage whose law cannot be
     // determined: discard. See the file header. So too a heading over
     // several Artikel (`namesSeveralArticles`): its §§ belong to several laws.
