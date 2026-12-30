@@ -3831,11 +3831,36 @@ function opContext(op: NovaoOp): NovaoAddress | null {
  * „in der lit. d", „in Abs. 3", „im Schlussteil", „im Einleitungsteil",
  * „im zweiten Satz".
  */
-const LEADING_PLACE_RE = /(?<![\p{L}])(?:im\s+(?:Schlussteil|Schlusssatz|Einleitungsteil|Einleitungssatz|(?:ersten|zweiten|dritten|vierten|fünften|letzten|vorletzten)\s+Satz)|in\s+(?:der\s+|dem\s+)?(?:Z(?:iffer)?\s*\d+[a-z]*|lit\.\s*[a-z]{1,2}(?![\p{L}])|Abs\.\s*\d+[a-z]*))/gu
+const PLACE_SENTENCE = String.raw`${ORDINAL_WORD}[nr](?:(?:\s*,\s*|\s+(?:und|sowie|bis)\s+)${ORDINAL_WORD}[nr])*\s+(?:Halbs|S)atz`
+const PLACE_UNIT = String.raw`(?:(?:Z(?:iffer)?|Abs(?:\.|atz))\s*\d+[a-z]*|lit\.\s*[a-z]{1,2}(?![\p{L}])|${PLACE_SENTENCE}|(?:Einleitungs|Schluss)(?:teil|satz))`
+/** What an address goes on with: „Abs. 3 | Z 1 | lit. b", „Abs. 1 | , 2 | und 4", „Abs. 1 | und Abs. 2". */
+const PLACE_GOES_ON = String.raw`(?:(?:\s*,\s*|\s+(?:(?:und|sowie|bis)\s+)?)${PLACE_UNIT}|(?:\s*,\s*|\s+(?:und|sowie|bis)\s+)(?:\d+[a-z]*|[a-z])(?![\p{L}\p{N}.]))`
+const LEADING_PLACE_RE = new RegExp(String.raw`(?<![\p{L}])(?:(?:im\s+(?:(?:Einleitungs|Schluss)(?:teil|satz)|${PLACE_SENTENCE})|(?:im|in(?:\s+de[mnr])?)\s+(?:(?:Z(?:iffer)?|Abs(?:\.|atz))\s*\d+[a-z]*|lit\.\s*[a-z]{1,2}(?![\p{L}])))${PLACE_GOES_ON}*)`, 'gu')
 const EMBEDDED_PLACE_RE = /(?<=(?:,|\sund|\ssowie)\s+)(?:der|den|das|die)\s+(?:Punkt|Strichpunkt|Beistrich|Doppelpunkt)\s+am\s+Ende\s+(?:der|des)\s+(?:Z(?:iffer)?\s*\d+[a-z]*|lit\.\s*[a-z]{1,2})(?![\p{L}])/gu
 const GAPPED_VERB_RE = /(?<![\p{L}])(?:wird|werden|entfällt|entfallen)(?![\p{L}])/u
 const PARTICIPLE_RE = /(?<![\p{L}])(ersetzt|eingefügt|angefügt|gestrichen)(?![\p{L}])/u
 const OPERAND_RE = /\uE000|(?<![\p{L}])(?:Punkt|Strichpunkt|Beistrich|Doppelpunkt|Gedankenstrich)(?![\p{L}])/u
+
+/**
+ * The head a place behind the verb stands under: „Im § 7 Abs. 1 wird im
+ * zweiten Satz … sowie im Abs. 3 …" — Abs. 3 is the §'s, not Abs. 1's
+ * (30.12.2026). So the head without what stands on the place's own level or
+ * below it; „Abs. 2 erster Satz … in Z 1" keeps its sentence. Null where the
+ * head names more than one place, or its § last.
+ */
+function baseOf(line: string, masked: string, verb: RegExpExecArray, place: string): string | null {
+  const level = (text: string): number => (/Abs/.test(text) ? 1 : /Z(?:iffer)?\s*\d/.test(text) ? 2 : /lit/.test(text) ? 3 : /Halbsatz/.test(text) ? 5 : 4)
+  const top = level(place.replace(new RegExp(String.raw`(?<=${PLACE_UNIT}).*$`, 'su'), ''))
+  const head = masked.slice(0, verb.index)
+  const same = [...head.matchAll(new RegExp(String.raw`\s${PLACE_UNIT}`, 'gu'))].find((m) => level(m[0]) >= top && !(level(m[0]) >= 4 && (top === 2 || top === 3)))
+  if (!same) return line.slice(0, verb.index + verb[0].length)
+  if (/§|,|\s(?:und|sowie|bis)\s/.test(head.slice(same.index))) return null
+  return `${line.slice(0, same.index)} ${verb[0]}`
+}
+
+/** What may stand behind a place that shares its operation with the next: „des Abs. 1", „(Spalte 1)", „jeweils". */
+const OWN_PLACE_ENDS_RE = new RegExp(String.raw`^(?:\s+de[rs]\s+${PLACE_UNIT}${PLACE_GOES_ON}*)?(?:\s*\([^)]*\))?[\s,]*(?:jeweils)?\s*$`, 'u')
+const PLACES_UNCLEAR = 'Mehrere Stellen hinter dem Verb — Zuordnung unklar'
 
 /**
  * „In § 59 Abs. 4 wird in Z 1 die Wortfolge A durch B und im Schlussteil der
@@ -3860,10 +3885,14 @@ const OPERAND_RE = /\uE000|(?<![\p{L}])(?:Punkt|Strichpunkt|Beistrich|Doppelpunk
  * place, and whether it holds for both is not in the words — that line stays
  * whole, as it was.
  *
+ * Null, and the line is refused, where a place carries words of its own but
+ * no operand (30.12.2026): „In § 54 entfallen in Abs. 2 die Z 1 sowie in
+ * Abs. 4 die Wortfolge ‚A'" struck ‚A' in Abs. 2 Z 1 as well, and Z 1 stayed.
+ *
  * A place with a § of its own is `splitParagraphClauses`'s: two functions on
  * purpose, because they cut at different places.
  */
-export function splitPlaces(line: string): string[] {
+function splitPlaces(line: string): string[] | null {
   const masked = line.replace(/"[^"]*"/g, (m) => '\uE000'.repeat(m.length))
   const verb = GAPPED_VERB_RE.exec(masked)
   if (!verb) return [line]
@@ -3886,18 +3915,22 @@ export function splitPlaces(line: string): string[] {
     if (!sep) return [line]
     starts.push(places[i - 1]!.index! + sep.index)
   }
-  const base = line.slice(0, afterVerb)
+  const bases = places.map((p) => baseOf(line, masked, verb, p[0]))
+  if (bases.includes(null)) return null
   const segments = places.map((p, i) => line.slice(p.index, i + 1 < places.length ? starts[i] : line.length).trim())
   // Places in a row share the operation behind the last of them.
   for (let i = segments.length - 2; i >= 0; i--) {
-    if (OPERAND_RE.test(masked.slice(places[i]!.index!, starts[i]))) continue
+    const own = masked.slice(places[i]!.index! + places[i]![0].length, starts[i])
+    if (OPERAND_RE.test(own)) continue
+    // „in Abs. 3 die Z 2 und 5, in Abs. 4 Z 1 die Wortfolge ‚und 2'" strikes units of its own there.
+    if (!OWN_PLACE_ENDS_RE.test(own)) return null
     const next = places[i + 1]!
     segments[i] = `${segments[i]} ${line.slice(next.index! + next[0].length, i + 2 < places.length ? starts[i + 1] : line.length).trim()}`
   }
   const closing = PARTICIPLE_RE.exec(masked.slice(places.at(-1)!.index!))
-  const parts = segments.map((seg) => {
+  const parts = segments.map((seg, i) => {
     const withVerb = closing && !PARTICIPLE_RE.test(seg.replace(/"[^"]*"/g, '""')) ? `${seg.replace(/[.\s]+$/, '')} ${closing[1]}` : seg
-    return `${base} ${withVerb}`.replace(/\s{2,}/g, ' ')
+    return `${bases[i]} ${withVerb}`.replace(/\s{2,}/g, ' ')
   })
   if (parts.some((p) => !OPERAND_RE.test(p.replace(/"[^"]*"/g, (m) => '\uE000'.repeat(m.length))))) return [line]
   return parts
@@ -3988,7 +4021,9 @@ export function parseInstruction(raw: string, inherited?: NovaoAddress | null): 
   if (TOC_RE.test(line)) return { ops: [{ kind: 'toc' }], reason: null, line }
   const clauses = splitCompound(line).map(splitParagraphClauses)
   if (clauses.some((c) => c === null)) return { ops: [], reason: OWN_PARAGRAPH_CLAUSE_UNCLEAR, line }
-  const parts = clauses.flatMap((c) => c!).flatMap(splitPlaces)
+  const placed = clauses.flatMap((c) => c!).map(splitPlaces)
+  if (placed.some((c) => c === null)) return { ops: [], reason: PLACES_UNCLEAR, line }
+  const parts = placed.flatMap((c) => c!)
   if (parts.length === 1) return parseOne(parts[0]!, inherited, line)
   // A later clause that inherits an open Ziffer and names a unit („… zu § 22
   // Z 1 lit. j wird … ersetzt und folgende lit. k angefügt") is the same

@@ -2424,3 +2424,36 @@ describe('sentences named one by one (30.12.2026)', () => {
     expect(parseInstruction('In § 8 Abs. 1 entfallen der zweite sowie dritte Satz und werden durch folgenden ersetzt:').reason).toMatch(/^Teil nicht gelesen: Ersatz für eine gestrichene Einheit/)
   })
 })
+
+describe('several places behind one verb (30.12.2026)', () => {
+  const read = (line: string) => parseInstruction(line).ops.map((o) => ('target' in o ? `${o.kind} ${addressKey(o.target)}` : o.kind))
+
+  // „in Abs. 3" was read, „zweiter Satz" with it, and the Abs. 1 of the head stayed.
+  it('takes the whole address, in the place of the one before the verb', () => {
+    expect(read('In § 94 Abs. 1 wird im Schlussteil und in Abs. 3 zweiter Satz das Wort "Disziplinarkommission" jeweils durch das Wort "Bundesdisziplinarbehörde" ersetzt.')).toEqual(['replacePhrase § 94 Abs. 1 Schlussteil', 'replacePhrase § 94 Abs. 3 zweiter Satz'])
+    expect(read('Im § 449 Abs. 2 entfällt im dritten Satz und im Abs. 4 erster und dritter Satz jeweils der Ausdruck "oberste".')).toEqual(['deletePhrase § 449 Abs. 2 dritter Satz', 'deletePhrase § 449 Abs. 4 dritter Satz', 'deletePhrase § 449 Abs. 4 erster Satz'])
+    expect(read('In § 12a wird in Abs. 2 Z 1 und in Abs. 3 Z 1 jeweils nach der Wendung "gemäß § 66 FPG" die Wortfolge "oder § 67 FPG" eingefügt.')).toEqual(['insertPhrase § 12a Abs. 2 Z 1', 'insertPhrase § 12a Abs. 3 Z 1'])
+  })
+
+  it('reads any ordinal, and „im Abs."', () => {
+    expect(read('Im § 41 Abs. 3 wird im ersten Satz das Datum "des 20. Tages" durch das Datum "des 27. Tages" und im sechsten Satz das Datum "19. Tag" durch das Datum "26. Tag" ersetzt.')).toEqual(['replacePhrase § 41 Abs. 3 erster Satz', 'replacePhrase § 41 Abs. 3 sechster Satz'])
+    expect(read('In § 71 Abs. 7a entfällt im ersten Satz die Wendung "wegen vorgetäuschter Leistungen" und im ersten und zweiten Satz jeweils die Wendung "erster Instanz".')).toEqual(['deletePhrase § 71 Abs. 7a erster Satz', 'deletePhrase § 71 Abs. 7a erster Satz +1'])
+    expect(read('Im § 11 wird im Abs. 6 lit. b der Ausdruck "§ 81 Abs. 6" durch den Ausdruck "§ 81 Abs. 3" und im Abs. 11 der Ausdruck "§ 81 Abs. 5" durch den Ausdruck "§ 81 Abs. 2" ersetzt.')).toEqual(['replacePhrase § 11 Abs. 6 lit. b', 'replacePhrase § 11 Abs. 11'])
+  })
+
+  it('keeps a sentence of the head above a Ziffer', () => {
+    expect(read('In § 11 Abs. 2 erster Satz entfallen in Z 1 die Wortfolge "gemäß §§ 65 bis 72" und in Z 4 das Wort "oder".')).toEqual(['deletePhrase § 11 Abs. 2 Z 1 erster Satz', 'deletePhrase § 11 Abs. 2 Z 4 erster Satz'])
+  })
+
+  // Each struck the quoted text in both places and left the unit standing.
+  it('refuses a place with an object of its own and no operand', () => {
+    for (const line of ['In § 54 entfallen in Abs. 2 die Z 1 sowie in Abs. 4 die Wortfolge "und zur erweiterten Gefahrenerforschung (§ 21 Abs. 3)".', 'In § 48 entfällt in Abs. 1 der letzte Satz und in Abs. 2 die Wortfolge "vor Gericht".', 'In § 18 Abs. 4 entfällt in Z 1 und 2 jeweils der Klammerausdruck und im Schlussteil die Wortfolge "zur Verfügung zu stellen".']) {
+      expect(parseInstruction(line), line).toMatchObject({ ops: [], reason: 'Mehrere Stellen hinter dem Verb — Zuordnung unklar' })
+    }
+  })
+
+  it('still shares the operation behind „des Abs. 1" and a bracket', () => {
+    expect(read('In § 138 wird im Einleitungssatz des Abs. 1 und in Abs. 5 jeweils die Wendung "§ 135 Abs. 2b" durch die Wendung "§ 135 Abs. 1a" ersetzt.')).toEqual(['replacePhrase § 138 Abs. 1 Einleitungssatz', 'replacePhrase § 138 Abs. 5'])
+    expect(read('In Anhang 1 Z 29 entfällt in lit. a (Spalte 1) und in lit. c (Spalte 3) der Ausdruck "pro Sonde".')).toEqual(['deletePhrase Anhang 1 Z 29 lit. a', 'deletePhrase Anhang 1 Z 29 lit. c'])
+  })
+})
