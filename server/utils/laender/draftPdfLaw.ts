@@ -530,12 +530,14 @@ const canBeTitleLine = (line: string): boolean =>
 /** The end of a sentence, or of a table of amounts. */
 const TEXT_END_RE = /(?:[.;:€%]|\d,\d+)$/
 
+/** Whether a line of a title reads as wrapped onto the next: broken at a hyphen, a comma or a word in lower case, filling the measure, or the next going on in lower case or with a bracket. */
+const readsOn = (line: string, next: string): boolean =>
+  /[-,]$|(?:^|\s)\p{Ll}+$/u.test(line) || line.length >= UNTITLED_MEASURE || /^[\p{Ll}(]/u.test(next)
+
 /**
  * The lines of a title above its „§ N" in a law that sets them there, told
  * by the text above, which ends (a sentence, a row of a table), and by each
- * line running on to the next: broken at a hyphen, a comma or mid-phrase,
- * filling the measure, or the next going on in lower case. None where they
- * do not say so.
+ * line reading on to the next (`readsOn`). None where they do not say so.
  *
  * „Verarbeitung personenbezogener Daten durch den Konzessionsinhaber,
  * Beschränkung des Zu-" / „gangs zu personenbezogenen Daten" / „§ 38"
@@ -551,10 +553,27 @@ function titleLinesAbove(lines: readonly JoinedLine[]): readonly JoinedLine[] {
     const first = lines.at(-n)
     if (!first || first.before === null || !canBeTitleLine(first.line)) return []
     const { line, before } = first
-    if (n > 1 && !/[-,]$/.test(line) && !RUNS_ON_RE.test(line) && line.length < UNTITLED_MEASURE && !/^\p{Ll}/u.test(lines.at(1 - n)!.line)) return []
+    if (n > 1 && !readsOn(line, lines.at(1 - n)!.line)) return []
     if (TEXT_END_RE.test(before)) return /^[\p{Lu}(]/u.test(line) ? lines.slice(-n) : []
   }
   return []
+}
+
+/** A division's heading that holds nothing but its number: „4. Abschnitt". */
+const UNTITLED_DIVISION_RE = /(?:Abschnitt|Unterabschnitt|Hauptstück|Teil):?$|^\p{L}+ (?:\d+|[IVXL]+)$/iu
+
+/**
+ * The title of the § that opens a division, among the lines under the
+ * division's number: „4. Abschnitt" / „Begleitregelung zur
+ * EU-Urkunden-Verordnung" / „Zentralbehörde" / „§ 13" (Salzburg LGBl.
+ * Nr. 76/2019, Z 4). Dropped with the division's own title until 30.12.2026,
+ * an amended law's stood on the page as added by the Landtag (47 instructions in 38 of
+ * Salzburg's comparisons) and a new law's not at all. Null where the lines may be one title.
+ */
+function titleUnderDivision(lines: readonly string[]): string | null {
+  const from = lines.findLastIndex((line, k) => k < lines.length - 1 && !readsOn(line, lines[k + 1]!)) + 1
+  const own = lines.slice(from)
+  return from > 0 && own.every(canBeTitleLine) ? own.reduce(joinLines) : null
 }
 
 /**
@@ -846,6 +865,7 @@ export function lawBlocksFromPdfPages(pages: readonly string[]): TextBlock[] | n
   let titleOf: TextBlock | null = null
   /* Dropping a division heading's title lines, up to the next opener. */
   let inDivisionTitle = false
+  let divisionLines: string[] = []
   let inTocEntry = false
   let inContents = false
   let firstInContents: string | null = null
@@ -887,15 +907,24 @@ export function lawBlocksFromPdfPages(pages: readonly string[]): TextBlock[] | n
     const cited = para !== null && lastLineAt === i - 1 && lastLine !== null && !lastLine.endsWith(',') && RUNS_ON_RE.test(lastLine)
     if (isDivision(line) && !INSTRUCTION_VERB_RE.test(line) && !cited) {
       inDivisionTitle = true
+      divisionLines = UNTITLED_DIVISION_RE.test(line) ? [] : [line]
       drop(line)
       continue
     }
+    /* The title of the § this line opens, from the lines under a division's heading. */
+    let underDivision: string | null = null
     if (inDivisionTitle) {
       if (!OPENS_RE.test(line) || DATE_LINE_RE.test(line)) {
+        divisionLines.push(line)
         drop(line)
         continue
       }
       inDivisionTitle = false
+      const own = placeOfTitles === 'above' && BARE_PARAGRAPH_RE.test(line) && !titleLinesToAbsatz(body, i + 1) ? titleUnderDivision(divisionLines) : null
+      if (own !== null && amending) {
+        flush()
+        para = own
+      } else underDivision = own
     }
     // Within an instruction on the table of contents, its § entries.
     const instruction = [...blocks].reverse().find((b) => b.kind === 'novao' || b.kind === 'article')
@@ -1009,7 +1038,9 @@ export function lawBlocksFromPdfPages(pages: readonly string[]): TextBlock[] | n
         const adjacent = lastLineAt === i - 1
         const above = adjacent && placeOfTitles === 'above' ? titleLinesAbove(joined) : []
         const beforeLast = joined.at(-1)?.before ?? null
-        if (above.length) {
+        if (underDivision !== null) {
+          titleAbove = underDivision
+        } else if (above.length) {
           titleAbove = above.map((l) => l.line).reduce(joinLines)
           para = above[0]!.before
         } else if (adjacent && para !== null && lastLine && para !== lastLine && para.endsWith(lastLine) && titleLike(lastLine)) {

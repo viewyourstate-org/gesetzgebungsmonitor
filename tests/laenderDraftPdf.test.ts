@@ -1072,6 +1072,23 @@ describe('a § whose sign is lost, and a title over two lines', () => {
     expect(headings(below)).toEqual(['Ziel', 'Begriffe'])
   })
 
+  it('keeps the title of the § that opens a division, apart from the division\'s own (30.12.2026)', () => {
+    // Salzburg LGBl. Nr. 76/2019, Z 4: the Landesgesetzblatt has „Zentralbehörde", and so had the Vorlage.
+    const novelle = [page('Artikel I', 'Das Salzburger Personenstandsgesetz, LGBl Nr 1/2010, wird geändert wie folgt:', '1. Im § 12 wird das Wort „drei" durch das Wort „vier" ersetzt.', '2. Nach § 12 wird eingefügt:',
+      '„4. Abschnitt', 'Begleitregelung zur EU-Urkunden-Verordnung', 'Zentralbehörde', '§ 13', '(1) Zentralbehörde ist die Landesregierung.“', '3. § 14 entfällt.')]
+    expect(landDraftUnits(novelle)!.map((u) => u.text)[1]).toContain('Zentralbehörde § 13 (1) Zentralbehörde ist die Landesregierung.')
+    expect(landDraftUnits(novelle)!.map((u) => u.text)[1]).not.toContain('Begleitregelung')
+
+    const under = (...division: string[]) => headings(law('Ziel', '§ 1', '(1) Text eins.', 'Begriffe', '§ 2', '(1) Text zwei.', ...division, '§ 3', '(1) Text drei.'))[2]
+    expect(under('2. Abschnitt', 'Bewilligung', 'Voraussetzungen')).toBe('Voraussetzungen')
+    expect(under('2. Abschnitt Bewilligung', 'Voraussetzungen und Verfahren, Aufgaben', 'der Behörde')).toBe('Voraussetzungen und Verfahren, Aufgaben der Behörde')
+    // One title over two lines, or the division's alone, is no § 's.
+    expect(under('2. Abschnitt', 'Inkrafttreten ab dem Jahr 2020 novellierter', 'Bestimmungen und Übergangsbestimmungen dazu')).toBeUndefined()
+    expect(under('2. Abschnitt', 'Schlussbestimmungen')).toBeUndefined()
+    // Nor where the titles stand below their „§ N".
+    expect(headings(law('§ 1', 'Ziel', '(1) Text eins.', '2. Abschnitt', 'Bewilligung', 'Voraussetzungen', '§ 2', 'Antrag', '(1) Text zwei.'))).toEqual(['Ziel', 'Antrag'])
+  })
+
   // Oberösterreich's KFG and Oö. EEffG (16087, 16110), as the committee's report prints them (21.11.2026).
   it('takes a title that breaks off mid-phrase over its next line, whatever its case, and „(Verfassungsbestimmung)" with the title under it', () => {
     const law16087 = [page('Der Oö. Landtag hat beschlossen:', '§ 23', 'Erstattung', '(1) Die Beiträge werden erstattet.',
