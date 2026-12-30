@@ -50,7 +50,7 @@ if (!isSiteFeedbackOn(useRuntimeConfig().public.siteFeedback)) {
 usePageSeo({
   title: PAGE_NAME_DE['/feedback'],
   description:
-    'Was sich am Gesetzgebungsmonitor geändert hat, was ihm geschrieben wird, in eigenen Worten neu gefasst, und was daraus geworden ist: was umgesetzt wird, was nicht, und warum.',
+    'Die größeren Änderungen am Gesetzgebungsmonitor, was ihm geschrieben wird, in eigenen Worten neu gefasst, und was daraus geworden ist: was umgesetzt wird, was nicht, und warum.',
 })
 
 const contact = useContact()
@@ -72,7 +72,7 @@ const view = siteFeedbackView(ENTRIES, GROUPS, CHANGES, today.value)
       {{ PAGE_NAME_DE['/feedback'] }}
     </h1>
     <p class="mt-3 leading-relaxed text-ink-secondary">
-      Hier steht, was sich am Monitor geändert hat, was ihm geschrieben
+      Hier stehen die größeren Änderungen am Monitor, was ihm geschrieben
       wird, in eigenen Worten neu gefasst, und was daraus geworden ist: was
       umgesetzt wird, was nicht, und warum.
     </p>

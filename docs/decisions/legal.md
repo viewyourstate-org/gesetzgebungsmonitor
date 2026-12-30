@@ -293,7 +293,7 @@ What an entry holds, and the other areas: `docs/decisions.md`.
   | `/zahlen` | The conditions for taking part, counted for a Gesetzgebungsperiode against their official yardsticks and by ministry; the time the laws without a Begutachtung had in Parliament against GRECO's recommendation i, and the Anträge by the Klubs that moved them against the same recommendation (once that section is live, `KLUBS_SECTION_LIVE`); how they were counted. A dated count, where the pages of the drafts show the running state (`framing.md`) |
   | `/rechtslage` | What constitution and law require of a Begutachtung, and how people can demand a law or vote on one, for the Bund and each Land: every provision read at the RIS and linked, each table crediting the RIS |
   | `/daten` | The header's way to the pages about the data, one line each, and no fact of its own |
-  | `/feedback` | What readers wrote to the monitor, as rewrites, what became of it, and what changed on the monitor. What is stored and for how long stands on `/datenschutz#feedback` |
+  | `/feedback` | What readers wrote to the monitor, as rewrites, what became of it, and the larger changes to the monitor. What is stored and for how long stands on `/datenschutz#feedback` |
   | `/ueber` | What the monitor is, its limits, how to subscribe and support |
 - **The legal pages name the kind, never the inventory** (maintainer). A
   sentence there says whose data, what kind, what for, from where, to whom

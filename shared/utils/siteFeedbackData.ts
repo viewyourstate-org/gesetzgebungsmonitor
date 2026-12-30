@@ -17,7 +17,7 @@
  * written here: a change in `site-changes.json` that names the concern
  * sets it (22.12.2026).
  *
- * `shared/data/site-changes.json` (22.12.2026): what changed on the
+ * `shared/data/site-changes.json` (22.12.2026): the larger changes to the
  * monitor, with the concerns a change answered (`SiteChange`).
  *
  * All lie in the public repository, so a rewrite is published the moment
