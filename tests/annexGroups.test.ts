@@ -123,6 +123,19 @@ describe('groupAnnexRows', () => {
     expect(kindCounts).toEqual({ unchanged: 0, changed: 1, editorial: 0, inserted: 0, removed: 0 })
   })
 
+  it('counts a § a search finds as what the § is, not as what its found Absatz is', () => {
+    const rows = [
+      row('§ 7', { change: 'unchanged', proposed: 'Verordnung' }),
+      row('§ 7', { change: 'inserted', proposed: 'Meldepflicht' }),
+      row('§ 8', { change: 'unchanged' }),
+    ]
+    const found = (word: string) => groupAnnexRows(rows, { matches: (r) => r.proposed.includes(word), hidden: [] })
+    for (const word of ['Verordnung', 'Meldepflicht']) {
+      expect(found(word).kindCounts, word).toEqual({ unchanged: 0, changed: 1, editorial: 0, inserted: 0, removed: 0 })
+      expect(found(word).groups[0]!.counts.changed, word).toBe(1)
+    }
+  })
+
   it('hides whole §§ by their pill, and leaves the legend counting them', () => {
     const rows = [
       row('§ 1.', { gld: '§ 1.' }),

@@ -13,7 +13,7 @@
 import type { AnnexWithheldCause, ConsolidatedTextResponse, LawDiffSegment, ParagraphExplanationView, TextComparisonRow } from '#shared/types'
 import { annexUnitId, articleUnitLaws, explanationKey, explanationParaId, numberedUnitId } from '#shared/utils/explanationKey'
 import { unitKindOf, type UnitKind } from '#shared/utils/unitWord'
-import { annexBadge, groupAnnexRows, isUnchecked, paragraphBadge, type AnnexGroup, type DiffBadge } from '#shared/utils/annexRowGroups'
+import { groupAnnexRows, isUnchecked, paragraphBadge, type AnnexGroup, type DiffBadge } from '#shared/utils/annexRowGroups'
 import { readsSideBySide, splitSegments } from './diffSides'
 import { annexAddressedParagraphs, lookUp, outcomeIndex, paragraphRuns, type Lesefassung, type Outcome, type UnitNumber } from '#shared/utils/annexOutcomes'
 import { showsInstructedChange, type LawEnd } from './lesefassung'
@@ -103,8 +103,8 @@ export interface AnnexPara {
    * the word every sentence at this block takes (`ParaPlacement.unit`).
    */
   unit: UnitKind
-  /** Whether the annex leaves out standing text of this § (`AnnexGroup.standing`). */
-  standing: boolean
+  /** The pills of the whole §, whatever of it a search shows (`AnnexGroup.kinds`). */
+  kinds: ReadonlySet<DiffBadge>
   /** Whether a row of this § already carries its pill: „nicht geprüft" or „nicht bestätigt" (a § carries one of the two at most). */
   uncheckedMarked: boolean
   /**
@@ -213,7 +213,7 @@ export function annexParas(g: AnnexGroup, { limit, folding, placed }: AnnexParaO
       explanations: at?.explanations ?? [],
       lesefassungen: at?.lesefassungen ?? [],
       unit: at?.unit ?? 'paragraph',
-      standing: run.rows.some((row) => g.standing.has(row)),
+      kinds: new Set(run.rows.flatMap((row) => [...(g.kinds.get(row) ?? [])])),
       uncheckedMarked: false,
       rows: run.rows,
     }
@@ -299,21 +299,13 @@ export function annexParaText(p: AnnexPara): string[] {
 
 /**
  * The pill a closed § shows (`DiffUnitFold`): its rows' pills as one, by the
- * rule the group header counts §§ with (`paragraphBadge`); none where no row
- * of it is shown, a § withheld whole. The text the annex leaves out counts
- * here as it does there: StVO § 54, printed as its new (4a) between two
- * elisions (62/ME XXVIII), said „neu" closed under a header that counted it
- * „geändert".
+ * rule the group header counts §§ with (`paragraphBadge`); none for a §
+ * withheld whole. The text the annex leaves out counts here as it does
+ * there: StVO § 54, printed as its new (4a) between two elisions (62/ME
+ * XXVIII), said „neu" closed under a header that counted it „geändert".
  */
 export function annexParaBadge(p: AnnexPara): DiffBadge | null {
-  const badges = new Set<DiffBadge>()
-  for (const b of p.blocks) {
-    if (b.kind === 'row') badges.add(annexBadge(b.row))
-    else if (b.kind === 'context') badges.add('unchanged')
-  }
-  if (!badges.size) return null
-  if (p.standing) badges.add('unchanged')
-  return paragraphBadge(badges)
+  return p.blocks.some((b) => b.kind !== 'withheld') ? paragraphBadge(p.kinds) : null
 }
 
 /**

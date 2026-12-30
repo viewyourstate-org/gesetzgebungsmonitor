@@ -79,6 +79,11 @@ describe('annexParaBadge and annexParaCheck', () => {
     expect(annexParaBadge(parasOf([row('§ 1', { change: 'inserted' })])[0]!)).toBe('inserted')
   })
 
+  it('keeps the pill of the whole § while a search shows one Absatz of it', () => {
+    const rows = [row('§ 1', { change: 'unchanged' }), row('§ 1', { change: 'inserted' })]
+    expect(annexParaBadge(parasOf(rows, (r) => r.change === 'unchanged')[0]!)).toBe('changed')
+  })
+
   it('calls a § with standing text the annex leaves out changed, not new, as the header does', () => {
     // StVO § 54 on 62/ME XXVIII: its new (4a) stands between „(1) bis (4) …" and „(5) bis (7) …".
     const elision = (current: string) => row('§ 54.', { current, proposed: current, change: 'unchanged', elided: true })
@@ -92,6 +97,9 @@ describe('annexParaBadge and annexParaCheck', () => {
     const [p] = parasOf([row('§ 1', { check: 'withheld' }), row('§ 1', { change: 'unchanged', check: 'withheld' })])
     expect(annexParaBadge(p!)).toBeNull()
     expect(p!.blocks.some((b) => b.kind === 'withheld')).toBe(true)
+    // Nor where the annex leaves out standing text of it.
+    const elided = row('§ 1', { current: '(2) …', proposed: '(2) …', change: 'unchanged', elided: true })
+    expect(annexParaBadge(parasOf([row('§ 1', { check: 'withheld' }), elided])[0]!)).toBeNull()
   })
 
   it('names the check’s pill the § carries at a row, or none', () => {

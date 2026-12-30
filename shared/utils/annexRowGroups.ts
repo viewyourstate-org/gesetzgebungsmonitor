@@ -67,8 +67,12 @@ export interface AnnexGroup {
   uncheckedReasons: Set<string>
   /** Whether a counted row came without a reason, so its law's line says the monitor has none (`annexUncheckedNote`). */
   uncheckedWithoutReason: boolean
-  /** The rows of §§ with standing text the annex leaves out (`keepsStandingText`): such a § is never „neu" or gone, whatever its printed rows are. */
-  standing: Set<TextComparisonRow>
+  /**
+   * Per row the pills of its whole §: of the rows a search left out too, and
+   * „unverändert" for standing text the annex leaves out
+   * (`keepsStandingText`). What a § is does not hang on what is shown of it.
+   */
+  kinds: ReadonlyMap<TextComparisonRow, ReadonlySet<DiffBadge>>
 }
 
 /**
@@ -146,7 +150,8 @@ export interface AnnexFilter {
  * printed row is a new Absatz is „geändert", not „neu" — StVO § 54 on 62/ME
  * XXVIII prints its new (4a) between „(1) bis (4) …" and „(5) bis (7) …"
  * (`keepsStandingText`). „neu" is a claim about all of the §
- * (`paragraphBadge`).
+ * (`paragraphBadge`), and so is „unverändert": a search leaves out Absätze
+ * and never changes what their § is.
  *
  * `rows`: the response's rows, or none where it is not `available`.
  */
@@ -158,19 +163,28 @@ export function groupAnnexRows(
   // row is structural — it opens a group and carries the law's title — so it
   // always survives, and a group left without rows drops out below.
   const kept: { row: TextComparisonRow; index: number }[] = []
-  /** §§ (`paragraphIdOf`) with standing text the annex leaves out — whatever the search keeps. */
-  const standing = new Set<string>()
+  const allKinds = new Map<TextComparisonRow, ReadonlySet<DiffBadge>>()
+  /** One run of a §: a number printed twice, new and repealed, is two §§ (51/ME XXVIII § 5). */
+  let run: { id: string; kinds: Set<DiffBadge> } | null = null
   for (const [index, row] of rows.entries()) {
-    if (row.kind !== 'article' && row.elided) {
-      if (keepsStandingText(row)) standing.add(paragraphIdOf(row, index))
+    if (row.kind === 'article') {
+      run = null
+      kept.push({ row, index })
       continue
     }
-    if (row.kind !== 'article' && matches && !matches(row)) continue
-    kept.push({ row, index })
+    const id = paragraphIdOf(row, index)
+    if (run?.id !== id) run = { id, kinds: new Set() }
+    if (row.elided) {
+      if (keepsStandingText(row)) run.kinds.add('unchanged')
+      continue
+    }
+    if (row.check !== 'withheld') run.kinds.add(annexBadge(row))
+    allKinds.set(row, run.kinds)
+    if (!matches || matches(row)) kept.push({ row, index })
   }
 
   /*
-   * Each §'s pill over the rows the search leaves — the same rule the group
+   * The pill of each § the search leaves a row of — the same rule the group
    * headers apply below (`paragraphBadge`), and the same exclusion: a § the
    * check withheld is no kind of change on screen, so it is neither counted
    * nor ever hidden.
@@ -180,9 +194,9 @@ export function groupAnnexRows(
     if (row.kind === 'article') continue
     const id = paragraphIdOf(row, index)
     let p = byId.get(id)
-    if (!p) byId.set(id, (p = { badges: new Set(standing.has(id) ? ['unchanged'] : []), withheld: false }))
+    if (!p) byId.set(id, (p = { badges: new Set(), withheld: false }))
     if (row.check === 'withheld') p.withheld = true
-    else p.badges.add(annexBadge(row))
+    for (const kind of allKinds.get(row) ?? []) p.badges.add(kind)
   }
   const kinds = new Map<string, DiffBadge>()
   for (const [id, p] of byId) if (!p.withheld && p.badges.size) kinds.set(id, paragraphBadge(p.badges))
@@ -192,7 +206,7 @@ export function groupAnnexRows(
 
   const out: AnnexGroup[] = []
   const start = (row: TextComparisonRow): AnnexGroup => {
-    const group: AnnexGroup = { key: row.law ?? `#${out.length}`, article: row.kind === 'article' ? (row.heading ?? '') : '', rows: [], counts: noBadgeCounts(), withheld: 0, unchecked: 0, unconfirmed: 0, uncheckedReasons: new Set(), uncheckedWithoutReason: false, standing: new Set() }
+    const group: AnnexGroup = { key: row.law ?? `#${out.length}`, article: row.kind === 'article' ? (row.heading ?? '') : '', rows: [], counts: noBadgeCounts(), withheld: 0, unchecked: 0, unconfirmed: 0, uncheckedReasons: new Set(), uncheckedWithoutReason: false, kinds: allKinds }
     out.push(group)
     return group
   }
@@ -211,18 +225,17 @@ export function groupAnnexRows(
     }
     if (!current || (row.law !== null && current.key !== row.law)) current = start(row)
     current.rows.push(row)
-    if (standing.has(paragraphIdOf(row, index))) current.standing.add(row)
     let byPara = paras.get(current)
     if (!byPara) paras.set(current, (byPara = new Map()))
     const key = paragraphKeyOf(row, index)
     let p = byPara.get(key)
-    if (!p) byPara.set(key, (p = { badges: new Set(current.standing.has(row) ? ['unchanged'] : []), withheld: false, unchecked: false, unconfirmed: false }))
+    if (!p) byPara.set(key, (p = { badges: new Set(), withheld: false, unchecked: false, unconfirmed: false }))
     // A withheld row keeps its `change` but lost its text, so counting it
     // would put a change in the header pill that the block below says is not
     // shown — and `stats` already leaves those rows out. It is counted as
     // what it is: a § not shown.
     if (row.check === 'withheld') p.withheld = true
-    else p.badges.add(annexBadge(row))
+    for (const kind of allKinds.get(row) ?? []) p.badges.add(kind)
     // Rows without a § too, one unit each: they owe a check no verdict can
     // reach (they stood in the status line as „ohne Paragraphenangabe").
     if (isUnchecked(row)) {
