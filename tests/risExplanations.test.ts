@@ -229,43 +229,50 @@ describe('explanationsByParagraph — die Passage an ihrem Paragraphen', () => {
     expect(placed('Zu Artikel 1 (Tabak- und Nikotinsucht-Gesetz)')).toEqual([['Tabak- und Nikotinsucht-Gesetz', '7']])
   })
 
-  it('verwirft eine Überschrift über mehrere Artikel: ihre §§ sind mehrerer Gesetze', () => {
-    // The shape of the social-insurance packages: under the first Artikel
-    // (the ASVG) the GSVG's § 36 would stand at the ASVG's § 36.
-    const parsed = besonderer(
-      head('erll', 'Zu Art. 1 Z 20, Art. 2 Z 16 und Art. 3 Z 10 (§ 70a Abs. 1 ASVG; § 36 Abs. 1 GSVG; § 33c Abs. 1 BSVG):') +
-      text('Gleichlautend in allen drei Gesetzen.') +
-      head('erll', 'Zu Art. 2 Z 1 (§ 2 GSVG) - vgl. Art. 6 DSGVO:') +
-      text('Nur das GSVG.'),
-    )
-    const pack = articles({ numeral: '1', key: 'ASVG' }, { numeral: '2', key: 'GSVG' }, { numeral: '3', key: 'BSVG' })
-    expect(explanationsByParagraph(parsed, pack)).toEqual([{ law: 'GSVG', para: '2', heading: 'Zu Art. 2 Z 1 (§ 2 GSVG) - vgl. Art. 6 DSGVO:', text: ['Nur das GSVG.'] }])
+  /** The social-insurance package the headings over several Artikel come from. */
+  const insurance = articles({ numeral: '1', key: 'ASVG' }, { numeral: '2', key: 'GSVG' }, { numeral: '3', key: 'BSVG' })
+  const placed = (...headings: string[]) =>
+    headings.map((h) => explanationsByParagraph(besonderer(head('erll', h) + text('Gleichlautend.')), insurance).map((e) => `${e.law} ${e.para}`))
+
+  it('stellt eine Überschrift über mehrere Artikel zum § jedes Gesetzes, das sie nennt (31.12.2026)', () => {
+    // Under the first Artikel alone (the ASVG) the GSVG's § 36 would stand at
+    // the ASVG's § 36, and from 19.11.2026 on it stood nowhere.
+    expect(placed(
+      'Zu Art. 1 Z 20, Art. 2 Z 16 und Art. 3 Z 10 (§ 70a Abs. 1 ASVG; § 36 Abs. 1 GSVG; § 33c Abs. 1 BSVG):',
+      // Two RIS SV-Novelle Erläuterungen of 2026 write „Art.1 Z22", with no
+      // space and no word boundary between „Z" and its number.
+      'Zu Art.1 Z22 bis 24, Art.2 Z8 und 9 sowie Art.3 Z4 (§ 70a ASVG; § 36 GSVG; § 33c BSVG):',
+      // BEGUT_CF28D2C0, 196B9BA1, 2048 d.B. and 644 d.B. XXVII.
+      'Zu Art. 1 Z 1 und 3 sowie Art. 2 bis 3 (§§ 51 Abs. 7 und 248c Abs. 1 ASVG; § 27 Abs. 6 GSVG; § 24 BSVG):',
+      'Zu Art. 1 bis 2 jeweils Z 3 und Art. 3 jeweils Z 5 (§ 1 ASVG; § 2 GSVG; § 3 BSVG):',
+      'Zu Artikel 2 und 3 (§ 11a GSVG und § 18a BSVG):',
+      // BEGUT_E6585697: a bracket behind each Artikel.
+      'Zu Art. 1 Z 1 (§ 6 Abs. 2 ASVG) und zu Art. 2 Z 1 (§ 6a Abs. 2 GSVG):',
+    )).toEqual([
+      ['ASVG 70a', 'GSVG 36', 'BSVG 33c'],
+      ['ASVG 70a', 'GSVG 36', 'BSVG 33c'],
+      ['ASVG 51', 'ASVG 248c', 'GSVG 27', 'BSVG 24'],
+      ['ASVG 1', 'GSVG 2', 'BSVG 3'],
+      ['GSVG 11a', 'BSVG 18a'],
+      ['ASVG 6', 'GSVG 6a'],
+    ])
   })
 
-  it('verwirft sie auch kompakt gesetzt, die Ziffer an das Z geschrieben (19.11.2026)', () => {
-    // Two RIS SV-Novelle Erläuterungen of 2026 write „Art.1 Z22", with no
-    // space and no word boundary between „Z" and its number.
-    const parsed = besonderer(head('erll', 'Zu Art.1 Z22 bis 24, Art.2 Z8 und 9 sowie Art.3 Z4 (§ 70a ASVG; § 36 GSVG; § 33c BSVG):') + text('Gleichlautend.'))
-    const pack = articles({ numeral: '1', key: 'ASVG' }, { numeral: '2', key: 'GSVG' }, { numeral: '3', key: 'BSVG' })
-    expect(explanationsByParagraph(parsed, pack)).toEqual([])
+  it('verwirft sie, wo sie nicht sagt, welcher § zu welchem Gesetz gehört', () => {
+    expect(placed(
+      'Zu Art. 1, 2 und 3 (§ 5):',
+      'Zu Art. 1 Z 2 und Art. 2 Z 3 (§ 5 und § 7):',
+      'Zu Art. 1 bis 3 (§ 1 ASVG; § 2 GSVG):',
+      'Zu Art. 1 Z 2 und Art. 7 Z 3 (§ 5 ASVG; § 7 B-KUVG):',
+    )).toEqual([[], [], [], []])
+    // The draft's own instruction gives Artikel 2 another abbreviation.
+    const swapped = insurance.map((a) => (a.key === 'GSVG' ? { ...a, clause: { name: 'Gewerbliches Sozialversicherungsgesetz', abbreviation: 'GSVG' } } : a))
+    const parsed = besonderer(head('erll', 'Zu Art. 1 und 2 (§ 5 ASVG; § 7 BSVG):') + text('Gleichlautend.'))
+    expect(explanationsByParagraph(parsed, swapped)).toEqual([])
   })
 
-  it('verwirft sie auch, wo nicht jeder Artikel seine Ziffer nennt (30.12.2026)', () => {
-    // BEGUT_CF28D2C0, 196B9BA1 and 644 d.B. XXVII: the GSVG's § 27 stood at the ASVG's.
-    const parsed = besonderer(
-      [
-        'Zu Art. 1 Z 1 und 3 sowie Art. 2 bis 3 (§§ 51 Abs. 7 sowie 248c ASVG; §§ 27 Abs. 6 sowie 143 GSVG; § 24 BSVG):',
-        'Zu Art. 1 bis 2 jeweils Z 3 und Art. 3 jeweils Z 5 (§ 1 ASVG; § 2 GSVG; § 3 BSVG):',
-        'Zu Artikel 2 und 3 (§ 11a GSVG und § 18a BSVG):',
-        'Zu Art. 1, 2 und 3 (§ 5):',
-      ].map((h) => head('erll', h) + text('Gleichlautend.')).join('') +
-      head('erll', 'Zu Art. 2 Z 1, 3 und 5 (§ 2 GSVG) und Art. 6 DSGVO:') +
-      text('Nur das GSVG.') +
-      head('erll', 'Zu Artikel 3 (§ 5), vgl. Art. 4 und 5 DSGVO:') +
-      text('Nur das BSVG.'),
-    )
-    const pack = articles({ numeral: '1', key: 'ASVG' }, { numeral: '2', key: 'GSVG' }, { numeral: '3', key: 'BSVG' })
-    expect(explanationsByParagraph(parsed, pack).map((e) => `${e.law} ${e.para}`)).toEqual(['GSVG 2', 'BSVG 5'])
+  it('zählt einen bloß zitierten Artikel nicht mit', () => {
+    expect(placed('Zu Art. 2 Z 1 (§ 2 GSVG) - vgl. Art. 6 DSGVO:', 'Zu Art. 2 Z 1, 3 und 5 (§ 2 GSVG) und Art. 6 DSGVO:', 'Zu Artikel 3 (§ 5), vgl. Art. 4 und 5 DSGVO:')).toEqual([['GSVG 2'], ['GSVG 2'], ['BSVG 5']])
   })
 
   it('verwirft eine Passage, deren Gesetz im Mehrgesetzespaket unbestimmt bleibt', () => {

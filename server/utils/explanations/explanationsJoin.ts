@@ -23,7 +23,7 @@
 import type { DraftArticle } from '../lawtext/draftArticles'
 import type { ExplanationsDocument } from './risExplanations'
 import { articleNameTokens, jaccardSimilarity } from '../lawtext/lawNames'
-import { numberedItems } from './risExplanations'
+import { headingAddress, numberedItems } from './risExplanations'
 // Relative rather than through `#shared`: this module is pure so vitest and
 // the measuring scripts run it directly — as `diff/lawDiff.ts` does.
 import { explanationParaId } from '../../../shared/utils/explanationKey'
@@ -77,6 +77,45 @@ const ARTICLE_WITH_ZIFFER_RE = /(?:^|[,(]|\b(?:und|sowie))\s*(?:zu\s+(?:den\s+)?
  * ends the address, or a Ziffer or „jeweils" follows: „Art. 6 DSGVO" is cited.
  */
 const ARTICLE_LIST_RE = /(?:^|,|\b(?:und|sowie))\s*(?:zu\s+(?:den\s+)?)?art(?:ikeln?|\.)\s*((?:[0-9]+[a-z]?|[ivxlc]+)(?:\s*(?:,|und|sowie|bis|–|-)\s*(?:[0-9]+[a-z]?|[ivxlc]+)\b)*)(?=\s*(?:[:,]|$|Z\s*\d|jeweils\b|und\b|sowie\b))/gi
+
+/** A law's abbreviation closing a piece of such a bracket: „§ 36 Abs. 1 GSVG", „§ 11a KTG". */
+const PIECE_LAW_RE = /\s([A-ZÄÖÜ][\wÄÖÜäöüß-]*[A-ZÄÖÜ][\wÄÖÜäöüß-]*(?:\s+\d{4})?)\s*$/
+
+/**
+ * The §§ of a heading over several Artikel, law by law (31.12.2026): „Zu Art.
+ * 4 bis 7 jeweils Z 5 (§ 747 ASVG; § 384 GSVG; § 378 BSVG; § 263 B-KUVG):"
+ * (2048 d.B. XXVII) lists as many Artikel as §§ with a law behind them, in one
+ * order. Null where the two lists differ in length, a piece names no law, or
+ * one names another than its Artikel amends by the draft's own instruction.
+ */
+function paragraphsPerLaw(heading: string, articles: readonly DraftArticle[]): { law: string; paras: string[] }[] | null {
+  const numerals = articleList(heading.replace(/\([^()]*(?:\([^()]*\)[^()]*)*\)/g, ' '))
+  const bracket = [...heading.matchAll(/\(([^()]*(?:\([^()]*\)[^()]*)*)\)/g)].map((m) => m[1]!).join(';')
+  const pieces = [/;/, /;|,\s*(?=§)|\s(?:und|sowie|bzw\.)\s+(?=§)/].map((at) => bracket.split(at).map((x) => x.trim()).filter(Boolean)).find((x) => x.length === numerals.length)
+  if (numerals.length < 2 || !pieces) return null
+  const out: { law: string; paras: string[] }[] = []
+  for (const [i, piece] of pieces.entries()) {
+    const article = articles.find((a) => a.numeral?.toLowerCase() === numerals[i])
+    const printed = PIECE_LAW_RE.exec(piece)?.[1]
+    const paras = headingAddress(piece).paragraphs.flatMap((para) => explanationParaId(para) ?? [])
+    if (!article?.key || !printed || !paras.length) return null
+    const abbreviation = article.clause?.abbreviation
+    if (abbreviation && abbreviation !== printed) return null
+    out.push({ law: article.key, paras })
+  }
+  return out
+}
+
+/** The Artikel an address lists, in its order, a range counted out: „Art. 4 bis 7" → 4, 5, 6, 7. */
+function articleList(address: string): string[] {
+  return [...address.matchAll(ARTICLE_LIST_RE)].flatMap((m) =>
+    m[1]!.split(/,|\bund\b|\bsowie\b/).flatMap((part) => {
+      const [from, to] = part.split(/bis|–|-/).map((x) => x.trim().toLowerCase())
+      if (!to || !/^\d+$/.test(from!) || !/^\d+$/.test(to)) return to ? [from!, to] : [from!]
+      return Array.from({ length: Math.max(0, Number(to) - Number(from) + 1) }, (_, i) => String(Number(from) + i))
+    }),
+  )
+}
 
 /**
  * From where on two law names count as the same, where the passage names no
@@ -275,7 +314,13 @@ export function explanationsByParagraph(
     // A package of several laws and a passage whose law cannot be
     // determined: discard. See the file header. So too a heading over
     // several Artikel (`namesSeveralArticles`): its §§ belong to several laws.
-    if (keyed.length > 1 && (law === null || namesSeveralArticles(passage.heading))) continue
+    // Where it says which § is whose, it stands at each (`paragraphsPerLaw`).
+    if (keyed.length > 1 && namesSeveralArticles(passage.heading)) {
+      if (!passage.text.length) continue
+      for (const own of paragraphsPerLaw(passage.heading, articles) ?? []) for (const para of own.paras) out.push({ law: own.law, para, heading: passage.heading, text: passage.text })
+      continue
+    }
+    if (keyed.length > 1 && law === null) continue
     const paras = passage.paragraphs.flatMap((para) => explanationParaId(para) ?? [])
     above = { article: passage.article, heading: passage.heading, law, paras, items: passage.items.length > 0, printed: new Set(passage.text.length ? paras : []), bare: !passage.text.length }
     if (!passage.text.length) continue
