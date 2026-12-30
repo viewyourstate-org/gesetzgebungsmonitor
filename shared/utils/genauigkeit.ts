@@ -723,12 +723,17 @@ export function genauigkeitArten(r: GenauigkeitRecord = GENAUIGKEIT): Genauigkei
   const stFaults = st.faults?.length ? total(st.faults) : null
   const tgu = r.laender.tgu
   const ls = r.laender.stations
+  const lsPairs = ls.compared + ls.laws.compared
+  const lsMissing = ls.notCompared + ls.laws.notCompared
+  // An open fault of the reader is a breach, read or not (30.12.2026: until then the page said „kein Regelverstoß" over five of them).
+  const lsFaults = ls.hits + ls.acceptedReader
   const landWording = tgu.faults.filter((f) => (LAND_WORDING as readonly string[]).includes(f.key))
   const landOwn = tgu.faults.find((f) => f.key === LAND_OWN_DRAFT[0])!
   const landOther = tgu.faults.find((f) => f.key === LAND_OTHER_DRAFT[0])!
   const landLeft = total(tgu.left)
   const landMarked = tgu.strict.unchecked + tgu.strict.markedHeld
   const landClean = tgu.shown - landMarked
+  const closed = landsClosedDe('der Monitor')
   const landNames = landList(tgu.lands)
   const landsRead = (Object.keys(LAND_NAME) as LandCode[]).filter((c) => (tgu.lands.includes(c) && !LAND_DRAFTS_MISSING.includes(c)) || landsUnmeasured(r).includes(c))
 
@@ -848,7 +853,7 @@ export function genauigkeitArten(r: GenauigkeitRecord = GENAUIGKEIT): Genauigkei
       faults: [
         bar('Ein Satz aus dem Entwurf eines anderen Bundeslandes', [landOther]),
         bar('Ein Satz aus einem anderen Paragraphen desselben Entwurfs', [landOwn]),
-        // Every one of the 201 missed on 30.12.2026 stood at a § that carried the mark without the fault: most of them the Steiermark's.
+        // Every one of the 256 missed on 30.12.2026 stood at a § that carried the mark without the fault: most of them the Steiermark's.
         bar('Ein Wort oder eine Zahl im neuen Text falsch, ein neuer Satz fehlt', landWording, { why: 'Unbemerkt bleibt das an Paragraphen, deren neuer Text sich nicht Wort für Wort prüfen lässt. Sie tragen den Vermerk „nicht geprüft“.' }),
         bar('Ein Satz, der bleibt, ist als gestrichen gezeigt', [tgu.struckKept]),
         bar('Ein Wort, eine Zahl oder ein Verweis im alten Text falsch', tgu.left, { blind: true, why: 'Solche Paragraphen tragen meist keinen Vermerk. Wer den alten Wortlaut zitiert, sieht im verlinkten Dokument des Landes nach.' }),
@@ -870,19 +875,22 @@ export function genauigkeitArten(r: GenauigkeitRecord = GENAUIGKEIT): Genauigkei
       pageName: 'Vergleich der Fassungen',
       against: 'Geprüft mit festen Regeln. Einen dritten Text zum Gegenprüfen gibt es nicht.',
       result: [
-        `${n(ls.compared)} Vergleiche bei ${landList(ls.lands)}, ${breaches(ls.hits)}.${ls.notCompared ? ` ${n(ls.notCompared)} weitere ließen sich nicht lesen.` : ''}`,
-        `${n(ls.withheld)} Anweisungen zeigt der Monitor nicht, weil er den angekündigten Text nicht an seiner Stelle fand. Bei ${n(ls.unread)} steht „Nicht lesbar“.`,
+        `${n(lsPairs)} Vergleiche: ${n(ls.compared)} zu Entwürfen bei ${landList(ls.lands)}, ${n(ls.laws.compared)} auf den Seiten der Landesgesetze bei ${landList(ls.laws.lands)}.${lsMissing ? ` ${n(lsMissing)} weitere kamen nicht zustande, weil ein Dokument nicht abrufbar war oder sich nicht lesen ließ.` : ''}`,
+        lsFaults ? `${breaches(lsFaults)}, alle auf Seiten älterer Landesgesetze.` : 'Kein Regelverstoß.',
+        `Bei den Entwürfen zeigt der Monitor ${n(ls.withheld)} Anweisungen nicht, weil er den angekündigten Text nicht an seiner Stelle fand. Bei ${n(ls.unread)} steht „Nicht lesbar“.`,
       ],
       faults: [],
-      facts: [{ value: n(ls.hits), label: `${ls.hits === 1 ? 'Regelverstoß' : 'Regelverstöße'} in ${n(ls.compared)} Vergleichen` }],
-      factsNote: 'Die Regeln prüfen, ob ein Vergleich in sich stimmt, etwa: Keine Anweisung erscheint doppelt, und keine Kopfzeile eines Dokuments wird als Gesetzestext gelesen.',
-      // Burgenland, Steiermark and Vorarlberg are compared since December 2026; the harness's corpus is older than their readers (30.12.2026).
-      gap: gapDe('outOfScope', [`eine Messung der Vergleiche bei den Bundesländern außer ${landList(ls.lands)}.`, landsClosedDe('der Monitor')].filter(Boolean).join(' ')),
+      facts: [{ value: n(lsFaults), label: `${lsFaults === 1 ? 'Regelverstoß' : 'Regelverstöße'} in ${n(lsPairs)} Vergleichen` }],
+      // Where the open ones stand is said beside the number, or it reads as spread over all comparisons. Read on 30.12.2026: all 21 stand on
+      // four pages of laws from 2018 to 2022, each time over something odd in the document (`landStationsAccepted.json`).
+      factsNote: `Die Regeln prüfen, ob ein Vergleich in sich stimmt, etwa: Keine Anweisung erscheint doppelt, und keine Kopfzeile eines Dokuments wird als Gesetzestext gelesen.${lsFaults ? ' Die Verstöße stehen alle auf Seiten älterer Landesgesetze: Dort erscheint dieselbe Nummer zweimal, weil der Monitor das Dokument an einer ungewöhnlichen Stelle falsch liest.' : ''}`,
+      // No Land the page compares is missing from the figures: the round is refused where a Land's drafts were not reached (`genauigkeitRound.ts`).
+      ...(closed ? { gap: gapDe('outOfScope', closed) } : {}),
       rule:
         'Verglichen werden Entwurf, Regierungsvorlage, Ausschussbericht oder beschlossener Text und Landesgesetzblatt eines Landes, das Landesgesetzblatt gelesen aus dem RIS, alles andere aus den Dokumenten von Land und Landtag. Wie beim Bund gibt es keine dritte Fassung. Geprüft wird, dass kein Vergleich eine Anweisung doppelt zeigt, eine Kopfzeile des Dokuments als Text liest oder einen Teil einer Anweisung als eigene, neue Anweisung meldet; und ob eine Anweisung den Text, den sie ankündigt – etwa eine Zeile einer Tabelle –, in beiden Dokumenten an ihrer Stelle trägt.',
       measured: [
-        `${n(ls.compared)} Vergleiche: ${ls.hits ? `${n(ls.hits)} Verstöße gegen diese Regeln` : 'kein Verstoß gegen diese Regeln'}.${ls.accepted ? ` ${n(ls.accepted)} Stellen sehen aus wie ein Verstoß und sind einzeln gelesen: ${n(ls.accepted - ls.acceptedReader)} stehen so in den Dokumenten, ${n(ls.acceptedReader)} sind ein noch offener Lesefehler des Monitors.` : ''}`,
-        `Bei ${n(ls.withheld)} Anweisungen in ${n(ls.withheldPairs)} Vergleichen fand der Monitor den angekündigten Text in einem der beiden Dokumente nicht an seiner Stelle; sie stehen als „nicht gezeigt“ beim Gesetz. Bei ${n(ls.unread)} in ${n(ls.unreadPairs)} Vergleichen fehlt er in beiden; verglichen ist dort der Rest der Anweisung, und „Nicht lesbar“ sagt es.`,
+        `${n(lsPairs)} Vergleiche${ls.accepted ? '' : ', kein Verstoß gegen diese Regeln'}.${ls.accepted ? ` ${n(ls.accepted)} Stellen sehen aus wie ein Verstoß und sind einzeln gelesen: ${n(ls.accepted - ls.acceptedReader)} stehen so in den Dokumenten, ${n(ls.acceptedReader)} sind noch offene Lesefehler des Monitors und zählen als Regelverstoß.` : ''}`,
+        `In den Vergleichen zu Entwürfen: Bei ${n(ls.withheld)} Anweisungen in ${n(ls.withheldPairs)} Vergleichen fand der Monitor den angekündigten Text in einem der beiden Dokumente nicht an seiner Stelle; sie stehen als „nicht gezeigt“ beim Gesetz. Bei ${n(ls.unread)} in ${n(ls.unreadPairs)} Vergleichen fehlt er in beiden; verglichen ist dort der Rest der Anweisung, und „Nicht lesbar“ sagt es.`,
       ],
       missed: [
         `Liest der Monitor dasselbe Wort in beiden Dokumenten gleich falsch, bemerkt das niemand. Denselben Text aus zwei Quellen hat die Messung nur in Oberösterreich, als Ausschusstext und Landesgesetzblatt: in ${n(ls.nullComparison.units)} Textteilen ${n(ls.nullComparison.residues)} Unterschiede, ${n(ls.nullComparison.substantive)} davon als Änderung gezeigt.`,

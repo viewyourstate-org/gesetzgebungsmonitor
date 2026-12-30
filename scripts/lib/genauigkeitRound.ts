@@ -155,11 +155,13 @@ type LandGuardRecord = Stamped & {
   /** Kärnten stands apart: its comparison is shown without the draft rules. */
   kaernten?: { shownChangedOrNew: number; withheld: number }
 }
-type LandStationsRecord = Stamped & Omit<GenauigkeitRecord['laender']['stations'], 'lands' | 'notCompared' | 'acceptedReader' | 'nullComparison'> & {
+type LandStationsRecord = Stamped & Omit<GenauigkeitRecord['laender']['stations'], 'lands' | 'laws' | 'notCompared' | 'acceptedReader' | 'nullComparison'> & {
   stale: number
   breaches?: number
   acceptedReader?: number
   lands?: Record<string, { uncached?: number; requested: number; compared: number; unavailable: number; missing: number; errored: number }>
+  /** The comparisons on the Land laws' pages: `hits` and `accepted` count them too. */
+  lawPages?: { lands: Record<string, { offered: number }>; pairs: number; compared: number; unavailable: number; missing: number; errored: number }
   mutations?: { misses?: unknown[] }
   nullComparison?: { units: number; residues: number; substantive: number; came: number; went: number }
 }
@@ -392,6 +394,10 @@ export function buildGenauigkeitRecord(readRecord: RoundReader, options: RoundOp
     if (c.uncached) refusals.push(`land-st/summary.json: ${c.uncached} drafts of ${land} have no answer in the cache: run harness:land-population`)
     if (c.missing || c.errored || c.compared + c.unavailable !== c.requested) refusals.push(`land-st/summary.json: ${land} compared ${c.compared} of ${c.requested} pairs (${c.unavailable} not readable, ${c.missing} missing, ${c.errored} failed)`)
   }
+  // On 30.12.2026 a round without network left 136 of 259 of these out, and said nothing.
+  const laws = landStations.lawPages
+  if (!laws) refusals.push('land-st/summary.json does not count the comparisons on the laws\' pages (no "lawPages")')
+  else if (laws.missing || laws.errored || laws.compared + laws.unavailable !== laws.pairs) refusals.push(`land-st/summary.json: the laws' pages compared ${laws.compared} of ${laws.pairs} pairs (${laws.unavailable} not readable, ${laws.missing} missing, ${laws.errored} failed)`)
   if (landGuard.strict?.noWordCompared === undefined) refusals.push('land-guard/summary.json does not count the §§ held with no word compared (no "noWordCompared")')
   // The harness counts its verdicts over the §§ compared, the page over the §§ shown: one the older rule withholds is unchecked and not shown (Steiermark, 30.12.2026).
   const landUnchecked = landGuard.shown - (landGuard.strict?.held ?? 0)
@@ -469,6 +475,7 @@ export function buildGenauigkeitRecord(readRecord: RoundReader, options: RoundOp
         acceptedReader: landStations.acceptedReader ?? 0,
         notCompared: landStations.pairs - landStations.compared,
         lands: Object.entries(landStations.lands!).filter(([, c]) => c.compared > 0).map(([land]) => land),
+        laws: { compared: laws!.compared, notCompared: laws!.pairs - laws!.compared, lands: Object.entries(laws!.lands).filter(([, l]) => l.offered > 0).map(([land]) => land) },
         nullComparison: { units: landStations.nullComparison?.units ?? 0, residues: landStations.nullComparison?.residues ?? 0, substantive: landStations.nullComparison?.substantive ?? 0 },
         withheld: landStations.withheld,
         withheldPairs: landStations.withheldPairs,

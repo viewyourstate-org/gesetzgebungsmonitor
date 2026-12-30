@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import landStationsAccepted from '../scripts/harness/landStationsAccepted.json'
 import type { GenauigkeitRecord } from '../shared/types'
 import { formatNumberDe } from '../shared/utils/format'
 import {
@@ -265,7 +266,7 @@ describe('genauigkeitArten', () => {
     const zero: GenauigkeitRecord = structuredClone(GENAUIGKEIT)
     zero.lesefassung.bench = { ...zero.lesefassung.bench, shown: 10, identical: 10, invented: 0, incomplete: 0, otherwise: 0 }
     zero.stations = { ...zero.stations, breaches: 0, nullSubstantive: 0 }
-    zero.laender.stations = { ...zero.laender.stations, hits: 0, accepted: 0 }
+    zero.laender.stations = { ...zero.laender.stations, hits: 0, accepted: 0, acceptedReader: 0 }
     const all = lines(zero).join(' ')
     expect(all).toContain('sind 10 Wort für Wort das Gesetz. Ein Wort, das nicht im Gesetz steht, hat keiner.')
     expect(all).toContain('keiner verletzt diese Regeln')
@@ -612,9 +613,30 @@ describe('the Länder and the rules, named (24.11.2026)', () => {
     expect(land.gap).not.toMatch(/Kärnten|Tirol/)
   })
 
-  it('names at the stations which Länder the round compared', () => {
+  it('names at the stations which Länder the round compared, and the ones no longer read', () => {
     const land = genauigkeitArten().at(-1)!
-    expect(land.gap).toBe('Nicht im Monitor: eine Messung der Vergleiche bei den Bundesländern außer Oberösterreich und Salzburg. Die Entwürfe aus Kärnten und die Gesetzesentwürfe aus Tirol liest der Monitor nicht mehr.')
+    expect(land.result[0]).toContain(' zu Entwürfen bei Burgenland, Oberösterreich, Salzburg, Steiermark und Vorarlberg, ')
+    expect(land.result[0]).toContain(' auf den Seiten der Landesgesetze bei Oberösterreich und Salzburg.')
+    expect(land.gap).toBe('Nicht im Monitor: Die Entwürfe aus Kärnten und die Gesetzesentwürfe aus Tirol liest der Monitor nicht mehr.')
+  })
+
+  it('counts an open fault of the reader as a breach, over the drafts and the laws\' pages together', () => {
+    const r: GenauigkeitRecord = structuredClone(GENAUIGKEIT)
+    r.laender.stations = { ...r.laender.stations, compared: 10, notCompared: 1, accepted: 7, acceptedReader: 4, laws: { compared: 5, notCompared: 2, lands: ['ooe'] } }
+    const land = genauigkeitArten(r).at(-1)!
+    expect(land.facts).toEqual([{ value: '4', label: 'Regelverstöße in 15 Vergleichen' }])
+    expect(land.result.join(' ')).toMatch(/ 3 weitere kamen nicht zustande.* 4 Regelverstöße, /)
+    expect(land.factsNote).toContain(' Die Verstöße stehen alle auf Seiten älterer Landesgesetze: ')
+    expect(land.measured[0]).toBe('15 Vergleiche. 7 Stellen sehen aus wie ein Verstoß und sind einzeln gelesen: 3 stehen so in den Dokumenten, 4 sind noch offene Lesefehler des Monitors und zählen als Regelverstoß.')
+    r.laender.stations = { ...r.laender.stations, accepted: 0, acceptedReader: 0 }
+    expect(genauigkeitArten(r).at(-1)!.result).toContain('Kein Regelverstoß.')
+    expect(genauigkeitArten(r).at(-1)!.factsNote).not.toContain('Verstöße')
+  })
+
+  it('says where the open faults stand only as long as the read list agrees: a law\'s page, a number twice', () => {
+    const open = Object.entries(landStationsAccepted.accepted).filter(([, why]) => why.includes('vom Leser nicht aufgefangen')).map(([key]) => key)
+    expect(open).toHaveLength(GENAUIGKEIT.laender.stations.acceptedReader)
+    expect(open.filter((key) => !/^#dup \| [a-z]+-lgbl\//.test(key))).toEqual([])
   })
 
   it('says under every „Regelverstöße" what the rules check', () => {

@@ -247,6 +247,12 @@ export interface GenauigkeitRecord {
       notCompared: number
       /** The Länder with at least one pair compared. */
       lands: string[]
+      /**
+       * The same rules over the comparisons on the pages of the Land laws
+       * (30.12.2026: until then the page did not say that `accepted` and
+       * `hits` count both). `withheld` and `unread` are the drafts' alone.
+       */
+      laws: { compared: number; notCompared: number; lands: string[] }
       /** Oberösterreich's committee text against its Landesgesetzblatt, the Länder's one null comparison. */
       nullComparison: { units: number; residues: number; substantive: number }
       /** Instructions withheld because one side did not read the text they announce. */

@@ -1,19 +1,19 @@
 {
   "date": "2026-12-30",
-  "commit": "333cc833",
+  "commit": "08d0e39b",
   "gp": "XXVIII",
   "lesefassung": {
     "bench": {
       "bgbl": 248,
       "laws": 865,
-      "checked": 6308,
+      "checked": 6310,
       "shown": 1029,
       "identical": 1027,
       "invented": 1,
       "incomplete": 0,
       "otherwise": 1,
       "ungated": {
-        "shown": 5015,
+        "shown": 5016,
         "identical": 4852
       },
       "witnessed": {
@@ -243,18 +243,18 @@
     ]
   },
   "laender": {
-    "listFetchedAt": "2026-11-04T14:24:46.791Z",
+    "listFetchedAt": "2026-12-30T14:46:50.394Z",
     "tgu": {
-      "withheldAll": 694,
+      "withheldAll": 795,
       "kaernten": {
         "shown": 0
       },
       "left": [
-        { "key": "Zahl links", "tried": 1433, "caught": 734 },
-        { "key": "Wort links", "tried": 1665, "caught": 899 },
-        { "key": "Verweis links", "tried": 854, "caught": 320 }
+        { "key": "Zahl links", "tried": 1677, "caught": 850 },
+        { "key": "Wort links", "tried": 1953, "caught": 957 },
+        { "key": "Verweis links", "tried": 1018, "caught": 335 }
       ],
-      "struckKept": { "key": "Satz gestrichen", "tried": 1325, "caught": 1307 },
+      "struckKept": { "key": "Satz gestrichen", "tried": 1579, "caught": 1538 },
       "lands": [
         "ooe",
         "sbg",
@@ -262,47 +262,58 @@
         "vbg",
         "w"
       ],
-      "documents": 116,
-      "compared": 2334,
-      "shown": 2198,
+      "documents": 143,
+      "compared": 2805,
+      "shown": 2655,
       "strict": {
-        "held": 2081,
-        "differs": 135,
-        "unchecked": 117,
-        "onlyStruck": 106,
-        "noWordCompared": 162,
-        "markedHeld": 64
+        "held": 2508,
+        "differs": 149,
+        "unchecked": 147,
+        "onlyStruck": 123,
+        "noWordCompared": 188,
+        "markedHeld": 104
       },
-      "judged": 1027,
-      "found": 1024,
+      "judged": 1248,
+      "found": 1245,
       "faults": [
-        { "key": "R-neu", "tried": 2185, "caught": 2089 },
-        { "key": "R-fremd", "tried": 2169, "caught": 2124 },
-        { "key": "Zahl", "tried": 1071, "caught": 1004 },
-        { "key": "Wort", "tried": 1788, "caught": 1690 },
-        { "key": "Satz weg", "tried": 416, "caught": 380 }
+        { "key": "R-neu", "tried": 2641, "caught": 2526 },
+        { "key": "R-fremd", "tried": 2626, "caught": 2576 },
+        { "key": "Zahl", "tried": 1348, "caught": 1263 },
+        { "key": "Wort", "tried": 2173, "caught": 2047 },
+        { "key": "Satz weg", "tried": 505, "caught": 460 }
       ]
     },
     "stations": {
-      "pairs": 270,
-      "compared": 269,
+      "pairs": 576,
+      "compared": 570,
       "hits": 0,
-      "accepted": 19,
-      "acceptedReader": 5,
-      "notCompared": 1,
+      "accepted": 56,
+      "acceptedReader": 21,
+      "notCompared": 6,
       "lands": [
+        "bgld",
         "ooe",
-        "sbg"
+        "sbg",
+        "stmk",
+        "vbg"
       ],
-      "nullComparison": {
-        "units": 519,
-        "residues": 45,
-        "substantive": 34
+      "laws": {
+        "compared": 595,
+        "notCompared": 35,
+        "lands": [
+          "ooe",
+          "sbg"
+        ]
       },
-      "withheld": 17,
-      "withheldPairs": 15,
-      "unread": 189,
-      "unreadPairs": 79
+      "nullComparison": {
+        "units": 663,
+        "residues": 45,
+        "substantive": 35
+      },
+      "withheld": 42,
+      "withheldPairs": 31,
+      "unread": 327,
+      "unreadPairs": 144
     }
   },
   "unheld": [
