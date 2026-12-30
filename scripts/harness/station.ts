@@ -115,7 +115,7 @@ import { carriesDraft, draftsCarriedBy } from '../../shared/utils/motionPath'
 import { EBR_DOKTYP, bundlesOtherDrafts, extractBgblLink, findBundesratObjection, findComparisonRvLink, findRvLinks, lawOfEbr, parseStages } from '../../server/utils/parliament/detailJson'
 import { mapDraftRow } from '../../server/utils/parliament/list81'
 import { dedupeMeRows, joinRisToMe, toMeListRows } from '../../server/utils/ris/risJoin'
-import { segmentUnits, withQuotedLines, type LawUnit } from '../../server/utils/lawtext/lawUnits'
+import { stationUnits, type LawUnit } from '../../server/utils/lawtext/lawUnits'
 import { parseParliamentHtml } from '../../server/utils/lawtext/parliamentHtml'
 import { parseRisXml } from '../../server/utils/lawtext/risXml'
 import { htmlBodyText, readerLoss, risBodyText, type ReaderLoss } from '../lib/readerCensus'
@@ -220,7 +220,7 @@ async function readUnits(doc: string, url: string, kind: 'html' | 'xml'): Promis
   const raw = kind === 'html' ? await getHtml(url) : await getText(url)
   const blocks = kind === 'html' ? parseParliamentHtml(raw) : parseRisXml(raw)
   if (zensus && !readerLosses.some((r) => r.url === url)) readerLosses.push({ doc, url, ...readerLoss(kind === 'html' ? htmlBodyText(raw) : risBodyText(raw), blocks) })
-  return withQuotedLines(segmentUnits(blocks))
+  return stationUnits(blocks)
 }
 
 /**

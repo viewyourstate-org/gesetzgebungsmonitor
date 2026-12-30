@@ -763,6 +763,55 @@ describe('an instruction shows every line it quotes (30.12.2026)', () => {
   })
 })
 
+describe('an Artikel of a package that is a provision itself (30.12.2026)', () => {
+  // It holds no § and no instruction: the comparison dropped it, or numbered
+  // it by the Artikel its first words cite.
+  const artikel = (n: string, title: string | null, ...text: string[]) =>
+    `<p class=41UeberschrG1>Artikel ${n}</p>${title ? `<p class=43UeberschrG2>${title}</p>` : ''}${text.join('')}`
+  const abs = (t: string, gld = '') => `<p class=51Abs>${gld ? `<span class=991GldSymbol>${gld}</span> ` : ''}${t}</p>`
+  const law = artikel('1', '&Auml;nderung des Strafgesetzbuches', '<p class=23SatznachNovao>Das Strafgesetzbuch, BGBl. Nr. 60/1974, wird wie folgt ge&auml;ndert:</p>', '<p class=21NovAo1>1. In &sect; 74 Abs. 1 wird das Wort &bdquo;alt&ldquo; durch das Wort &bdquo;neu&ldquo; ersetzt.</p>')
+  const pack = (...rest: string[]) => parseLawUnits(`<html><body><p class=11Titel>Strafgesetznovelle 2023</p>${law}${rest.join('')}</body></html>`)
+
+  it('stands in the comparison under its own number, with the date that moved', () => {
+    // 244/ME XXVII: 1. Juni → 1. September 2023, shown nowhere.
+    const inForce = (date: string) => artikel('2', 'Inkrafttreten', abs(`(1) Art. 1 in der Fassung des Bundesgesetzes BGBl. I Nr. xxx/2023 tritt mit ${date} 2023 in Kraft.`), abs('(2) Die Bundesministerin f&uuml;r Justiz hat die Anwendung zu evaluieren.'))
+    const { units } = diffLawPackage(pack(inForce('1. Juni')), pack(inForce('1. September')))
+    expect(units.map((u) => [u.article, u.id, u.change])).toEqual([['Änderung des Strafgesetzbuches', 'Z1', 'unchanged'], ['Inkrafttreten', 'Art.2', 'changed']])
+    expect(units[1]!.segments!.filter((s) => s.type !== 'equal')).toEqual([{ type: 'removed', text: 'Juni' }, { type: 'inserted', text: 'September' }])
+    expect(units[1]!.toText).toContain('(2) Die Bundesministerin für Justiz')
+  })
+
+  it('keeps its number and its first words where they cite another Artikel', () => {
+    // 253/ME XXVII stood on the page as „Art. 1in" — „der Fassung des Bundesgesetzes …".
+    const [, me] = pack(artikel('2', 'Inkrafttreten', abs('in der Fassung des Bundesgesetzes BGBl. I Nr. xxx/2023 tritt mit 1. Juni 2023 in Kraft.', 'Art. 1')))
+    const [, rv] = pack(artikel('2', 'Inkrafttreten', abs('der Fassung des Bundesgesetzes BGBl. I Nr. xxx/2023 tritt mit 1. Juni 2023 in Kraft.', 'Art. 1 in')))
+    expect(me).toMatchObject({ id: 'Art.2', text: 'Art. 1 in der Fassung des Bundesgesetzes BGBl. I Nr. xxx/2023 tritt mit 1. Juni 2023 in Kraft.' })
+    expect(rv).toMatchObject({ id: 'Art.2', text: me!.text })
+  })
+
+  it('leaves the Artikel of a law that is divided into Artikel', () => {
+    const units = pack(artikel('2', 'Bundesverfassungsgesetz &uuml;ber etwas', abs('(1) Eins.', 'Art. 1.'), abs('(1) Zwei.', 'Art. 2.')))
+    expect(units.map((u) => [u.id, u.text])).toEqual([['Z1', units[0]!.text], ['Art.1', '(1) Eins.'], ['Art.2', '(1) Zwei.']])
+  })
+
+  it('makes no unit of a note, of an amendment it cannot read, or in a text without any unit', () => {
+    expect(pack(artikel('2', '&Auml;nderung der Strafprozessordnung', abs('(Zu dieser &Auml;nderung wurde bereits ein Begutachtungsverfahren durchgef&uuml;hrt.)')))).toHaveLength(1)
+    expect(pack(artikel('2', '&Auml;nderung der Strafprozessordnung', '<p class=23SatznachNovao>Die Strafprozessordnung, BGBl. Nr. 631/1975, wird wie folgt ge&auml;ndert:</p>', abs('Nach dem Anhang wird etwas angef&uuml;gt.')))).toHaveLength(1)
+    expect(parseLawUnits(`<html><body>${artikel('1', 'Genehmigung', abs('Der Abschluss wird genehmigt.'))}</body></html>`)).toEqual([])
+  })
+
+  it('is named as no law where only one text carries it, and shown', () => {
+    const hint = artikel('2', 'Umsetzungshinweis', abs('Mit Art. 1 dieses Bundesgesetzes wird die Richtlinie (EU) 2019/2121 umgesetzt.'))
+    const untitled = artikel('3', null, abs('Dieses Gesetz tritt mit 1. J&auml;nner 2027 in Kraft.'))
+    const added = diffLawPackage(pack(), pack(hint, untitled), { keepAddedLaws: true })
+    expect(added.addedLaws).toEqual([])
+    expect(added.units.map((u) => [u.id, u.change])).toEqual([['Z1', 'unchanged'], ['Art.2', 'inserted'], ['Art.3', 'inserted']])
+    // A repeal is about a law, and is named with the others.
+    const repeal = artikel('2', 'Aufhebung des Notarversicherungsgesetzes 1972', abs('Das Notarversicherungsgesetz 1972 tritt au&szlig;er Kraft.'))
+    expect(diffLawPackage(pack(), pack(repeal)).lawsOnlyInTo).toEqual([{ article: 'Aufhebung des Notarversicherungsgesetzes 1972', units: 1 }])
+  })
+})
+
 describe('the law named inside a draft title that carries no Artikel (27.09.2026)', () => {
   const u = (article: string | null, id: string, articleNumber: string | null = null): LawUnit => ({
     article,

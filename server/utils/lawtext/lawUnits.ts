@@ -705,12 +705,79 @@ export function withQuotedLines(units: readonly LawUnit[]): LawUnit[] {
   })
 }
 
-/** A station's text as the § comparison reads it: Parliament's HTML. */
+/** What an Artikel without a § says is text of these kinds; its heading names it. */
+const ARTICLE_TEXT = new Set<TextBlock['kind']>(['abs', 'ziff', 'other'])
+/** „(Zum Entwurf einer Änderung … wurde bereits … ein Begutachtungsverfahren durchgeführt.)": a note, no law. */
+const NOTE_RE = /^\([^()]*\)$/
+
+/** Whether a unit was opened by an Artikel its sentence cites („Art. 1" | „in der Fassung … tritt … in Kraft."), not by one that divides the law („Art. 1a." | „(1) Das Verbringen …"). */
+function opensOnCitation(u: LawUnit): boolean {
+  const { gld, text } = u.blocks[0]!
+  return u.articleNumber !== null && /^Art/i.test(gld ?? '') && (!/\.\s*$/.test(gld!) || /^\p{Ll}/u.test(text))
+}
+
+/**
+ * The units with the Artikel of a package that is a provision itself:
+ * „Artikel 2 – Inkrafttreten", „Artikel 10 – Aufhebung des Notarversicherungs-
+ * gesetzes 1972". It holds no § and no instruction, so `segmentUnits` makes
+ * no unit of it, and the comparison of two stations dropped it without a word:
+ * the Strafgesetznovelle's 1. Juni that became 1. September 2023 (244/ME
+ * XXVII), the Untersuchungshaft reform's „XX.XX.XX" that became 1. März 2023
+ * (128/ME). It stands under its own number, „Art. 2", where the text has it.
+ *
+ * Where its sentence opens on an Artikel it cites, `segmentUnits` took that
+ * one for the unit's number and off its text: Artikel 2 stood on the page as
+ * „Art. 1in — der Fassung des Bundesgesetzes … tritt mit 1. September 2023 in
+ * Kraft" (253/ME XXVII).
+ *
+ * Not an Artikel that changes a law and whose instructions could not be read,
+ * and not in a text that holds no unit at all: that one the page refuses, and
+ * says so.
+ */
+function withOwnArticles(blocks: readonly TextBlock[], units: readonly LawUnit[]): LawUnit[] {
+  if (!units.length) return [...units]
+  const cited = new Set(units.filter(opensOnCitation).map((u) => u.articleNumber))
+  for (const u of units) if (!opensOnCitation(u)) cited.delete(u.articleNumber)
+  const out = units.filter((u) => !cited.has(u.articleNumber))
+  const numbers = blocks.filter((b) => b.kind === 'article').map((b) => b.text)
+  const held = new Set(out.map((u) => u.articleNumber))
+  let at = -1
+  let headings: string[] = []
+  let own: TextBlock[] = []
+  const close = (): void => {
+    const number = numbers[at]
+    const text = own.map((b) => b.text).join(' ')
+    if (number === undefined || held.has(number) || !text || NOTE_RE.test(text) || own.some((b) => PROMULGATION_RE.test(b.text))) return
+    const title = headings.find((h) => !isQualifierLine(h)) ?? null
+    const later = new Set(numbers.slice(at + 1))
+    const behind = out.findIndex((u) => u.articleNumber !== null && later.has(u.articleNumber))
+    held.add(number)
+    out.splice(behind < 0 ? out.length : behind, 0, { article: title ?? number, articleNumber: number, id: normalizeGld(number), heading: null, quotedHeadings: [], text, blocks: own, stammnorm: null })
+  }
+  for (const b of blocks) {
+    if (b.kind === 'article') {
+      close()
+      at++
+      headings = []
+      own = []
+    } else if (b.kind === 'section' && !own.length) headings.push(b.text)
+    else if (ARTICLE_TEXT.has(b.kind) && b.text.trim()) own.push(b.gld ? { ...b, gld: null, text: `${b.gld} ${b.text}` } : b)
+  }
+  close()
+  return out
+}
+
+/** A station's text as the § comparison reads it, from its blocks. */
+export function stationUnits(blocks: readonly TextBlock[]): LawUnit[] {
+  return withOwnArticles(blocks, withQuotedLines(segmentUnits(blocks)))
+}
+
+/** The same from Parliament's HTML. */
 export function parseLawUnits(html: string): LawUnit[] {
-  return withQuotedLines(segmentUnits(parseParliamentHtml(html)))
+  return stationUnits(parseParliamentHtml(html))
 }
 
 /** The same from RIS's XML. */
 export function parseLawUnitsFromRis(xml: string): LawUnit[] {
-  return withQuotedLines(segmentUnits(parseRisXml(xml)))
+  return stationUnits(parseRisXml(xml))
 }

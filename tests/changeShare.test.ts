@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ownChangeShare } from '../shared/utils/changeShare'
+import { isNovelleUnits, ownChangeShare } from '../shared/utils/changeShare'
 
 describe('ownChangeShare', () => {
   it('counts the draft units the later text changed or dropped, editorial changes not', () => {
@@ -15,5 +15,20 @@ describe('ownChangeShare', () => {
 
   it('has no share without units of the draft', () => {
     expect(ownChangeShare({ unchanged: 0, changed: 0, editorial: 0, removed: 0 })).toBeNull()
+  })
+})
+
+describe('isNovelleUnits', () => {
+  const of = (...ids: string[]) => isNovelleUnits(ids.map((id) => ({ id })))
+
+  it('holds for instructions, and for a package whose in-force Artikel stands beside them', () => {
+    expect(of('Z1', 'Z2')).toBe(true)
+    expect(of('Z1', 'Art.2')).toBe(true)
+  })
+
+  it('does not hold for §§, for a law divided into Artikel, or for nothing', () => {
+    expect(of('Z1', '§1')).toBe(false)
+    expect(of('Art.1', 'Art.2')).toBe(false)
+    expect(of()).toBe(false)
   })
 })

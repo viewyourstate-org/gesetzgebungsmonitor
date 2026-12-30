@@ -88,6 +88,7 @@
  */
 import type { LawDiffUnit, ReasoningDiffEntry, ReasoningGap } from '../../../shared/types'
 import { diffUnitKey } from '../../../shared/utils/diffKey'
+import { isArticleId } from '../../../shared/utils/changeShare'
 import { displayId, isParagraphUnit } from '../../../shared/utils/unitName'
 import { asChanges, changesOf } from '../diff/lawDiff'
 import { diffTokens, isEditorialChange, renumberingOf, sameWording } from '../diff/wordDiff'
@@ -1054,6 +1055,8 @@ function paragraphPassages(side: ZifferSide, unit: LawDiffUnit, ambiguous: Reado
  * (`instructionParagraphs`). Read from that side's own text.
  */
 function unitParagraphIds(unit: LawDiffUnit, side: Side): Set<string> {
+  // An Artikel that is a provision itself amends none of the §§ it cites.
+  if (isArticleId(unit.id)) return new Set()
   const line = (side === 'after' ? unit.toText ?? unit.fromText : unit.fromText ?? unit.toText) ?? unit.heading ?? ''
   const ids = new Set<string>()
   // And every § the instruction's own sentence names before its colon:

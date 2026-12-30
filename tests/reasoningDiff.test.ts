@@ -1215,6 +1215,14 @@ describe('compareReasoning — die Zeile auch außerhalb des Ziffer-Joins (19.11
     expect(compareReasoning(units, before, after).gaps).toEqual({ 'Neues Gesetz|§30|changed': 'missingBoth' })
   })
 
+  it('behauptet kein Fehlen für einen Artikel, der selbst Vorschrift ist (153/ME XXVI Art. 5)', () => {
+    // Its text cites § 115, and neither document heads a passage with it.
+    const units = [z('Z1', 'Z1', 'In § 3 Abs. 1 wird "a" durch "b" ersetzt.'), z('Art.5', 'Art.5', '§ 115 Jurisdiktionsnorm in der Fassung des Bundesgesetzes BGBl. I Nr. 61/2019 tritt mit 1. Jänner 2019 in Kraft.')]
+    const both = erl('Zu § 3:', 'Klarstellung.')
+
+    expect(compareReasoning(units, both, both).gaps).toEqual({ 'Gesetz|Art.5|changed': 'unread' })
+  })
+
   it('behauptet kein Fehlen, wo die eine Seite die Passage der anderen unter einer anderen Nummer führt (49/ME XXVIII PolWG § 11)', () => {
     const units = [para('§10', '§10', 'Mit der Vollziehung dieses Bundesgesetzes ist … betraut.'), para('§11', '§11', 'Die §§ 1 bis 10 treten mit 10. Oktober 2025 in Kraft.')]
     const before = erl('Zu § 10:', 'Die Verordnung gilt vollumfänglich ab dem 10. Oktober 2025 unmittelbar in jedem Mitgliedstaat.')

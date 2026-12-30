@@ -43,12 +43,16 @@ export function ownChangeShare(stats: ChangeCounts): { changed: number; own: num
 /** Whether a unit is an instruction of a Novelle, by the id `lawUnits.ts` builds for one (`Z${n}`). */
 export const isInstructionId = (id: string): boolean => /^Z\d/.test(id)
 
+/** Whether a unit is an Artikel of its text, by the id `lawUnits.ts` builds for one (`Art.${n}`): law text, as a § is, and no instruction. */
+export const isArticleId = (id: string): boolean => id.startsWith('Art.')
+
 /**
  * Whether the counted units are Änderungsanordnungen: an Änderungsanordnung
  * is an „Änderung" in the page's words (30.09.2026), a § of a new law a
  * Paragraph. A Novelle has no §§ of its own; its units are the numbered
- * amendment instructions (`Z 1`, `Z 2`, …).
+ * amendment instructions (`Z 1`, `Z 2`, …), and beside them, in a package,
+ * an Artikel that is a provision itself („Art. 2", Inkrafttreten).
  */
 export function isNovelleUnits(units: readonly { id: string }[]): boolean {
-  return units.length > 0 && units.every((u) => isInstructionId(u.id))
+  return units.some((u) => isInstructionId(u.id)) && units.every((u) => isInstructionId(u.id) || isArticleId(u.id))
 }

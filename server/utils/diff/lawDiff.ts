@@ -35,7 +35,7 @@ import { sameStammnormCited, type BgblCitation } from '../lawtext/bgblCitation'
 import { instructionParagraphs } from '../lawtext/instructionAddress'
 import { addressOf, exactPlaceOf, instructionLine, isAboutContents, paragraphAddressed, placePutIn } from './instructionPlace'
 import { compareWords, diffTokens, isAddressOnlyDifference, isEditorialChange, renumberingOf, sameWording, tokenSimilarity, type DiffOptions, type TokenDiff } from './wordDiff'
-import { isInstructionId } from '../../../shared/utils/changeShare'
+import { isArticleId, isInstructionId } from '../../../shared/utils/changeShare'
 import { PARAGRAPH_NUMBER } from '../../../shared/utils/paragraphNumber'
 
 // ---------------------------------------------------------------------------
@@ -794,11 +794,12 @@ export interface LawPackageDiff {
 /**
  * An Artikel that enters no law but the package's own commencement —
  * „Inkrafttreten", „Inkrafttreten des Art. 119", „Inkrafttretens- und
- * Übergangsbestimmungen". Measured over GP XXVI–XXVIII: 20 of 2.260
+ * Übergangsbestimmungen" — or a note on the package: „Umsetzungshinweis",
+ * „Anpassungsbestimmungen", „Notifikation". Measured over GP XXVI–XXVIII: 20 of 2.260
  * one-sided package entries were these, every one a single unit, and the
  * note counted each as „ein Gesetz, das in diesem Entwurf nicht vorkommt".
  */
-const COMMENCEMENT_ARTICLE = /^(?:artikel\s+\S+\s+)?(?:inkrafttreten|inkrafttretens-|schlussbestimmung|übergangsbestimmung)/i
+const COMMENCEMENT_ARTICLE = /^(?:artikel\s+\S+\s+)?(?:inkrafttreten|inkrafttretens-|schlussbestimmung|übergangsbestimmung|anpassungsbestimmung|umsetzungshinweis|umsetzung von richtlinien|notifikation)|und umsetzungshinweis$/i
 
 // --- Measured surface: exported for tests and harness scripts, not for the app. ---
 /** An Artikel `lawsOf` leaves out of the one-sided law lists (`COMMENCEMENT_ARTICLE`) — exported for the harness that counts them. */
@@ -806,11 +807,15 @@ export function isCommencementArticle(article: string): boolean {
   return COMMENCEMENT_ARTICLE.test(normalizeText(article).trim())
 }
 
+/** Whether a unit stands in an Artikel that enters no law: by its title, or because it is a provision itself and prints none („Artikel II" — „Dieses Gesetz tritt mit 1. Jänner 2027 in Kraft.", 153/ME XXVIII). */
+const entersNoLaw = (u: LawUnit): boolean =>
+  u.article !== null && (isCommencementArticle(u.article) || (isArticleId(u.id) && u.article === u.articleNumber))
+
 /** Units of articles the other side does not have, counted per law. */
 function lawsOf(units: readonly LawUnit[], keep: (article: string) => boolean): LawPackageEntry[] {
   const counts = new Map<string, number>()
   for (const u of units) {
-    if (u.article === null || keep(u.article) || isCommencementArticle(u.article)) continue
+    if (u.article === null || keep(u.article) || entersNoLaw(u)) continue
     counts.set(u.article, (counts.get(u.article) ?? 0) + 1)
   }
   return [...counts].map(([article, n]) => ({ article, units: n }))
@@ -872,7 +877,7 @@ export function diffLawPackage(
   // it is shown, new or removed (21.11.2026): 150/ME XXVII's „Inkrafttreten",
   // „neu" from draft to Vorlage, stood nowhere from draft to Plenum.
   const noSentence = keepAddedLaws || onlyInTo.length === 0
-  const shownCommencement = (u: LawUnit) => noSentence && u.article !== null && isCommencementArticle(u.article)
+  const shownCommencement = (u: LawUnit) => noSentence && entersNoLaw(u)
   const keepFrom = (u: LawUnit) => keepDroppedLaws || u.article === null || pairedFrom.has(u.article) || shownCommencement(u)
   const keepTo = (u: LawUnit) => keepAddedLaws || u.article === null || pairedTo.has(u.article) || shownCommencement(u)
   return {
