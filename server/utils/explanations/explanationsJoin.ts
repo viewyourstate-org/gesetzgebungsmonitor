@@ -23,6 +23,7 @@
 import type { DraftArticle } from '../lawtext/draftArticles'
 import type { ExplanationsDocument } from './risExplanations'
 import { articleNameTokens, jaccardSimilarity } from '../lawtext/lawNames'
+import { numberedItems } from './risExplanations'
 // Relative rather than through `#shared`: this module is pure so vitest and
 // the measuring scripts run it directly — as `diff/lawDiff.ts` does.
 import { explanationParaId } from '../../../shared/utils/explanationKey'
@@ -185,7 +186,8 @@ function explainedBy(sub: string, above: { heading: string; paras: readonly stri
  * printed then, and only then. The rule is that of the comparison
  * (`ownedPassages` in `reasoningDiff.ts`), and stricter with a bare „Zu Z
  * 3:": an item of the § above only where the law is enacted anew, for in a
- * Novelle it is an instruction.
+ * Novelle it is an instruction, unless the numbering says otherwise
+ * (`numberedItems`).
  *
  * So does a topic („Allgemeines:", „Hintergrund der e-evidence VO") right
  * under an address without text of its own: it is that address's reasoning
@@ -211,14 +213,16 @@ export function explanationsByParagraph(
   /** The last passage that stands at a §, while passages under it may follow; `printed`: the §§ its heading stands at. */
   let above: { article: string | null; heading: string; law: string | null; paras: string[]; items: boolean; printed: Set<string>; bare: boolean } | null = null
   const amends = (law: string | null) => (articles.find((a) => a.key === law) ?? articles[0])?.amends !== false
-  for (const passage of doc.special?.passages ?? []) {
+  const passages = doc.special?.passages ?? []
+  const items = numberedItems(passages.map((p) => ({ ...p, ziffern: p.items.map((z) => z.replace(/^Z\s*/, '')) })))
+  for (const [i, passage] of passages.entries()) {
     if (!passage.heading) {
       above = null
       continue
     }
     if (!passage.paragraphs.length) {
       if (!above || above.article !== passage.article) continue
-      const item = BARE_ZIFFER_RE.test(passage.heading) && !above.items && !amends(above.law)
+      const item = items.has(i) || (BARE_ZIFFER_RE.test(passage.heading) && !above.items && !amends(above.law))
       const sub = item || SUB_HEADING_RE.test(passage.heading)
       if (!sub && OTHER_PLACE_RE.test(passage.heading)) above = null
       if (!above || !(sub || above.bare) || !passage.text.length) continue

@@ -315,6 +315,24 @@ describe('explanationsByParagraph — die Unterpassagen eines § (30.12.2026)', 
     ])
   })
 
+  it('stellt „Zu Z 1:", „Zu Z 2:" an den § darüber, wo die Zählung des Gesetzes schon weiter ist', () => {
+    // BEGUT_E811DCEF: seven requirements of § 54e Abs. 3a, between „Zu Z 6 (§ 54e …)" and „Zu Z 7 (§ 54f …)".
+    const amg = law('AMD-G', true)
+    const run: [string, string?][] = [['Zu Abs. 3a:', 'Vorgaben.'], ['Zu Z 1:', 'Trennung.'], ['Zu Z 2:', 'Anonymität.'], ['Zu Abs. 3b:', 'Maßstab.']]
+    expect(placed(besonderer(['Zu Z 1 (§ 2):', 'Begriff.'], ['Zu Z 6 (§ 54e Abs. 3a und 3b):', 'Alter.'], ...run, ['Zu Z 7 (§ 54f):', 'Folge.']), amg)).toEqual([
+      '§ 2 Zu Z 1 (§ 2): Begriff.',
+      '§ 54e Zu Z 6 (§ 54e Abs. 3a und 3b): Alter.',
+      '§ 54e Zu Abs. 3a: Vorgaben.',
+      '§ 54e Zu Z 1: Trennung.',
+      '§ 54e Zu Z 2: Anonymität.',
+      '§ 54e Zu Abs. 3b: Maßstab.',
+      '§ 54f Zu Z 7 (§ 54f): Folge.',
+    ])
+    // Without a Z 1 of the law before it, or with the count going on below, it is an instruction.
+    expect(placed(besonderer(['Zu Z 6 (§ 54e):', 'Alter.'], ['Zu Z 1:', 'Titel.'], ['Zu Z 7 (§ 54f):', 'Folge.']), amg)).not.toContain('§ 54e Zu Z 1: Titel.')
+    expect(placed(besonderer(['Zu Z 1 (§ 2):', 'Begriff.'], ['Zu Z 6 (§ 54e):', 'Alter.'], ['Zu Z 1:', 'Titel.'], ['Zu Z 2 (§ 3):', 'Zweites Gesetz.']), amg)).not.toContain('§ 54e Zu Z 1: Titel.')
+  })
+
   it('stellt ein Thema an den § darüber, der selbst keinen Text hat, und sonst nirgends hin', () => {
     // BEGUT_F2F0AF89: „Hintergrund der e-evidence VO" is the reasoning of §§ 2 and 56.
     const parsed = besonderer(['Zu Z 6 und 19 (§ 2 Abs. 2 und § 56):'], ['Hintergrund der VO', 'Vorgeschichte.'], ['Zu Z 20 (§ 57):', 'Frist.'], ['Allgemeines:', 'Zum Folgenden.'])

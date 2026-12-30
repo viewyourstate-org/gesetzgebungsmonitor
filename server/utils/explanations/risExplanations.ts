@@ -492,6 +492,59 @@ export function headingAddress(printed: string): { paragraphs: string[]; items: 
   }
 }
 
+/** „Zu Z 2:", „Zu Z 2 - Wiederholung eines Pflichtgegenstandes" — one Ziffer, and no § behind it. */
+const NUMBERED_ITEM_RE = /^zu\s+z\s*(\d+)\s*(?::|$|[-–]\s)/i
+
+/**
+ * The passages that explain the numbered items of the § above them, by their
+ * place in the list (30.12.2026).
+ *
+ * „Zu Z 28 (§ 113a):" of 215/ME XXVII is followed by „Zu Z 1:" and „Zu Z 2:",
+ * the items of the new § 113a, and then by „Zu Z 29 …". Read as
+ * Novellierungsanordnungen, they were compared at Z 1 and Z 2 of the law, and
+ * at § 113a they were missing. 186/ME, the Maklergesetz, showed the reasons
+ * for § 17a Abs. 3 at its commencement clause that way.
+ *
+ * Taken for items only where the law's own Z 1 already has its passage, the
+ * numbering starts again at 1 under an instruction that names its §, and the
+ * law's numbering goes on above that instruction behind the run. The run ends
+ * where the next number does not follow.
+ */
+export function numberedItems(passages: readonly { heading: string | null; article: string | null; paragraphs: readonly string[]; ziffern: readonly string[] }[]): Set<number> {
+  const out = new Set<number>()
+  const highest = (ziffern: readonly string[]) => Math.max(...ziffern.map((z) => Number.parseInt(z, 10)))
+  /** The highest Ziffer of the instruction above that names its §; 0 where none stands above. */
+  let above = 0
+  /** Whether the law's own Z 1 has had its passage, and the number the run asks for next (0: no run). */
+  let explained = false
+  let next = 0
+  for (const [i, p] of passages.entries()) {
+    if (i > 0 && p.article !== passages[i - 1]!.article) {
+      above = next = 0
+      explained = false
+    }
+    const item = p.paragraphs.length ? null : NUMBERED_ITEM_RE.exec(p.heading ?? '')
+    if (item && above > 0) {
+      const n = Number(item[1])
+      if (n === 1 && explained) {
+        const goesOn = passages.slice(i + 1).find((q) => q.article !== p.article || (q.ziffern.length > 0 && q.paragraphs.length > 0))
+        next = !goesOn || goesOn.article !== p.article || highest(goesOn.ziffern) > above ? 1 : 0
+      }
+      if (n === next) {
+        out.add(i)
+        next++
+        continue
+      }
+    }
+    if (p.ziffern.length) {
+      explained ||= p.ziffern.includes('1')
+      above = p.paragraphs.length ? highest(p.ziffern) : 0
+    }
+    if (p.ziffern.length || p.paragraphs.length) next = 0
+  }
+  return out
+}
+
 /**
  * Below an address without a §, a title is short („Zu Z 5: Nebenwirkungen",
  * a Verordnung in RIS), and the three unclosed sentences of the cached

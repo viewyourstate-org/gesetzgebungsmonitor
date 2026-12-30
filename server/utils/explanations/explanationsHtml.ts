@@ -22,7 +22,7 @@
  * „Zu Z 4 (§ 54c Abs. 1a und 1b):" has to mean the same Paragraph on both
  * sides, or the Begründung hangs on the wrong §.
  */
-import { headedPart, headingAddress, ADDRESS_WORD_RE, ARTICLE_HEADING_RE, isAddressHeading, isCitation, isCitedArticle, splitHeading, ziffernOf, type ExplanationsDocument, type ExplanationsPart } from './risExplanations'
+import { headedPart, headingAddress, ADDRESS_WORD_RE, ARTICLE_HEADING_RE, isAddressHeading, isCitation, isCitedArticle, numberedItems, splitHeading, ziffernOf, type ExplanationsDocument, type ExplanationsPart } from './risExplanations'
 import { articleNumberKey, leadingArticleKey } from '../text/designation'
 import { normalizeText } from '../lawtext/normalize'
 import type { TextBlock } from '../lawtext/lawUnits'
@@ -429,6 +429,10 @@ export function parseExplanationBlocks(blocks: readonly TextBlock[], options: Ex
     // A paragraph of the special part standing under no address belongs to
     // no §, and is not added to the last one seen.
   }
+  // The numbered items of a § are no Novellierungsanordnungen: without a
+  // Ziffer they are sub-passages of the instruction above (30.12.2026).
+  const items = numberedItems(special.map((p) => ({ ...p, article: `${p.article}|${p.section}`, ziffern: p.ziffern.map((z) => z.ziffer) })))
+  for (const i of items) special[i]!.ziffern = []
   return { general, special }
 }
 

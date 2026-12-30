@@ -1303,6 +1303,17 @@ describe('compareReasoning — die Zeile auch außerhalb des Ziffer-Joins (19.11
     expect(compareReasoning(units, doc, doc).gaps).toEqual({ 'Gesetz|Z1|changed': 'unread' })
   })
 
+  it('vergleicht die Ziffern eines neuen § an ihm, nicht an den Anordnungen gleicher Nummer (186, 190, 215/ME XXVII)', () => {
+    const units = [z('Z1', 'Z1', 'In § 1 wird "a" durch "b" ersetzt.'), z('Z2', 'Z2', 'In § 3 wird "c" durch "d" ersetzt.'), z('Z28', 'Z28', 'Nach § 113 wird folgender § 113a eingefügt: "…"')]
+    const doc = (second: string) =>
+      erl('Zu Z 1 (§ 1):', 'Verweis.', 'Zu Z 2 (§ 3):', 'Anpassung.', 'Zu Z 28 (§ 113a):', 'Übergang.', 'Zu Z 1:', 'Frist für Wertpapierfirmen.', 'Zu Z 2:', second, 'Zu Z 29 (§ 114):', 'Verweise.')
+
+    const out = compareReasoning(units, doc('Frist für Kreditinstitute.'), doc('Frist für ehemalige Kreditinstitute.'))
+    const changed = (id: string) => out.entries[out.units[`Gesetz|${id}|changed`]!]!.changed
+
+    expect([changed('Z1'), changed('Z2'), changed('Z28')]).toEqual([false, false, true])
+  })
+
   it('behauptet kein Fehlen, wo die Überschrift nur eine nackte Zahl nennt (297/ME XXVII §§ 19, 25; 220/ME XXVII Z 118)', () => {
     const units = [
       para('§18', '§18', 'Die Gesellschaft hat …'),
