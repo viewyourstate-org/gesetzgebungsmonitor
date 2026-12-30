@@ -681,6 +681,29 @@ export function headedPart(heading: string): 'general' | 'special' | null {
   return GENERAL_RE.test(squeezed) ? 'general' : SPECIAL_RE.test(squeezed) ? 'special' : null
 }
 
+/**
+ * „Zu Z 19 (§ 10):", „Zu Artikel 2: Änderung des Kraftfahrgesetzes 1967",
+ * „Zu § 68a: Entspricht ein Eintragungsantrag …" — an address a ressort typed
+ * as body text among its headings, cut from the reasoning behind it
+ * (30.12.2026). Read as text, the Begründung of one § stood at the § before
+ * it (217ED740, 0DEA26E3), and that of one law at another's (9EE78158).
+ *
+ * Only an Artikel, or a § the passage it stands in does not name: „Zu § 7:"
+ * under „Zu Z 8 (§ 7 und § 8):" is read in its place, at both. A line without
+ * a colon counts where nothing follows its address, so „Zu § 8a wird
+ * klargestellt, dass …" stays the sentence it is.
+ */
+function addressInText(text: string, above: readonly string[]): { address: string; rest: string } | null {
+  if (!isAddressHeading(text.replace(/^zu\s+den\s+(?=§|z\s*\d)/i, 'Zu ')) || isCitedArticle(text)) return null
+  let flat = text
+  for (let i = 0; i < 2; i++) flat = flat.replace(/\([^()]*\)/g, (m) => ' '.repeat(m.length))
+  const at = flat.indexOf(':')
+  const address = at === -1 ? text : text.slice(0, at + 1)
+  if (isArticleHeading(address)) return { address: text, rest: '' }
+  if (at === -1 && (SENTENCE_END_RE.test(text) || flat.split(/\s+/).some((word) => RUN_ON_VERB_RE.test(word)))) return null
+  return headingAddress(address).paragraphs.some((para) => !above.includes(para)) ? { address, rest: text.slice(address.length).trim() } : null
+}
+
 function kindOf(heading: string): ExplanationsPartKind {
   const squeezed = squeeze(heading)
   const headed = headedPart(heading)
@@ -711,6 +734,8 @@ export function parseExplanations(xml: string): ExplanationsDocument {
   let passage: ExplanationsPassage | null = null
   /** The Artikel heading in force — an `erlz` inside the Besonderer Teil. */
   let article: string | null = null
+  /** No heading says where the Besonderer Teil begins. */
+  const unlabelled = !blocks.some((b) => b.cls.startsWith('ueberschrift') && headedPart(b.text) === 'special')
   /** The heading read last, while nothing stands under it yet. */
   let bare: string | null = null
 
@@ -787,6 +812,20 @@ export function parseExplanations(xml: string): ExplanationsDocument {
       // `g1min`): a passage opens under it.
       passage = newPassage(text)
       part.passages.push(passage)
+      continue
+    }
+    const inText = part.kind === 'special' || (unlabelled && part.kind !== 'wfa') ? addressInText(text, passage?.paragraphs ?? []) : null
+    if (inText && !inTable) {
+      if (part.kind === 'special' && isArticleHeading(inText.address)) {
+        article = inText.address
+        passage = null
+        continue
+      }
+      passage = newPassage(inText.address)
+      part.passages.push(passage)
+      if (!inText.rest) continue
+      passage.text.push(inText.rest)
+      part.chars += inText.rest.length
       continue
     }
     // Prose. A part that starts without a heading gets an anonymous passage,

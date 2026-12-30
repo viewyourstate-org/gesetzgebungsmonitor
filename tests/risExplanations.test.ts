@@ -450,6 +450,42 @@ describe('parseExplanations — ein Satz, der als Überschrift gesetzt ist (30.1
   })
 })
 
+describe('parseExplanations — eine Adresse, die als Text gesetzt ist (30.12.2026)', () => {
+  const passages = (body: string) => parseExplanations(doc(head('erlz', 'Besonderer Teil') + body)).special?.passages.map((p) => `${p.article ?? '–'} | ${p.heading ?? '–'} | ${p.text.join(' ')}`)
+
+  it('öffnet eine Passage, wo sie einen anderen § nennt', () => {
+    // BEGUT_217ED740: the Begründung of § 10 stood at § 9.
+    expect(passages(head('erll', 'Zu Z 18 (§ 9 Abs. 3):') + text('Neun.') + text('Zu Z 19 (§ 10):') + text('Zehn.'))).toEqual(['– | Zu Z 18 (§ 9 Abs. 3): | Neun.', '– | Zu Z 19 (§ 10): | Zehn.'])
+    // BEGUT_5C1E82D6 writes the reasoning on the same line, A47AAFCB one with a „Zu Abs. 1:" of its own.
+    expect(passages(head('erll', 'Zu Z 9 (§§ 68 bis 68f):') + text('Vorab.') + text('Zu § 68a: Entspricht ein Antrag nach § 68 den Vorgaben, wird er veröffentlicht.') + text('Zu den §§ 54 und 223: Zu Abs. 1: Die Ermächtigung.'))).toEqual([
+      '– | Zu Z 9 (§§ 68 bis 68f): | Vorab.',
+      '– | Zu § 68a: | Entspricht ein Antrag nach § 68 den Vorgaben, wird er veröffentlicht.',
+      '– | Zu den §§ 54 und 223: | Zu Abs. 1: Die Ermächtigung.',
+    ])
+  })
+
+  it('teilt das Paket, wo sie einen Artikel nennt', () => {
+    // BEGUT_9EE78158: § 135 of the Kraftfahrgesetz stood at the Eisenbahngesetz.
+    expect(passages(head('erll', 'Zu Artikel 1: Änderung des Eisenbahngesetzes 1957') + head('erll', 'Zu Z 3 (§ 245):') + text('Eins.') + text('Zu Artikel 2: Änderung des Kraftfahrgesetzes 1967') + head('erll', 'Zu Z 4 (§ 135 Abs. 47):') + text('Zwei.'))).toEqual([
+      'Zu Artikel 1: Änderung des Eisenbahngesetzes 1957 | Zu Z 3 (§ 245): | Eins.',
+      'Zu Artikel 2: Änderung des Kraftfahrgesetzes 1967 | Zu Z 4 (§ 135 Abs. 47): | Zwei.',
+    ])
+  })
+
+  it('bleibt sonst Text: am selben §, ohne § und im Satz', () => {
+    for (const line of ['Zu § 7:', 'Zu Abs. 2:', 'Zu Z 5:', 'Zu § 8a wird klargestellt, dass die Frist gilt.', 'Zu Art. 14 der neuen Richtlinie existiert keine Vorgängerbestimmung.', 'Zu Art. 5 Abs. 5 der Richtlinie ist vorweg auf § 9 hinzuweisen']) {
+      expect(passages(head('erll', 'Zu Z 8 (§ 7 und § 8):') + text('Acht.') + text(line))).toEqual([`– | Zu Z 8 (§ 7 und § 8): | Acht. ${line}`])
+    }
+  })
+
+  it('zählt auch, wo kein „Besonderer Teil" steht, und dort im Allgemeinen Teil nicht', () => {
+    // BEGUT_039ADD01 types every address as text; under an Allgemeiner Teil with a Besonderer Teil after it the line is prose.
+    expect(parseExplanations(doc(head('erlz', 'Allgemeiner Teil') + text('Ziel.') + text('Zu § 1:') + text('Eins.'))).special?.passages).toMatchObject([{ heading: 'Zu § 1:', text: ['Eins.'] }])
+    const both = parseExplanations(doc(head('erlz', 'Allgemeiner Teil') + text('Ziel.') + text('Zu § 1:') + head('erlz', 'Besonderer Teil') + head('erll', 'Zu § 2:') + text('Zwei.')))
+    expect(both.general?.passages.map((p) => p.text)).toEqual([['Ziel.', 'Zu § 1:']])
+  })
+})
+
 describe('ziffernOf — die Novellierungsanordnungen einer Passagenüberschrift (01.10.2026)', () => {
   const read = (heading: string) => ziffernOf(heading).map((z) => `${z.article ?? '–'}:${z.ziffer}`)
 
