@@ -24,8 +24,10 @@
  * the Land's site) — nothing below depends on it.
  *
  * The population is the cached Länder list of GP XXVIII and its drafts
- * (`.cache/eu-laender/server`, written by `corpus:eu-laender`), every pair
- * a draft offers (`LandDraftDetail.comparisons`) but the Textgegenüberstellung.
+ * (`.cache/eu-laender/server`, written by `harness:land-population`), every
+ * pair a draft offers (`LandDraftDetail.comparisons`) but the
+ * Textgegenüberstellung: what the site shows, so a draft that has left the
+ * list is out, unlike in `landGuard.ts`, which keeps it as a document to read.
  * `--server <dir>` reads another population in the same shape instead
  * (Burgenland's archive, `bgldArchive.ts --details`).
  * And the Land laws' pages (21.11.2026): every Landesgesetz of Salzburg's
@@ -33,20 +35,16 @@
  * page (`readLandLawPage`, `lawAsDraftDetail`), its first text — Vorlage or
  * Initiativantrag — against the Landesgesetzblatt; a pair that is a draft's
  * own documents runs once, under the draft. Counted apart (`lawPages`), held
- * to the same invariants. Offline, Oberösterreich offers none: the Beilage
- * page that names its PDF is in no cache.
- * PDFs come from `.cache/eu-laender/docs`, `.harness-cache/land-guard-docs`
- * and this harness's own `.harness-cache/land-stations-docs`; a PDF in none
- * of them is fetched through `landPdfBytes` at one request per second and
- * kept (`--cached-only`: not fetched, the pair counted as missing). RIS — the
- * Landesgesetzblatt's record and XML — goes through the harness fetch cache
- * (`HARNESS_CACHE`, default `.harness-cache`); with `--cached-only` a record
- * or XML not on disk is not asked for either, and its pair ends as „Fehler".
- * A document whose own link answers 404 is the source's gap, not the run's
- * (30.12.2026: three Beschlüsse the Burgenland Landtag's page links and does
- * not hold): the pair is „nicht verfügbar", as the page says „Gerade nicht
- * abrufbar". The address is kept with its day in `gone.json` beside the PDFs,
- * and asked again by every run with network.
+ * to the same invariants.
+ * PDFs come through `landDocuments.ts`; one the Land's own link does not hold
+ * is the source's gap (30.12.2026: three Beschlüsse the Burgenland Landtag's
+ * page links and answers with 404), and its pair is „nicht verfügbar", as the
+ * page says „Gerade nicht abrufbar". RIS — the Landesgesetzblatt's record and
+ * XML — goes through the harness fetch cache (`HARNESS_CACHE`, default
+ * `.harness-cache`). With `--cached-only` nothing is asked for that is not on
+ * disk: a pair ends as „fehlt", and a request that failed so is counted
+ * wherever it was made (`uncachedRequests`), since a law's page that did not
+ * read offers no pair to count.
  *
  * THE INVARIANTS. Each counts what the page would show and must not:
  *  - `#dup`: a unit id the parser marked as a repeat — the page prints it
@@ -148,9 +146,10 @@ import { installFetchCache } from '../lib/harnessCache'
 import { harnessStamp, landListWindows } from '../lib/harnessRecord'
 import { argFlag, argPair } from '../lib/args'
 import { DERIVED_CACHE } from '../../server/utils/cache/base'
-import { UpstreamError, UpstreamHttpError } from '../../server/utils/upstream/fetch'
-import { landPdfBytes, pagesOfBytes, type PagesReader } from '../../server/utils/laender/texts/read'
+import { UpstreamError } from '../../server/utils/upstream/fetch'
+import { pagesOfBytes, type PagesReader } from '../../server/utils/laender/texts/read'
 import { baselineMoves, landPairChecks, lgblNoneUnchanged, numbersOnly, pairsPerLand, recurringRuns, type PairState } from '../lib/landStationChecks'
+import { DocumentNotCached, DocumentNotThere, landDocuments } from '../lib/landDocuments'
 import { savedLandDetail } from '../lib/savedLandDetail'
 import { residuesOf, type Breach, type Residue } from '../lib/stationChecks'
 import { asChanges } from '../../server/utils/diff/lawDiff'
@@ -179,7 +178,13 @@ mkdirSync(outDir, { recursive: true })
 class NotCached extends UpstreamError {
   readonly retryable = false
 }
-if (cachedOnly) globalThis.fetch = (async (input: unknown) => { throw new NotCached(`nicht im Cache (--cached-only): ${String(input)}`) }) as typeof fetch
+const uncachedRequests = new Set<string>()
+if (cachedOnly) {
+  globalThis.fetch = (async (input: unknown) => {
+    uncachedRequests.add(String(input))
+    throw new NotCached(`nicht im Cache (--cached-only): ${String(input)}`)
+  }) as typeof fetch
+}
 installFetchCache(process.env.HARNESS_CACHE ?? '.harness-cache')
 
 // The comparison's module defines its Nitro cache at load: the identity
@@ -208,45 +213,13 @@ const { lgblParts } = await import('../../shared/utils/laender')
 
 const sha1 = (s: string) => createHash('sha1').update(s).digest('hex')
 const EU = '.cache/eu-laender'
-const OWN_DOCS = '.harness-cache/land-stations-docs'
 /** The invariant hits read and found to be the documents' own, each with why (committed). */
 const ACCEPTED = 'scripts/harness/landStationsAccepted.json'
 /** The null comparison's residues, compared for equality, each that is not editorial with why it stands (committed). */
 const NULL_BASELINE = 'scripts/harness/landStationsNullBaseline.json'
-mkdirSync(OWN_DOCS, { recursive: true })
 
-// --- Bytes: cached wherever they are, else fetched at 1 request/s ---------
-/** The addresses that answered 404, each with the day. */
-const GONE = `${OWN_DOCS}/gone.json`
-const gone: Record<string, string> = existsSync(GONE) ? JSON.parse(readFileSync(GONE, 'utf8')) : {}
-class DocumentGone extends Error {}
-const failedState = (err: unknown): PairState => (err instanceof DocumentGone ? 'nicht verfügbar' : /nicht im Cache/.test(String(err)) ? 'fehlt' : 'Fehler')
-let lastFetch = 0
-const fetched: string[] = []
-const missing: string[] = []
-async function bytesOf(url: string): Promise<Uint8Array> {
-  const key = sha1(url)
-  for (const file of [`${EU}/docs/${key}.pdf`, `.harness-cache/land-guard-docs/${key}.pdf`, `.harness-cache/bgld-archive/docs/${key}.pdf`, `${OWN_DOCS}/${key}.pdf`, `.cache/laender-ohne-begutachtung/docs/${key}.pdf`]) {
-    if (existsSync(file)) return new Uint8Array(readFileSync(file))
-  }
-  if (cachedOnly) {
-    if (gone[url]) throw new DocumentGone(`404 am ${gone[url]}: ${url}`)
-    missing.push(url)
-    throw new Error(`nicht im Cache: ${url}`)
-  }
-  const wait = lastFetch + 1_000 - Date.now()
-  if (wait > 0) await new Promise((r) => setTimeout(r, wait))
-  lastFetch = Date.now()
-  const bytes = await landPdfBytes(url).catch((err) => {
-    if (!(err instanceof UpstreamHttpError && err.status === 404)) throw err
-    gone[url] = new Date().toISOString().slice(0, 10)
-    writeFileSync(GONE, JSON.stringify(gone, null, 1))
-    throw new DocumentGone(`404 am ${gone[url]}: ${url}`)
-  })
-  writeFileSync(`${OWN_DOCS}/${key}.pdf`, bytes)
-  fetched.push(url)
-  return bytes
-}
+const { bytesOf, fetched, missing } = landDocuments({ keepIn: '.harness-cache/land-stations-docs', cachedOnly })
+const failedState = (err: unknown): PairState => (err instanceof DocumentNotThere ? 'nicht verfügbar' : err instanceof DocumentNotCached || err instanceof NotCached ? 'fehlt' : 'Fehler')
 const pagesCache = new Map<string, Promise<string[]>>()
 /** The product's `PagesReader` over the cached bytes, its options honoured: the text the Landtag passed is read without a scan's text recognition (`plenumSource`). */
 const pagesOf: PagesReader = (url, options) => {
@@ -370,7 +343,7 @@ for (const land of LAW_LANDS.filter((l) => (!onlyLand || l === onlyLand) && !sho
       continue
     }
     count.pages++
-    // A route with an address and no first text: the page that names the PDF was not read (Oberösterreich's Beilage page offline).
+    // A route with an address and no first text: Oberösterreich's Beilage page named no PDF of it.
     if (!page.firstText && page.law.route?.url) count.firstTextUnread++
     if (page.comparisons.some(([a]) => a === 'rv' || a === 'antrag')) {
       count.offered++
@@ -529,7 +502,7 @@ out.push(`# Länder-Stationen: Vergleiche und Invarianten — ${new Date().toISO
 out.push('')
 // A draft whose detail the cache lacks is not fetched (Steiermark's 30 of 40 on 21.11.2026): named here, not only in the table.
 const uncachedDrafts = Object.entries(pairsPerLand(draftsRun, [])).filter(([, c]) => c.uncached).map(([land, c]) => `${land} ${c.uncached} von ${c.drafts}`)
-/* The list's window: as `corpus:eu-laender` fetched it, not as of the run (21.11.2026). */
+/* The list's window: as `harness:land-population` fetched it, not as of the run (21.11.2026). */
 const windows = landListWindows(items, statSync(LIST).mtime)
 out.push(`Liste der Länder abgerufen am ${statSync(LIST).mtime.toISOString().slice(0, 10)}; jüngster Beginn je Land: ${Object.entries(windows).map(([land, w]) => `${land} ${w.newestStart ?? '—'}`).join(', ')}`)
 out.push('')
@@ -639,6 +612,13 @@ for (const l of nullLines) {
   }
 }
 for (const r of nullWent) out.push(`- [weg] ${r}${nullBaseline.reasons[r] ? ` (war: ${nullBaseline.reasons[r]})` : ''}`)
+/* An entry of a draft that has left the list is neither „weg" nor „tritt nicht mehr auf", so it would stay for good unseen. Named, not failed:
+   Kärnten's stay on purpose, for the day its drafts are read again. */
+if (!onlyLand && !show) {
+  const known = new Set([...items, ...lawItems].map((i) => i.id))
+  const outside = [...Object.keys(acceptedRecord.accepted).map((k) => k.split(' | ')[1]!), ...nullBaseline.residues].map((k) => k.split(' ')[0]!).filter((id) => !known.has(id))
+  if (outside.length) out.push('', `Einträge in landStationsAccepted.json und landStationsNullBaseline.json zu Entwürfen, die nicht mehr in der Liste stehen (streichen, außer Kärnten): ${[...new Set(outside)].join(', ')}`)
+}
 const errors = lines.filter((l) => l.state === 'Fehler')
 if (errors.length) {
   out.push('')
@@ -708,6 +688,8 @@ writeFileSync(join(outDir, 'summary.json'), `${JSON.stringify({
   // Kärnten's date-and-title join held against the texts: finds, clauses alike / other / none to compare, finds listed to read.
   ktnKundmachung: { finds: ktnFinds.length, same: ktnFinds.filter((f) => f.chain === 'same').length, differ: ktnFinds.filter((f) => f.chain === 'differ').length, none: ktnFinds.filter((f) => f.chain === 'none').length, toRead: ktnToRead.length },
   // The committee's text against the Landesgesetzblatt: pairs, those compared, units held against each other, residues (not unchanged) and those not editorial; against the baseline.
+  // Requests a cached run could not answer: a page or an index that did not read leaves no pair behind.
+  uncachedRequests: uncachedRequests.size,
   // The Land laws' pages, apart from the drafts' pairs (hits, breaches and faults above count both): per Land the laws, pages read, first texts not read, pages with a pair; the pairs and how they ended.
   lawPages: {
     lands: lawPages,
@@ -724,4 +706,5 @@ writeFileSync(join(outDir, 'summary.json'), `${JSON.stringify({
 }, null, 1)}\n`)
 console.log(out.join('\n'))
 if (missing.length) console.log(`\nFehlende PDFs:\n${missing.join('\n')}`)
+if (uncachedRequests.size) console.log(`\nAbrufe, die nicht im Cache stehen:\n${[...uncachedRequests].join('\n')}`)
 process.exit(hits.length || stale.length || breachLines.length || faults.misses.length || nullCame.length || nullWent.length ? 1 : 0)

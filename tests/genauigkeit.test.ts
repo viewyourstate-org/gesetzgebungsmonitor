@@ -601,16 +601,16 @@ describe('the Länder and the rules, named (24.11.2026)', () => {
     expect(genauigkeitArten(r).find((a) => a.id === 'land-gegenueberstellung')!.gap).toBe('Nicht im Monitor: Die Textgegenüberstellungen von Niederösterreich liest der Monitor noch nicht. Die Entwürfe aus Kärnten und die Gesetzesentwürfe aus Tirol liest er nicht mehr.')
   })
 
-  it('says beside the figures that a Land in them is read no more, as the record of 13.12.2026 needed it', () => {
+  it('says that a fault in the new text is missed only where „nicht geprüft" stands, and „meist" once one is missed without it', () => {
+    const says = (r: GenauigkeitRecord) => {
+      const land = genauigkeitArten(r).find((a) => a.id === 'land-gegenueberstellung')!
+      return [land.faults.find((f) => f.label.startsWith('Ein Wort oder eine Zahl im neuen Text'))!.why, land.missed[0]!.split(': ').at(-1)!.replace(/^.*Unbemerkt/, 'Unbemerkt')]
+    }
     const r: GenauigkeitRecord = structuredClone(GENAUIGKEIT)
-    r.laender.tgu.lands = [...r.laender.tgu.lands, 't']
-    r.laender.tgu.kaernten = { ...r.laender.tgu.kaernten, shown: 12 }
-    const land = genauigkeitArten(r).find((a) => a.id === 'land-gegenueberstellung')!
-    expect(land.result.at(-1)).toBe('Die Zahlen enthalten auch Tirol. Seit 26.12.2026 liest der Monitor die Gesetzesentwürfe des Landes nicht mehr.')
-    expect(land.result.join(' ')).toContain('Seit 24.12.2026 liest der Monitor die Entwürfe des Landes nicht mehr.')
-    // Kärnten: why it has no check, where the bar is.
-    expect(land.split!.after).toContain('nicht der neue, sondern die Anweisungen des Entwurfs')
-    expect(land.gap).not.toMatch(/Kärnten|Tirol/)
+    for (const f of r.laender.tgu.faults) f.unmarked = 0
+    for (const s of says(r)) expect(s).toMatch(/^Unbemerkt (?:bleibt das|bleiben sie) an Paragraphen, deren neuer Text/)
+    r.laender.tgu.faults.find((f) => f.key === 'Wort')!.unmarked = 1
+    for (const s of says(r)) expect(s).toMatch(/^Unbemerkt (?:bleibt das|bleiben sie) meist an Paragraphen, deren neuer Text/)
   })
 
   it('names at the stations which Länder the round compared, and the ones no longer read', () => {

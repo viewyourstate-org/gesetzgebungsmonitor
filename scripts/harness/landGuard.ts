@@ -17,7 +17,7 @@
  * against the §§ it shows.
  *
  * The population is the cached Länder list of GP XXVIII
- * (`.cache/eu-laender/server`, written by `corpus:eu-laender`), so no dev
+ * (`.cache/eu-laender/server`, written by `harness:land-population`), so no dev
  * server is needed — and every draft this harness has kept
  * (`.harness-cache/land-guard-drafts`, 03.12.2026). A Land that takes a
  * draft off its page with the end of its Frist, as Vorarlberg does, leaves
@@ -25,14 +25,10 @@
  * site's own API (`/api/laender`, the open list) for the drafts running now
  * and keeps each one's detail as the site served it, so the population
  * grows with every run and nothing kept drops out. Never a Land's site: the
- * site's API reads it, at its own pace. PDFs come from `.cache/eu-laender/docs`
- * and this harness's own
- * `.harness-cache/land-guard-docs`; a PDF in none of them is fetched through
- * `landPdfBytes` at one request per second and kept — for vorarlberg.at
- * only where a detail fetched by `--laufende` in the same run links it,
- * never through a kept detail of an earlier run (the Land's condition,
- * `docs/decisions/foundations.md`, 11.12.2026). RIS answers go through
- * the harness fetch cache (`.harness-cache/land-guard`).
+ * site's API reads it, at its own pace. PDFs come through
+ * `landDocuments.ts`, Vorarlberg's only where a detail fetched by
+ * `--laufende` in the same run links them. RIS answers go through the
+ * harness fetch cache (`.harness-cache/land-guard`).
  *
  * Output: `<dir>/units.jsonl` (one line per § shown as changed or new, both
  * texts, the words the draft lacks, the draft's instructions for the §),
@@ -136,9 +132,10 @@ import { installFetchCache } from '../lib/harnessCache'
 import { harnessStamp, landListWindows } from '../lib/harnessRecord'
 import { argAssigned, argFlag, argPair } from '../lib/args'
 import { getJson } from '../lib/http'
+import { DocumentNotThere, landDocuments } from '../lib/landDocuments'
 import { savedLandDetail } from '../lib/savedLandDetail'
-import { MIN_TRIES, accountFor, accountingFailed, baselineDocument, floorFailed, floorLine, floorRows, landBaselineFindings, landRecord, markTallies, reachByLand, toLandBaseline, unmarkedFloor, type Accounting, type Reach, type FaultTally, type LandBaseline, type LandBaselineDocument, type MarkOutcome } from '../lib/landGuardReport'
-import { landPdfBytes, pagesOfBytes } from '../../server/utils/laender/texts/read'
+import { GUARD_LANDS as LANDS, MIN_TRIES, TGU_LANDS, accountFor, accountingFailed, baselineDocument, floorFailed, floorLine, floorRows, landBaselineFindings, landRecord, markTallies, reachByLand, toLandBaseline, unmarkedFloor, type Accounting, type Reach, type FaultTally, type LandBaseline, type LandBaselineDocument, type MarkOutcome } from '../lib/landGuardReport'
+import { pagesOfBytes } from '../../server/utils/laender/texts/read'
 import { compareTgu, sideBySide, tguDocumentOf, tguDraftBlocks } from '../../server/utils/laender/landTguService'
 import { tguPages } from '../../server/utils/laender/landTguPdf'
 import { guardTguUnits, instructedAccount, notHeld, undrafted } from '../../server/utils/laender/landTguGuard'
@@ -150,18 +147,8 @@ import { normalizeText } from '../../server/utils/lawtext/normalize'
 import { MIN_NEW_WORDS, draftBags, draftWordBag } from '../../server/utils/annex/rightColumn'
 import type { TextBlock } from '../../server/utils/lawtext/lawUnits'
 import { diffTokens } from '../../server/utils/diff/wordDiff'
-import { LAND_DRAFTS_CLOSED } from '../../shared/utils/laender'
 import { donorSentence, keptSentenceGone, lastSentenceGone, raisedNumber, secondSentenceGone, swappedWord } from '../lib/rightColumnFaults'
 
-/* Not Tirol since 15.12.2026: the Landtag does not let programs read its
-   Landtagsevidenz, where Tirol's drafts stand, and the monitor no longer
-   reads them; copies saved before stay unused. Its readers stay, with
-   their tests, for the day the Landtag allows it (`tirol.ts`). */
-const LANDS: LandCode[] = ['ooe', 'sbg', 'stmk', 'vbg', 'w']
-/* Kärnten's answers are dumped too (`tgu.jsonl`): the RIS check is the same
-   for every Land, the guard is not asked of Kärnten (`withoutUndrafted`).
-   Not while its drafts are not read (`closedSources.ts`, 24.12.2026). */
-const TGU_LANDS: LandCode[] = [...LANDS, 'ktn' as const].filter((land) => !LAND_DRAFTS_CLOSED.includes(land))
 const outDir = argPair('out')
 const onlyLand = argPair('land') as LandCode | undefined
 const show = argPair('show')
@@ -197,17 +184,8 @@ const keptItemsFile = `${KEPT}/items.json`
 const keptItems = (existsSync(keptItemsFile) ? JSON.parse(readFileSync(keptItemsFile, 'utf8')) : []) as LaenderResponse['items']
 const detailPath = (item: { land: LandCode; id: string }) => `/api/laender/${item.land}/${encodeURIComponent(item.id.slice(item.id.indexOf('-') + 1))}`
 
-/**
- * Hosts whose documents are fetched only while the Land links them, as in
- * `corpus:eu-laender`: Vorarlberg allows `/documents/` on that condition
- * (`docs/decisions/foundations.md`, 11.12.2026). A kept detail of an earlier
- * run may link a version the Land has since replaced.
- */
-const LINKED_NOW_ONLY = new Set(['vorarlberg.at', 'www.vorarlberg.at'])
-/** The document URLs of the details `--laufende` fetched in this run. */
+/** The document URLs of the details `--laufende` fetched in this run: Vorarlberg's are fetched through no other (`landDocuments.ts`). */
 const linkedNow = new Set<string>()
-/** URLs not fetched because no detail of this run links them, for the summary. */
-const notLinkedNow = new Set<string>()
 
 // Asked before the fetch cache is installed: served from it, the open list would freeze on its first day.
 if (runningFrom) {
@@ -229,35 +207,7 @@ if (runningFrom) {
   console.log(`Laufende Entwürfe von ${site}: ${running.length} (${running.map((i) => i.id).join(', ')}); behalten: ${keptItems.length}`)
 }
 installFetchCache('.harness-cache/land-guard')
-const OWN_DOCS = '.harness-cache/land-guard-docs'
-mkdirSync(OWN_DOCS, { recursive: true })
-
-// --- Bytes: cached wherever they are, else fetched at 1 request/s ---------
-let lastFetch = 0
-const fetched: string[] = []
-const missing: string[] = []
-async function bytesOf(url: string): Promise<Uint8Array> {
-  const key = sha1(url)
-  for (const file of [`${EU}/docs/${key}.pdf`, `${OWN_DOCS}/${key}.pdf`]) {
-    if (existsSync(file)) return new Uint8Array(readFileSync(file))
-  }
-  if (cachedOnly) {
-    missing.push(url)
-    throw new Error(`nicht im Cache: ${url}`)
-  }
-  if (LINKED_NOW_ONLY.has(new URL(url).hostname) && !linkedNow.has(url)) {
-    missing.push(url)
-    notLinkedNow.add(url)
-    throw new Error(`nicht abgerufen: kein Entwurf dieses Laufs verlinkt die Adresse: ${url}`)
-  }
-  const wait = lastFetch + 1_000 - Date.now()
-  if (wait > 0) await new Promise((r) => setTimeout(r, wait))
-  lastFetch = Date.now()
-  const bytes = await landPdfBytes(url)
-  writeFileSync(`${OWN_DOCS}/${key}.pdf`, bytes)
-  fetched.push(url)
-  return bytes
-}
+const { bytesOf, fetched, missing, notLinkedNow } = landDocuments({ keepIn: '.harness-cache/land-guard-docs', cachedOnly, linkedNow })
 const pagesCache = new Map<string, Promise<string[]>>()
 const pagesOf = (url: string) => {
   if (!pagesCache.has(url)) pagesCache.set(url, bytesOf(url).then((b) => pagesOfBytes(b.slice())))
@@ -550,8 +500,8 @@ for (const item of items) {
     rec.state = `Fehler: ${String(err).slice(0, 120)}`
     // Only where `compareTgu` gave no answer: a later step failing does not unmake it.
     baselineDocs[item.id] ??= baselineDocument(item.land, 'Fehler', null)
-    // No answer: a PDF the caches lack (`--cached-only`), or a read that failed.
-    if (!answered) reached.push({ land: item.land, reach: missing.length > missingBefore ? 'PDF nicht im Cache' : /its size is zero bytes/.test(String(err)) ? 'leere Datei' : 'Lesen fehlgeschlagen', complete: false })
+    // No answer: a PDF the caches lack (`--cached-only`), one the Land's own link does not hold, or a read that failed.
+    if (!answered) reached.push({ land: item.land, reach: missing.length > missingBefore ? 'PDF nicht im Cache' : err instanceof DocumentNotThere ? 'beim Land nicht abrufbar' : 'Lesen fehlgeschlagen', complete: false })
   }
   process.stderr.write(`\r${drafts.length}/${items.length} ${item.id}            `)
 }
@@ -1037,9 +987,9 @@ const reach = reachByLand(reached)
 lines.push('')
 lines.push('## Erreicht (je Land)')
 lines.push('')
-lines.push('| Land | angefragt | beantwortet | davon unvollständig | kein Detail im Cache | keine Textgegenüberstellung | PDF nicht im Cache | leere Datei | Lesen fehlgeschlagen |')
+lines.push('| Land | angefragt | beantwortet | davon unvollständig | kein Detail im Cache | keine Textgegenüberstellung | PDF nicht im Cache | beim Land nicht abrufbar | Lesen fehlgeschlagen |')
 lines.push('|---|---|---|---|---|---|---|---|---|')
-for (const [land, r] of Object.entries(reach)) lines.push(`| ${land} | ${r.requested} | ${r.answered} | ${r.incomplete} | ${r.noDetail} | ${r.noTgu} | ${r.pdfMissing} | ${r.empty} | ${r.failed} |`)
+for (const [land, r] of Object.entries(reach)) lines.push(`| ${land} | ${r.requested} | ${r.answered} | ${r.incomplete} | ${r.noDetail} | ${r.noTgu} | ${r.pdfMissing} | ${r.notThere} | ${r.failed} |`)
 
 /* Kärnten in the record (20.11.2026): its comparison is on the site
    (`READ_TGU`), measured here through `compareTgu` alone — the draft rules

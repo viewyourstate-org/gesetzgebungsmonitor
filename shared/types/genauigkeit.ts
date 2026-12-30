@@ -208,8 +208,6 @@ export interface GenauigkeitRecord {
       shown: number
       /** §§ of the same documents withheld by any check, the earlier ones included (`compared` only holds what passed them). */
       withheldAll: number
-      /** Kärnten's §§ shown without the draft rules, which it is not asked of: each carries „nicht geprüft". */
-      kaernten: { shown: number }
       /**
        * The right column word for word against the wording the draft
        * quotes for the § (`landTguStrict.ts`, 20.11.2026): `held` are
@@ -231,7 +229,8 @@ export interface GenauigkeitRecord {
       judged: number
       /** Of those, whose new text the draft carries. */
       found: number
-      faults: GenauigkeitFault[]
+      /** A fault in the new text, caught where the § is withheld. `unmarked`: of the missed, those at a § shown without „nicht geprüft". */
+      faults: (GenauigkeitFault & { unmarked: number })[]
     }
     /** The comparisons between a Land's stations (`landStations.ts`). */
     stations: {

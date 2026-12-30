@@ -2,8 +2,6 @@
  "note": "Reste des Nullvergleichs von scripts/harness/landStations.ts: der Text des Ausschussberichts gegen das Landesgesetzblatt (Oberösterreich), wo sich nichts ändern dürfte, außer der Landtag oder die Kundmachung hat den Text geändert (21.11.2026). Gleich verglichen: ein Rest, der kommt oder geht, lässt den Lauf scheitern, und die Liste zieht im selben Commit mit. Jeder Rest, der nicht redaktionell ist, nennt seinen Grund; ob der Landtag den Text geändert oder die Kundmachung ihn redigiert hat, sagen die Dokumente nicht. Ein Rest des Lesers ist eine Zeile zum Beheben, nie eine angenommene.",
  "pairs": 18,
  "residues": [
-  "ooe-2024-16082 ausschuss→lgbl changed Artikel I · Z14→Z14",
-  "ooe-2024-16082 ausschuss→lgbl changed (redaktionell) Artikel I · Z27→Z27",
   "ooe-2024-16087 ausschuss→lgbl changed Artikel I Landesgesetz über die Krankenfürsorge für oö. Geme · §4→§4",
   "ooe-2024-16087 ausschuss→lgbl changed Artikel I Landesgesetz über die Krankenfürsorge für oö. Geme · §6→§6",
   "ooe-2024-16087 ausschuss→lgbl changed Artikel I Landesgesetz über die Krankenfürsorge für oö. Geme · §9→§9",
@@ -51,7 +49,6 @@
   "ooe-2026-16120 ausschuss→lgbl changed (redaktionell) Artikel IV Änderung des Oö. Lehrpersonen-Diensthoheitsgesetz · Z10→Z10"
  ],
  "reasons": {
-  "ooe-2024-16082 ausschuss→lgbl changed Artikel I · Z14→Z14": "Quellen verschieden (Ausschussbericht und Landesgesetzblatt im Rohtext gelesen): Beistriche vor „oder\" gestrichen.",
   "ooe-2024-16087 ausschuss→lgbl changed Artikel I Landesgesetz über die Krankenfürsorge für oö. Geme · §4→§4": "Quellen verschieden (Ausschussbericht und Landesgesetzblatt im Rohtext gelesen): „Gehaltsgesetzes\" → „Gehaltsgesetz\".",
   "ooe-2024-16087 ausschuss→lgbl changed Artikel I Landesgesetz über die Krankenfürsorge für oö. Geme · §6→§6": "Quellen verschieden (Ausschussbericht und Landesgesetzblatt im Rohtext gelesen): „Entgeltsanspruchs\" → „Entgeltanspruchs\".",
   "ooe-2024-16087 ausschuss→lgbl changed Artikel I Landesgesetz über die Krankenfürsorge für oö. Geme · §9→§9": "Quellen verschieden (Ausschussbericht und Landesgesetzblatt im Rohtext gelesen): „vierten Grad\" → „4. Grad\".",

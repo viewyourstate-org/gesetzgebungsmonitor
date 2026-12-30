@@ -56,7 +56,7 @@ function round(): Record<string, any> {
       ...stamp, ...reach(91), drafts: 91, pairs: 453, breaches: [], residues: [], nullUnits: { 'parlament-bgbl': 10, 'html-xml': 5 },
       mutations: { units: 50, classes: { ziffer: { tried: 40, änderung: 40, redaktionell: 0, unverändert: 0, unsichtbar: 0, ungepaart: 0 }, minus: { tried: 30, änderung: 28, redaktionell: 1, unverändert: 1, unsichtbar: 0, ungepaart: 0 } } },
     },
-    'land-guard/summary.json': { ...stamp, lands: ['Wien'], documents: 1, compared: 2, shown: 2, judged: 1, found: 1, faults: [], strict: { held: 2, differs: 0, unchecked: 0, onlyStruck: 1, noWordCompared: 1, markedHeld: 1 },
+    'land-guard/summary.json': { ...stamp, lands: ['Wien'], documents: 1, compared: 2, shown: 2, judged: 1, found: 1, mark: { faults: [{ key: 'Wort', tried: 30, withheld: 28, marked: 1, unmarked: 1 }] }, strict: { held: 2, differs: 0, unchecked: 0, onlyStruck: 1, noWordCompared: 1, markedHeld: 1 },
       leftColumn: { faults: [{ key: 'Zahl links', beforeUnmarked: { tried: 10, unmarked: 4 } }] },
       struck: { keptSentenceStruck: { beforeUnmarked: 10, caught: 1 } },
       windows: { w: { listFetchedAt: '2026-11-04T14:24:46.791Z' } },
@@ -64,12 +64,13 @@ function round(): Record<string, any> {
       floor: { pct: 95, minTries: 20, classes: [{ key: 'Wort', verdict: 'gehalten' }] },
       baseline: { file: 'b.json', at: AT, findings: 0 },
       accounting: { documents: 2, compared: 3, shown: 3, withheld: 2, both: 0, neither: 0, unknownShown: 0 },
-      kaernten: { shownChangedOrNew: 1, withheld: 1 },
+      kaernten: { shownChangedOrNew: 0, withheld: 1 },
     },
     'land-st/summary.json': {
       ...stamp, pairs: 1, compared: 1, hits: 0, accepted: 0, acceptedReader: 0, withheld: 0, withheldPairs: 0, unread: 0, unreadPairs: 0, stale: 0, breaches: 0,
       lands: { w: { requested: 1, compared: 1, unavailable: 0, missing: 0, errored: 0 } },
-      lawPages: { lands: { ooe: { offered: 2 }, w: { offered: 0 } }, pairs: 3, compared: 2, unavailable: 1, missing: 0, errored: 0 },
+      uncachedRequests: 0,
+      lawPages: { lands: { ooe: { laws: 4, pages: 4, offered: 2, failed: 0 }, w: { laws: 1, pages: 1, offered: 0, failed: 0 } }, pairs: 3, compared: 2, unavailable: 1, missing: 0, errored: 0 },
       mutations: { misses: [] },
       nullComparison: { units: 5, residues: 1, substantive: 0, came: 0, went: 0 },
     },
@@ -458,6 +459,16 @@ describe('what the audit of 23.11.2026 found the builder let through', () => {
     const laws = round()
     laws['land-st/summary.json'].lawPages.missing = 136
     expect(refusals(laws)).toEqual([expect.stringMatching(/land-st.*laws' pages.*136 missing/)])
+    // Nor one that could not read a Land's laws at all, or some of their pages: no pair of theirs is counted missing.
+    const noLaws = round()
+    noLaws['land-st/summary.json'].lawPages.lands.w = { laws: 0, pages: 0, offered: 0, failed: 0 }
+    expect(refusals(noLaws)).toEqual([expect.stringMatching(/land-st.*w read 0 pages of 0 laws/)])
+    const lawPageFailed = round()
+    lawPageFailed['land-st/summary.json'].lawPages.lands.ooe = { laws: 4, pages: 3, offered: 2, failed: 1 }
+    expect(refusals(lawPageFailed)).toEqual([expect.stringMatching(/land-st.*ooe read 3 pages of 4 laws \(1 failed\)/)])
+    const uncached = round()
+    uncached['land-st/summary.json'].uncachedRequests = 4
+    expect(refusals(uncached)).toEqual([expect.stringMatching(/land-st.*4 requests were not in the cache/)])
     const guard = round()
     guard['land-guard/summary.json'].reach.w.pdfMissing = 3
     expect(refusals(guard)).toEqual([expect.stringMatching(/land-guard.*did not reach every document/)])
@@ -469,10 +480,11 @@ describe('what the audit of 23.11.2026 found the builder let through', () => {
       [(r) => { r['land-st/summary.json'].mutations.misses = ['x'] }, /land-st.*not shown as a change/],
       [(r) => { r['land-st/summary.json'].nullComparison.came = 1 }, /land-st.*null comparison/],
       [(r) => { r['land-guard/summary.json'].floor = null }, /land-guard.*no floor/],
-      [(r) => { r['land-guard/summary.json'].floor.classes[0].verdict = 'verfehlt' }, /land-guard.*below its floor/],
+      [(r) => { r['land-guard/summary.json'].floor.classes[0].verdict = 'unter dem Boden' }, /land-guard.*below its floor/],
       [(r) => { r['land-guard/summary.json'].baseline = null }, /land-guard.*baseline/],
       [(r) => { r['land-guard/summary.json'].baseline.findings = 2 }, /land-guard.*against the baseline/],
       [(r) => { r['land-guard/summary.json'].accounting.neither = 1 }, /land-guard.*does not balance/],
+      [(r) => { r['land-guard/summary.json'].kaernten.shownChangedOrNew = 12 }, /land-guard.*12 §§ of Kärnten/],
     ]
     for (const [breakIt, reason] of cases) {
       const records = round()
@@ -487,6 +499,7 @@ describe('what the audit of 23.11.2026 found the builder let through', () => {
     const r = build(records)
     expect(r.annex.population).toEqual({ listed: 120, withAnnex: 3, readable: 1, noClause: 1, unreadable: 1 })
     expect(r.laender.tgu.withheldAll).toBe(1)
+    expect(r.laender.tgu.faults).toEqual([{ key: 'Wort', tried: 30, caught: 28, unmarked: 1 }])
     expect(r.laender.tgu.left).toEqual([{ key: 'Zahl links', tried: 10, caught: 6 }])
     expect(r.laender.listFetchedAt).toBe('2026-11-04T14:24:46.791Z')
   })

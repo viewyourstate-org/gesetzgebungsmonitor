@@ -5,6 +5,24 @@
  * the Bund's annex. The harness fetches, counts and prints; whether a run
  * stands is decided here.
  */
+import type { LandCode } from '../../shared/types'
+import { LAND_DRAFTS_CLOSED } from '../../shared/utils/laender'
+
+/**
+ * The Länder whose guard is measured. Not Tirol since 15.12.2026: the Landtag
+ * does not let programs read its Landtagsevidenz, where Tirol's drafts stand,
+ * and the monitor no longer reads them; copies saved before stay unused. Its
+ * readers stay, with their tests, for the day the Landtag allows it
+ * (`tirol.ts`).
+ */
+export const GUARD_LANDS: LandCode[] = ['ooe', 'sbg', 'stmk', 'vbg', 'w']
+/**
+ * The Länder whose Textgegenüberstellungen are read. Kärnten's answers are
+ * dumped too (`tgu.jsonl`): the RIS check is the same for every Land, the
+ * guard is not asked of Kärnten (`withoutUndrafted`). Not while its drafts
+ * are not read (`closedSources.ts`, 24.12.2026).
+ */
+export const TGU_LANDS: LandCode[] = [...GUARD_LANDS, 'ktn' as const].filter((land) => !LAND_DRAFTS_CLOSED.includes(land))
 
 /**
  * Below this many tries a fault class is not held by a floor: one miss is
@@ -290,19 +308,20 @@ export function landRecord(answers: readonly RecordAnswer[]): LandRecord {
 /**
  * How far the harness got with one document of the population: its detail
  * not in the cache, no Textgegenüberstellung among its documents, a PDF
- * missing from the caches (`--cached-only`), a file the Land serves with
- * nothing in it (Vorarlberg 29871549, 30.12.2026: 0 bytes, and the page says
- * „Gerade nicht abrufbar“), a read that failed, or an answer of `compareTgu`.
+ * missing from the caches (`--cached-only`), a document the Land's own link
+ * does not hold (`DocumentNotThere`: Vorarlberg 29871549 served 0 bytes on
+ * 30.12.2026, and the page says „Gerade nicht abrufbar“), a read that
+ * failed, or an answer of `compareTgu`.
  */
-export type Reach = 'kein Detail im Cache' | 'keine Textgegenüberstellung' | 'PDF nicht im Cache' | 'leere Datei' | 'Lesen fehlgeschlagen' | 'beantwortet'
+export type Reach = 'kein Detail im Cache' | 'keine Textgegenüberstellung' | 'PDF nicht im Cache' | 'beim Land nicht abrufbar' | 'Lesen fehlgeschlagen' | 'beantwortet'
 
 /** Per Land: the documents requested, and where each one ended. `incomplete`: answered, but a read beneath it failed (`Gathered.complete`). */
-export interface LandReach { requested: number; answered: number; incomplete: number; noDetail: number; noTgu: number; pdfMissing: number; empty: number; failed: number }
+export interface LandReach { requested: number; answered: number; incomplete: number; noDetail: number; noTgu: number; pdfMissing: number; notThere: number; failed: number }
 
 export function reachByLand(documents: readonly { land: string; reach: Reach; complete: boolean }[]): Record<string, LandReach> {
   const out: Record<string, LandReach> = {}
   for (const d of documents) {
-    const r = (out[d.land] ??= { requested: 0, answered: 0, incomplete: 0, noDetail: 0, noTgu: 0, pdfMissing: 0, empty: 0, failed: 0 })
+    const r = (out[d.land] ??= { requested: 0, answered: 0, incomplete: 0, noDetail: 0, noTgu: 0, pdfMissing: 0, notThere: 0, failed: 0 })
     r.requested++
     if (d.reach === 'beantwortet') {
       r.answered++
@@ -310,7 +329,7 @@ export function reachByLand(documents: readonly { land: string; reach: Reach; co
     } else if (d.reach === 'kein Detail im Cache') r.noDetail++
     else if (d.reach === 'keine Textgegenüberstellung') r.noTgu++
     else if (d.reach === 'PDF nicht im Cache') r.pdfMissing++
-    else if (d.reach === 'leere Datei') r.empty++
+    else if (d.reach === 'beim Land nicht abrufbar') r.notThere++
     else r.failed++
   }
   return out

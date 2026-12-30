@@ -19,6 +19,7 @@ import type { ConsolidatedWithheldCause, GenauigkeitFault, GenauigkeitRecord } f
 import { misnumberedShown } from '../harness/konsJudge'
 import { DIRTY, FLOOR_MIN_TRIES, UNKNOWN_COMMIT, type PeriodScope } from './harnessRecord'
 import type { DraftPathRecord } from './konsDraftPath'
+import type { FloorVerdict } from './landGuardReport'
 import { findingsOf, splitRead, type BenchRecord, type BgblAccount, type FindingKind, type KonsLaw } from './benchCensus'
 import { BENCH_READ, KNOWN_KINDS } from './benchKnown'
 import { GP_STARTS } from '../../shared/utils/gp'
@@ -142,17 +143,18 @@ type LandGuardRecord = Stamped & {
   shown: number
   judged: number
   found: number
-  faults: GenauigkeitFault[]
+  /** Each fault in the new text, and where it ended: withheld, shown with „nicht geprüft", shown without a mark. */
+  mark?: { faults: { key: string; tried: number; withheld: number; marked: number; unmarked: number }[] }
   strict: { held: number; differs: number; unchecked: number; onlyStruck: number; noWordCompared?: number; markedHeld?: number }
   leftColumn?: { faults: { key: string; beforeUnmarked: { tried: number; unmarked: number } }[] }
   struck?: { keptSentenceStruck: { beforeUnmarked: number; caught: number } }
   windows?: Record<string, { listFetchedAt: string }>
   /** Per Land, where each document of the list ended. */
   reach?: Record<string, { incomplete: number; noDetail: number; pdfMissing: number; failed: number }>
-  floor?: { classes: { key: string; verdict: string }[] } | null
+  floor?: { classes: { key: string; verdict: FloorVerdict }[] } | null
   baseline?: { findings: number } | null
   accounting?: { withheld: number; both: number; neither: number; unknownShown: number }
-  /** Kärnten stands apart: its comparison is shown without the draft rules. */
+  /** Kärnten stands apart: its comparison was shown without the draft rules, while its drafts were read. */
   kaernten?: { shownChangedOrNew: number; withheld: number }
 }
 type LandStationsRecord = Stamped & Omit<GenauigkeitRecord['laender']['stations'], 'lands' | 'laws' | 'notCompared' | 'acceptedReader' | 'nullComparison'> & {
@@ -161,7 +163,9 @@ type LandStationsRecord = Stamped & Omit<GenauigkeitRecord['laender']['stations'
   acceptedReader?: number
   lands?: Record<string, { uncached?: number; requested: number; compared: number; unavailable: number; missing: number; errored: number }>
   /** The comparisons on the Land laws' pages: `hits` and `accepted` count them too. */
-  lawPages?: { lands: Record<string, { offered: number }>; pairs: number; compared: number; unavailable: number; missing: number; errored: number }
+  lawPages?: { lands: Record<string, { laws: number; pages: number; offered: number; failed: number }>; pairs: number; compared: number; unavailable: number; missing: number; errored: number }
+  /** Requests a run with `--cached-only` could not answer. */
+  uncachedRequests?: number
   mutations?: { misses?: unknown[] }
   nullComparison?: { units: number; residues: number; substantive: number; came: number; went: number }
 }
@@ -398,6 +402,13 @@ export function buildGenauigkeitRecord(readRecord: RoundReader, options: RoundOp
   const laws = landStations.lawPages
   if (!laws) refusals.push('land-st/summary.json does not count the comparisons on the laws\' pages (no "lawPages")')
   else if (laws.missing || laws.errored || laws.compared + laws.unavailable !== laws.pairs) refusals.push(`land-st/summary.json: the laws' pages compared ${laws.compared} of ${laws.pairs} pairs (${laws.unavailable} not readable, ${laws.missing} missing, ${laws.errored} failed)`)
+  // A list of laws or a page that did not read leaves no pair behind to be counted missing (30.12.2026).
+  for (const [land, l] of Object.entries(laws?.lands ?? {})) {
+    if (!l.laws || l.failed) refusals.push(`land-st/summary.json: ${land} read ${l.pages} pages of ${l.laws} laws (${l.failed} failed)`)
+  }
+  if (landStations.uncachedRequests === undefined) refusals.push('land-st/summary.json does not count the requests it could not answer (no "uncachedRequests")')
+  else if (landStations.uncachedRequests) refusals.push(`land-st/summary.json: ${landStations.uncachedRequests} requests were not in the cache: run landStations.ts once without --cached-only`)
+  if (!landGuard.mark) refusals.push('land-guard/summary.json does not say where a missed fault stood (no "mark")')
   if (landGuard.strict?.noWordCompared === undefined) refusals.push('land-guard/summary.json does not count the §§ held with no word compared (no "noWordCompared")')
   // The harness counts its verdicts over the §§ compared, the page over the §§ shown: one the older rule withholds is unchecked and not shown (Steiermark, 30.12.2026).
   const landUnchecked = landGuard.shown - (landGuard.strict?.held ?? 0)
@@ -409,11 +420,14 @@ export function buildGenauigkeitRecord(readRecord: RoundReader, options: RoundOp
     if (c.incomplete || c.noDetail || c.pdfMissing || c.failed) refusals.push(`land-guard/summary.json: ${land} did not reach every document (${c.noDetail} without detail, ${c.pdfMissing} PDFs missing, ${c.incomplete} incomplete, ${c.failed} failed)`)
   }
   if (!landGuard.floor) refusals.push('land-guard/summary.json carries no floor result: run landGuard.ts with --mindestens=95')
-  for (const c of landGuard.floor?.classes ?? []) if (c.verdict === 'verfehlt') refusals.push(`land-guard/summary.json: the class „${c.key}" fell below its floor`)
+  for (const c of landGuard.floor?.classes ?? []) if (c.verdict === 'unter dem Boden') refusals.push(`land-guard/summary.json: the class „${c.key}" fell below its floor`)
   if (!landGuard.baseline) refusals.push('land-guard/summary.json was not compared against its baseline: run landGuard.ts with --baseline')
   else if (landGuard.baseline.findings) refusals.push(`land-guard/summary.json: ${landGuard.baseline.findings} findings against the baseline`)
   if (!landGuard.accounting || !landGuard.kaernten) refusals.push('land-guard/summary.json does not carry the page accounting')
-  else if (landGuard.accounting.both || landGuard.accounting.neither || landGuard.accounting.unknownShown) refusals.push('land-guard/summary.json: the page accounting does not balance')
+  else {
+    if (landGuard.accounting.both || landGuard.accounting.neither || landGuard.accounting.unknownShown) refusals.push('land-guard/summary.json: the page accounting does not balance')
+    if (landGuard.kaernten.shownChangedOrNew) refusals.push(`land-guard/summary.json: ${landGuard.kaernten.shownChangedOrNew} §§ of Kärnten shown without the draft rules: the page has had no sentence for them since its drafts closed (24.12.2026)`)
+  }
 
   if (refusals.length) throw new RoundRefused(refusals)
 
@@ -466,7 +480,7 @@ export function buildGenauigkeitRecord(readRecord: RoundReader, options: RoundOp
     },
     laender: {
       listFetchedAt: Object.values(landGuard.windows ?? {}).map((w) => w.listFetchedAt).sort()[0] ?? null,
-      tgu: { withheldAll: landGuard.accounting!.withheld - landGuard.kaernten!.withheld, kaernten: { shown: landGuard.kaernten!.shownChangedOrNew }, left: landGuard.leftColumn!.faults.map((f) => ({ key: f.key, tried: f.beforeUnmarked.tried, caught: f.beforeUnmarked.tried - f.beforeUnmarked.unmarked })), struckKept: { key: 'Satz gestrichen', tried: landGuard.struck!.keptSentenceStruck.beforeUnmarked, caught: landGuard.struck!.keptSentenceStruck.caught }, lands: landGuard.lands, documents: landGuard.documents, compared: landGuard.compared, shown: landGuard.shown, strict: { held: landGuard.strict.held, differs: landGuard.strict.differs, unchecked: landUnchecked, onlyStruck: landGuard.strict.onlyStruck, noWordCompared: landGuard.strict.noWordCompared!, markedHeld: landGuard.strict.markedHeld! }, judged: landGuard.judged, found: landGuard.found, faults: landGuard.faults },
+      tgu: { withheldAll: landGuard.accounting!.withheld - landGuard.kaernten!.withheld, left: landGuard.leftColumn!.faults.map((f) => ({ key: f.key, tried: f.beforeUnmarked.tried, caught: f.beforeUnmarked.tried - f.beforeUnmarked.unmarked })), struckKept: { key: 'Satz gestrichen', tried: landGuard.struck!.keptSentenceStruck.beforeUnmarked, caught: landGuard.struck!.keptSentenceStruck.caught }, lands: landGuard.lands, documents: landGuard.documents, compared: landGuard.compared, shown: landGuard.shown, strict: { held: landGuard.strict.held, differs: landGuard.strict.differs, unchecked: landUnchecked, onlyStruck: landGuard.strict.onlyStruck, noWordCompared: landGuard.strict.noWordCompared!, markedHeld: landGuard.strict.markedHeld! }, judged: landGuard.judged, found: landGuard.found, faults: landGuard.mark!.faults.map(({ key, tried, withheld, unmarked }) => ({ key, tried, caught: withheld, unmarked })) },
       stations: {
         pairs: landStations.pairs,
         compared: landStations.compared,

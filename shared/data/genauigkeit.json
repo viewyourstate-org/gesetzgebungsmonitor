@@ -246,9 +246,6 @@
     "listFetchedAt": "2026-12-30T14:46:50.394Z",
     "tgu": {
       "withheldAll": 795,
-      "kaernten": {
-        "shown": 0
-      },
       "left": [
         { "key": "Zahl links", "tried": 1677, "caught": 850 },
         { "key": "Wort links", "tried": 1953, "caught": 957 },
@@ -276,11 +273,11 @@
       "judged": 1248,
       "found": 1245,
       "faults": [
-        { "key": "R-neu", "tried": 2641, "caught": 2526 },
-        { "key": "R-fremd", "tried": 2626, "caught": 2576 },
-        { "key": "Zahl", "tried": 1348, "caught": 1263 },
-        { "key": "Wort", "tried": 2173, "caught": 2047 },
-        { "key": "Satz weg", "tried": 505, "caught": 460 }
+        { "key": "R-neu", "tried": 2641, "caught": 2526, "unmarked": 0 },
+        { "key": "R-fremd", "tried": 2626, "caught": 2576, "unmarked": 0 },
+        { "key": "Zahl", "tried": 1348, "caught": 1263, "unmarked": 0 },
+        { "key": "Wort", "tried": 2173, "caught": 2047, "unmarked": 0 },
+        { "key": "Satz weg", "tried": 505, "caught": 460, "unmarked": 0 }
       ]
     },
     "stations": {
