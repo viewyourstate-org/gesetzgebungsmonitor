@@ -153,13 +153,19 @@ better word would be our verdict on our own work. Before every merge into
 it does, write it **before `branch-review` runs**, so the review reads its
 wording.
 
-- **The test is a reader's:** would a citizen, an NGO, or someone in a
-  Ministerium or a Landtag notice this in the UI and want to know it? Yes:
-  better text comparisons, fuller data, a new list, filter or page, a
-  reworked view. No: a bug fix, a refactor, tooling, tests, docs, skills, a
-  wording nobody would miss, the list of changes itself, and a source that
-  is not read for the time being or is read again (the lists and `/quellen`
-  say so at the gap). In doubt, no entry.
+- **Only a large update earns an entry** (30.12.2026, maintainer; until
+  then everything a reader would notice did, and the list filled with one
+  more Land or document read). The test: does the monitor's name, address or
+  structure change, or can a reader do something with it they could not
+  before (subscribe to a filtered list)? No: a Land, a span of years, a
+  document, a station or a vote the monitor newly reads, however much data
+  it brings; a fuller or better text comparison; a reworked view and every
+  other change to how a page looks; a link preview and whatever else serves
+  search engines; figures counted again; a bug fix or a correction, a
+  refactor, tooling, tests, docs, skills, a wording, the list of changes
+  itself, and a source that is not read for the time being or is read again
+  (the lists and `/quellen` say so at the gap). Most branches earn none; in
+  doubt, no entry.
 - **One exception:** a branch that does what a concern on `/feedback`
   asked gets an entry even when it is a fix, and names the concern in
   `concerns`. Look through the concerns under „Vorgemerkt"

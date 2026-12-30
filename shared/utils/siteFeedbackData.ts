@@ -142,7 +142,8 @@ export const SITE_CHANGE_TITLE_MAX = 60
  * `shared/data/site-changes.json`, shown under „Was sich geändert hat" on
  * `/feedback`. Written when its branch ships (skill `ship`, step 4a); a
  * round only adds a concern it answered. Not a copy of the commit log: one or two sentences a reader
- * can follow, for what a reader would notice.
+ * can follow, for a large update or for what a concern asked (30.12.2026,
+ * the maintainer; the test stands in that step).
  *
  * A change that names concerns is what made them „Umgesetzt"; one that
  * names none is a change the monitor made on its own. It names a concern

@@ -1,8 +1,10 @@
 <script setup lang="ts">
 /**
  * `/feedback#aenderungen`, „Was sich geändert hat" (22.12.2026, the
- * maintainer): what changed on the monitor that a reader would notice,
- * newest first; the page says in a sentence when there is none. The data
+ * maintainer): the large updates to the monitor and what a reader's
+ * concern asked for, newest first; the page says in a sentence when there
+ * is none. Until 30.12.2026 it held everything a reader would notice, and
+ * filled with one more Land or document read (the maintainer). The data
  * is `shared/data/site-changes.json`, written when a branch ships; what earns
  * a row: skill `ship`, „4a. The change entry".
  *
