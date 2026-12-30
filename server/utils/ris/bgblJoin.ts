@@ -797,7 +797,8 @@ export interface BgblVerdictSources {
  * THE RULE. Where a later draft of the same Ministerium or its successor
  * began after this Frist ended, was open or over when the Kundmachung came,
  * and has that Kundmachung as its own verdict, this draft takes the best of
- * the Kundmachungen issued before that later Begutachtung began.
+ * the Kundmachungen issued between its Frist and that later Begutachtung: one
+ * from its own Begutachtung is the draft's before it.
  *
  * WHAT IT NEVER DOES is leave a draft without a Kundmachung: where nothing
  * before the later draft fits, or two fit alike, the first verdict stands.
@@ -830,7 +831,7 @@ export async function bgblVerdictAmong(draft: BgblJoinDraft, sources: BgblVerdic
     for (const next of later) {
       const own = bgblVerdict(next, reaches(records, next.ende!) ? records : await sources.recordsFor(next.ende!)).match?.record
       if (own?.id !== held.id) continue
-      const before = bgblVerdict(draft, records.filter((r) => r.datum < next.beginn!))
+      const before = bgblVerdict(draft, records.filter((r) => r.datum > draft.ende! && r.datum < next.beginn!))
       return before.match ? before : verdict
     }
   } catch {

@@ -879,6 +879,12 @@ describe('bgblVerdictAmong — a Kundmachung that is a later draft\'s', () => {
     expect(await among([again, once], [ii115])).toBe('115/2026')
   })
 
+  it('takes none issued during the draft\'s own Begutachtung: that is the draft\'s before it', async () => {
+    // The Kundmachung of an earlier Novelle, nine days before the Frist ended; the later round then led to 94/2022 for both.
+    const before = { ...ii332, datum: '2021-05-31' }
+    expect(await among([lehrberufe2021, lehrberufe2022], [before, ii94])).toBe('94/2022')
+  })
+
   it('leaves a draft its Kundmachung where the later draft it also fits has another (Tierarzneimittel-Anpassungsverordnung 2024)', async () => {
     const anpassung = 'Tierarzneimittel-Anpassungsverordnung 2024'
     const sucht = 'Änderung der Suchtgiftverordnung und der Psychotropenverordnung'
