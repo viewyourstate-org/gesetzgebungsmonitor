@@ -262,6 +262,14 @@ interface Searched { draft: LandConsultation; ref: string; claim: Claim | null; 
 /** A search's best candidate, and whether one the words matched was set aside: passed too early, or another draft's. */
 interface Search { best: Claim | null; setAside: boolean }
 
+/**
+ * A law's abbreviation behind its name: „Wettunternehmergesetz – S.WuG",
+ * „Kinderbildungs- und -betreuungsgesetz 2019 – S. KBBG", „… – LDHG 2019".
+ * Two capitals and no run of four small letters: „– EU-Anpassung" is a word
+ * of the title and stays.
+ */
+const DASHED_ABBREVIATION_RE = /\s[–—-]\s(?:(?:S|Bgld|Stmk|Oö|NÖ)\.\s?)?(?![^\s,;]*\p{Ll}{4})[\p{L}.-]*\p{Lu}[\p{L}.-]*\p{Lu}[\p{L}.-]*(?:\s(?:19|20)\d\d)?(?=[\s,;]|$)/gu
+
 /** The best candidate for one draft. */
 function bestFor(draft: LandConsultation, index: readonly IndexedEntry[], ref: string, taken: ReadonlySet<string>): Claim | null {
   const full = bestForWords(lgblWords(draft.title), draft, index, ref, taken)
@@ -272,10 +280,11 @@ function bestFor(draft: LandConsultation, index: readonly IndexedEntry[], ref: s
   if (full.setAside) return null
   // A draft that explains itself in brackets the Kundmachung leaves out
   // („… Fischereiverordnung geändert wird (Managementmaßnahme Signalkrebs
-  // Pacifastacus leniusculus)", „(NG-VO)"): once more without them, where
+  // Pacifastacus leniusculus)", „(NG-VO)"), or gives the law's abbreviation
+  // behind a dash (`DASHED_ABBREVIATION_RE`): once more without them, where
   // what remains still says what law it is — two distinctive words, or one
   // that is a law's name.
-  const core = lgblWords(draft.title.replace(/\([^)]*\)/g, ' '))
+  const core = lgblWords(draft.title.replace(/\([^)]*\)/g, ' ').replace(DASHED_ABBREVIATION_RE, ' '))
   const named = core.size === 1 && /^.{8,}(?:gesetz|verordnung|ordnung|statut)$/.test([...core][0]!)
   return core.size >= 2 || named ? bestForWords(core, draft, index, ref, taken).best : null
 }

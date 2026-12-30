@@ -134,6 +134,16 @@ describe('matchLgbl — the rule', () => {
     expect(r.get('sbg-1')).toEqual({ state: 'nicht-gefunden' })
   })
 
+  it('reads past an abbreviation behind a dash, which the Kundmachung leaves out', () => {
+    const find = (title: string, titel: string) => match([draft({ title })], [lgbl({ titel })]).get('sbg-1')?.state
+    expect(find('Gesetz, mit dem das Salzburger Wettunternehmergesetz – S.WuG geändert wird', 'Gesetz vom 5. Februar 2025, mit dem das Salzburger Wettunternehmergesetz geändert wird')).toBe('gefunden')
+    expect(find('Gesetz, mit dem das Salzburger Kinderbildungs- und -betreuungsgesetz 2019 – S. KBBG geändert wird', 'Gesetz vom 5. Februar 2025, mit dem das Salzburger Kinderbildungs- und -betreuungsgesetz 2019 geändert wird')).toBe('gefunden')
+    expect(find('Entwurf eines Gesetzes, mit dem das Steiermärkische Kinderbetreuungsförderungsgesetz 2019 - StKBFG 2019 geändert wird', 'Gesetz vom 5. Februar 2025, mit dem das Steiermärkische Kinderbetreuungsförderungsgesetz geändert wird')).toBe('gefunden')
+    // A word of the title behind a dash is no abbreviation, and a name of no law alone is not enough.
+    expect(find('Gesetz, mit dem das Jagdgesetz geändert wird – EU-Anpassung', 'Gesetz vom 5. Februar 2025, mit dem das Jagdgesetz geändert wird')).toBe('nicht-gefunden')
+    expect(find('Gesetz über den Bergsport – StBSpG', 'Gesetz vom 5. Februar 2025 über Bergführer und Bergsport')).toBe('nicht-gefunden')
+  })
+
   it('finds a short-named law under the title that lists every law it amends', () => {
     const r = match(
       [draft({ land: 'ooe', title: 'Oö. Deregulierungsgesetz 2025' })],
