@@ -1294,6 +1294,21 @@ describe('what looks like a provision but is not', () => {
     expect(rows[0]!.proposed).toContain('(2) Die FMA hat die Einstufung jährlich zu überprüfen.')
   })
 
+  // Sanierungs- und Abwicklungsgesetz (RIS 177344D8): the schedules stood as
+  // text of the last §, the Vollziehung.
+  it('opens a schedule headed by the § it belongs to, and none on a citation of one', () => {
+    const rows = parse([page([
+      { y: 714, left: '§ 109. (1) ... gilt gemäß der', right: '§ 109. (1) ... gilt gemäß der' },
+      { y: 700, left: 'Anlage zu § 23a;', right: 'Anlage zu § 23a;' },
+      { y: 686, left: 'Anlage zu § 9', right: 'Anlage zu § 9' },
+      { y: 672, left: 'Informationen im Sanierungsplan', right: 'Informationen im neuen Sanierungsplan' },
+      { y: 658, left: 'Anlage zu § 21', right: 'Anlage zu § 21' },
+      { y: 644, left: 'Aspekte der Bewertung', right: 'Aspekte der neuen Bewertung' },
+    ])])
+    expect(rows.map((r) => r.gld)).toEqual(['§ 109.', 'Anlage zu § 9', 'Anlage zu § 21'])
+    expect(rows[0]!.current).toMatch(/Anlage zu § 23a;$/)
+  })
+
   // Maschinen-Sicherheitsverordnung (RIS A9CF1633).
   it('opens a schedule whose designation is set in capitals', () => {
     const rows = parse([page([

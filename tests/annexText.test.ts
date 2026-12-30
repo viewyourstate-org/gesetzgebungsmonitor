@@ -83,6 +83,14 @@ describe('designationKey', () => {
     expect(designationKey('Anlage Verzeichnis')).toBeNull()
   })
 
+  // Wertpapierfirmengesetz (RIS 048969A7): RIS's „Anl. 1" was held against the text of § 21.
+  it('does not read the § a schedule belongs to as the schedule\'s own key', () => {
+    expect(designationKey('Anlage zu § 21')).toBeNull()
+    expect(designationKey('Anhang (zu § 29 Abs. 8)')).toBeNull()
+    expect(designationKey('Anlage 3 zu § 10 und § 11')).toBe('Anl 3')
+    expect(designationKey('Zu § 5')).toBe('§ 5')
+  })
+
   it('keeps § 5 and § 5a apart', () => {
     // The shipped rule built `^§+\s*5(?![.\d])` and matched the RIS label
     // "§ 5a" with it, so whichever of the two RIS returned first decided —

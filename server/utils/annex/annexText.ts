@@ -163,6 +163,13 @@ const BARE_NUMERAL_RE = /^\s*(\d+(?:\.\d+)?[a-z]*\d*)\s*\.?\s*$/i
  * all**, so the lookup side of the key cannot move.
  */
 const CITATION_JOINER_RE = /\bzu\b/i
+/**
+ * „Anlage zu § 21": a schedule without a number, named by the § it belongs
+ * to. RIS numbers it („Anl. 1"), so there is no key — „§ 21" is the key of
+ * another provision, whose text the schedule was held against
+ * (Wertpapierfirmengesetz, RIS 048969A7).
+ */
+const SCHEDULE_OF_PARAGRAPH_RE = /^\s*(?:Anlage|Anhang|Anl\.)\s+\(?zu\b/i
 
 /**
  * A designation as a comparable key — the annex's "§ 5." and RIS's "§ 5" name
@@ -205,6 +212,7 @@ export function designationKey(text: string): string | null {
   const roman = ROMAN_DESIGNATION_RE.exec(text)
   const value = roman && romanToInt(roman[2]!)
   if (value) return `${roman[1] === 'Art' ? 'Art' : 'Anl'} ${value}`
+  if (SCHEDULE_OF_PARAGRAPH_RE.test(text)) return null
   const parts: string[] = []
   let end = 0
   for (const m of text.matchAll(DESIGNATION_PART_RE)) {

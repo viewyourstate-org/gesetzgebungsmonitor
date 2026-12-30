@@ -1481,13 +1481,15 @@ interface ColumnLine {
 
 /**
  * A schedule designated without a number, on a line of its own: „Anlage" — a
- * Verordnung's only one — or „Anlage A". `UNIT_RE` asks for a numeral, so
+ * Verordnung's only one — or „Anlage A", or „Anlage zu § 21", as the
+ * Bankwesengesetz and the Wertpapierfirmengesetz head theirs (RIS 70112EBB,
+ * 048969A7: 12 schedules of six annexes). `UNIT_RE` asks for a numeral, so
  * neither opened a unit, and the schedule's table ran on as text of the last
  * § before it: the Arzneimittel-Abgrenzungsverordnung's (RIS 6AAAFEB3) under
  * § 7, the AEV pflanzliche Nahrungs- und Futtermittel's Anlage A (RIS
  * 0F9A8F06) under § 6 — each a § „changing" by a table it does not hold.
  */
-const SCHEDULE_ALONE_RE = /^((?:Anlage|Anhang)(?:\s+[A-Z])?)$/
+const SCHEDULE_ALONE_RE = /^((?:Anlage|Anhang)(?:\s+[A-Z]|\s+\(?zu\s+§§?\s*\d+[a-z]*(?:\s+Abs\.\s*\d+[a-z]*)?(?:\s+(?:und|bis)\s+§?\s*\d+[a-z]*)?\)?)?)$/
 /**
  * „ANHANG II": a schedule set in capitals, which `markerOf` reads as „Anhang II".
  * Those of the Maschinen-Sicherheitsverordnung (RIS A9CF1633) all stood as
@@ -2313,9 +2315,10 @@ function rangeEnd(unit: { parts: readonly ColumnLine[]; opener: ColumnLine | nul
 }
 
 function idOfMarker(gld: string): string | null {
-  // „Anlage", „Anlage A" (`SCHEDULE_ALONE_RE`): the schedule without a number.
+  // „Anlage", „Anlage A", „Anlage zu § 21" (`SCHEDULE_ALONE_RE`): the schedule
+  // without a number. „Anlage zu § 21" is „zu§21", never the „21" of an Anlage 21.
   const alone = SCHEDULE_ALONE_RE.exec(gld)
-  if (alone) return `anlage:${/\s([A-Z])$/.exec(gld)?.[1] ?? ''}`
+  if (alone) return `anlage:${gld.replace(/^\S+|\s+/g, '')}`
   // A law numbered in decimals ("§ 1.08") keeps the whole number: cut at the
   // first period, every one of its §§ collapses onto "1".
   const number = MARKER_NUMBER_RE.exec(gld)?.[1]
