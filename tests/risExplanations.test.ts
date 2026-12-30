@@ -395,6 +395,16 @@ describe('parseExplanations — wo der Besondere Teil anders gesetzt ist (30.12.
     expect(specialOf(head('erlz', 'Zum X. Abschnitt:') + head('erll', 'Zu Art. X1 (Änderung des ZDG):') + head('erll', 'Zu Z 1 (§ 3):') + text('Drei.'))).toEqual(['Zu Art. X1 (Änderung des ZDG): | Zu Z 1 (§ 3): | Drei.'])
   })
 
+  it('trennt die Gesetze auch dort, wo ein Titel einen § nennt', () => {
+    // BEGUT_D19D1A6E: the Begründung of Artikel 4 stood at the §§ of Artikel 3.
+    const titled = 'Zu Artikel 4 (Änderung der Verordnung zur Datenübermittlung gemäß § 107 Abs. 8 EStG 1988 betreffend Leitungsrechte):'
+    expect(specialOf(head('erlz', 'Besonderer Teil') + head('erll', 'Zu Artikel 3 (Änderung der Barbewegungs-VO):') + head('erll', titled) + head('erll', 'Zu Z 1 (§ 2):') + text('Zwei.'))).toEqual([`${titled} | Zu Z 1 (§ 2): | Zwei.`])
+    // A passage about a § stays one, whatever its brackets open with (A60FB26E, 5668ECAF).
+    for (const heading of ['Artikel 7 (§ 31 VbVG)', 'Zu Art. 1 (§ 2):', 'Zu Art. 2 (Überschrift zu § 5):']) {
+      expect(specialOf(head('erlz', 'Besonderer Teil') + head('erll', heading) + text('Text.'))).toEqual([`– | ${heading} | Text.`])
+    }
+  })
+
   it('liest einen zitierten Artikel nicht als Artikelüberschrift', () => {
     // BEGUT_DC253FF4: a sentence typed as a heading took the law from the passages after it.
     expect(specialOf(head('erlz', 'Besonderer Teil') + head('erlz', 'Zu Artikel 4 (Wettbewerbsgesetz)') + head('erll', 'Art. 22 EMFG verpflichtet die Mitgliedstaaten, Regelungen vorzusehen.') + head('erll', 'Zu Z 2 (§ 10):') + text('Zehn.'))?.at(-1)).toBe(

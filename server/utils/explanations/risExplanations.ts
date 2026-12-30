@@ -650,9 +650,17 @@ export function isCitedArticle(heading: string): boolean {
 /** „Zu Art. X1 (Änderung des …)" — the placeholder number of a part of a Sammelnovelle (22/ME XXVIII); the law stands in the brackets. */
 const PLACEHOLDER_ARTICLE_RE = /^(?:zu\s+)?art(?:ikel)?\.?\s*x\d+\s*\(/i
 
+/**
+ * „Zu Artikel 4 (Änderung der Verordnung … gemäß § 107 Abs. 8 EStG 1988 …)":
+ * the brackets hold the law's title, and the § in it is no address
+ * (30.12.2026). Read as one, the heading divided nothing, and the Begründung
+ * of Artikel 4 stood at the §§ of Artikel 3 (D19D1A6E, four Artikel).
+ */
+const TITLED_ARTICLE_RE = /^(?:zu\s+)?art(?:ikel)?\.?\s*(?:[0-9]+[a-z]?|[ivxlc]+)\s*\((?:Änderung|Aufhebung|Erlassung|Bundesgesetz|Verordnung|Novelle)\b[^§]*[a-zäöüß]\s+§[^:]*\)?:?$/i
+
 /** Whether a heading divides the package rather than explaining a provision: an Artikel of its own, no § and no other act's. */
 function isArticleHeading(heading: string): boolean {
-  return (ARTICLE_HEADING_RE.test(heading) || PLACEHOLDER_ARTICLE_RE.test(heading)) && !isCitedArticle(heading) && !headingAddress(heading).paragraphs.length
+  return (ARTICLE_HEADING_RE.test(heading) || PLACEHOLDER_ARTICLE_RE.test(heading)) && !isCitedArticle(heading) && (!headingAddress(heading).paragraphs.length || TITLED_ARTICLE_RE.test(heading))
 }
 
 /** „Besonderer Teil (Artikel II):" — the Artikel a part heading names for what stands under it. */
