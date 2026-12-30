@@ -4,7 +4,8 @@
  * is the one thing the site stores about its visits, so what it stores is
  * shown whole: the same sums the day files hold, per day and per referring
  * host, and nothing the files do not hold. The hosts alone have an exception:
- * the rare ones and the internal ones are left out, and the page says so.
+ * the rare ones and the internal ones are left out, and the page says so;
+ * the list ends after the twenty most frequent (`ZUGRIFFE_HERKUNFT`).
  *
  * Plain tables on the white sheet (`TableFrame`; in the grey frame until
  * 29.11.2026, where the row lines nearly vanished). Their heads stick to the window
@@ -554,8 +555,8 @@ const KLASSE_ENTFALLEN = new Set(['so-funktionierts', 'eu-wege', 'datenlage'])
 
         <ProseSection v-if="stats.seit" id="herkunft" heading="Woher Besuche kommen">
           <p>
-            Domains erscheinen ab fünf Besuchen, damit ein einzelner Link von
-            einer privaten Seite hier nicht auftaucht. Gezählt sind nur Besuche
+            Hier stehen höchstens zwanzig Domains, jede ab fünf Besuchen, damit
+            ein einzelner Link von einer privaten Seite nicht auftaucht. Gezählt sind nur Besuche
             über einen Link: Wer über ein Lesezeichen oder eine App kommt, fehlt
             hier. Interne Adressen, etwa aus dem Intranet oder einem
             Besprechungsraum einer Organisation, sind nicht aufgeführt, soweit

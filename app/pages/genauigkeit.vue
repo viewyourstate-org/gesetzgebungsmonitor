@@ -211,8 +211,8 @@ const fault = { before: '… ab dem Jahr ', wrong: '2092', after: ' jährlich �
                 Änderung, die sich zusammensetzen ließe.</template>
             </p>
             <p>
-              Nicht mitgezählt sind die Textgegenüberstellungen von Regierungsvorlagen, die der Monitor aus dem PDF
-              des Parlaments liest: Die Zahlen dieser Seite sind an Entwürfen gemessen.
+              Nicht mitgezählt sind die Textgegenüberstellungen von Regierungsvorlagen und Initiativanträgen: Die
+              Zahlen dieser Seite sind an Entwürfen gemessen.
             </p>
           </dd>
         </div>

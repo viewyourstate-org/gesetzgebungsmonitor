@@ -83,9 +83,9 @@ export const UPSTREAM_HOSTS: ReadonlySet<string> = new Set([
   'pallast2.stmk.gv.at',
   'vorarlberg.at',
   // The Landtage's registers of motions (19.12.2026,
-  // `server/utils/laender/antraege/`): Burgenland's Domino views and
-  // Niederösterreich's Verhandlungsgegenstände, both not read since
-  // 24.12.2026 (`closedSources.ts`), and Vorarlberg's LIS.
+  // `server/utils/laender/antraege/`): Burgenland's Domino views,
+  // Niederösterreich's Verhandlungsgegenstände, not read since 24.12.2026
+  // (`closedSources.ts`), and Vorarlberg's LIS.
   'ltmobil.bgld-landtag.at',
   'noe-landtag.gv.at',
   'suche.vorarlberg.at',

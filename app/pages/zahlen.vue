@@ -405,8 +405,14 @@ const BEGUTACHTUNGEN = at(risSource('Begutachtungen'), RIS_BEGUT)
 const SOURCES_LAWS: SourceEntry[] = [MINISTERIALENTWUERFE, at(parliamentProcedureSource('Gesetzesvorschläge'), PARLIAMENT_RV_LIST), at(risSource('Bundesgesetzblatt'), RIS_BGBL), BEGUTACHTUNGEN]
 const SOURCES_FRIST: SourceEntry[] = [MINISTERIALENTWUERFE, BEGUTACHTUNGEN]
 const SOURCES_VORLAGE: SourceEntry[] = [MINISTERIALENTWUERFE, REGIERUNGSVORLAGEN, STELLUNGNAHMEN]
-const SOURCES_ACCOUNTS: SourceEntry[] = [at(parliamentDocumentSource('Erläuterungen der Regierungsvorlagen', 'rv'), PARLIAMENT_RV_LIST), STELLUNGNAHMEN]
-const SOURCES_MINISTRIES: SourceEntry[] = [MINISTERIALENTWUERFE, REGIERUNGSVORLAGEN, BEGUTACHTUNGEN]
+/* Read from the Vorlagen's Erläuterungen and held against the drafts' own: a passage the draft already had does not count (`readingDe`). */
+const ERLAEUTERUNGEN: SourceEntry[] = [
+  at(parliamentDocumentSource('Erläuterungen der Regierungsvorlagen', 'rv'), PARLIAMENT_RV_LIST),
+  at(parliamentDocumentSource('Erläuterungen der Ministerialentwürfe', 'me'), PARLIAMENT_ME_LIST),
+]
+const SOURCES_ACCOUNTS: SourceEntry[] = [...ERLAEUTERUNGEN, STELLUNGNAHMEN]
+/* The ministries' rows repeat the reading of `#uebernommen`, so they name its sources too. */
+const SOURCES_MINISTRIES: SourceEntry[] = [MINISTERIALENTWUERFE, REGIERUNGSVORLAGEN, ...ERLAEUTERUNGEN, BEGUTACHTUNGEN]
 /* What became of the drafts: the Ministerialentwürfe; Parliament's Gesetzesvorschläge, the Vorlagen they reached and the Anträge that carried their text, as `SOURCES_LAWS` names them; the Erläuterungen of the Vorlagen, which „genannt" is read from, as `SOURCES_ACCOUNTS` names them; and the Bundesgesetzblatt their laws stand in. */
 const SOURCES_STATIONEN: SourceEntry[] = [
   MINISTERIALENTWUERFE,
