@@ -45,6 +45,19 @@
  */
 const ANNOUNCING_RE = /(?:\blautet|\blauten|\beingefügt|\bangefügt|\bvorangestellt|\bersetzt|\bZeilen?|\bEintr(?:ag|agung|äge|agungen)(?:\s+zu\s+(?:den\s+)?§[^:„“\uE000]{1,40})?|\bÜberschrift|\bwie folgt)\s*[:“]/g
 
+/**
+ * An instruction that ends in a colon announces a text whatever word stands
+ * before it: „Im Inhaltsverzeichnis lauten die Eintragungen zu den
+ * nachstehenden Bestimmungen:", „Die Anlage zu § 2 des Gesetzes erhält
+ * folgende Fassung:" (30.12.2026: the entries only the Landesgesetzblatt's
+ * side read stood as added by the Landtag, a map neither side reads as
+ * unchanged). Not behind a full stop or a quotation, where the draft typed
+ * one too many („… die Absatzbezeichnung „(4)“:"), but on the contents, where
+ * the entries follow a renumbering („… die Bezeichnung „§ 15“:").
+ */
+const ENDS_OPEN_RE = /[\p{L}\d]\s*:$/u
+const CONTENTS_END_OPEN_RE = /\bInhaltsverzeichnis.*\uE000\s*:$/su
+
 /** A quotation with its marks, balanced; what is left of „“ after masking stands alone. */
 const QUOTED_RE = /„[^„“]*“/g
 const MASK = '\uE000'
@@ -69,11 +82,14 @@ export function emptyAnnouncements(text: string, id: string): number {
   // Abschussplan's Wildregion 2.3 (33884).
   const ownSub = new RegExp(`^(?:${n}\\.\\d+(?:\\.\\d+)*\\.?\\s+\\p{Lu}|-\\s+(?:Der|Die|Das|Dem|Den|Im|In|Nach|Vor)\\b|[a-z]\\)\\s+(?:(?:Nach|Vor)\\s+)?(?:Der|Die|dem|den)\\s+Eintr(?:ag|äge)\\b)`, 'u')
   let empty = 0
+  let atEnd = false
   for (const m of masked.matchAll(ANNOUNCING_RE)) {
     const rest = masked.slice(m.index + m[0].length).trimStart()
     if (rest === '' || ownSub.test(rest)) empty++
+    if (rest === '') atEnd = true
   }
-  return empty
+  const open = masked.trimEnd()
+  return !atEnd && (ENDS_OPEN_RE.test(open) || CONTENTS_END_OPEN_RE.test(open)) ? empty + 1 : empty
 }
 
 /**

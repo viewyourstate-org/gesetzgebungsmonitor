@@ -48,6 +48,19 @@ describe('emptyAnnouncements', () => {
     expect(emptyAnnouncements('Das Inhaltsverzeichnis wird wie folgt geändert: a) Nach dem Eintrag zu § 43 wird folgender Eintrag eingefügt: b) Der Eintrag zu § 44 lautet: c) Nach dem Eintrag zu § 50 werden folgende Einträge eingefügt:', 'Z1')).toBe(3)
   })
 
+  it('counts an instruction that ends in a colon, whatever word stands before it (30.12.2026)', () => {
+    // Oberösterreich LGBl. Nr. 36/2022, 86/2019 and 95/2020: the entries only the Landesgesetzblatt's side read.
+    expect(emptyAnnouncements('Im Inhaltsverzeichnis lauten die Eintragungen zu den nachstehenden Bestimmungen:', 'Z1')).toBe(1)
+    expect(emptyAnnouncements('Im Inhaltsverzeichnis lauten die Einträge zum 3. Hauptstück:', 'Z2')).toBe(1)
+    expect(emptyAnnouncements('Im Inhaltsverzeichnis wird folgender 6. Abschnitt eingefügt; der bisherige § 14 erhält die Bezeichnung „§ 15“:', 'Z2')).toBe(1)
+    // Salzburg LGBl. Nr. 8/2017: a map.
+    expect(emptyAnnouncements('Die Anlage zu § 2 des Gesetzes (Schutzgebiet) erhält folgende Fassung:', 'Z3')).toBe(1)
+    expect(emptyAnnouncements('Die Anlage zu § 2 des Gesetzes (Schutzgebiet) erhält folgende Fassung: [Abbildung]', 'Z3')).toBe(0)
+    // A colon too many behind the draft's own quotation (Burgenland), or behind its full stop (Salzburg LGBl. Nr. 59/2018), announces nothing.
+    expect(emptyAnnouncements('§ 75c Abs. 3 erhält die Absatzbezeichnung „(4)“:', 'Z2')).toBe(0)
+    expect(emptyAnnouncements('Nach dem Wort „Gemeinden“ wird das Wort „Gemeindeverbände“ eingefügt.:', 'Z3')).toBe(0)
+  })
+
   it('reads a lettered list that is the announced text itself as filled', () => {
     expect(emptyAnnouncements('§ 5 Abs. 2 lautet: a) der Name, b) die Anschrift', 'Z3')).toBe(0)
   })
