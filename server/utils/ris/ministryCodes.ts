@@ -56,6 +56,19 @@ const MINISTRY_LINEAGE: readonly (readonly string[])[] = [
   ['BMWFW', 'BMBWF'],
   ['BMWFW', 'BMDW'],
   ['BMLVS', 'BMLV'],
+  // The ministries of March 2007, February 2009 and March 2014, read off the
+  // same way. Not here: BMBWK → BMWF (2007). It would give one draft its
+  // Kundmachung and take it from three, the Doktoratsstudien for graduates of
+  // the Fachhochschulen (BGBl. II Nr. 238/2007, 239/2007), which the BMWF's
+  // Verordnungen of the year after fit better by title.
+  ['BMGF', 'BMGFJ'],
+  ['BMBWK', 'BMUKK'],
+  ['BMSGK', 'BMSK'],
+  ['BMGFJ', 'BMG'],
+  ['BMSK', 'BMASK'],
+  ['BMUKK', 'BMBF'],
+  ['BMWF', 'BMWFW'],
+  ['BMWFJ', 'BMWFW'],
 ]
 
 /** "BKA (Bundeskanzleramt)" → "BKA"; two long-name-only variants mapped by hand. */

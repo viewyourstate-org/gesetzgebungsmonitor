@@ -805,9 +805,9 @@ export interface BgblVerdictSources {
  * Bäderhygieneverordnung 2012, December 2024 and November 2025), and then
  * both drafts lead to the one Kundmachung.
  *
- * MEASURED over the 3.039 drafts with a Frist since 2004: 37 share their
+ * MEASURED over the 3.039 drafts with a Frist since 2004: 38 share their
  * Kundmachung with a later draft. Six move, all read and all right; the other
- * 31 have none before it, or no clear one, and stay.
+ * 32 have none before it, or no clear one, and stay.
  *
  * THE LATER DRAFT'S VERDICT decides, not how well the Kundmachung fits it.
  * „Fits at all" moved seven drafts since 2015 and took three from their own
@@ -851,8 +851,8 @@ function laterDraftsFitting(draft: BgblJoinDraft, held: BgblRecord, others: read
 /**
  * Whether the Jahrgänge read for one Frist hold the whole window of a later
  * one. On a cold cache a further Jahrgang is eight to eleven requests to RIS
- * after the first ones; asked for only where its days can count, it is read
- * for 12 of the 3.039 drafts instead of 35.
+ * after the first ones, so it is asked for only where its days can count: for
+ * 12 of the 3.039 drafts.
  */
 function reaches(records: readonly BgblRecord[], ende: string): boolean {
   const last = records.reduce((day, r) => (r.datum > day ? r.datum : day), '').slice(0, 4)

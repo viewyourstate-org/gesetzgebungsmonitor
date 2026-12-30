@@ -189,6 +189,25 @@ describe('joinDraftToBgbl', () => {
     expect(joinDraftToBgbl(d, [next, own])?.record.id).toBe('OWN')
   })
 
+  it('finds the Kundmachung the successor issued under the same name (Geflügelhygieneverordnung 2007)', () => {
+    const name = 'Geflügelhygieneverordnung 2007'
+    const about = `über Gesundheitskontrollen und Hygienemaßnahmen in Geflügel-Betrieben (${name})`
+    const d = draft({ kurztitel: name, titel: `Verordnung der Bundesministerin für Gesundheit und Frauen ${about}`, stelle: 'BMGF (Bundesministerium für Gesundheit und Frauen)', beginn: '2007-01-11', ende: '2007-02-09' })
+    const own = record({ id: 'OWN', nummer: 'BGBl. II Nr. 100/2007', datum: '2007-04-30', kurztitel: name, titel: `Verordnung der Bundesministerin für Gesundheit, Familie und Jugend ${about}`, stelle: 'BMGFJ (Bundesministerium für Gesundheit, Familie und Jugend)' })
+    expect(joinDraftToBgbl(d, [own])?.record.id).toBe('OWN')
+  })
+
+  it('does not count the BMWF as the BMBWK\'s successor (Doktoratsstudium, 2007)', () => {
+    // The Verordnung of 2007 was filed under the BMBWK. The BMWF's of 2008 has
+    // a draft of its own, and says „Masterstudiengänge" as the draft of 2007 did.
+    const about = (who: string) => `Doktoratsstudium der technischen Wissenschaften für Absolventinnen und Absolventen von Fachhochschul-${who}`
+    const of = (who: string) => ({ kurztitel: about(who), titel: `Verordnung des Bundesministers für Wissenschaft und Forschung über das ${about(who)}` })
+    const d = draft({ ...of('Masterstudiengängen technischer Richtung'), stelle: 'BMBWK (Bundesministerium für Bildung, Wissenschaft und Kultur)', beginn: '2007-04-16', ende: '2007-04-30' })
+    const own = record({ id: 'OWN', datum: '2007-09-06', ...of('Studiengängen technischer Richtung'), stelle: 'BMBWK (Bundesministerium für Bildung, Wissenschaft und Kultur)' })
+    const next = record({ id: 'NEXT', datum: '2008-07-15', ...of('Masterstudiengängen'), stelle: 'BMWF (Bundesministerium für Wissenschaft und Forschung)' })
+    expect(joinDraftToBgbl(d, [own, next])?.record.id).toBe('OWN')
+  })
+
   it('ignores Teil I — a Verordnung is never promulgated there', () => {
     expect(joinDraftToBgbl(draft(), [record({ teil: 'Teil1' })])).toBeNull()
   })

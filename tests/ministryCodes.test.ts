@@ -66,6 +66,16 @@ describe('ministry codes', () => {
     ['BMWFW', 'BMBWF'],
     ['BMWFW', 'BMDW'],
     ['BMLVS', 'BMLV'],
+    // 2007, 2009 and 2014 (BGBl. II Nr. 100/2007, 258/2007, 135/2007, 40/2009,
+    // 105/2009, 50/2014, 46/2014, 91/2014).
+    ['BMGF', 'BMGFJ'],
+    ['BMBWK', 'BMUKK'],
+    ['BMSG', 'BMSK'],
+    ['BMGFJ', 'BMG'],
+    ['BMSK', 'BMASK'],
+    ['BMUKK', 'BMBF'],
+    ['BMWF', 'BMWFW'],
+    ['BMWFJ', 'BMWFW'],
   ])('knows that %s was followed by %s', (draft, kundmachung) => {
     expect(ministryScore(new Set([draft]), kundmachung)).toBe(0.5)
   })
@@ -74,5 +84,8 @@ describe('ministry codes', () => {
     expect(ministryScore(new Set(['BMB']), 'BMGF')).toBe(0)
     expect(ministryScore(new Set(['BMBWF']), 'BMDW')).toBe(0)
     expect(ministryScore(new Set(['BMG']), 'BMASGK')).toBe(0)
+    expect(ministryScore(new Set(['BMGF']), 'BMG')).toBe(0.5)
+    expect(ministryScore(new Set(['BMGFJ']), 'BMASGK')).toBe(0)
+    expect(ministryScore(new Set(['BMUKK']), 'BMWF')).toBe(0)
   })
 })
