@@ -17,6 +17,7 @@ import type { LawDiffUnit } from '#shared/types'
 import { articlePairs, diffAtSamePlace, namesNoLaw } from '../diff/lawDiff'
 import { segmentUnits, type LawUnit } from '../lawtext/lawUnits'
 import { pairAtAgreeingPlace } from './agreeingPlace'
+import { pairsByAmendedLaw, withAmendedLaws } from './amendedLaw'
 import { lawBlocksFromPdfPages } from './draftPdfLaw'
 import { printedPowers } from './raisedPowers'
 
@@ -82,7 +83,7 @@ function unquoted(units: LawUnit[]): LawUnit[] {
 /** The draft's units, from its PDF's pages; null where no legal text was found. */
 export function landDraftUnits(pages: readonly string[]): LawUnit[] | null {
   const blocks = lawBlocksFromPdfPages(pages)
-  return blocks ? segmentUnits(blocks) : null
+  return blocks ? withAmendedLaws(segmentUnits(blocks), blocks) : null
 }
 
 /** Half of an Artikel's instructions, word for word, in the other: the same law. */
@@ -161,7 +162,8 @@ function landArticlePairs(from: readonly LawUnit[], to: readonly LawUnit[]): { f
 function contentOverNumber(named: ReturnType<typeof articlePairs>, from: readonly LawUnit[], to: readonly LawUnit[]): { from: string | null; to: string | null }[] {
   const guessed = named.filter((p) => p.via === 'number' || (p.via !== 'only' && namesNoLaw(p.from) && namesNoLaw(p.to)))
   const pairs = named.filter((p) => !guessed.includes(p)).map((p) => ({ from: p.from, to: p.to }))
-  if (!guessed.length) return pairs
+  const amending = pairsByAmendedLaw(from, to)
+  if (!guessed.length && !amending.length) return pairs
   const usedFrom = new Set(pairs.map((p) => p.from))
   const usedTo = new Set(pairs.map((p) => p.to))
   const numberOf = new Map(guessed.map((p) => [p.from, p.to]))
@@ -175,7 +177,7 @@ function contentOverNumber(named: ReturnType<typeof articlePairs>, from: readonl
     .filter((p) => p.share >= SAME_CONTENT_SHARE)
     // The larger share first; on a tie the pair the number made as well.
     .sort((p, q) => q.share - p.share || Number(numberOf.get(q.from) === q.to) - Number(numberOf.get(p.from) === p.to))
-  for (const p of [...same, ...guessed]) {
+  for (const p of [...amending, ...same, ...guessed]) {
     if (usedFrom.has(p.from) || usedTo.has(p.to)) continue
     pairs.push({ from: p.from, to: p.to })
     usedFrom.add(p.from)

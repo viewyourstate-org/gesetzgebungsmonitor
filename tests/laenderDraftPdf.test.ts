@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { lawBlocksFromPdfPages, withoutLandtagStamp } from '../server/utils/laender/draftPdfLaw'
 import { diffLandDraft, landDraftUnits, packageChanges } from '../server/utils/laender/landLawDiff'
+import { pairsByAmendedLaw } from '../server/utils/laender/amendedLaw'
 import { lgblUnits } from '../server/utils/laender/lgblUnits'
 import { draftByContent, draftCandidates, draftDocument, draftExplanationsDocument, draftSource, isMailTitle, notADraft, repairMacRoman, repairMisreadFonts, type TextRun } from '../server/utils/laender/texts/read'
 
@@ -582,6 +583,19 @@ describe('diffLandDraft — the draft against the Landesgesetzblatt', () => {
     expect(units.map((u) => u.change)).toEqual(['unchanged', 'unchanged', 'removed', 'removed', 'unchanged', 'unchanged'])
     // Both stand under „Artikel II": the one dropped is no „dropped" Artikel of its own name, and is said all the same.
     expect(packageChanges(untitled(texts.a, texts.b, texts.c), untitled(texts.a, texts.c))).toEqual({ added: [], dropped: [], replaced: ['Artikel II'] })
+  })
+
+  it('pairs untitled Artikel by the Landesgesetzblatt their clauses cite, past a number that another law took (Salzburg 32573, 30.12.2026)', () => {
+    const article = (n: string, law: string, ...instructions: string[]) => [`Artikel ${n}`, `Die ${law}, zuletzt geändert durch das Gesetz LGBl Nr 9/2020, wird geändert wie folgt:`, ...instructions]
+    const law = (...lines: string[]) => landDraftUnits([page('Verordnung vom …, mit der Verordnungen geändert werden', 'Auf Grund des § 1 wird verordnet:', ...lines)])!
+    const draft = law(...article('I', 'Nebengebührenverordnung, LGBl Nr 54/2016', '1. § 2 entfällt.'), ...article('II', 'Einreihungsverordnung, LGBl Nr 122/2015', '1. § 3 Abs 3 lautet:', '„(3) Alt.“', '2. Im § 38 wird angefügt:', '„(5) Alt.“'))
+    const enacted = law(...article('I', 'Einreihungsverordnung - EinModV, LGBl Nr 122/2015', '1. § 3 Abs 3 lautet:', '„(3) Neu.“', '2. Im § 38 wird angefügt:', '„(9) Neu.“'),
+      ...article('II', 'Zulagenverordnung 2022, LGBl Nr 109/2022', '1. Im IV. Teil der Anlage entfällt die Z 3.'), ...article('III', 'Nebengebührenverordnung, LGBl Nr 54/2016', '1. § 2 entfällt.'))
+    expect(diffLandDraft(draft, enacted).map((u) => `${u.article} ${u.id} ${u.change}`)).toEqual(['Artikel I Z1 changed', 'Artikel I Z2 changed', 'Artikel II Z1 inserted', 'Artikel III Z1 unchanged'])
+    expect(packageChanges(draft, enacted)).toMatchObject({ dropped: [] })
+    // Two Artikel on one law: which of them is meant, the citation does not say.
+    const twice = law(...article('I', 'Einreihungsverordnung, LGBl Nr 122/2015', '1. § 7 entfällt.'), ...article('II', 'Einreihungsverordnung, LGBl Nr 122/2015', '1. § 3 Abs 3 lautet:', '„(3) Alt.“', '2. Im § 38 wird angefügt:', '„(5) Alt.“'))
+    expect(pairsByAmendedLaw(twice, enacted)).toEqual([])
   })
 
   it('names the one put in among untitled Artikel, under the number the next one left', () => {

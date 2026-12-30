@@ -14,6 +14,7 @@
 import { segmentUnits, type LawUnit, type TextBlock } from '../lawtext/lawUnits'
 import { parseRisXml } from '../lawtext/risXml'
 import { leadingArticleKey } from '../text/designation'
+import { withAmendedLaws } from './amendedLaw'
 import { AMENDING_RE } from './draftPdfLaw'
 import { withoutSignature } from './lgblSignature'
 import { openQuotes, risPlainText } from './lgblXml'
@@ -392,7 +393,7 @@ export function namedInHeadings(xml: string): { article: string | null; paragrap
 }
 
 /** Its units: of the whole document, since a clause can stand above „Artikel I" and open the instruction under it (Kärnten LGBl. Nr. 52/2025). */
-export const unitsOfLgbl = (blocks: readonly TextBlock[]): LawUnit[] => segmentUnits(blocks).map((unit) => ({ ...unit, text: unit.text.trim() }))
+export const unitsOfLgbl = (blocks: readonly TextBlock[]): LawUnit[] => withAmendedLaws(segmentUnits(blocks), blocks).map((unit) => ({ ...unit, text: unit.text.trim() }))
 
 /** The Kundmachung's units, from the Landesgesetzblatt's RIS XML. */
 export const lgblUnits = (xml: string): LawUnit[] => unitsOfLgbl(lgblBlocks(xml))
