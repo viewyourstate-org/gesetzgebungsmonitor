@@ -51,8 +51,8 @@ const paraNumber = (line: string): string | undefined => PARA_RE.exec(line)?.[1]
 const ELIDED_RE = /^\[?(?:§§?|Art(?:ikel|\.)?)\s[^.\]]{0,60}?\bunverändert\.?\]?$/
 /** „4. Abschnitt", „II. Teil", „I. HAUPTSTÜCK": a division's designation, without anchors (`landTguColour.ts` reads what opens a law's text by it too). */
 export const DIVISION_SOURCE = String.raw`(?:\d+[a-z]?|[IVXL]+)\.\s+(?:Hauptstück|Abschnitt|Teil|Unterabschnitt)`
-/** A division's heading, which closes the § above it. */
-const DIVISION_RE = new RegExp(`^${DIVISION_SOURCE}$`, 'i')
+/** A division's heading, which closes the § above it — „5. Unterabschnitt:" too (Vorarlberg 33667757, § 34; 30.12.2026). */
+const DIVISION_RE = new RegExp(`^${DIVISION_SOURCE}:?$`, 'i')
 /** „Artikel II": an Artikel's heading in a package, alone on its line. */
 export const FLOW_ARTICLE_RE = /^Artikel\s+(?:[IVXL]+|\d+)$/
 /** „Anlage 1 (§§ 39 Abs. 1 und 41)": an annex after the last §, which it would otherwise run on into (Tirol 730/2026). */

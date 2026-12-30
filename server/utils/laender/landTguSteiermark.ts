@@ -134,7 +134,7 @@ function atDesignation(text: string): [above: string, rest: string] {
 }
 
 /** After an omission, the headings of divisions whose §§ are left out — up to the column's end, and with no Absatz of a § in it. */
-const DIVISIONS_AFTER_OMISSION_RE = /(?<=(?:…|\.\.\.)\]?)\s+(?:(?:\d+[a-z]?|[IVXL]+)\.\s*(?:Teil|Hauptstück|Abschnitt|Unterabschnitt)|(?:Teil|Hauptstück|Abschnitt|Unterabschnitt)\s+(?:\d+|[IVXL]+)[a-z]?)(?=\s)(?!.*\(\d).*$/su
+const DIVISIONS_AFTER_OMISSION_RE = /(?<=(?:…|\.\.\.)\]?)\s+(?:(?:\d+[a-z]?|[IVXL]+)\.\s*(?:Teil|TEIL|Hauptstück|HAUPTSTÜCK|Abschnitt|ABSCHNITT|Unterabschnitt)|(?:Teil|TEIL|Hauptstück|HAUPTSTÜCK|Abschnitt|ABSCHNITT|Unterabschnitt)\s+(?:\d+|[IVXL]+)[a-z]?)(?=\s)(?!.*\(\d).*$/su
 
 /** Both columns without those headings, where they print the same ones. */
 function withoutDivisionsAfter(old: string, proposed: string): [string, string] {

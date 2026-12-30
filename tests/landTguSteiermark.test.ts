@@ -69,6 +69,11 @@ describe('withoutOrientation', () => {
     expect([r!.current, r!.proposed]).toEqual(['§ 4. Verfahren (1) Alt. […]', '§ 4. Verfahren (1) Neu. […]'])
   })
 
+  it('knows them in capitals too', () => {
+    const [r] = withoutOrientation([pair('§ 13. (1) Alt. (2) bis (15) ... III. TEIL Verfahrensbestimmungen', '§ 13. (1) Neu. (2) bis (15) ... III. TEIL Verfahrensbestimmungen')])
+    expect([r!.current, r!.proposed]).toEqual(['§ 13. (1) Alt. (2) bis (15) ...', '§ 13. (1) Neu. (2) bis (15) ...'])
+  })
+
   it('keeps them where the columns differ, or an Absatz follows', () => {
     const differ = pair('§ 4. (1) Alt. … 3. Teil Raumordnung', '§ 4. (1) Neu. … 3. Teil Raumplanung')
     const goesOn = pair('§ 4. (1) … 3. Teil der Prüfung ist (2) Alt.', '§ 4. (1) … 3. Teil der Prüfung ist (2) Alt.')

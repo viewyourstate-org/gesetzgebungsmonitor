@@ -358,6 +358,12 @@ describe('headings that stand over the next §', () => {
     expect(b!.neu.join(' ')).toMatch(/nach Anhörung der Gemeinde\.$/)
   })
 
+  it('closes the § at a division whose designation ends with a colon (Vorarlberg 33667757, Baugesetz § 34; 30.12.2026)', () => {
+    const [a, b] = read(line(CENTRE, 640, '§ 34'), ...body(625), centred(560, '5. Unterabschnitt:'), centred(548, 'Besondere Bestimmungen für Vorhaben der Energiewende'), line(CENTRE, 530, '§ 34a'), ...body(515))
+    expect([a!.number, b!.number]).toEqual(['34', '34a'])
+    expect(a!.neu.join(' ')).not.toContain('Unterabschnitt')
+  })
+
   it('does not report as new over the next § what stood unchanged over a § the draft strikes (Steiermark 94033248, Straßenverwaltungsgesetz § 38)', () => {
     const paragraphs = read(line(CENTRE, 640, '§ 28'), ...body(625), centred(560, 'B. Besondere Bestimmungen'), centred(548, 'c) Konkurrenzstraßen', del), line(CENTRE, 530, del('§ 38')), line(LEFT, 515, del('Ausmaß und Umfang des Ausbaues setzt die Landesregierung fest.')), centred(490, 'V. Abschnitt'), centred(478, 'Verfahren'), line(CENTRE, 460, '§ 47'), ...body(445))
     expect(paragraphs.map((p) => [p.number, p.division])).toEqual([
