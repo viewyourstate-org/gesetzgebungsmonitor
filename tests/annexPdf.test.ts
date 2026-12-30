@@ -531,6 +531,39 @@ describe('headings that span both columns', () => {
     expect(rows[0]!.current).toBe('§ 9. (1) Unverändert.')
   })
 
+  // The last line of an Absatz the draft leaves as it is stands short and the
+  // same in both columns, as a law's title does, and began like one: it left
+  // the § on both sides (Salzburg 34662 § 60; the Elektrizitätswirtschafts-
+  // gesetz, whose title the draft does carry, §§ 94, 107 and 124; 30.12.2026).
+  it.each([
+    ['Diese Bedingung besteht auch bei Erlöschen oder', 'Änderung der Baubewilligung fort.'],
+    ['Bei Erlöschen der Bewilligung oder', 'Änderungen der Verhältnisse sind anzuzeigen; sie'],
+    ['die Verpflichtungen nach diesem', 'Bundesgesetz,'],
+    ['soweit eine Neuerlassung, eine Kündigung,', 'Aufhebung der Bewilligung oder ein Verzicht vorliegt'],
+  ])('keeps a line of a sentence that begins like a law’s title: „%s / %s"', (above, line) => {
+    const rows = parse([page([
+      { y: 700, left: '§ 60. (1) Alt.', right: '§ 60. (1) Neu.' },
+      { y: 686, left: `(2) ${above}`, right: `(2) ${above}` },
+      { y: 672, left: line, right: line },
+      { y: 658, left: '(3) Weiter.', right: '(3) Weiter.' },
+    ])])
+    expect(rows).toHaveLength(1)
+    expect(rows[0]!.current).toBe(`§ 60. (1) Alt. (2) ${above} ${line} (3) Weiter.`)
+    expect(rows[0]!.proposed).toBe(`§ 60. (1) Neu. (2) ${above} ${line} (3) Weiter.`)
+  })
+
+  it('still takes a law’s own title under a § for one', () => {
+    const articles = draft({ n: '1', title: 'Änderung des Aktiengesetzes' }, { n: '2', title: 'Änderung des GmbH-Gesetzes' })
+    const title = 'Änderung des GmbH-Gesetzes'
+    const rows = parse([page([
+      { y: 700, left: 'Änderung des Aktiengesetzes', right: 'Änderung des Aktiengesetzes' },
+      { y: 686, left: '§ 1. Alt.', right: '§ 1. Neu.' },
+      { y: 672, left: title, right: title },
+      { y: 658, left: '§ 2. Alt.', right: '§ 2. Neu.' },
+    ])], articles)
+    expect(rows.filter((r) => r.kind === 'article').map((r) => r.law)).toEqual(['Änderung des Aktiengesetzes', title])
+  })
+
   // "Art. 31 EUStA-VO" is a citation; "Artikel 10. (1) Bundessache ist …" is a
   // provision of a law that is itself organised in Artikel (B-VG).
   it('does not treat a citation or an Artikel-numbered provision as a boundary', () => {

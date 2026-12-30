@@ -2227,6 +2227,19 @@ function headingText(line: AnnexLine, edges: ColumnEdges): string | null {
   return null
 }
 
+/**
+ * A line of a sentence that begins like a law's title: „… besteht auch bei
+ * Erlöschen oder" / „Änderung der Baubewilligung für das neue Bauvorhaben
+ * fort." (Salzburg 34662, § 60, 30.12.2026). The last line of an Absatz the
+ * draft leaves as it is stands short and the same in both columns, as a
+ * heading does; taken for one, it left the § on both sides and stood over the
+ * next. A title ends with no full stop, comma or semicolon, and no sentence
+ * is open above it — but for „…, mit dem das … geändert wird".
+ */
+const OPEN_SENTENCE_RE = /(?:,|(?:^|\s)(?!(?:wird|werden)$)\p{Ll}[\p{L}-]*)$/u
+const midSentence = (text: string, above: AnnexLine | undefined): boolean =>
+  /[.,;]$/.test(text) || (!!above && !above.spanning && (OPEN_SENTENCE_RE.test(above.left) || OPEN_SENTENCE_RE.test(above.right)))
+
 /** What a line does in the document, decided before any of them is read as text. */
 type Role =
   | { role: 'candidate'; at: number }
@@ -2264,6 +2277,7 @@ function candidateLines(lines: readonly AnnexLine[], edges: ColumnEdges, lawName
     // print it bare (2026-09-09).
     const oneSided = !line.spanning && line.left !== line.right
     if (oneSided && !BARE_ARTICLE_RE.test(text)) continue
+    if (!line.spanning && candidate.numeral === null && midSentence(text, lines[i - 1])) continue
 
     const at = candidates.length
     if (candidate.numeral !== null && !candidate.title) {
