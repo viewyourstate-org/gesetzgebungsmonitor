@@ -238,6 +238,8 @@ export function lgblNamedParagraphs(instruction: string): string[] {
     // „§§ 48 bis 53": every § in between is named too, „§51a" included (`isNamed`).
     for (const r of m[1]!.matchAll(/(\d+)[a-z]*\s*bis\s*(\d+)/g)) out.add(`§${r[1]}-${r[2]}`)
   }
+  // „In den §§ 3 Abs 2, 5 Abs 1 und 7": a number followed by „Abs" is a §, since no Absatz has one. The bare one behind may be either, and names nothing.
+  for (const m of head.matchAll(/§§[^§:;]*/g)) for (const n of m[0].matchAll(/(?:,|und|sowie|oder)\s*(\d+[a-z]*)\s+Abs(?:atz)?\b/g)) out.add(`§${n[1]}`)
   for (const m of head.matchAll(/§(?!§)\s*(\d+[a-z]*)/g)) out.add(`§${m[1]}`)
   for (const m of head.matchAll(/\bArt(?:ikel|\.)\s*(\d+[a-z]*)/g)) out.add(`Art.${m[1]}`)
   return [...out]
@@ -362,7 +364,7 @@ export function lgblInstructedParagraphs(units: readonly LawUnit[]): Map<string 
   for (const u of units) {
     if (!/^Z/.test(u.id)) continue
     const set = out.get(u.article) ?? new Set<string>()
-    for (const head of [u.heading ?? u.text, ...subInstructionHeads(u.text)]) for (const k of lgblNamedParagraphs(head)) set.add(k)
+    for (const head of [u.blocks[0]?.text ?? u.text, ...subInstructionHeads(u.text)]) for (const k of lgblNamedParagraphs(head)) set.add(k)
     for (const k of enactedParagraphs(u)) set.add(k)
     out.set(u.article, set)
   }

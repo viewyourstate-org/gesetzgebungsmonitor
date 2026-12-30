@@ -50,6 +50,13 @@ describe('instructions', () => {
     expect([...lgblInstructedParagraphs([z('Im § 18 werden folgende Änderungen vorgenommen', text)]).get(null)!].sort()).toEqual(['§12e', '§18', '§41'])
     expect(subInstructionHeads('Im § 5 tritt mit 1.1.2026 in Kraft.')).toEqual([])
   })
+  it('names every § of a list with their Absätze, however long the instruction (Vorarlberg LGBl. Nr. 45/2018, Artikel VII Z 3; 30.12.2026)', () => {
+    const list = 'In den §§ 8 Abs. 2, 14 Abs. 5, 15 Abs. 1, 17 Abs. 1, 18, 19 Abs. 3, 20 Abs. 4, 22 Abs. 3, 23 Abs. 7, 25 Abs. 2 und 3, 26 Abs. 2 bis 7, 27 Abs. 4 und 88 Abs. 1'
+    // „18" may be an Absatz of § 17 and „3" one of § 25: neither is named.
+    expect(lgblNamedParagraphs(`${list} wird …`).sort()).toEqual(['§14', '§15', '§17', '§19', '§20', '§22', '§23', '§25', '§26', '§27', '§8', '§88'])
+    const units = lgblUnits(`<risdok><nutzdaten><absatz typ="novao2">3. ${list} wird jeweils das Wort „Landesregierung“ durch das Wort „Bildungsdirektion“ ersetzt.</absatz></nutzdaten></risdok>`)
+    expect([...lgblInstructedParagraphs(units).get(null)!]).toContain('§88')
+  })
   it('names the §§ an instruction inserts with their own headings, none that their wording cites (30.12.2026)', () => {
     const named = (...lines: string[]) => [...lgblInstructedParagraphs(lgblUnits(`<risdok><nutzdaten>${lines.join('')}</nutzdaten></risdok>`)).values()].flatMap((s) => [...s]).sort()
     // Salzburg LGBl. Nr. 42/2019, Z 3, and Oö. LGBl. Nr. 68/2021, Artikel I Z 13.
