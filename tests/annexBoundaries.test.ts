@@ -73,6 +73,19 @@ describe('resolveBoundaries', () => {
 
   // One annex prints the draft's Artikel 3 and 4 the other way round. No rule
   // inside the annex can see that; the title can.
+  // RIS 7160382C: the annex prints the draft's Artikel 4 as its Artikel 3,
+  // under the law's Langtitel. By number it was the Versicherungsvertragsgesetz.
+  it('reads the Kurztitel a Langtitel closes with', () => {
+    const three = draft({ n: '3', title: 'Änderung des Versicherungsvertragsgesetzes' }, { n: '4', title: 'Änderung des Zahlungsdienstegesetzes 2018' }, { n: '5', title: 'Änderung des Verbraucherbehördenkooperationsgesetzes' })
+    const { accepted, refusal } = resolveBoundaries(cands(
+      'Artikel 3 Änderung des Bundesgesetz über die Erbringung von Zahlungsdiensten 2018 (Zahlungsdienstegesetz 2018 – ZaDiG 2018)',
+      'Artikel 4 Änderung des Versicherungsvertragsgesetzes',
+      'Artikel 5 Änderung des Verbraucherbehördenkooperationsgesetzes',
+    ), three)
+    expect(refusal).toBeNull()
+    expect([...accepted.values()].map((a) => a.numeral)).toEqual(['4', '3', '5'])
+  })
+
   // RIS 10F438E3: the draft amends the „Energie-Control-Gesetz", its annex heads it „E-Control-Gesetz".
   it('gives the one heading left over to the one law left over, in its place and where the names agree in part', () => {
     const two = draft({ n: 'I', title: 'Änderung des Preisgesetzes 1992' }, { n: 'II', title: 'Änderung des Energie-Control-Gesetzes' })

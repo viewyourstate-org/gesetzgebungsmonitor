@@ -120,9 +120,17 @@ const TITLE_MATCH = 0.6
 /** Below this the title actively contradicts the number. */
 const TITLE_AGREE = 0.34
 
+/** „… (Zahlungsdienstegesetz 2018 – ZaDiG 2018)": the Kurztitel a Langtitel closes with, its abbreviation left out. */
+const KURZTITEL_RE = /\(([^()]*?)(?:\s+[–-]\s+[^()]*)?\)\s*$/
+
 function bestByTitle(title: string, articles: readonly DraftArticle[], amendingOnly = false): DraftArticle | null {
   const named = articles.filter((a) => a.title && (!amendingOnly || a.amends))
-  return pickClearWinner(named, title, (a) => a.title!, TITLE_MATCH)
+  // The Verbraucherrechts-Änderungsgesetz's annex (RIS 7160382C) heads its
+  // Artikel 3 „Änderung des Bundesgesetz über die Erbringung von
+  // Zahlungsdiensten 2018 (Zahlungsdienstegesetz 2018 – ZaDiG 2018)", the
+  // draft's Artikel 4: two words in five are the draft's title.
+  const kurztitel = KURZTITEL_RE.exec(title)?.[1]
+  return pickClearWinner(named, title, (a) => a.title!, TITLE_MATCH) ?? (kurztitel ? pickClearWinner(named, kurztitel, (a) => a.title!, TITLE_MATCH) : null)
 }
 
 const isRoman = (numeral: string): boolean => /^[IVXL]+$/.test(numeral)
