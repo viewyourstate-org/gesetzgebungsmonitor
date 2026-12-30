@@ -273,7 +273,8 @@ export interface ExplanationsParseOptions {
   /**
    * The reading for the page, where a passage's reasoning is shown under its
    * §: a heading over a group of Artikel ends the passage before it
-   * (`isArticleGroupHeading`), and a heading typed onto the end of a paragraph
+   * (`isArticleGroupHeading`), so does the heading of a division
+   * (`DIVISION_HEADING_RE`), and a heading typed onto the end of a paragraph
    * is taken off it (`withGluedAddressApart`). Off for the reasoning
    * comparison, which reads such a heading inside the passage on purpose
    * (`reasoningDiff.test.ts`, „Zu den Art. 8 bis 10").
@@ -310,6 +311,18 @@ function isArticleGroupHeading(text: string): boolean {
   for (let i = 0; i < 2; i++) flat = flat.replace(/\([^()]*\)/g, ' ')
   return /^Zu den Art(?:ikel|\.)?\s*\d+[a-z]?(?:\s*(?:,|und|sowie|bis)\s*(?:Art(?:ikel|\.)?\s*)?\d+[a-z]?)*\s*:$/i.test(flat.replace(/\s+/g, ' ').trim())
 }
+
+/**
+ * „Zum 2. Hauptstück (Finanzen)", „Zum 6. Abschnitt des 3. Hauptstückes
+ * (Eignung der Unternehmer):" — the heading of a division of the package or of
+ * the law. It is no address either, and it and what introduces the division
+ * stood under the last § before it: the preface to the financial laws under
+ * § 14 of the law on foreign diplomas (108 d.B. XXVI), the Bund's competence
+ * for the social laws under §§ 9 and 10 of the KMU-Förderungsgesetz (1744 d.B.
+ * XXVII). Five of the 109 Vorlagen without a Begutachtung show such a § (30.12.2026).
+ */
+const DIVISION = String.raw`\d+[a-z]?\.\s+(?:(?:Unter)?abschnitt|Hauptstück|Teil|Kapitel)`
+const DIVISION_HEADING_RE = new RegExp(String.raw`^Zum\s+${DIVISION}(?:\s+des\s+${DIVISION}(?:e?s)?)*\s*(?:\((?:[^()]|\([^()]*\))*\)?)?\s*:?$`, 'i')
 
 /**
  * The walk over a document's blocks, whichever format they were read from:
@@ -366,6 +379,14 @@ export function parseExplanationBlocks(blocks: readonly TextBlock[], options: Ex
       section = null
       law = null
       current = { heading: text, paragraphs: [], text: [], article: null, ziffern: [], section: null, law: null }
+      special.push(current)
+      continue
+    }
+
+    // A division ends the passage before it too, but not the Artikel: a new
+    // law has its own Teile.
+    if (options.atParagraph && inSpecial && DIVISION_HEADING_RE.test(text)) {
+      current = { heading: text, paragraphs: [], text: [], article: mark, ziffern: [], section, law }
       special.push(current)
       continue
     }

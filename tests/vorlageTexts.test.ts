@@ -104,6 +104,25 @@ describe('part headings the ressort numbers, or leaves out (30.12.2026)', () => 
   })
 })
 
+describe('the heading of a division (30.12.2026)', () => {
+  it('ends the passage before it, and what introduces the division stands at no §', () => {
+    const line = (cls: string, text: string) => ({ cls, text })
+    const read = (...headings: string[]) =>
+      parseExplanationBlocks(
+        [
+          line('81ErlUeberschrZ', 'Besonderer Teil'), line('82ErlUeberschrL', 'Zu Artikel 1 (Änderung des Zukunftsfonds-Gesetzes)'), line('82ErlUeberschrL', 'Zu § 14:'), line('83ErlText', 'Inkrafttreten.'),
+          ...headings.map((h) => line('81ErlUeberschrZ', h)), line('83ErlText', 'Der Abschnitt betrifft die Finanzgesetze.'), line('82ErlUeberschrL', 'Zu § 15:'), line('83ErlText', 'Vollziehung.'),
+        ],
+        { generalAsHeaded: true, atParagraph: true },
+      ).special.filter((p) => p.paragraphs.length)
+    // 108 d.B. XXVI, 1744 d.B. XXVII, 69 d.B. XXVI, 59 d.B. XXVI (the bracket never closed).
+    for (const h of ['Zum 2. Hauptstück (Finanzen)', 'Zum 3. Abschnitt (Innere Verwaltung):', 'Zum 1. Teil:', 'Zum 6. Abschnitt des 3. Hauptstückes (Eignung der Unternehmer):', 'Zum 6. Abschnitt (Wirkungsbereich des Bundesministeriums für Bildung'])
+      expect(read(h).map((p) => [p.article, p.paragraphs, p.text]), h).toEqual([['1', ['§ 14'], ['Inkrafttreten.']], ['1', ['§ 15'], ['Vollziehung.']]])
+    // A sentence that opens the same way is text of the passage.
+    expect(read('Zum 2. Abschnitt wird auf die Erläuterungen zu § 3 verwiesen.')[0]!.text).toHaveLength(3)
+  })
+})
+
 describe('the document title in the general part', () => {
   it('is not printed as its first paragraph', () => {
     const doc = explanationsDocumentOfHtml({ general: ['Erläuterungen', 'Hauptgesichtspunkte des Entwurfes:', 'Text'], special: [] }, true)
