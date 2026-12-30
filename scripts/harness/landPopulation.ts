@@ -16,10 +16,10 @@
  * door lets one address ask for `RATE_RULES.landDraft` drafts a minute, and
  * this stays below that, so a run takes 20 minutes and more.
  *
- * ONLY WHOLE ANSWERS ARE KEPT. A Land the list could not read, and the run
- * ends before it writes anything. A draft whose Landtag the site is still
- * reading says so (`chainGap`, „unavailable") and offers no comparison yet:
- * it is asked again, `PASSES` times. The first run of 30.12.2026 kept such
+ * ONLY WHOLE ANSWERS ARE KEPT. Where the list lacks a Land or a part of it,
+ * the run ends before it writes anything. A draft whose way the site is
+ * still reading (`isWholeAnswer`) offers no comparison yet: it is asked
+ * again, `PASSES` times. The first run of 30.12.2026 kept such
  * answers for 33 of Steiermark's 42 drafts, and the round counted the Land's
  * comparisons without them.
  *
@@ -40,11 +40,13 @@ import { createHash } from 'node:crypto'
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import type { LaenderResponse, LandCode, LandDraftDetail } from '../../shared/types'
 import { LAND_DRAFTS_CLOSED } from '../../shared/utils/laender'
+import { landsNotWhole } from '../../shared/utils/landUnreadEntries'
 import { RATE_RULES } from '../../server/utils/http/rateLimit'
 import { argAssigned } from '../lib/args'
 import { getJson } from '../lib/http'
 import { landDocuments, linkedNowOnly } from '../lib/landDocuments'
 import { TGU_LANDS } from '../lib/landGuardReport'
+import { isWholeAnswer } from '../lib/savedLandDetail'
 
 const site = argAssigned('site')?.replace(/\/$/, '')
 if (!site) {
@@ -68,16 +70,15 @@ const sha1 = (s: string) => createHash('sha1').update(s).digest('hex')
 const fileOf = (dir: string, path: string) => `${dir}/${sha1(path)}.json`
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const pathOf = (item: Item) => `/api/laender/${item.land}/${encodeURIComponent(item.id.slice(item.id.indexOf('-') + 1))}`
-const isWhole = (detail: LandDraftDetail) => detail.chainGap?.kind !== 'unavailable'
 
 for (const dir of [SERVER, KEPT]) mkdirSync(dir, { recursive: true })
 if (existsSync(NEW) && statSync(NEW).birthtime.toDateString() !== new Date().toDateString()) rmSync(NEW, { recursive: true })
 mkdirSync(NEW, { recursive: true })
 
 const list = await getJson<LaenderResponse>(`${site}${LIST_PATH}`, HTTP)
-const notRead = list.sources.filter((s) => LANDS.includes(s.land) && s.state !== 'ok')
+const notRead = landsNotWhole(list.sources).filter((land) => LANDS.includes(land))
 if (notRead.length) {
-  console.error(`ABBRUCH: Die Liste hat ${notRead.map((s) => `${s.land} (${s.state})`).join(', ')} nicht gelesen. Nichts geschrieben; später noch einmal.`)
+  console.error(`ABBRUCH: Die Liste hat ${notRead.join(', ')} nicht oder nicht ganz gelesen. Nichts geschrieben; später noch einmal.`)
   process.exit(1)
 }
 const items = list.items.filter((i) => LANDS.includes(i.land)).sort((a, b) => LANDS.indexOf(a.land) - LANDS.indexOf(b.land))
@@ -98,27 +99,27 @@ async function keepDocuments(item: Item, detail: LandDraftDetail): Promise<void>
 
 let waiting = items
 for (let pass = 1; waiting.length && pass <= PASSES; pass++) {
-  if (pass > 1) console.log(`${pass}. Durchgang: ${waiting.length} Entwürfe, deren Landtag die Seite noch liest`)
+  if (pass > 1) console.log(`${pass}. Durchgang: ${waiting.length} Entwürfe, die die Seite noch liest`)
   const unread: Item[] = []
   for (const [n, item] of waiting.entries()) {
     const file = fileOf(NEW, pathOf(item))
     const stored = pass === 1 && item.land !== 'vbg' && existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as LandDraftDetail) : null
     let detail = stored
-    if (!detail || !isWhole(detail)) {
+    if (!detail || !isWholeAnswer(detail)) {
       detail = await getJson<LandDraftDetail>(`${site}${pathOf(item)}`, HTTP)
       writeFileSync(file, JSON.stringify(detail))
       fetched++
       await sleep(PAUSE_MS)
     }
     await keepDocuments(item, detail)
-    if (!isWhole(detail)) unread.push(item)
+    if (!isWholeAnswer(detail)) unread.push(item)
     if ((n + 1) % 25 === 0) console.log(`${n + 1} von ${waiting.length}`)
   }
   waiting = unread
 }
 if (documentsFailed.length) console.log(`Dokumente, die nicht kamen:\n${documentsFailed.join('\n')}`)
 if (waiting.length) {
-  console.error(`ABBRUCH: ${waiting.length} Entwürfe nach ${PASSES} Durchgängen noch ohne ihren Landtag (${waiting.map((i) => i.id).join(', ')}). Die Antworten liegen in ${NEW}; ein zweiter Lauf am selben Tag fragt nur diese und Vorarlbergs Entwürfe.`)
+  console.error(`ABBRUCH: ${waiting.length} Entwürfe nach ${PASSES} Durchgängen noch nicht ganz gelesen (${waiting.map((i) => i.id).join(', ')}). Die Antworten liegen in ${NEW}; ein zweiter Lauf am selben Tag fragt nur diese und Vorarlbergs Entwürfe.`)
   process.exit(1)
 }
 

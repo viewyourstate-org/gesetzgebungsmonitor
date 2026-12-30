@@ -395,7 +395,7 @@ export function buildGenauigkeitRecord(readRecord: RoundReader, options: RoundOp
   if (!landStations.lands) refusals.push('land-st/summary.json does not say what it compared per Land (no "lands")')
   for (const [land, c] of Object.entries(landStations.lands ?? {})) {
     // Until 30.12.2026 a Land whose drafts' answers were not on disk passed as one with nothing to compare: Steiermark, 30 of 40.
-    if (c.uncached) refusals.push(`land-st/summary.json: ${c.uncached} drafts of ${land} have no answer in the cache: run harness:land-population`)
+    if (c.uncached) refusals.push(`land-st/summary.json: ${c.uncached} drafts of ${land} have no whole answer in the cache: run harness:land-population`)
     if (c.missing || c.errored || c.compared + c.unavailable !== c.requested) refusals.push(`land-st/summary.json: ${land} compared ${c.compared} of ${c.requested} pairs (${c.unavailable} not readable, ${c.missing} missing, ${c.errored} failed)`)
   }
   // On 30.12.2026 a round without network left 136 of 259 of these out, and said nothing.

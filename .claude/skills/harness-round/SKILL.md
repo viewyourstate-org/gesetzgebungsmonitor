@@ -56,7 +56,8 @@ from there, so the script stays the single source.
    `HARNESS_CACHE` says) and set
    `HARNESS_CACHE=<main checkout>/.harness-cache`. Never link `.nuxt`: what
    writes it would write into the main checkout's (`ship`, step 0).
-   **The Länder's drafts first.** Their list is a cache that nothing renews
+   **The Länder's drafts first, before that copy is made**, since their
+   baselines are commits of their own. Their list is a cache that nothing renews
    by itself: `pnpm harness:land-population -- --site=<the live site>` brings
    today's (20 minutes or more, at the pace the site allows), with
    Vorarlberg's documents. It ends with `ABBRUCH` where the site had not read
@@ -65,7 +66,7 @@ from there, so the script stays the single source.
    without `--cached-only`, which fetches the other Länder's new documents,
    read what is new against `landGuardBaseline.json`,
    `landStationsAccepted.json` and `landStationsNullBaseline.json`, and
-   commit them before the round.
+   commit them.
 2. **Run** `pnpm build && pnpm ci:ssr-smoke`, then `pnpm harness:round <outdir>`.
    The outdir goes in the scratchpad. The round takes minutes. Report progress
    from `<outdir>/progress.log` instead of going silent.

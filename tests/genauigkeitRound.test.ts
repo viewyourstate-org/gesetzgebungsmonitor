@@ -454,7 +454,7 @@ describe('what the audit of 23.11.2026 found the builder let through', () => {
     // Nor one whose drafts' answers were never fetched: it looks like a Land with nothing to compare (30.12.2026).
     const unfetched = round()
     unfetched['land-st/summary.json'].lands.stmk = { uncached: 30, requested: 0, compared: 0, unavailable: 0, missing: 0, errored: 0 }
-    expect(refusals(unfetched)).toEqual([expect.stringMatching(/land-st.*30 drafts of stmk have no answer/)])
+    expect(refusals(unfetched)).toEqual([expect.stringMatching(/land-st.*30 drafts of stmk have no whole answer/)])
     // Nor one that left out comparisons on the laws' pages: their documents were not in the cache.
     const laws = round()
     laws['land-st/summary.json'].lawPages.missing = 136

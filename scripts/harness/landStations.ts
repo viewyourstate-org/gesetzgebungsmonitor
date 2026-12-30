@@ -150,7 +150,7 @@ import { UpstreamError } from '../../server/utils/upstream/fetch'
 import { pagesOfBytes, type PagesReader } from '../../server/utils/laender/texts/read'
 import { baselineMoves, landPairChecks, lgblNoneUnchanged, numbersOnly, pairsPerLand, recurringRuns, type PairState } from '../lib/landStationChecks'
 import { DocumentNotCached, DocumentNotThere, landDocuments } from '../lib/landDocuments'
-import { savedLandDetail } from '../lib/savedLandDetail'
+import { isWholeAnswer, savedLandDetail } from '../lib/savedLandDetail'
 import { residuesOf, type Breach, type Residue } from '../lib/stationChecks'
 import { asChanges } from '../../server/utils/diff/lawDiff'
 import { comparedText, diffLandDraft } from '../../server/utils/laender/landLawDiff'
@@ -307,7 +307,7 @@ const ktnFinds: { draft: string; lgbl: string; chain: ChainVerdict | null; draft
 const lawWords = (r: { units: LawUnit[] | null; text: string }) => (r.units?.length ? r.units.map((u) => `${u.heading ?? ''} ${u.text}`).join(' ') : r.text)
 /** Every distinct unit of a pair's later text, by its text, with its pair and where it stands — for the fault injection below. */
 const laterUnits = new Map<string, { unit: LawUnit; from: LandTextStation; to: LandTextStation; where: string }>()
-/** Every draft of the population: its detail in the cache, and the pairs it offers (`pairsPerLand`). */
+/** Every draft of the population: its whole answer in the cache, and the pairs it offers (`pairsPerLand`). */
 const draftsRun: { land: LandCode; cached: boolean; pairs: number }[] = []
 const segmentsOf = (u: LawDiffUnit): string[] =>
   u.change === 'unchanged'
@@ -359,11 +359,11 @@ for (const item of [...items, ...lawItems]) {
   const file = `${SERVER}/${sha1(`/api/laender/${item.land}/${encodeURIComponent(number)}`)}.json`
   const lawDetail = lawDetails.get(item.id)
   done++
-  if (!lawDetail && !existsSync(file)) {
+  const detail = lawDetail ?? (existsSync(file) ? savedLandDetail(file) : null)
+  if (!detail || (!lawDetail && !isWholeAnswer(detail))) {
     draftsRun.push({ land: item.land, cached: false, pairs: 0 })
     continue
   }
-  const detail = lawDetail ?? savedLandDetail(file)
   const pairs = (detail.comparisons ?? []).filter(([a]) => a !== 'geltend' && a !== 'vorher')
   if (!lawDetail) draftsRun.push({ land: item.land, cached: true, pairs: pairs.length })
   if (!pairs.length) continue
@@ -687,7 +687,6 @@ writeFileSync(join(outDir, 'summary.json'), `${JSON.stringify({
   mutations: { ...faults, withheld: faultsWithheld },
   // Kärnten's date-and-title join held against the texts: finds, clauses alike / other / none to compare, finds listed to read.
   ktnKundmachung: { finds: ktnFinds.length, same: ktnFinds.filter((f) => f.chain === 'same').length, differ: ktnFinds.filter((f) => f.chain === 'differ').length, none: ktnFinds.filter((f) => f.chain === 'none').length, toRead: ktnToRead.length },
-  // The committee's text against the Landesgesetzblatt: pairs, those compared, units held against each other, residues (not unchanged) and those not editorial; against the baseline.
   // Requests a cached run could not answer: a page or an index that did not read leaves no pair behind.
   uncachedRequests: uncachedRequests.size,
   // The Land laws' pages, apart from the drafts' pairs (hits, breaches and faults above count both): per Land the laws, pages read, first texts not read, pages with a pair; the pairs and how they ended.
@@ -702,6 +701,7 @@ writeFileSync(join(outDir, 'summary.json'), `${JSON.stringify({
     withheld: lawLines.flatMap((l) => l.withheld.filter((w) => w.endsWith('|announced'))).length,
     unread: lawLines.flatMap((l) => l.unread).length,
   },
+  // The committee's text against the Landesgesetzblatt: pairs, those compared, units held against each other, residues (not unchanged) and those not editorial; against the baseline.
   nullComparison: { pairs: nullLines.length, compared: nullCompared.length, units: nullUnits, residues: nullResidues.length, substantive: nullResidues.filter((r) => !r.editorial).length, came: nullCame.length, went: nullWent.length },
 }, null, 1)}\n`)
 console.log(out.join('\n'))
