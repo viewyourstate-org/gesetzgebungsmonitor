@@ -84,8 +84,8 @@ which federal and Länder drafts carry it out.
 ### 8. Laws that had no Begutachtung
 
 A consultation site shows only what was consulted. The monitor also lists the
-laws that were passed without one: 62 of 205 federal laws of the current
-period (28.11.2026), and 8 more with a consultation by the committee only.
+laws that were passed without one: 73 of 248 federal laws of the current
+period (30.12.2026), and 8 more with a consultation by the committee only.
 
 ### 9. Finding and following without an account
 

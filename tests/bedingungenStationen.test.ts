@@ -138,20 +138,20 @@ describe('the record of one answer', () => {
   })
 })
 
-describe('bedingungen-stationen record, GP XXVIII counted 17.12.2026', () => {
+describe('bedingungen-stationen record, GP XXVIII counted 30.12.2026', () => {
   it('is of the period and the day', () => {
     expect(r.gp).toBe('XXVIII')
-    expect(r.countedOn).toBe('2026-12-17')
+    expect(r.countedOn).toBe('2026-12-30')
   })
 
   // Pinned: a new run that moves a figure fails here and is looked at.
-  it('holds the count of 17.12.2026', () => {
-    expect(r.drafts).toBe(172)
-    expect(r.classes).toEqual({ running: 9, noVorlage: 20, named: 1, rv: 10, parlament: 27, bgbl: 105 })
+  it('holds the count of 30.12.2026', () => {
+    expect(r.drafts).toBe(185)
+    expect(r.classes).toEqual({ running: 18, noVorlage: 23, named: 1, rv: 10, parlament: 4, bgbl: 129 })
     expect(r.namedInRv).toEqual(['44/ME'])
     expect(r.recentDays).toBe(RV_LATENCY_CONTEXT_DAYS)
-    expect(r.noVorlageRecent).toEqual(['119/ME', '120/ME', '124/ME', '128/ME', '131/ME', '132/ME', '134/ME', '140/ME', '145/ME', '149/ME', '165/ME', '166/ME'])
-    expect(r.viaAntrag).toEqual(['2/ME', '42/ME', '90/ME', '91/ME', '105/ME', '106/ME', '123/ME', '129/ME'])
+    expect(r.noVorlageRecent).toEqual(['124/ME', '128/ME', '131/ME', '132/ME', '134/ME', '140/ME', '145/ME', '160/ME', '161/ME', '163/ME', '165/ME', '166/ME', '167/ME'])
+    expect(r.viaAntrag).toEqual(['2/ME', '42/ME', '90/ME', '91/ME', '105/ME', '106/ME', '123/ME', '129/ME', '149/ME'])
   })
 
   it('holds every draft in exactly one class', () => {
@@ -163,7 +163,7 @@ describe('bedingungen-stationen record, GP XXVIII counted 17.12.2026', () => {
 
 describe('the section\'s words', () => {
   it('names the whole, the period and the day', () => {
-    expect(stationenIntroDe()).toBe('Wo die 172 Ministerialentwürfe der XXVIII. Gesetzgebungsperiode am 17.12.2026 standen. Jeder Entwurf steht einmal, bei dem Schritt, den er zuletzt erreicht hat.')
+    expect(stationenIntroDe()).toBe('Wo die 185 Ministerialentwürfe der XXVIII. Gesetzgebungsperiode am 30.12.2026 standen. Jeder Entwurf steht einmal, bei dem Schritt, den er zuletzt erreicht hat.')
   })
 
   it('lays out the classes as one whole, rounded by largest remainder', () => {
@@ -178,20 +178,20 @@ describe('the section\'s words', () => {
       'Gesetz geworden',
     ])
     expect(rows.map((m) => [m.count, m.figure])).toEqual([
-      ['9', '5 %'],
-      ['20', '12 %'],
-      ['1', 'unter 1 %'],
-      ['10', '6 %'],
-      ['27', '16 %'],
-      ['105', '61 %'],
+      ['18', '10 %'],
+      ['23', '12 %'],
+      ['1', '1 %'],
+      ['10', '5 %'],
+      ['4', '2 %'],
+      ['129', '70 %'],
     ])
     expect(rows.map((m) => m.note)).toEqual([
       undefined,
-      'davon 12 mit Fristende in den letzten 6 Monaten',
+      'davon 13 mit Fristende in den letzten 6 Monaten',
       undefined,
       undefined,
       undefined,
-      'davon 8 über einen Antrag',
+      'davon 9 über einen Antrag',
     ])
   })
 
@@ -207,11 +207,11 @@ describe('the section\'s words', () => {
   })
 
   it('throws on classes that add up to more than the whole, and on parts their class cannot hold', () => {
-    expect(() => stationenRestGapDe({ ...r, drafts: r.drafts - 1 })).toThrow('172 Entwürfe, der Datensatz hält 171')
-    expect(() => stationMeters({ ...r, drafts: r.drafts - 1 })).toThrow('171')
+    expect(() => stationenRestGapDe({ ...r, drafts: r.drafts - 1 })).toThrow('185 Entwürfe, der Datensatz hält 184')
+    expect(() => stationMeters({ ...r, drafts: r.drafts - 1 })).toThrow('184')
     expect(() => assertStationenRecord({ ...r, namedInRv: [] })).toThrow('genannt')
-    expect(() => assertStationenRecord({ ...r, noVorlageRecent: Array.from({ length: 21 }, (_, i) => `${i}/ME`) })).toThrow('21')
-    expect(() => assertStationenRecord({ ...r, viaAntrag: Array.from({ length: 106 }, (_, i) => `${i}/ME`) })).toThrow('106')
+    expect(() => assertStationenRecord({ ...r, noVorlageRecent: Array.from({ length: r.classes.noVorlage + 1 }, (_, i) => `${i}/ME`) })).toThrow('24')
+    expect(() => assertStationenRecord({ ...r, viaAntrag: Array.from({ length: r.classes.bgbl + 1 }, (_, i) => `${i}/ME`) })).toThrow('130')
     expect(assertStationenRecord(r)).toBe(r)
   })
 

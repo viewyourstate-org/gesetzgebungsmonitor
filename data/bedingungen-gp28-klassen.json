@@ -1,14 +1,14 @@
 {
  "gp": "XXVIII",
- "readOn": "2026-11-28",
+ "readOn": "2026-12-30",
  "yardstick": "Entschließung 200/E XXV. GP, 16.05.2017, Punkt 2e",
  "reading": {
-  "passages": 165,
-  "vorlagenWithPassages": 45,
-  "draftDocuments": 136,
-  "sampleVorlagen": 11,
-  "sampleSentences": 934,
-  "sweepSentences": 297,
+  "passages": 174,
+  "vorlagenWithPassages": 48,
+  "draftDocuments": 144,
+  "sampleVorlagen": 18,
+  "sampleSentences": 1368,
+  "sweepSentences": 346,
   "movedBySweep": 1
  },
  "rows": [
@@ -594,6 +594,47 @@
   },
   {
    "citation": "724 d.B. XXVIII",
+   "class": 4
+  },
+  {
+   "citation": "800 d.B. XXVIII",
+   "class": 4,
+   "note": "The Erläuterungen are the draft's, word for word."
+  },
+  {
+   "citation": "801 d.B. XXVIII",
+   "class": 4
+  },
+  {
+   "citation": "803 und Zu 803 d.B. XXVIII",
+   "class": 4,
+   "note": "¶91 and ¶93 are the vocabulary of the participation the law itself sets up."
+  },
+  {
+   "citation": "804 d.B. XXVIII",
+   "class": 3,
+   "paragraphs": [
+    "¶7 AT"
+   ],
+   "quote": "Der Entwurf wurde im Zeitraum vom 23. Februar bis zum 6. April 2026 einem allgemeinen Begutachtungsverfahren unterzogen (82/ME XXVIII. GP).",
+   "note": "Says when the draft was in Begutachtung, and names 138/ME's; neither says what was put forward or taken up."
+  },
+  {
+   "citation": "805 d.B. XXVIII",
+   "class": 4,
+   "note": "All six hits are the vocabulary of the approval procedure the law regulates."
+  },
+  {
+   "citation": "824 d.B. XXVIII",
+   "class": 4,
+   "note": "The Erläuterungen are the draft's, word for word, but for the header."
+  },
+  {
+   "citation": "825 d.B. XXVIII",
+   "class": 4
+  },
+  {
+   "citation": "826 d.B. XXVIII",
    "class": 4
   }
  ]

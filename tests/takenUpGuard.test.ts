@@ -63,8 +63,8 @@ describe('the person guard', () => {
 describe('the passages read by hand are not guarded', () => {
   const classes = JSON.parse(readFileSync(join(process.cwd(), 'data', 'bedingungen-gp28-klassen.json'), 'utf8')) as TakenUpClassesFile
 
-  it('quotes all 14 as the reading quotes them', () => {
-    expect(BEDINGUNGEN.accounts.examples).toHaveLength(14)
+  it('quotes all 15 as the reading quotes them', () => {
+    expect(BEDINGUNGEN.accounts.examples).toHaveLength(15)
     for (const e of BEDINGUNGEN.accounts.examples) {
       const t = readTakenUp(e.citation, classRowOf([classes], e.gp, e.inr)!, null, e.sourceUrl)
       expect(t.kind === 'read' && t.passages[0], e.citation).toBe(e.quote)

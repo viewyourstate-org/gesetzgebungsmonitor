@@ -1,15 +1,15 @@
 {
  "gp": "XXVIII",
- "readOn": "2026-11-28",
+ "readOn": "2026-12-30",
  "parliamentTime": {
-  "laws": 62,
+  "laws": 73,
   "weeks": [
    4,
    7,
    4,
-   30,
-   3,
-   1,
+   39,
+   4,
+   2,
    3,
    0,
    2,
@@ -403,6 +403,17 @@
     "days": 21
    },
    {
+    "nummer": "BGBl. I Nr. 68/2025",
+    "title": "Änderung des Universitätsgesetzes 2002",
+    "route": "antrag",
+    "citation": "412/A",
+    "inr": 412,
+    "arrivedOn": "2025-09-24",
+    "decidedOn": "2025-10-15",
+    "decidedFrom": "ris",
+    "days": 21
+   },
+   {
     "nummer": "BGBl. I Nr. 72/2025",
     "title": "Pensionsanpassungsgesetz 2026",
     "route": "antrag",
@@ -423,6 +434,17 @@
     "decidedOn": "2025-10-15",
     "decidedFrom": "ris",
     "days": 97
+   },
+   {
+    "nummer": "BGBl. I Nr. 79/2025",
+    "title": "Änderung des Einkommensteuergesetzes 1988",
+    "route": "antrag",
+    "citation": "494/A",
+    "inr": 494,
+    "arrivedOn": "2025-09-24",
+    "decidedOn": "2025-10-15",
+    "decidedFrom": "ris",
+    "days": 21
    },
    {
     "nummer": "BGBl. I Nr. 83/2025",
@@ -456,6 +478,17 @@
     "decidedOn": "2025-12-16",
     "decidedFrom": "ris",
     "days": 4
+   },
+   {
+    "nummer": "BGBl. I Nr. 100/2025",
+    "title": "Dienstrechts-Novelle 2025",
+    "route": "antrag",
+    "citation": "561/A",
+    "inr": 561,
+    "arrivedOn": "2025-11-19",
+    "decidedOn": "2025-12-12",
+    "decidedFrom": "ris",
+    "days": 23
    },
    {
     "nummer": "BGBl. I Nr. 101/2025",
@@ -555,6 +588,17 @@
     "decidedOn": "2026-01-21",
     "decidedFrom": "ris",
     "days": 42
+   },
+   {
+    "nummer": "BGBl. I Nr. 4/2026",
+    "title": "Änderung des Einkommensteuergesetzes 1988",
+    "route": "antrag",
+    "citation": "666/A",
+    "inr": 666,
+    "arrivedOn": "2025-12-16",
+    "decidedOn": "2026-01-21",
+    "decidedFrom": "ris",
+    "days": 36
    },
    {
     "nummer": "BGBl. I Nr. 14/2026",
@@ -709,16 +753,93 @@
     "decidedOn": "2026-10-14",
     "decidedFrom": "ris",
     "days": 21
+   },
+   {
+    "nummer": "BGBl. I Nr. 104/2026",
+    "title": "Änderung des Normverbrauchsabgabegesetzes",
+    "route": "antrag",
+    "citation": "1163/A",
+    "inr": 1163,
+    "arrivedOn": "2026-10-15",
+    "decidedOn": "2026-11-18",
+    "decidedFrom": "ris",
+    "days": 34
+   },
+   {
+    "nummer": "BGBl. I Nr. 136/2026",
+    "title": "Änderung des Parteiengesetzes",
+    "route": "antrag",
+    "citation": "1201/A",
+    "inr": 1201,
+    "arrivedOn": "2026-11-18",
+    "decidedOn": "2026-12-11",
+    "decidedFrom": "ris",
+    "days": 23
+   },
+   {
+    "nummer": "BGBl. I Nr. 137/2026",
+    "title": "Änderung des Arbeitslosenversicherungsgesetzes 1977",
+    "route": "antrag",
+    "citation": "1198/A",
+    "inr": 1198,
+    "arrivedOn": "2026-11-18",
+    "decidedOn": "2026-12-10",
+    "decidedFrom": "ris",
+    "days": 22
+   },
+   {
+    "nummer": "BGBl. I Nr. 141/2026",
+    "title": "Änderung des Güterbeförderungsgesetzes 1995",
+    "route": "antrag",
+    "citation": "1164/A",
+    "inr": 1164,
+    "arrivedOn": "2026-11-18",
+    "decidedOn": "2026-12-10",
+    "decidedFrom": "ris",
+    "days": 22
+   },
+   {
+    "nummer": "BGBl. I Nr. 143/2026",
+    "title": "VKI-FinGAufhebungsG",
+    "route": "rv",
+    "citation": "718 d.B.",
+    "inr": 718,
+    "arrivedOn": "2026-11-17",
+    "decidedOn": "2026-12-11",
+    "decidedFrom": "ris",
+    "days": 24
+   },
+   {
+    "nummer": "BGBl. I Nr. 144/2026",
+    "title": "Änderung des Bäderhygienegesetzes",
+    "route": "rv",
+    "citation": "727 d.B.",
+    "inr": 727,
+    "arrivedOn": "2026-11-17",
+    "decidedOn": "2026-12-11",
+    "decidedFrom": "ris",
+    "days": 24
+   },
+   {
+    "nummer": "BGBl. I Nr. 146/2026",
+    "title": "Änderung des Bauern-Sozialversicherungsgesetzes",
+    "route": "antrag",
+    "citation": "1166/A",
+    "inr": 1166,
+    "arrivedOn": "2026-11-18",
+    "decidedOn": "2026-12-10",
+    "decidedFrom": "ris",
+    "days": 22
    }
   ],
   "unread": [],
   "decision": {
-   "both": 203,
-   "same": 203
+   "both": 246,
+   "same": 246
   }
  },
  "movers": {
-  "antragLaws": 67,
+  "antragLaws": 79,
   "groups": [
    {
     "klubs": [
@@ -778,6 +899,14 @@
       "inr": 768,
       "kind": "unknown",
       "reason": "preceding-draft"
+     },
+     {
+      "nummer": "BGBl. I Nr. 104/2026",
+      "title": "Änderung des Normverbrauchsabgabegesetzes",
+      "route": "antrag",
+      "citation": "1163/A",
+      "inr": 1163,
+      "kind": "none"
      }
     ]
    },
@@ -1065,8 +1194,7 @@
       "route": "antrag",
       "citation": "412/A",
       "inr": 412,
-      "kind": "unknown",
-      "reason": "preceding-draft"
+      "kind": "none"
      },
      {
       "nummer": "BGBl. I Nr. 69/2025",
@@ -1117,8 +1245,7 @@
       "route": "antrag",
       "citation": "494/A",
       "inr": 494,
-      "kind": "unknown",
-      "reason": "preceding-draft"
+      "kind": "none"
      },
      {
       "nummer": "BGBl. I Nr. 95/2025",
@@ -1134,8 +1261,7 @@
       "route": "antrag",
       "citation": "561/A",
       "inr": 561,
-      "kind": "unknown",
-      "reason": "preceding-draft"
+      "kind": "none"
      },
      {
       "nummer": "BGBl. I Nr. 108/2025",
@@ -1191,8 +1317,7 @@
       "route": "antrag",
       "citation": "666/A",
       "inr": 666,
-      "kind": "unknown",
-      "reason": "preceding-draft"
+      "kind": "none"
      },
      {
       "nummer": "BGBl. I Nr. 12/2026",
@@ -1332,6 +1457,100 @@
       "citation": "1007/A",
       "inr": 1007,
       "kind": "none"
+     },
+     {
+      "nummer": "BGBl. I Nr. 106/2026",
+      "title": "Änderung des Qualitäts-Journalismus-Förderungs-Gesetzes",
+      "route": "antrag",
+      "citation": "1162/A",
+      "inr": 1162,
+      "kind": "consulted"
+     },
+     {
+      "nummer": "BGBl. I Nr. 112/2026",
+      "title": "Änderung des Erneuerbaren-Ausbau-Gesetzes sowie des Ökostromgesetzes 2012",
+      "route": "antrag",
+      "citation": "1195/A",
+      "inr": 1195,
+      "kind": "unknown",
+      "reason": "preceding-draft"
+     },
+     {
+      "nummer": "BGBl. I Nr. 124/2026",
+      "title": "Änderung der Gewerbeordnung 1994",
+      "route": "antrag",
+      "citation": "1062/A",
+      "inr": 1062,
+      "kind": "unknown",
+      "reason": "preceding-draft"
+     },
+     {
+      "nummer": "BGBl. I Nr. 126/2026",
+      "title": "Änderung des Zivildienstgesetzes 1986 sowie des Freiwilligengesetzes",
+      "route": "antrag",
+      "citation": "1203/A",
+      "inr": 1203,
+      "kind": "unknown",
+      "reason": "preceding-draft"
+     },
+     {
+      "nummer": "BGBl. I Nr. 136/2026",
+      "title": "Änderung des Parteiengesetzes",
+      "route": "antrag",
+      "citation": "1201/A",
+      "inr": 1201,
+      "kind": "none"
+     },
+     {
+      "nummer": "BGBl. I Nr. 137/2026",
+      "title": "Änderung des Arbeitslosenversicherungsgesetzes 1977",
+      "route": "antrag",
+      "citation": "1198/A",
+      "inr": 1198,
+      "kind": "none"
+     },
+     {
+      "nummer": "BGBl. I Nr. 138/2026",
+      "title": "Änderung des Arbeitsmarktpolitik-Finanzierungsgesetzes",
+      "route": "antrag",
+      "citation": "1197/A",
+      "inr": 1197,
+      "kind": "unknown",
+      "reason": "preceding-draft"
+     },
+     {
+      "nummer": "BGBl. I Nr. 139/2026",
+      "title": "Änderung des Familienlastenausgleichsgesetzes 1967",
+      "route": "antrag",
+      "citation": "1199/A",
+      "inr": 1199,
+      "kind": "unknown",
+      "reason": "preceding-draft"
+     },
+     {
+      "nummer": "BGBl. I Nr. 141/2026",
+      "title": "Änderung des Güterbeförderungsgesetzes 1995",
+      "route": "antrag",
+      "citation": "1164/A",
+      "inr": 1164,
+      "kind": "none"
+     },
+     {
+      "nummer": "BGBl. I Nr. 145/2026",
+      "title": "Änderung des Allgemeinen Sozialversicherungsgesetzes",
+      "route": "antrag",
+      "citation": "1167/A",
+      "inr": 1167,
+      "kind": "unknown",
+      "reason": "preceding-draft"
+     },
+     {
+      "nummer": "BGBl. I Nr. 146/2026",
+      "title": "Änderung des Bauern-Sozialversicherungsgesetzes",
+      "route": "antrag",
+      "citation": "1166/A",
+      "inr": 1166,
+      "kind": "none"
      }
     ]
    }
@@ -1469,6 +1688,69 @@
     "inr": 639,
     "kind": "unknown",
     "reason": "related-consulted"
+   },
+   {
+    "nummer": "BGBl. I Nr. 107/2026",
+    "title": "Änderung des KommAustria-Gesetzes",
+    "route": "ausschussantrag",
+    "citation": "683 d.B.",
+    "inr": 683,
+    "kind": "unknown",
+    "reason": "related-consulted"
+   },
+   {
+    "nummer": "BGBl. I Nr. 108/2026",
+    "title": "Bundesgesetz über die Förderung der Zeitungszustellung (Zeitungszustellungs-Förderungsgesetz – ZZFG) sowie Änderung des KommAustria-Gesetzes und des Medienkooperations- und -förderungs-Transparenzgesetzes",
+    "route": "ausschussantrag",
+    "citation": "684 d.B.",
+    "inr": 684,
+    "kind": "unknown",
+    "reason": "related-consulted"
+   },
+   {
+    "nummer": "BGBl. I Nr. 125/2026",
+    "title": "Immissionsschutzgesetz – Luft 2027",
+    "route": "ausschussantrag",
+    "citation": "755 d.B.",
+    "inr": 755,
+    "kind": "unknown",
+    "reason": "related-consulted"
+   },
+   {
+    "nummer": "BGBl. I Nr. 130/2026",
+    "title": "Buchführungsgrenzen-Anpassungsgesetz",
+    "route": "ausschussantrag",
+    "citation": "745 d.B.",
+    "inr": 745,
+    "kind": "unknown",
+    "reason": "related-consulted"
+   },
+   {
+    "nummer": "BGBl. I Nr. 140/2026",
+    "title": "Änderung des Insolvenz-Entgeltsicherungsgesetzes, des Dienstgeberabgabegesetzes, des Kommunalsteuergesetzes 1993, des Berufsausbildungsgesetzes, des Meister- und Befähigungsprüfungs-Finanzierungsgesetzes sowie des ORF-Beitrags-Gesetzes 2024",
+    "route": "ausschussantrag",
+    "citation": "822 d.B.",
+    "inr": 822,
+    "kind": "unknown",
+    "reason": "preceding-draft"
+   },
+   {
+    "nummer": "BGBl. I Nr. 142/2026",
+    "title": "Änderung des Gelegenheitsverkehrs-Gesetzes 1996",
+    "route": "ausschussantrag",
+    "citation": "760 d.B.",
+    "inr": 760,
+    "kind": "unknown",
+    "reason": "preceding-draft"
+   },
+   {
+    "nummer": "BGBl. I Nr. 147/2026",
+    "title": "Änderung des Gewerblichen Sozialversicherungsgesetzes, des Bauern-Sozialversicherungsgesetzes, des Bundesverfassungsgesetzes über die Begrenzung von Bezügen öffentlicher Funktionäre, des Rechnungshofgesetzes 1948 sowie des Bundes-Verfassungsgesetzes",
+    "route": "ausschussantrag",
+    "citation": "817 d.B.",
+    "inr": 817,
+    "kind": "unknown",
+    "reason": "preceding-draft"
    }
   ],
   "bundesratsantrag": []

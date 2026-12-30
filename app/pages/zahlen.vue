@@ -28,7 +28,7 @@
  * `shared/data/wege-nutzung.json`, or, for „Was aus den Entwürfen wurde",
  * from `shared/utils/bedingungenStationen.ts` and its record
  * `shared/data/bedingungen-stationen.json`, a count of its own day; this
- * page only lays them out. Since the sections are counted on different
+ * page only lays them out. Where the sections were counted on different
  * days, the line under the lede names the first and leaves each section to
  * name its own in its credit line (`countedLineDe`, 17.12.2026).
  * The one outside figure (the APA's share) stands there too, as a typed
@@ -568,7 +568,7 @@ const shareFigures = (m: (typeof allMinistries)[number]) => [
       {{ bedingungenLedeDe() }} {{ wegeNutzungLedeDe() }}
     </p>
     <p class="mt-2 text-sm text-ink-secondary">
-      {{ countedLineDe() }}
+      {{ countedLineDe([r.countedOn, r.laws.readOn, r.accounts.readOn, BEDINGUNGEN_STATIONEN.countedOn, WEGE_NUTZUNG.countedOn]) }}
     </p>
 
     <!-- 1. A plain fact: there is no general duty, so „ohne Begutachtung", never „umgangen". -->

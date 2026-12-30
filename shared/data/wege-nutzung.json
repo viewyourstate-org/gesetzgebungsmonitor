@@ -1,5 +1,5 @@
 {
-  "countedOn": "2026-12-07",
+  "countedOn": "2026-12-30",
   "periods": [
     {
       "gp": "XXII",
@@ -122,13 +122,13 @@
       "petition-bundesrat": 11
     },
     "XXVIII": {
-      "ministerialentwurf": 168,
-      "verordnungsentwurf": 221,
-      "regierungsvorlage": 161,
-      "initiativantrag": 195,
+      "ministerialentwurf": 185,
+      "verordnungsentwurf": 226,
+      "regierungsvorlage": 166,
+      "initiativantrag": 202,
       "ausschussantrag": 23,
       "bundesrat-antrag": 0,
-      "staatsvertrag": 30,
+      "staatsvertrag": 32,
       "petition": 29,
       "buergerinitiative": 18,
       "volksbegehren": 1,

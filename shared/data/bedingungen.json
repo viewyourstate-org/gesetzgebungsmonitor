@@ -1,16 +1,16 @@
 {
  "gp": "XXVIII",
- "countedOn": "2026-11-28",
+ "countedOn": "2026-12-30",
  "frist": {
-  "drafts": 165,
+  "drafts": 185,
   "weeks": [
    7,
    26,
    28,
-   8,
-   36,
-   17,
-   43
+   16,
+   37,
+   18,
+   53
   ],
   "byDay": {
    "3": 1,
@@ -28,11 +28,13 @@
    "18": 4,
    "19": 2,
    "20": 6,
-   "21": 6,
+   "21": 7,
    "22": 1,
-   "27": 1,
+   "26": 6,
+   "27": 2,
    "28": 28,
    "29": 3,
+   "30": 1,
    "31": 5,
    "35": 2,
    "36": 4,
@@ -40,29 +42,33 @@
    "38": 3,
    "39": 2,
    "40": 2,
-   "41": 3,
-   "42": 30,
-   "43": 6,
+   "41": 4,
+   "42": 35,
+   "43": 7,
    "48": 1,
    "49": 1,
    "53": 1,
-   "56": 2,
+   "56": 6,
    "62": 2
   },
   "medianDays": 28,
   "minDays": 3,
   "maxDays": 62,
   "unknown": 0,
-  "startFromRis": 164,
+  "startFromRis": 183,
   "startFromParliament": [
    {
     "citation": "60/ME",
     "inr": 60
+   },
+   {
+    "citation": "177/ME",
+    "inr": 177
    }
   ],
   "startCompared": {
-   "same": 141,
-   "risEarlier": 21,
+   "same": 157,
+   "risEarlier": 24,
    "risLater": 2
   },
   "endDiffers": [
@@ -78,18 +84,18 @@
     7,
     27,
     29,
-    11,
-    32,
-    23,
-    36
+    19,
+    33,
+    24,
+    46
    ],
    "medianDays": 28
   }
  },
  "early": {
-  "withVorlage": 127,
-  "early": 9,
-  "withoutVorlage": 38,
+  "withVorlage": 135,
+  "early": 10,
+  "withoutVorlage": 50,
   "items": [
    {
     "gp": "XXVIII",
@@ -215,8 +221,8 @@
     "rvCitation": "711 d.B.",
     "rvDate": "2026-11-11",
     "statements": {
-     "total": 14,
-     "after": 14
+     "total": 27,
+     "after": 27
     }
    },
    {
@@ -231,22 +237,38 @@
     "rvCitation": "734 d.B.",
     "rvDate": "2026-11-18",
     "statements": {
-     "total": 20,
-     "after": 20
+     "total": 21,
+     "after": 21
+    }
+   },
+   {
+    "gp": "XXVIII",
+    "inr": 170,
+    "citation": "170/ME",
+    "title": "Pflegefondsgesetz, Änderung",
+    "ministry": "Bundesministerium für Arbeit, Soziales, Gesundheit, Pflege und Konsumentenschutz",
+    "arrivedAt": "2026-12-09",
+    "fristStart": "2026-12-09",
+    "deadline": "2027-01-08",
+    "rvCitation": "824 d.B.",
+    "rvDate": "2026-12-09",
+    "statements": {
+     "total": 3,
+     "after": 3
     }
    }
   ]
  },
  "accounts": {
-  "readOn": "2026-11-28",
-  "vorlagen": 119,
+  "readOn": "2026-12-30",
+  "vorlagen": 127,
   "fromEarlierPeriod": 4,
-  "withoutDraft": 36,
+  "withoutDraft": 39,
   "classes": [
    0,
    12,
-   2,
-   105,
+   3,
+   112,
    0
   ],
   "singleWithoutNaming": 2,
@@ -270,15 +292,19 @@
    {
     "citation": "711 d.B.",
     "class": 4
+   },
+   {
+    "citation": "824 d.B.",
+    "class": 4
    }
   ],
   "reading": {
-   "passages": 165,
-   "vorlagenWithPassages": 45,
-   "draftDocuments": 136,
-   "sampleVorlagen": 11,
-   "sampleSentences": 934,
-   "sweepSentences": 297,
+   "passages": 174,
+   "vorlagenWithPassages": 48,
+   "draftDocuments": 144,
+   "sampleVorlagen": 18,
+   "sampleSentences": 1368,
+   "sweepSentences": 346,
    "movedBySweep": 1
   },
   "examples": [
@@ -312,17 +338,17 @@
     "citation": "129 d.B.",
     "title": "Informationsfreiheits-Anpassungsgesetz",
     "ministries": [
-     "Bundesministerium für Landesverteidigung",
      "Bundesministerium für Bildung",
-     "Bundesministerium für Justiz",
+     "Bundesministerium für Landesverteidigung",
      "Büro der Bundesministerin für Europa, Integration und Familie",
+     "Bundesministerium für Justiz",
      "Bundeskanzleramt",
      "Bundesministerium für Finanzen",
-     "Bundesministerium für Innovation, Mobilität und Infrastruktur",
      "Bundesministerium für Inneres",
+     "Bundesministerium für Innovation, Mobilität und Infrastruktur",
      "Bundesministerium für Wohnen, Kunst, Kultur, Medien und Sport",
-     "Bundesministerium für Wirtschaft, Energie und Tourismus",
-     "Bundesministerium für Arbeit, Soziales, Gesundheit, Pflege und Konsumentenschutz"
+     "Bundesministerium für Arbeit, Soziales, Gesundheit, Pflege und Konsumentenschutz",
+     "Bundesministerium für Wirtschaft, Energie und Tourismus"
     ],
     "drafts": [
      "12/ME XXVIII",
@@ -550,7 +576,7 @@
     "gp": "XXVIII",
     "inr": 731,
     "citation": "731 d.B.",
-    "title": "Bundesgesetz über die Einführung einer Bundesstaatsanwaltschaft",
+    "title": "Bundesstaatsanwaltschaftsgesetz; Richter- und Staatsanwaltschaftsdienstgesetz, u.a.",
     "ministries": [
      "Bundesministerium für Justiz"
     ],
@@ -584,37 +610,56 @@
     ],
     "quote": "Im Einzelnen sieht der unter Berücksichtigung der Ergebnisse des Begutachtungsverfahrens überarbeitete Entwurf Folgendes vor:",
     "sourceUrl": "https://www.parlament.gv.at/dokument/XXVIII/I/732/fnameorig_1790272.html"
+   },
+   {
+    "gp": "XXVIII",
+    "inr": 804,
+    "citation": "804 d.B.",
+    "title": "Bundes-Verfassungsgesetz, Änderung",
+    "ministries": [
+     "Bundeskanzleramt"
+    ],
+    "drafts": [
+     "82/ME XXVIII"
+    ],
+    "class": 3,
+    "begutachtungNamed": true,
+    "passages": [
+     "¶7 AT"
+    ],
+    "quote": "Der Entwurf wurde im Zeitraum vom 23. Februar bis zum 6. April 2026 einem allgemeinen Begutachtungsverfahren unterzogen (82/ME XXVIII. GP).",
+    "sourceUrl": "https://www.parlament.gv.at/dokument/XXVIII/I/804/fnameorig_1793170.html"
    }
   ]
  },
  "laws": {
-  "readOn": "2026-11-28",
-  "total": 205,
-  "consulted": 96,
-  "none": 62,
+  "readOn": "2026-12-30",
+  "total": 248,
+  "consulted": 119,
+  "none": 73,
   "committee": 8,
   "exempt": 7,
-  "unknown": 32
+  "unknown": 41
  },
  "sinceCut": {
   "since": "2025-03-03",
-  "drafts": 158,
+  "drafts": 178,
   "earlier": 7,
   "weeks": [
    7,
    26,
    27,
-   8,
-   34,
-   17,
-   39
+   16,
+   35,
+   18,
+   49
   ],
   "medianDays": 28,
-  "byArrival": {
-   "regelfall": 33,
-   "under14": 34,
-   "upTo14": 44,
-   "under28": 73
+  "byApaDay": {
+   "until": "2026-11-27",
+   "drafts": 159,
+   "regelfall": 39,
+   "regelfallByArrival": 33
   }
  },
  "ministries": {
@@ -623,57 +668,57 @@
    {
     "code": "BKA",
     "name": "Bundeskanzleramt",
-    "drafts": 10,
+    "drafts": 14,
     "weeks": [
      0,
      2,
      1,
      0,
      1,
-     1,
-     5
+     2,
+     8
     ],
-    "medianDays": 40,
-    "withVorlage": 7,
+    "medianDays": 42,
+    "withVorlage": 9,
     "early": 1,
-    "vorlagen": 5,
+    "vorlagen": 7,
     "says": 0,
-    "mentions": 1,
-    "nothing": 4
+    "mentions": 2,
+    "nothing": 5
    },
    {
     "code": "BMASGPK",
     "name": "Bundesministerium für Arbeit, Soziales, Gesundheit, Pflege und Konsumentenschutz",
-    "drafts": 27,
+    "drafts": 35,
     "weeks": [
      2,
      7,
      4,
-     2,
-     2,
+     9,
+     3,
      2,
      8
     ],
-    "medianDays": 21,
-    "withVorlage": 24,
-    "early": 5,
-    "vorlagen": 20,
+    "medianDays": 26,
+    "withVorlage": 25,
+    "early": 6,
+    "vorlagen": 21,
     "says": 0,
     "mentions": 1,
-    "nothing": 19
+    "nothing": 20
    },
    {
     "code": "BMB",
     "name": "Bundesministerium für Bildung",
-    "drafts": 10,
+    "drafts": 12,
     "weeks": [
      0,
      1,
      0,
-     0,
+     1,
      8,
      0,
-     1
+     2
     ],
     "medianDays": 28,
     "withVorlage": 8,
@@ -697,12 +742,12 @@
      1
     ],
     "medianDays": 24.5,
-    "withVorlage": 20,
+    "withVorlage": 22,
     "early": 0,
-    "vorlagen": 18,
+    "vorlagen": 20,
     "says": 2,
     "mentions": 0,
-    "nothing": 16
+    "nothing": 18
    },
    {
     "code": "BMFWF",
@@ -728,7 +773,7 @@
    {
     "code": "BMI",
     "name": "Bundesministerium für Inneres",
-    "drafts": 3,
+    "drafts": 4,
     "weeks": [
      0,
      0,
@@ -736,9 +781,9 @@
      0,
      1,
      0,
-     1
+     2
     ],
-    "medianDays": 28,
+    "medianDays": 35,
     "withVorlage": 3,
     "early": 0,
     "vorlagen": 3,
@@ -749,7 +794,7 @@
    {
     "code": "BMIMI",
     "name": "Bundesministerium für Innovation, Mobilität und Infrastruktur",
-    "drafts": 17,
+    "drafts": 18,
     "weeks": [
      1,
      5,
@@ -757,9 +802,9 @@
      0,
      2,
      1,
-     5
+     6
     ],
-    "medianDays": 18,
+    "medianDays": 23,
     "withVorlage": 13,
     "early": 0,
     "vorlagen": 12,
@@ -781,12 +826,12 @@
      5
     ],
     "medianDays": 22,
-    "withVorlage": 20,
+    "withVorlage": 21,
     "early": 2,
-    "vorlagen": 18,
+    "vorlagen": 19,
     "says": 4,
     "mentions": 0,
-    "nothing": 14
+    "nothing": 15
    },
    {
     "code": "BMLUK",
@@ -802,12 +847,12 @@
      4
     ],
     "medianDays": 42,
-    "withVorlage": 2,
+    "withVorlage": 4,
     "early": 0,
-    "vorlagen": 2,
+    "vorlagen": 4,
     "says": 0,
     "mentions": 0,
-    "nothing": 2
+    "nothing": 4
    },
    {
     "code": "BMLV",
@@ -833,7 +878,7 @@
    {
     "code": "BMWET",
     "name": "Bundesministerium für Wirtschaft, Energie und Tourismus",
-    "drafts": 17,
+    "drafts": 21,
     "weeks": [
      1,
      4,
@@ -841,9 +886,9 @@
      0,
      4,
      3,
-     4
+     8
     ],
-    "medianDays": 29,
+    "medianDays": 35,
     "withVorlage": 11,
     "early": 0,
     "vorlagen": 11,
@@ -916,17 +961,17 @@
     "citation": "129 d.B.",
     "title": "Informationsfreiheits-Anpassungsgesetz",
     "ministries": [
-     "Bundesministerium für Landesverteidigung",
      "Bundesministerium für Bildung",
-     "Bundesministerium für Justiz",
+     "Bundesministerium für Landesverteidigung",
      "Büro der Bundesministerin für Europa, Integration und Familie",
+     "Bundesministerium für Justiz",
      "Bundeskanzleramt",
      "Bundesministerium für Finanzen",
-     "Bundesministerium für Innovation, Mobilität und Infrastruktur",
      "Bundesministerium für Inneres",
+     "Bundesministerium für Innovation, Mobilität und Infrastruktur",
      "Bundesministerium für Wohnen, Kunst, Kultur, Medien und Sport",
-     "Bundesministerium für Wirtschaft, Energie und Tourismus",
-     "Bundesministerium für Arbeit, Soziales, Gesundheit, Pflege und Konsumentenschutz"
+     "Bundesministerium für Arbeit, Soziales, Gesundheit, Pflege und Konsumentenschutz",
+     "Bundesministerium für Wirtschaft, Energie und Tourismus"
     ],
     "drafts": [
      "12/ME XXVIII",
@@ -984,6 +1029,27 @@
     ]
    },
    {
+    "citation": "90 d.B.",
+    "reason": "before-cut",
+    "drafts": [
+     "3/ME XXVIII"
+    ]
+   },
+   {
+    "citation": "127 d.B.",
+    "reason": "earlier-period",
+    "drafts": [
+     "352/ME XXVII"
+    ]
+   },
+   {
+    "citation": "80 d.B.",
+    "reason": "before-cut",
+    "drafts": [
+     "2/ME XXVIII"
+    ]
+   },
+   {
     "citation": "89 d.B.",
     "reason": "earlier-period",
     "drafts": [
@@ -998,27 +1064,6 @@
     ]
    },
    {
-    "citation": "80 d.B.",
-    "reason": "before-cut",
-    "drafts": [
-     "2/ME XXVIII"
-    ]
-   },
-   {
-    "citation": "127 d.B.",
-    "reason": "earlier-period",
-    "drafts": [
-     "352/ME XXVII"
-    ]
-   },
-   {
-    "citation": "367 d.B.",
-    "reason": "before-cut",
-    "drafts": [
-     "7/ME XXVIII"
-    ]
-   },
-   {
     "citation": "300 d.B.",
     "reason": "before-cut",
     "drafts": [
@@ -1026,17 +1071,17 @@
     ]
    },
    {
-    "citation": "90 d.B.",
-    "reason": "before-cut",
-    "drafts": [
-     "3/ME XXVIII"
-    ]
-   },
-   {
     "citation": "308 d.B.",
     "reason": "earlier-period",
     "drafts": [
      "326/ME XXVII"
+    ]
+   },
+   {
+    "citation": "367 d.B.",
+    "reason": "before-cut",
+    "drafts": [
+     "7/ME XXVIII"
     ]
    }
   ]

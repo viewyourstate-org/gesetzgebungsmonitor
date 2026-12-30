@@ -10,8 +10,8 @@
  * `shared/data/bedingungen-stationen.json`, written by
  * `scripts/corpus/bedingungenStationen.ts` from the site's own list of
  * drafts (`/api/drafts`), which classifies through `stationenRecordOf`
- * below. The record is not `bedingungen.json`: that one is the count of
- * 28.11.2026 the ministries were sent, and stays as it was sent.
+ * below. The record is not `bedingungen.json`: that one waits for the
+ * reading by hand and is counted only in a round.
  *
  * A PLAIN FACT, NO YARDSTICK, NO EFFECT. Where a draft stands says nothing
  * about what its Stellungnahmen achieved; no class is a verdict, and the

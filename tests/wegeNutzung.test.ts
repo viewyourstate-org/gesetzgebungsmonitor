@@ -25,7 +25,7 @@ const period = (gp: string) => r.periods.find((p) => p.gp === gp)!
 
 describe('the record of how often each way was taken', () => {
   it('runs from XXII to the running period, each with the dates of GP_STARTS', () => {
-    expect(r.countedOn).toBe('2026-12-07')
+    expect(r.countedOn).toBe('2026-12-30')
     expect(r.periods.map((p) => p.gp)).toEqual(['XXII', 'XXIII', 'XXIV', 'XXV', 'XXVI', 'XXVII', 'XXVIII'])
     for (const p of r.periods) {
       expect(p.from).toBe(GP_STARTS[p.gp])
@@ -39,15 +39,15 @@ describe('the record of how often each way was taken', () => {
   })
 
   // Pinned: a new run that moves a figure fails here and is looked at.
-  it('holds the counts of 07.12.2026', () => {
+  it('holds the counts of 30.12.2026', () => {
     const row = (k: (typeof WEGE_NUTZUNG_KINDS)[number]) => r.periods.map((p) => r.counts[p.gp]![k])
-    expect(row('ministerialentwurf')).toEqual([419, 233, 543, 329, 163, 350, 168])
-    expect(row('verordnungsentwurf')).toEqual([442, 305, 656, 500, 287, 624, 221])
-    expect(row('regierungsvorlage')).toEqual([374, 176, 496, 331, 117, 365, 161])
-    expect(row('initiativantrag')).toEqual([270, 241, 395, 434, 298, 895, 195])
+    expect(row('ministerialentwurf')).toEqual([419, 233, 543, 329, 163, 350, 185])
+    expect(row('verordnungsentwurf')).toEqual([442, 305, 656, 500, 287, 624, 226])
+    expect(row('regierungsvorlage')).toEqual([374, 176, 496, 331, 117, 365, 166])
+    expect(row('initiativantrag')).toEqual([270, 241, 395, 434, 298, 895, 202])
     expect(row('ausschussantrag')).toEqual([45, 20, 45, 21, 14, 84, 23])
     expect(row('bundesrat-antrag')).toEqual([4, 2, 3, 2, 2, 6, 0])
-    expect(row('staatsvertrag')).toEqual([207, 58, 200, 106, 38, 105, 30])
+    expect(row('staatsvertrag')).toEqual([207, 58, 200, 106, 38, 105, 32])
     expect(row('petition')).toEqual([92, 45, 220, 111, 30, 148, 29])
     // Without the ones carried over from the period before (§ 21 Abs. 1a GOG-NR): the list
     // alone gives 121, 67, 74, 36 Bürgerinitiativen from XXV and 5 Volksbegehren in XXVIII.
@@ -61,8 +61,8 @@ describe('per year, and where a source starts inside a period', () => {
   it('counts a period from its first to its last day, the running one to the day of the count', () => {
     // 20.12.2002 to 29.10.2006: 1,410 days.
     expect(yearsCounted(period('XXII'), 'petition')).toBeCloseTo(1410 / 365.25, 6)
-    // 24.10.2024 to 07.12.2026: 775 days.
-    expect(yearsCounted(period('XXVIII'), 'petition')).toBeCloseTo(775 / 365.25, 6)
+    // 24.10.2024 to 30.12.2026: 798 days.
+    expect(yearsCounted(period('XXVIII'), 'petition')).toBeCloseTo(798 / 365.25, 6)
     expect(perYear(period('XXVII'), 'initiativantrag')).toBeCloseTo(895 / yearsCounted(period('XXVII'), 'initiativantrag'), 6)
   })
 
@@ -104,7 +104,7 @@ describe('the rows', () => {
     expect(vo.columns[0]!.inPart).toBe(true)
     const pet = rows.find((row) => row.kind === 'petition')!
     expect(pet.columns.at(-1)!.label).toBe('seit 24.10.2024 (GP XXVIII)')
-    expect(pet.columns.at(-1)!.figure).toBe('13,7 je Jahr')
+    expect(pet.columns.at(-1)!.figure).toBe('13,3 je Jahr')
     for (const row of rows) for (const c of row.columns) expect(c.label).not.toContain(String(c.count) + ',')
   })
 

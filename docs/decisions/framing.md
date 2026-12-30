@@ -260,9 +260,10 @@ holds, and the other areas: `docs/decisions.md`.
 
 ## `/zahlen`
 
-- **The page `/zahlen` shows one count of one day, not live figures.** The
-  ministries are sent their figures, so the page must show the figures they
-  were sent, and one condition is read by hand and dated anyway. The records
+- **The page `/zahlen` shows one count of one day, not live figures.** One
+  condition is read by hand and dated anyway, and whoever is sent a figure
+  finds the day it was counted over it. It is counted anew on purpose, in the
+  quarterly round (`docs/routines.md`), all records on one day. The records
   are written by scripts, never typed: `pnpm corpus:bedingungen-record` writes
   `shared/data/bedingungen.json` and `bedingungen-gesetze.json`, and
   `tests/bedingungen.test.ts` fails when a new run moves a number. The page is
@@ -325,9 +326,9 @@ holds, and the other areas: `docs/decisions.md`.
   a class of its own. The script stops rather than count a gap as a step
   (`stationenRecordOf`): above all, a list answered without its station map
   must never become „Bisher keine Regierungsvorlage". It has a record of its
-  own, because stations move every week, while the count the ministries were
-  sent stays as sent. A class links the list only where a filter holds exactly
-  its drafts.
+  own, because stations move every week and it can be counted between two
+  rounds. A class links the list only where a filter holds exactly its
+  drafts.
 
 ## The conditions for taking part, GP XXVIII
 

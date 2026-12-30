@@ -21,9 +21,10 @@
  * the ministry recorded in RIS where RIS has the draft, else from
  * Parliament's Einlangen, to Parliament's Fristende (decided 28.11.2026; the
  * reason stands in `bedingungen.ts`). `byArrival` keeps the count from
- * Einlangen (`fristDaysByArrival`) for comparison with counts made that way:
- * the APA's of 27.11.2026 (21 % at six weeks) agrees with 20.9 % from
- * Einlangen, and from the ministry's start the same drafts give 24.7 %.
+ * Einlangen (`fristDaysByArrival`) for comparison with counts made that way.
+ * `byApaDay` holds the APA's share of 27.11.2026 (21 % at six weeks) against
+ * the drafts that had arrived by that day, 159: 20.8 % from Einlangen, and
+ * 24.5 % from the ministry's start.
  * A week bin is whole weeks of `fristDays`, the last one six weeks and more —
  * the Regelfall of § 9 Abs. 3 WFA-Grundsatz-Verordnung, asserted equal to the
  * drafts the production `fristClassOf` called 'full'. A median is of the
@@ -52,6 +53,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { romanToInt } from '../../shared/utils/gp'
 import { todayIso } from '../../shared/utils/format'
+import { APA_FRIST_COUNT } from '../../shared/utils/bedingungen'
 import type {
   BedingungenAccountExample,
   BedingungenEarlyItem,
@@ -332,7 +334,9 @@ for (const d of drafts) {
 }
 const cut = drafts.filter(inCut)
 const cutWeeks = weeksOf(cut, `ab ${since}`)
-const cutByArrival = daysByArrivalOf(cut)
+/* The APA's share is of the drafts it could see: those that had arrived by its day. */
+const byApaDay = cut.filter((d) => d.arrivedAt <= APA_FRIST_COUNT.publishedOn)
+const REGELFALL_BIN = 6
 
 const draftByCitation = new Map(drafts.map((d) => [d.citation, d]))
 const rowsByName = new Map<string, BedingungenMinistryRow>()
@@ -451,11 +455,11 @@ const record: BedingungenRecord = {
     earlier: drafts.length - cut.length,
     weeks: cutWeeks,
     medianDays: median(daysOf(cut), `ab ${since}`),
-    byArrival: {
-      regelfall: binWeeks(cutByArrival)[6]!,
-      under14: cutByArrival.filter((n) => n < 14).length,
-      upTo14: cutByArrival.filter((n) => n <= 14).length,
-      under28: cutByArrival.filter((n) => n < 28).length,
+    byApaDay: {
+      until: APA_FRIST_COUNT.publishedOn,
+      drafts: byApaDay.length,
+      regelfall: weeksOf(byApaDay, `ab ${since} bis ${APA_FRIST_COUNT.publishedOn}`)[REGELFALL_BIN]!,
+      regelfallByArrival: binWeeks(daysByArrivalOf(byApaDay))[REGELFALL_BIN]!,
     },
   },
   ministries: {

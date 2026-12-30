@@ -121,7 +121,7 @@ describe('a law from a motion of the Bundesrat', () => {
 describe('the rows of both folds', () => {
   it('link every law to a page the item route accepts, by its kind', () => {
     const rows = [...parliamentTimeRowViews().map(viewOfTimeLaw), ...moverRows().flatMap((m) => m.items.map((l) => viewOfMoverLaw(l, m.klubs)))]
-    expect(rows).toHaveLength(62 + 67 + 15)
+    expect(rows).toHaveLength(73 + 79 + 22)
     for (const r of rows) {
       const [, level, word, gp, inr] = r.to!.split('/')
       expect(level).toBe('bund')

@@ -6,13 +6,13 @@
  * lays these out. What the figures count, and against which yardstick:
  * `docs/decisions/framing.md`, „The conditions for taking part, GP XXVIII".
  *
- * WHY A DATED COUNT AND NOT LIVE (decided 28.11.2026). The ministries are
- * sent their figures before the page goes live, so the page must show the
- * figures they were sent, not whatever the lists say on the day a reader
- * comes; a count that moved under them would answer a different letter. And
- * the account of what a Vorlage took up is read by hand, Vorlage by
- * Vorlage, and dated anyway (`data/bedingungen-gp28-klassen.json`). So the
- * whole page is one count of one day, `countedOn`, re-counted on purpose.
+ * WHY A DATED COUNT AND NOT LIVE (decided 28.11.2026). The account of what
+ * a Vorlage took up is read by hand, Vorlage by Vorlage, and dated anyway
+ * (`data/bedingungen-gp28-klassen.json`), and whoever was sent a figure must
+ * find the day it was counted, not a number that moved overnight. So the
+ * whole page is one count of one day, `countedOn`, counted anew on purpose
+ * in the quarterly round (`docs/routines.md`): first on 28.11.2026, then at
+ * the year's end.
  *
  * WHICH DAY THE FRIST STARTS (decided 28.11.2026). The Frist runs from the
  * start the ministry recorded in RIS (`BeginnBegutachtungsfrist` of the
@@ -20,7 +20,7 @@
  * only where RIS has no record, to Parliament's Fristende. The Verordnung
  * speaks of the Frist the ministry sets, and Parliament often logs a draft a
  * day or more after the consultation opened. The end stays Parliament's,
- * also where RIS names another (56/ME). `frist.byArrival` and `sinceCut.byArrival` keep the count from
+ * also where RIS names another (56/ME). `frist.byArrival` and `sinceCut.byApaDay` keep the count from
  * Einlangen, for comparison with counts made that way.
  *
  * THE FIGURES ARE NEVER TYPED HERE. `scripts/corpus/bedingungenRecord.ts`
@@ -201,8 +201,13 @@ export interface BedingungenRecord {
     /** The seven week bins of `FRIST_WEEKS_DE`. */
     weeks: number[]
     medianDays: number
-    /** Counted from Parliament's Einlangen: the figures an outside count of 27.11.2026 (APA) can be held against. */
-    byArrival: { regelfall: number; under14: number; upTo14: number; under28: number }
+    /**
+     * The same cut as the APA found it: the drafts that had arrived by the
+     * day it reported (`APA_FRIST_COUNT`), and how many of them had six weeks
+     * or more, counted both ways. A later count of the cut holds drafts the
+     * APA never saw (30.12.2026).
+     */
+    byApaDay: { until: string; drafts: number; regelfall: number; regelfallByArrival: number }
   }
   ministries: { since: string; rows: BedingungenMinistryRow[]; shared: BedingungenSharedVorlage[]; leftOut: BedingungenLeftOut[] }
 }
@@ -414,8 +419,9 @@ const CHECK_LINK_QUESTION_DE: Record<keyof typeof CHECK_DE, string> = {
  * THE ONE OUTSIDE FIGURE, typed because it is theirs, not ours: the APA
  * reported on 27.11.2026 (published on ORF.at) that 21 % of the drafts of
  * the government in office since 03.03.2025 had a Frist of six weeks or
- * more. It stands beside our own count of the same cut (`sinceCut`), which
- * comes from the record like every other number of the page.
+ * more. It stands beside our own count of the same drafts, those that had
+ * arrived by that day (`sinceCut.byApaDay`), which comes from the record like
+ * every other number of the page.
  */
 export const APA_FRIST_COUNT = {
   publishedOn: '2026-11-27',
@@ -474,14 +480,17 @@ export function bedingungenLedeDe(r: BedingungenRecord = BEDINGUNGEN): string {
 
 /**
  * The dated line under the lede, in the style of `/genauigkeit`'s
- * `measuredLineDe`: the first day the page was counted, the sources, and
- * that each section names its own day (maintainer, 17.12.2026: the
- * sections are counted on different days, „Was aus den Entwürfen wurde" on
- * the day of its own record; „Die Seiten der Entwürfe zeigen den laufenden
- * Stand" until then).
+ * `measuredLineDe`: the day the page was counted and the sources. Where
+ * the sections were counted on different days it names the first and says
+ * that each section names its own (maintainer, 17.12.2026); after a round
+ * they share one day, and „ab dem" would promise others.
+ * `days`: the day of every section the page shows, each from its record.
  */
-export function countedLineDe(r: BedingungenRecord = BEDINGUNGEN): string {
-  return `Gezählt ab dem ${formatDateDe(r.countedOn)} aus den Listen des Parlaments und dem RIS; jeder Abschnitt nennt den Tag seiner Zählung.`
+export function countedLineDe(days: readonly string[]): string {
+  const [first, ...later] = [...new Set(days)].sort()
+  return later.length
+    ? `Gezählt ab dem ${formatDateDe(first!)} aus den Listen des Parlaments und dem RIS; jeder Abschnitt nennt den Tag seiner Zählung.`
+    : `Gezählt am ${formatDateDe(first!)} aus den Listen des Parlaments und dem RIS.`
 }
 
 /* ------------------------------------------------------------------ */
@@ -639,12 +648,11 @@ export function fristStartDe(r: BedingungenRecord = BEDINGUNGEN): {
   }
 }
 
-/** „Zum Vergleich": the APA's share beside the same cut counted here, both ways. */
+/** „Zum Vergleich": the APA's share beside the drafts of the same cut that had arrived by its day, counted here both ways. */
 export function apaComparisonDe(r: BedingungenRecord = BEDINGUNGEN): string {
-  const c = r.sinceCut
-  const fromRis = c.weeks[REGELFALL] ?? 0
+  const { since, byApaDay: c } = r.sinceCut
   const n = formatNumberDe(c.drafts)
-  return `Die APA hat am ${formatDateDe(APA_FRIST_COUNT.publishedOn)} für die ${n} Entwürfe seit dem ${formatDateDe(c.since)} gemeldet, dass ${APA_FRIST_COUNT.regelfallPercent} % eine Frist von sechs Wochen oder mehr hatten. Vom Einlangen im Parlament gezählt, sind es hier ${formatNumberDe(c.byArrival.regelfall)} von ${n} (${shareTenthDe(c.byArrival.regelfall, c.drafts)} %); vom Beginn laut RIS ${formatNumberDe(fromRis)} von ${n} (${shareTenthDe(fromRis, c.drafts)} %).`
+  return `Die APA hat am ${formatDateDe(APA_FRIST_COUNT.publishedOn)} für die Entwürfe seit dem ${formatDateDe(since)} gemeldet, dass ${APA_FRIST_COUNT.regelfallPercent} % eine Frist von sechs Wochen oder mehr hatten. Bis zu diesem Tag waren es ${n} Entwürfe. Vom Einlangen im Parlament gezählt, hatten ${formatNumberDe(c.regelfallByArrival)} davon (${shareTenthDe(c.regelfallByArrival, c.drafts)} %) so viel Zeit; vom Beginn laut RIS ${formatNumberDe(c.regelfall)} (${shareTenthDe(c.regelfall, c.drafts)} %).`
 }
 
 /* ------------------------------------------------------------------ */
@@ -667,10 +675,10 @@ export function earlyWholeDe(r: BedingungenRecord = BEDINGUNGEN): string[] {
 /**
  * When the early Vorlagen came, as a clause true of every one of them.
  * NOT „während die Begutachtung noch lief" (the draft pages' „Eingebracht
- * noch während der Begutachtung", `earlyVorlageWhenDe`): of the nine of
- * 28.11.2026 three Vorlagen (33, 92, 116/ME) were tabled before the Frist
- * began, three (115, 162, 164/ME) on its first day and three while it ran,
- * and each draft's page says which. The clause says only what holds for
+ * noch während der Begutachtung", `earlyVorlageWhenDe`): of the ten of
+ * 30.12.2026 three Vorlagen (33, 92, 116/ME) were tabled before the Frist
+ * began, four (115, 162, 164, 170/ME) on its first day and three while it
+ * ran, and each draft's page says which. The clause says only what holds for
  * all; the linked pages say which. The last day counts as early
  * (`tabledBeforeFristEnd`), so the clause names it where one Vorlage came
  * on it.

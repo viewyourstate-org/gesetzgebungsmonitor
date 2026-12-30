@@ -21,8 +21,12 @@
  * directly: nothing here says when a ministry knew of a Stellungnahme.
  *
  * Fails, and writes nothing, when the list is short of its own count, a row
- * belongs to another parent, or a draft's rows differ from the counter of
- * list 81: list 142 can under-deliver silently (`docs/api-exploration.md`, „List 142").
+ * belongs to another parent or stands twice, or a draft has fewer rows than
+ * the counter of list 81 says: list 142 can under-deliver silently
+ * (`docs/api-exploration.md`, „List 142"). More rows than the counter, each
+ * with a number of its own, are the counter lagging behind, and the run says
+ * so: on 30.12.2026 157/ME had 54 numbered Stellungnahmen, the last of
+ * 01.12., and a counter of 53.
  */
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -94,7 +98,11 @@ for (const d of parsed.sort((a, b) => a.gp.localeCompare(b.gp) || a.inr - b.inr)
   const rows = d.gp === gp
     ? byParent.get(`/gegenstand/${gp}/ME/${d.inr}`) ?? []
     : await filterList(142, { BEZUG_GP_CODE: [d.gp], BEZUG_ITYP: ['ME'], BEZUG_INR: [d.inr] })
-  if (rows.length !== counters.get(d.citation)) fail(`${d.citation}: ${rows.length} Stellungnahmen in Liste 142, ${counters.get(d.citation) ?? 'keine Zahl'} in Liste 81`)
+  const counted = counters.get(d.citation)
+  if (counted === undefined || rows.length < counted) fail(`${d.citation}: ${rows.length} Stellungnahmen in Liste 142, ${counted ?? 'keine Zahl'} in Liste 81`)
+  // Column 15 is the Stellungnahme's own number („54/SN-157/ME").
+  if (new Set(rows.map((r) => asString(r[15]).trim())).size !== rows.length) fail(`${d.citation}: eine Stellungnahme steht zweimal in Liste 142`)
+  if (rows.length > counted) console.warn(`${d.citation}: ${rows.length} Stellungnahmen in Liste 142, der Zähler der Liste 81 sagt ${counted}`)
   const days: Record<string, number> = {}
   for (const row of rows) {
     if (!statementRowMatchesParent(row, d.gp, 'ME', d.inr)) fail(`${d.citation}: eine Zeile der Liste 142 gehört zu einem anderen Gegenstand`)

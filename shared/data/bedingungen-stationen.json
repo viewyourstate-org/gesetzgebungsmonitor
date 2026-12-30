@@ -1,21 +1,19 @@
 {
  "gp": "XXVIII",
- "countedOn": "2026-12-17",
- "drafts": 172,
+ "countedOn": "2026-12-30",
+ "drafts": 185,
  "classes": {
-  "running": 9,
-  "noVorlage": 20,
+  "running": 18,
+  "noVorlage": 23,
   "named": 1,
   "rv": 10,
-  "parlament": 27,
-  "bgbl": 105
+  "parlament": 4,
+  "bgbl": 129
  },
  "namedInRv": [
   "44/ME"
  ],
  "noVorlageRecent": [
-  "119/ME",
-  "120/ME",
   "124/ME",
   "128/ME",
   "131/ME",
@@ -23,9 +21,12 @@
   "134/ME",
   "140/ME",
   "145/ME",
-  "149/ME",
+  "160/ME",
+  "161/ME",
+  "163/ME",
   "165/ME",
-  "166/ME"
+  "166/ME",
+  "167/ME"
  ],
  "recentDays": 180,
  "viaAntrag": [
@@ -36,6 +37,7 @@
   "105/ME",
   "106/ME",
   "123/ME",
-  "129/ME"
+  "129/ME",
+  "149/ME"
  ]
 }
