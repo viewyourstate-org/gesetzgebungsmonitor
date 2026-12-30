@@ -47,6 +47,23 @@ import type { LawDiffSegment } from '../../../shared/types'
 export const PARA_RE = /^§\s*(\d+(?:[a-z]*|\s+[a-z]))\.?(?:\s*\*\))?$/
 /** The number a § heading names, „28a"; undefined where the line is none. */
 const paraNumber = (line: string): string | undefined => PARA_RE.exec(line)?.[1]!.replace(/\s+/g, '')
+/**
+ * A Landesverfassung is set in Artikel, „Artikel 67a" where another law has
+ * „§ 67a" (30.12.2026). Taken for the Artikel of a package, two drafts of
+ * Vorarlberg's (30114739, 33418700) had no § the monitor could read, and the
+ * thirteen the Steiermark's Deregulierungsgesetz changes in its own
+ * (94033248) stood on the page neither shown nor withheld.
+ */
+const SET_IN_ARTICLES_RE = /verfassung/i
+/** „Artikel 67a", and „Art. 81a" once among thirteen (94033248). */
+const OWN_ARTICLE_RE = /^Art(?:ikel|\.)\s+(\d+[a-z]*)$/
+/** The line under a package's „Artikel 2": what it does to which law, or the law it enacts. */
+const PACKAGE_TITLE_RE = /^(?:Änderung|Aufhebung|Gesetz|Verordnung|Landes(?:verfassungs)?gesetz|Verfassungsgesetz)(?!\p{L})/u
+/** What a line opens in `law`, „28a" or „Art. 67a"; undefined where it opens none. `below`: the line under it. */
+function unitNumber(raw: string, law: string | null, below: string | undefined): string | undefined {
+  const article = law !== null && SET_IN_ARTICLES_RE.test(law) && !(below && PACKAGE_TITLE_RE.test(below)) ? OWN_ARTICLE_RE.exec(raw)?.[1] : undefined
+  return article ? `Art. ${article}` : paraNumber(raw)
+}
 /** „§§ 1 bis 3 unverändert.", „§ 6 unverändert.", „Art. II unverändert.", „[§§ 6 bis 13 unverändert]" — what the document leaves out. */
 const ELIDED_RE = /^\[?(?:§§?|Art(?:ikel|\.)?)\s[^.\]]{0,60}?\bunverändert\.?\]?$/
 /** „4. Abschnitt", „II. Teil", „I. HAUPTSTÜCK": a division's designation, without anchors (`landTguColour.ts` reads what opens a law's text by it too). */
@@ -230,7 +247,7 @@ export function colourFlow(pages: readonly FlowPage[], laws: readonly string[]):
       const lines = column.lines
       const left = column.left ?? Math.min(...lines.map((l) => l.x0))
       const right = Math.max(...lines.map((l) => l.x1))
-      for (const line of lines) {
+      for (const [at, line] of lines.entries()) {
         // A line that names the law below it (Vorarlberg's name over its
         // „LGBl.Nr." list): the law from here on, and no text.
         if (line.law !== undefined) {
@@ -258,17 +275,17 @@ export function colourFlow(pages: readonly FlowPage[], laws: readonly string[]):
         // An Artikel's title: its lines up to the first §, division or
         // elision, three at most. Not held to the centre: a long title is
         // wider than its column's indent (Tirol 728/2026, x 132 in a column from 85).
-        if (articleTitle && articleTitle.length < 3 && !PARA_RE.test(raw) && !ELIDED_RE.test(raw) && !DIVISION_RE.test(raw)) {
+        const inTitle = articleTitle ? lawOfArticle(articleTitle.join(' '), laws) : law
+        const opens = (text: string) => unitNumber(text, inTitle, lines[at + 1]?.raw)
+        if (articleTitle && articleTitle.length < 3 && !opens(raw) && !ELIDED_RE.test(raw) && !DIVISION_RE.test(raw)) {
           articleTitle.push(raw)
           continue
         }
-        if (articleTitle) {
-          law = lawOfArticle(articleTitle.join(' '), laws)
-          articleTitle = null
-        }
+        law = inTitle
+        articleTitle = null
         // A renumbered heading reads „§ 72 74" whole — 72 struck, 74
         // underlined (Tirol 723/2026) — so the two readings are asked as well.
-        const para = centred ? paraNumber(raw) ?? (line.marked ? paraNumber(line.old) ?? paraNumber(line.neu) : undefined) : undefined
+        const para = centred ? opens(raw) ?? (line.marked ? opens(line.old) ?? opens(line.neu) : undefined) : undefined
         // The contents end at the law's first § heading, „§ 1" alone on its line, centred — or at the next Artikel
         // of a package, where the law whose contents these were has no § of its own: its §§ are another law's.
         if (contents && !para && !(centred && FLOW_ARTICLE_RE.test(raw))) continue
@@ -281,8 +298,8 @@ export function colourFlow(pages: readonly FlowPage[], laws: readonly string[]):
           let bad = line.unsure
           let from: string | null = null
           if (line.marked) {
-            const o = paraNumber(line.old)
-            const nu = paraNumber(line.neu)
+            const o = opens(line.old)
+            const nu = opens(line.neu)
             if (o && nu && o !== nu) {
               // „§ 72 74": the § in force as § 72 is § 74 now
               number = nu

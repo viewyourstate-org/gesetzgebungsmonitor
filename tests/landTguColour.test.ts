@@ -213,6 +213,32 @@ describe('colourTguReading: Vorarlberg’s Kunsttext', () => {
     expect(colourTguReading([one, two], []).paragraphs.map((p) => [p.law, p.number])).toEqual([['Patientenschutzgesetz', '12'], ['Spitalgesetz', '12'], [null, '1']])
   })
 
+  // Vorarlberg 33418700 and 30114739 (30.12.2026): the Landesverfassung has Artikel where another law has §§.
+  it('reads the Artikel of a Landesverfassung as units of their own, each with its title', () => {
+    const { paragraphs } = colourTguReading([page(
+      line(200, 760, 'Textgegenüberstellung'), line(260, 730, 'Landesverfassung'), line(LEFT, 715, 'LGBl.Nr. 9/1999, 58/2001'),
+      line(270, 690, 'Artikel 67'), line(262, 678, 'Prüfung'), line(105, 660, '(1) Der Rechnungshof ', del('kann'), ins('hat'), ' zu prüfen.'), ...body(645, 4),
+      line(268, 580, 'Artikel 67a'), line(262, 568, 'Bericht'), line(105, 550, '(1) Der Bericht ist vorzulegen.'), ...body(535, 4),
+      line(276, 470, 'Art. 68'), line(262, 458, 'Kundmachung'), ...body(440, 4),
+    )], [])
+    expect(paragraphs.map((p) => [p.law, p.number, p.changed])).toEqual([['Landesverfassung', 'Art. 67', true], ['Landesverfassung', 'Art. 67a', false], ['Landesverfassung', 'Art. 68', false]])
+    expect(paragraphs[0]!.old.join(' ')).toContain('Der Rechnungshof kann zu prüfen.')
+    expect(paragraphs[0]!.neu.join(' ')).not.toContain('Bericht')
+  })
+
+  // Steiermark 94033248 (30.12.2026): one Artikel of the package changes the Landes-Verfassungsgesetz, the next another law.
+  it('tells a Landesverfassung’s own Artikel from the Artikel of the package that changes it', () => {
+    const { paragraphs } = colourTguReading([page(
+      line(277, 760, 'Artikel 1'), line(180, 748, 'Änderung des Landes-Verfassungsgesetzes 2010'),
+      line(270, 720, 'Artikel 17'), line(105, 700, '(1) Der Landtag ', del('kann'), bare('hat'), ' zu beschließen.'), ...body(685, 4),
+      line(277, 600, 'Artikel 2'), line(200, 588, 'Änderung des Baugesetzes'),
+      line(CENTRE, 560, '§ 17'), line(105, 545, '(1) Die Behörde ', del('kann'), bare('hat'), ' zu prüfen.'), ...body(530, 4),
+      line(277, 450, 'Artikel 3'), line(200, 438, 'Änderung des Raumordnungsgesetzes'),
+      line(CENTRE, 410, '§ 4'), ...body(395, 4),
+    )], ['Landes-Verfassungsgesetz 2010', 'Baugesetz', 'Raumordnungsgesetz'])
+    expect(paragraphs.map((p) => [p.law, p.number])).toEqual([['Landes-Verfassungsgesetz 2010', 'Art. 17'], ['Baugesetz', '17'], ['Raumordnungsgesetz', '4']])
+  })
+
   it('takes no law text for a law’s name: a „LGBl.Nr." line inside a § names nothing', () => {
     const lines = [['§ 3', 291], ['(1) Es gilt das Baugesetz in der Fassung', 105], ['LGBl.Nr. 52/2001.', LEFT]]
       .map(([raw, x]): ColourLine => ({ raw: raw as string, old: raw as string, neu: raw as string, marked: false, unsure: false, foreign: false, x0: x as number, x1: 510, page: 1 }))
