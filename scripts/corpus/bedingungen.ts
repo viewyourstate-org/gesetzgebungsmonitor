@@ -128,6 +128,15 @@ console.error(`${gp}: ${drafts.length} Entwürfe, ${vorlagen.length} Regierungsv
  * only for ties. */
 const corpus = await cachedJson<RisCorpus>(join(outDir, 'ris-begut.json'), () => fetchRisBegutCorpus(SCRIPT, 'Ascending'))
 const joinByInr = new Map(joinRisToMe(dedupeMeRows(toMeListRows(drafts)), corpus.records).map((row) => [row.inr, row]))
+/**
+ * Drafts the join leaves undecided between two records of one day, with the
+ * record read by hand: „undecided" is not „not in RIS", and `/zahlen` names
+ * the drafts RIS does not have (`bedingungenRecord.ts` stops at an unread one).
+ */
+const RIS_READ_BY_HAND: Readonly<Record<string, Readonly<Record<number, string>>>> = {
+  // 30.12.2026: the title of its Gesetzestext is the record's, word for word; the rival is the DiGA-Gesetz.
+  XXVIII: { 177: 'BEGUT_0298B286_DF59_438D_BDE6_2FADC7CFCB7C' },
+}
 
 // --- conditions 2 and 3: per draft ------------------------------------------
 const rvToDrafts = new Map<string, DraftSummary[]>()
@@ -150,7 +159,9 @@ for (const d of drafts) {
     rvToDrafts.set(key, [...(rvToDrafts.get(key) ?? []), d])
   }
   const joined = joinByInr.get(d.inr)
-  const ris = joined?.risId ? joined.candidates.find((c) => c.risId === joined.risId) ?? null : null
+  const readByHand = joined?.risId ? undefined : RIS_READ_BY_HAND[gp]?.[d.inr]
+  const risId = joined?.risId ?? readByHand
+  const ris = risId ? joined?.candidates.find((c) => c.risId === risId) ?? null : null
   const risBeginn = ris?.beginn ?? ''
   const arrivedAt = d.arrivedAt || ''
   // The one rule (`shared/utils/fristStart.ts`); `?? ''` keeps the row's
@@ -165,7 +176,7 @@ for (const d of drafts) {
     arrivedAt,
     deadline: d.deadline ?? '',
     risBeginn,
-    risJoin: joined?.status ?? '',
+    risJoin: ris && readByHand ? 'read' : joined?.status ?? '',
     risEnde: ris?.ende ?? '',
     risEndeOffsetDays: ris?.endOffset ?? '',
     fristStart,

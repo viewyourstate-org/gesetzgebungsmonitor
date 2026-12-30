@@ -510,7 +510,7 @@ export function lawsWholeDe(r: BedingungenRecord = BEDINGUNGEN): string {
 /* By how much input the way opened, the gap of the sources last (29.11.2026, `ZahlenLawRoutes`): an order of ways, never of actors. */
 export const LAW_ROUTES: readonly LawRoute[] = ['consulted', 'committee', 'exempt', 'none', 'unknown']
 
-/** The laws by way, each as a percentage of the 205 with its count before it. */
+/** The laws by way, each as a percentage of all of them with its count before it. */
 export function lawRouteMeters(r: BedingungenRecord = BEDINGUNGEN): MeterRow[] {
   return meterRows(LAW_ROUTES.map((key) => ({ key, label: LAW_ROUTE_DE[key], part: r.laws[key] })), r.laws.total)
 }
@@ -519,7 +519,8 @@ export function lawRouteMeters(r: BedingungenRecord = BEDINGUNGEN): MeterRow[] {
 /* 2. Wie lang war die Begutachtungsfrist?                            */
 /* ------------------------------------------------------------------ */
 
-const REGELFALL = FRIST_WEEKS_DE.length - 1
+/** The class of six weeks and more, the last one. */
+export const REGELFALL = FRIST_WEEKS_DE.length - 1
 
 /** „165 Ministerialentwürfe der XXVIII. Gesetzgebungsperiode, nach der Frist in Wochen": the whole above the rows. „Ministerialentwürfe", since a section is quoted on its own (29.11.2026): „Entwürfe" took in the Verordnungsentwürfe, and „Gesetzesentwürfe" the few that stand in the RIS alone. */
 export function fristWholeDe(r: BedingungenRecord = BEDINGUNGEN): string {
@@ -532,7 +533,7 @@ export function weekClassDe(week: number): string {
 }
 
 /**
- * The weeks of the histogram as rows, each as a percentage of the 165 with
+ * The weeks of the histogram as rows, each as a percentage of all drafts with
  * its count before it: every week one class up to the longest Frist, none
  * of them open, so all have one width (30.11.2026). The weeks of the
  * Regelfall say so in their words, never in a colour alone.

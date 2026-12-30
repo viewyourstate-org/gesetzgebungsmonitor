@@ -138,13 +138,13 @@ describe('bedingungen record, GP XXVIII counted 30.12.2026', () => {
   })
 
   it('says where each start came from', () => {
-    expect(r.frist.startFromRis).toBe(183)
-    expect(r.frist.startFromParliament).toEqual([{ citation: '60/ME', inr: 60 }, { citation: '177/ME', inr: 177 }])
+    expect(r.frist.startFromRis).toBe(184)
+    expect(r.frist.startFromParliament).toEqual([{ citation: '60/ME', inr: 60 }])
     expect(r.frist.startFromRis + r.frist.startFromParliament.length).toBe(r.frist.drafts)
   })
 
   it('compares RIS\'s start with Einlangen', () => {
-    expect(r.frist.startCompared).toEqual({ same: 157, risEarlier: 24, risLater: 2 })
+    expect(r.frist.startCompared).toEqual({ same: 158, risEarlier: 24, risLater: 2 })
     expect(sum(Object.values(r.frist.startCompared))).toBe(r.frist.startFromRis)
   })
 
@@ -474,15 +474,15 @@ describe('bedingungen page sentences', () => {
 
   it('says where the Frist starts, linking the drafts RIS lacks, and drops that sentence when it has all', () => {
     expect(fristStartDe()).toEqual({
-      ris: 'Für 183 der 185 Entwürfe gibt es diesen Eintrag.',
+      ris: 'Für 184 der 185 Entwürfe gibt es diesen Eintrag.',
       parliament: {
-        drafts: [{ citation: '60/ME', path: '/bund/entwuerfe/XXVIII/60' }, { citation: '177/ME', path: '/bund/entwuerfe/XXVIII/177' }],
-        rest: 'stehen nicht im RIS; dort zählt der Tag, an dem der jeweilige Entwurf im Parlament eingelangt ist.',
+        drafts: [{ citation: '60/ME', path: '/bund/entwuerfe/XXVIII/60' }],
+        rest: 'steht nicht im RIS; dort zählt der Tag, an dem der Entwurf im Parlament eingelangt ist.',
       },
     })
-    const one = clone()
-    one.frist.startFromParliament = one.frist.startFromParliament.slice(0, 1)
-    expect(fristStartDe(one).parliament!.rest).toBe('steht nicht im RIS; dort zählt der Tag, an dem der Entwurf im Parlament eingelangt ist.')
+    const two = clone()
+    two.frist.startFromParliament = [...two.frist.startFromParliament, { citation: '61/ME', inr: 61 }]
+    expect(fristStartDe(two).parliament!.rest).toBe('stehen nicht im RIS; dort zählt der Tag, an dem der jeweilige Entwurf im Parlament eingelangt ist.')
     const all = clone()
     all.frist.startFromParliament = []
     expect(fristStartDe(all).parliament).toBeNull()
@@ -737,7 +737,7 @@ describe('bedingungen page sentences', () => {
   })
 
   it('compares the two starts in the method text', () => {
-    expect(startComparedDe()).toBe('Bei 157 von 183 Entwürfen nennen RIS und Parlament denselben Tag. Bei 24 liegt der Beginn im RIS früher, bei 2 später: Das Parlament verzeichnet den Tag, an dem ein Entwurf dort einlangt. Vom Einlangen gezählt, hätten 46 statt 53 Entwürfe sechs Wochen oder mehr.')
+    expect(startComparedDe()).toBe('Bei 158 von 184 Entwürfen nennen RIS und Parlament denselben Tag. Bei 24 liegt der Beginn im RIS früher, bei 2 später: Das Parlament verzeichnet den Tag, an dem ein Entwurf dort einlangt. Vom Einlangen gezählt, hätten 46 statt 53 Entwürfe sechs Wochen oder mehr.')
   })
 
   it('names each draft whose end differs between the sources, and falls away when none does', () => {

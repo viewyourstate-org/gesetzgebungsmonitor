@@ -55,19 +55,15 @@
   "minDays": 3,
   "maxDays": 62,
   "unknown": 0,
-  "startFromRis": 183,
+  "startFromRis": 184,
   "startFromParliament": [
    {
     "citation": "60/ME",
     "inr": 60
-   },
-   {
-    "citation": "177/ME",
-    "inr": 177
    }
   ],
   "startCompared": {
-   "same": 157,
+   "same": 158,
    "risEarlier": 24,
    "risLater": 2
   },

@@ -53,7 +53,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { romanToInt } from '../../shared/utils/gp'
 import { todayIso } from '../../shared/utils/format'
-import { APA_FRIST_COUNT } from '../../shared/utils/bedingungen'
+import { APA_FRIST_COUNT, REGELFALL } from '../../shared/utils/bedingungen'
 import type {
   BedingungenAccountExample,
   BedingungenEarlyItem,
@@ -108,6 +108,8 @@ interface DraftRow {
   arrivedAt: string
   deadline: string
   risBeginn: string
+  /** The join's status, or `read` where a person paired the two (`bedingungen.ts`). */
+  risJoin: string
   risEnde: string
   risEndeOffsetDays: number | ''
   fristStartSource: 'ris' | 'parlament'
@@ -222,6 +224,10 @@ const knownByArrival = daysByArrivalOf(drafts)
 
 /* Where the start came from, and how RIS's start lies against Einlangen. */
 const fromParliament = drafts.filter((d) => d.fristStartSource !== 'ris').sort((a, b) => a.inr - b.inr)
+/* The page says these are not in RIS, which only the join's „unmatched" carries: 177/ME stood here undecided between two records (30.12.2026). */
+for (const d of fromParliament) {
+  if (d.risJoin !== 'unmatched') fail(`${d.citation}: die Zuordnung zum RIS ist offen (${d.risJoin}), nicht „kein Eintrag" – den Eintrag lesen und in bedingungen.ts (RIS_READ_BY_HAND) festhalten`)
+}
 const withRis = drafts.filter((d) => d.fristStartSource === 'ris')
 const startCompared = {
   same: withRis.filter((d) => d.risBeginn === d.arrivedAt).length,
@@ -336,7 +342,6 @@ const cut = drafts.filter(inCut)
 const cutWeeks = weeksOf(cut, `ab ${since}`)
 /* The APA's share is of the drafts it could see: those that had arrived by its day. */
 const byApaDay = cut.filter((d) => d.arrivedAt <= APA_FRIST_COUNT.publishedOn)
-const REGELFALL_BIN = 6
 
 const draftByCitation = new Map(drafts.map((d) => [d.citation, d]))
 const rowsByName = new Map<string, BedingungenMinistryRow>()
@@ -458,8 +463,8 @@ const record: BedingungenRecord = {
     byApaDay: {
       until: APA_FRIST_COUNT.publishedOn,
       drafts: byApaDay.length,
-      regelfall: weeksOf(byApaDay, `ab ${since} bis ${APA_FRIST_COUNT.publishedOn}`)[REGELFALL_BIN]!,
-      regelfallByArrival: binWeeks(daysByArrivalOf(byApaDay))[REGELFALL_BIN]!,
+      regelfall: weeksOf(byApaDay, `ab ${since} bis ${APA_FRIST_COUNT.publishedOn}`)[REGELFALL]!,
+      regelfallByArrival: binWeeks(daysByArrivalOf(byApaDay))[REGELFALL]!,
     },
   },
   ministries: {
