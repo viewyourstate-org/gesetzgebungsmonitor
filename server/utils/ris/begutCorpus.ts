@@ -10,11 +10,13 @@
  */
 import type { RisMapResponse, RisMapRow } from '#shared/types'
 import { GP_RE } from '#shared/utils/gp'
-import { getDraftsForGp } from '../parliament/drafts'
+import { getDraftsForGp, getGegenstand } from '../parliament/drafts'
+import { stripHtmlToText } from '../parliament/htmlText'
 import {
   dedupeMeRows,
   joinRisToMe,
   RULE_VERSION,
+  settleTies,
   toMeListRows,
   type JoinCandidate,
 } from './risJoin'
@@ -24,6 +26,7 @@ import {
 import { asArray, begutCollector, flattenRisRecord, risDocumentUrl, type RisBegutFlat } from './risRecord'
 import { RIS_API_BASE, risJson, sleep, type UpstreamPolicy } from '../upstream/fetch'
 import { isWaitingForFresh, staleWithin } from '../cache/stale'
+import { withinBudget } from '../http/budget'
 import { RIS_CORPUS_STALE_S, RIS_JOIN_STALE_S } from '../cache/ttl'
 
 const RIS_PAGE_SIZE = 100
@@ -338,6 +341,26 @@ function toMapRow(
   }
 }
 
+/**
+ * How long the map waits for the full title of a draft two RIS records fit:
+ * half of what a page waits for the map itself (`RIS_JOIN_BUDGET_MS`), so
+ * that a Parliament that hangs costs one draft its record and not the page
+ * its whole RIS column. A record is read in about 0.1 s.
+ */
+const TIE_TITLE_BUDGET_MS = 1_000
+
+/**
+ * A draft's full title from its record at Parliament, or null: no answer in
+ * time, a failed read, or the record of another item, which the endpoint has
+ * sent before (`GegenstandResponse`). Then the draft stays ambiguous until
+ * the map is built again.
+ */
+async function fullTitleOf(gp: string, inr: number): Promise<string | null> {
+  const content = (await withinBudget(getGegenstand(gp, 'ME', inr), TIE_TITLE_BUDGET_MS))?.content
+  if (content?.ityp !== 'ME' || Number(content.inr) !== inr || (content.gp_code && content.gp_code !== gp)) return null
+  return stripHtmlToText(content.description ?? '') || null
+}
+
 /** RIS ↔ ME map for one GP: list 81 (cached) joined against the RIS corpus (cached). */
 export const getRisMapForGp = defineCachedFunction(
   async (gp: string): Promise<RisMapResponse> => {
@@ -345,7 +368,10 @@ export const getRisMapForGp = defineCachedFunction(
     const [drafts, corpus] = await Promise.all([getDraftsForGp(gp), getRisBegutCorpus()])
     const mes = dedupeMeRows(toMeListRows(drafts.items))
     const byId = new Map(corpus.records.map((r) => [r.id, r]))
-    const rows = joinRisToMe(mes, corpus.records).map((r) => toMapRow(r, byId))
+    const joined = joinRisToMe(mes, corpus.records)
+    const tied = joined.filter((r) => r.tied.length)
+    if (tied.length) settleTies(joined, new Map(await Promise.all(tied.map(async (r) => [r.inr, await fullTitleOf(gp, r.inr)] as const))))
+    const rows = joined.map((r) => toMapRow(r, byId))
     const counts: RisMapResponse['counts'] = { matched: 0, matched_weak: 0, ambiguous: 0, unmatched: 0 }
     for (const r of rows) counts[r.status]++
     return {

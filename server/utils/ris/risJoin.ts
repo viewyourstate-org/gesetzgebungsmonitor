@@ -43,6 +43,16 @@
  *
  * RIS re-publishes records with identical dates and title; those are
  * `duplicates` on the row, never an ambiguity.
+ *
+ * WHERE TWO RECORDS FIT, the list title cannot say which: it names two laws
+ * and „u.a.", and a ministry may open two consultations about the same laws
+ * on one day (177/ME XXVIII beside the DiGA-Gesetz, both of 23.12.2026). The
+ * draft's record at Parliament carries the full title, and `settleTies`
+ * takes the RIS record that bears it word for word. The caller reads that
+ * record for the tied rows alone (`JoinRow.tied`): GP XXII to XXVIII have
+ * five in 2,222 drafts (30.12.2026). It settles 177/ME; the other four are
+ * packages RIS keeps as one record per law, their full title names them all,
+ * and they stay ambiguous.
  */
 
 import type { DraftSummary } from '../../../shared/types'
@@ -160,6 +170,8 @@ export interface JoinRow {
   duplicates: string[]
   reason: string | null
   candidates: JoinCandidate[]
+  /** The records a tie stands between, free for this draft and too close to choose (`settleTies`); empty on every other row. */
+  tied: string[]
 }
 
 // ---------------------------------------------------------------------------
@@ -278,9 +290,14 @@ export function endScore(offset: number | null): number {
   return 0
 }
 
+/** Whether a RIS title is the draft's full title, word for word; case and punctuation do not count. */
+function isFullTitle(fullTitle: string | null, risTitle: string | null): boolean {
+  const full = normalizeTitleText(fullTitle)
+  return full.length > 0 && full === normalizeTitleText(risTitle)
+}
+
 function titleScore(meCore: string, meAbks: ReadonlySet<string>, r: RisBegutRecord, description: string | null): TitleScore {
   let best: TitleScore | null = null
-  const normDesc = description ? normalizeTitleText(description) : null
   // v2: RIS `Abkuerzung` is a third title field — ministries put the whole
   // package name there ("MinroG-Novelle IE-R 2025"), which is what
   // Parliament uses as the title.
@@ -292,7 +309,7 @@ function titleScore(meCore: string, meAbks: ReadonlySet<string>, r: RisBegutReco
     if (c.cont >= 0.99 && Math.min(c.nA, c.nB) >= 2) s = 0.9 + 0.1 * Math.max(c.jac, c.lcp)
     else if (c.cont >= 0.99) s = Math.max(0.6, c.jac, c.lcp)
     else s = Math.max(c.cont * 0.8, c.jac, c.lcp * 0.9, c.covMe * 0.9)
-    const exactTitle = normDesc !== null && normDesc.length > 0 && normDesc === normalizeTitleText(text)
+    const exactTitle = isFullTitle(description, text)
     if (exactTitle) s = 1
     const cand: TitleScore = { ...c, field, score: round3(Math.min(s, 1)), abkMatch: false, exactTitle }
     if (!best || cand.score > best.score || (cand.score === best.score && cand.jac > best.jac)) best = cand
@@ -377,6 +394,43 @@ function isRisDuplicate(a: JoinCandidate, b: JoinCandidate): boolean {
   return Math.max(c.jac, c2.jac) >= 0.8 || Math.max(c.cont, c2.cont) >= 0.99
 }
 
+/** The record a row takes, with the ones RIS published twice beside it. */
+function take(row: JoinRow, chosen: JoinCandidate, notes: readonly string[]): void {
+  const dups = duplicatesOf(chosen, row.candidates)
+  row.status = 'matched'
+  row.risId = chosen.risId
+  row.duplicates = dups.map((x) => x.risId)
+  row.tier = chosen.score >= 0.9 ? 'A' : 'B'
+  row.tied = []
+  const all = [...(dups.length ? [`dup RIS record(s): ${dups.length}`] : []), ...notes]
+  row.reason = all.length ? all.join(' | ') : null
+}
+
+function duplicatesOf(chosen: JoinCandidate, candidates: readonly JoinCandidate[]): JoinCandidate[] {
+  return candidates.filter((x) => x !== chosen && x.score >= ACCEPT_THRESHOLD && isRisDuplicate(chosen, x))
+}
+
+/**
+ * Settle the rows the join left between several records, by the draft's full
+ * title (`content.description` of its record at Parliament, by INR).
+ *
+ * The title decides, and adds nothing to the score: a row changes only where
+ * exactly one of its tied records bears the title, and no other row does. A
+ * row without a title, or whose title fits none or several, stays ambiguous.
+ */
+export function settleTies(rows: readonly JoinRow[], fullTitles: ReadonlyMap<number, string | null>): void {
+  const claims = rows.flatMap((row) => {
+    const title = fullTitles.get(row.inr) ?? null
+    const named = row.candidates.filter((c) => row.tied.includes(c.risId) && (isFullTitle(title, c.risTitel) || isFullTitle(title, c.risKurztitel)))
+    return named.length === 1 ? [{ row, chosen: named[0]! }] : []
+  })
+  const takenByOthers = new Set(rows.flatMap((r) => (r.risId ? [r.risId] : [])))
+  for (const { row, chosen } of claims) {
+    if (takenByOthers.has(chosen.risId) || claims.some((c) => c.row !== row && c.chosen.risId === chosen.risId)) continue
+    take(row, chosen, ['tie settled by the full title'])
+  }
+}
+
 /**
  * Join deduped MEs against RIS Begut records. Deterministic; the order of
  * `mes` and `ris` only matters for ties (stable sorts throughout).
@@ -427,7 +481,7 @@ export function joinRisToMe(mes: readonly MeItem[], ris: readonly RisBegutRecord
       allPairs.push({ cite: m.cite, c })
     }
     candidates.sort(candidateOrder)
-    rows.push({ cite: m.cite, inr: m.inr, status: 'unmatched', tier: null, risId: null, duplicates: [], reason: null, candidates })
+    rows.push({ cite: m.cite, inr: m.inr, status: 'unmatched', tier: null, risId: null, duplicates: [], reason: null, candidates, tied: [] })
   }
 
   // Greedy 1:1 assignment over all pairs, best score first.
@@ -493,7 +547,7 @@ export function joinRisToMe(mes: readonly MeItem[], ris: readonly RisBegutRecord
           .join('; ')
       continue
     }
-    const dups = c.filter((x) => x !== chosen && x.score >= ACCEPT_THRESHOLD && isRisDuplicate(chosen, x))
+    const dups = duplicatesOf(chosen, c)
     const rivals = c.filter(
       (x) =>
         x !== chosen &&
@@ -504,17 +558,11 @@ export function joinRisToMe(mes: readonly MeItem[], ris: readonly RisBegutRecord
     )
     if (rivals.length) {
       row.status = 'ambiguous'
+      row.tied = [chosen, ...rivals].map((x) => x.risId)
       row.reason = `${rivals.length} rival(s) within margin: ${rivals.map((r) => (r.risKurztitel ?? '').slice(0, 60)).join('; ')}`
       continue
     }
-    row.status = 'matched'
-    row.risId = chosen.risId
-    row.duplicates = dups.map((x) => x.risId)
-    row.tier = chosen.score >= 0.9 ? 'A' : 'B'
-    const notes: string[] = []
-    if (dups.length) notes.push(`dup RIS record(s): ${dups.length}`)
-    if (chosen !== best) notes.push(`assignment overrode top-scored candidate ${best.risId}`)
-    row.reason = notes.length ? notes.join(' | ') : null
+    take(row, chosen, chosen !== best ? [`assignment overrode top-scored candidate ${best.risId}`] : [])
   }
   return rows
 }

@@ -8,6 +8,7 @@ import {
   joinRisToMe,
   JOIN_WEIGHTS,
   RULE_VERSION,
+  settleTies,
   type MeListRow,
   type RisBegutRecord,
 } from '../server/utils/ris/risJoin'
@@ -227,5 +228,52 @@ describe('a Ministerium the two sources shorten differently (14/ME XXV)', () => 
     }
     const [row] = joinRisToMe(dedupeMeRows([draft]), [record])
     expect(row).toMatchObject({ status: 'matched', risId: 'BEGUT_MOG' })
+  })
+})
+
+describe('two records fit, and the full title says which (177/ME XXVIII)', () => {
+  const day = { beginn: '2026-12-23', ende: '2027-01-18', abk: null, stelle: 'BMASGPK (Bundesministerium für Arbeit, Soziales, Gesundheit, Pflege und Konsumentenschutz)' }
+  const own = 'Bundesgesetz, mit dem das Allgemeine Sozialversicherungsgesetz, das Beamten-Kranken- und Unfallversicherungsgesetz, das Selbständigen-Sozialversicherungsgesetz und das Primärversorgungsgesetz geändert werden'
+  const diga = 'Bundesgesetz, mit dem das Bundesgesetz über die Bewertung Digitaler Gesundheitsanwendungen (Digitale Gesundheitsanwendungen-Gesetz – DiGA-G) erlassen und das Gesundheits- und Ernährungssicherheitsgesetz, das Allgemeine Sozialversicherungsgesetz, das Gewerbliche Sozialversicherungsgesetz, das Bauern-Sozialversicherungsgesetz und das Beamten-Kranken- und Unfallversicherungsgesetz geändert werden'
+  const records: RisBegutRecord[] = [
+    { id: 'BEGUT_DIGA', kurztitel: 'DiGA-Gesetz', titel: diga, ...day },
+    { id: 'BEGUT_OWN', kurztitel: own, titel: own, ...day },
+  ]
+  const draft = (inr: number): MeListRow => ({
+    gp: 'XXVIII', inr, cite: `${inr}/ME`, ministryCode: 'BMASGPK', arrival: day.beginn, frist: day.ende,
+    title: 'Allgemeine Sozialversicherungsgesetz, Beamten-Kranken- und Unfallversicherungsgesetz u.a., Änderung',
+  })
+  const settled = (titles: Record<number, string | null>, ris = records, inrs = [177]) => {
+    const rows = joinRisToMe(dedupeMeRows(inrs.map(draft)), ris)
+    settleTies(rows, new Map(Object.entries(titles).map(([inr, title]) => [Number(inr), title])))
+    return rows
+  }
+
+  it('stays between the two by the list title alone, and names both', () => {
+    const [row] = joinRisToMe(dedupeMeRows([draft(177)]), records)
+    expect(row).toMatchObject({ status: 'ambiguous', risId: null })
+    expect([...row!.tied].sort()).toEqual(['BEGUT_DIGA', 'BEGUT_OWN'])
+  })
+
+  it('takes the record that bears the title word for word, whichever scores higher', () => {
+    expect(settled({ 177: `Ministerialentwurf betreffend ${own}` })[0]).toMatchObject({ status: 'matched', risId: 'BEGUT_OWN', tied: [] })
+    expect(settled({ 177: `Ministerialentwurf betreffend ${diga}` })[0]).toMatchObject({ status: 'matched', risId: 'BEGUT_DIGA', tied: [] })
+  })
+
+  it('stays open where the title fits neither, fits both, or was not read', () => {
+    const twice = [records[1]!, { ...records[0]!, kurztitel: own, beginn: '2026-12-21' }]
+    expect(settled({ 177: 'Ministerialentwurf betreffend Bundesgesetz, mit dem das Allgemeine Sozialversicherungsgesetz geändert wird' })[0]).toMatchObject({ status: 'ambiguous', risId: null })
+    expect(settled({ 177: own }, twice)[0]).toMatchObject({ status: 'ambiguous', risId: null })
+    expect(settled({ 177: null })[0]).toMatchObject({ status: 'ambiguous', risId: null })
+    expect(settled({})[0]).toMatchObject({ status: 'ambiguous', risId: null })
+  })
+
+  it('gives a record two drafts claim to neither', () => {
+    const other = 'Bundesgesetz, mit dem ein Pflegefondsgesetz erlassen und das Allgemeine Sozialversicherungsgesetz, das Beamten-Kranken- und Unfallversicherungsgesetz und das Freiberuflichen-Sozialversicherungsgesetz geändert werden'
+    const three = [records[0]!, { ...records[0]!, id: 'BEGUT_PFLEGE', kurztitel: 'Pflegefonds', titel: other }, { ...records[1]!, beginn: '2026-12-21' }]
+    const open = joinRisToMe(dedupeMeRows([draft(177), draft(178)]), three)
+    expect(open.map((r) => r.tied.includes('BEGUT_OWN'))).toEqual([true, true])
+    expect(settled({ 177: own, 178: own }, three, [177, 178]).map((r) => r.risId)).toEqual([null, null])
+    expect(settled({ 177: own }, three, [177, 178]).map((r) => r.risId)).toEqual(['BEGUT_OWN', null])
   })
 })
