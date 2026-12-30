@@ -768,6 +768,13 @@ function isFlush(start: number, margins: { start: number | null }): boolean {
 }
 
 const PAGE_NUMBER_RE = /^\d+\s+von\s+\d+$/i
+/**
+ * The foot of a page as Word's template or RIS's print of a law sets it:
+ * „Seite 2 von 11" (RIS 64B16E73), „www.ris.bka.gv.at" beside or before it,
+ * and over the page „Bundesrecht konsolidiert" (4C50FBA3). Read as text, it
+ * stood in the § the page breaks in.
+ */
+const FOOTER_RE = /^(?:(?:www\.ris\.bka\.gv\.at\s*)?Seite\s+\d+\s+von\s+\d+|www\.ris\.bka\.gv\.at|Bundesrecht konsolidiert)$/
 const TITLE_RE = /^textgeg(?:en)?b?ü?berstellung$/i
 /** The annex's title at the head of a heading, „Textgegenüberstellung: Novelle der …". */
 const ANNEX_TITLE_RE = /^textgeg(?:en)?b?ü?berstellung\b/i
@@ -1123,8 +1130,28 @@ function isChrome(line: AnnexLine): boolean {
   if (!both) return true
   if (PAGE_NUMBER_RE.test(line.right.trim()) && !line.left.trim()) return true
   if (PAGE_NUMBER_RE.test(line.left.trim()) && !line.right.trim()) return true
+  if ([line.left, line.right, line.spanning ?? ''].every((side) => !side.trim() || FOOTER_RE.test(side.trim()))) return true
   if (TITLE_RE.test((line.spanning ?? both).replace(/\s+/g, ''))) return true
   return isHeaderLine(line)
+}
+
+/**
+ * The pages without their running head: what stands in the columns above the
+ * header pair, the same on at least half of the pages but for its numbers.
+ *
+ * „ENTWURF – Stand: 29.11.2024" beside „2 von 7" (RIS 5C7D1394) stood in five
+ * §§ as words the draft deletes, and Wien's „GZ: 1083557-2026" and „Stand: 16.
+ * Dezember 2026" in the §§ of its Tierhaltegesetz. A heading there spans the
+ * columns, and a line of a § is not printed twice.
+ */
+function withoutRunningHead(pages: readonly AnnexLine[][]): readonly AnnexLine[][] {
+  const textOf = (line: AnnexLine) => `${line.left}|${line.right}`.replace(/\d+/g, '#')
+  const heads = pages.map((lines) => lines.slice(0, Math.max(0, lines.findIndex(isHeaderLine))).filter((line) => line.spanning === null))
+  const printed = new Map<string, number>()
+  for (const head of heads) for (const text of new Set(head.map(textOf))) printed.set(text, (printed.get(text) ?? 0) + 1)
+  const enough = Math.max(2, pages.filter((lines) => lines.some(isHeaderLine)).length / 2)
+  const running = new Set(heads.flat().filter((line) => printed.get(textOf(line))! >= enough))
+  return running.size === 0 ? pages : pages.map((lines) => lines.filter((line) => !running.has(line)))
 }
 
 /**
@@ -2658,7 +2685,7 @@ export function parseAnnexPdf(pages: readonly AnnexPage[], articles: readonly Dr
   // the cut.
   const boundary = vouched.length === read.length ? estimate : columnBoundary(vouched.map((p) => p.page))
   const remeasured = vouched.length === read.length ? vouched : vouched.map((p) => readAt(p.page, boundary))
-  const pageLines = remeasured.map((p) => p.lines)
+  const pageLines = withoutRunningHead(remeasured.map((p) => p.lines))
   const placed = pageLines.flat()
 
   // The one structural check this path has. Everything below reads a column

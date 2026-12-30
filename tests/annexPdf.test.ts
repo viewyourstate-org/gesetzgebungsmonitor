@@ -175,6 +175,36 @@ describe('parseAnnexPdf', () => {
     expect(rows[0]!.gld).toBe('§ 5.')
   })
 
+  // RIS 64B16E73 numbers its pages „Seite 2 von 11"; RIS 4C50FBA3 holds RIS's
+  // print of the law in its left column, with RIS's head and foot.
+  it('drops the page numbers and lines of Word\'s template and of RIS\'s print', () => {
+    const rows = parse([
+      page([{ y: 700, left: '§ 15. Diese Verordnung wird zwecks', right: '§ 15. Diese Verordnung wird' }, { y: 60, left: 'www.ris.bka.gv.at Seite 1 von 2' }, { y: 40, right: 'Seite 1 von 2' }]),
+      page([{ y: 760, left: 'Bundesrecht konsolidiert' }, { y: 700, left: 'ihrer Anpassung erlassen.', right: 'erlassen.' }, { y: 60, left: 'www.ris.bka.gv.at', right: 'Seite 2 von 2' }]),
+    ])
+    expect(rows).toMatchObject([{ current: '§ 15. Diese Verordnung wird zwecks ihrer Anpassung erlassen.', proposed: '§ 15. Diese Verordnung wird erlassen.' }])
+  })
+
+  // The Wehrrechtsänderungsgesetz (RIS 5C7D1394) heads each page „ENTWURF –
+  // Stand: 29.11.2024 | 2 von 7", and five §§ „lost" it in the draft.
+  it('drops a running head above the header pair, and keeps a line that stands there once', () => {
+    const headed = (n: number, ...lines: Parameters<typeof page>[0]) => page([
+      { y: 800, left: 'ENTWURF – Stand: 29.11.2024', right: `${n} von 3` },
+      ...lines.filter((l) => l.y > 780),
+      { y: 780, left: 'Geltende Fassung', right: 'Vorgeschlagene Fassung' },
+      ...lines.filter((l) => l.y < 780),
+    ])
+    const { rows } = parseAnnexPdf([
+      headed(1, { y: 700, left: '§ 11. Der Bund', right: '§ 11. Das Land' }),
+      headed(2, { y: 790, left: 'haftet nach', right: 'haftet nach' }, { y: 700, left: 'diesem Gesetz.', right: 'diesem Gesetz.' }),
+      headed(3, { y: 700, left: '§ 12. Text.', right: '§ 12. Text.' }),
+    ], ONE_LAW)
+    expect(rows.map((r) => [r.current, r.proposed])).toEqual([
+      ['§ 11. Der Bund haftet nach diesem Gesetz.', '§ 11. Das Land haftet nach diesem Gesetz.'],
+      ['§ 12. Text.', '§ 12. Text.'],
+    ])
+  })
+
   // The columns do not advance together. Where the draft inserts a §, the
   // proposed column runs on while the current column is blank — a single
   // shared cursor dragged the next heading of the current column into the
