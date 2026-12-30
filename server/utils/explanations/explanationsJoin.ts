@@ -134,6 +134,20 @@ function abbreviatedLaw(heading: string, articles: readonly DraftArticle[]): str
 }
 
 /**
+ * How many passages stand before the first one that names a law, where that
+ * law is the package's second: they explain the first (30.12.2026). The
+ * Erläuterungen of the Tabak- und Nikotinsucht-Gesetz (B483FDDC) go through
+ * its §§ 1 to 66 without a heading for Artikel 1, and only then say „Zu
+ * Artikel 2 bis 4": none of the 43 Begründungen was shown.
+ */
+function beforeSecondLaw(passages: readonly { heading: string | null; article: string | null }[], articles: readonly DraftArticle[], keyed: readonly DraftArticle[]): number {
+  if (!/^(?:1|i)$/i.test(keyed[0]?.numeral ?? '') || !/^(?:2|ii)$/i.test(keyed[1]?.numeral ?? '')) return 0
+  const lawOf = (p: { heading: string | null; article: string | null }) => articleKeyOf(p.heading, articles) ?? articleKeyOf(p.article, articles)
+  const first = passages.findIndex((p) => lawOf(p) !== null)
+  return first > 0 && lawOf(passages[first]!) === keyed[1]!.key ? first : 0
+}
+
+/**
  * Whether an entry is the draft's own title above „Artikel 1" („Bundesgesetz,
  * mit dem … geändert wird"), which `draftArticles` reads as an Artikel without
  * a number. Counted as a law, it made a package of two out of a draft with a
@@ -231,6 +245,7 @@ export function explanationsByParagraph(
   let above: { article: string | null; heading: string; law: string | null; paras: string[]; items: boolean; printed: Set<string>; bare: boolean } | null = null
   const amends = (law: string | null) => (articles.find((a) => a.key === law) ?? articles[0])?.amends !== false
   const passages = doc.special?.passages ?? []
+  const ofFirstLaw = beforeSecondLaw(passages, articles, keyed)
   const items = numberedItems(passages.map((p) => ({ ...p, ziffern: p.items.map((z) => z.replace(/^Z\s*/, '')) })))
   for (const [i, passage] of passages.entries()) {
     if (!passage.heading) {
@@ -256,7 +271,7 @@ export function explanationsByParagraph(
     // itself, and that is the more precise statement than the Artikel heading
     // it stands under.
     const law =
-      keyed.length <= 1 ? only : articleKeyOf(passage.heading, articles) ?? articleKeyOf(passage.article, articles) ?? abbreviatedLaw(passage.heading, articles)
+      keyed.length <= 1 ? only : articleKeyOf(passage.heading, articles) ?? articleKeyOf(passage.article, articles) ?? abbreviatedLaw(passage.heading, articles) ?? (i < ofFirstLaw ? keyed[0]!.key : null)
     // A package of several laws and a passage whose law cannot be
     // determined: discard. See the file header. So too a heading over
     // several Artikel (`namesSeveralArticles`): its §§ belong to several laws.

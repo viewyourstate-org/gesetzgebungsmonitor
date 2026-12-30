@@ -218,6 +218,17 @@ describe('explanationsByParagraph — die Passage an ihrem Paragraphen', () => {
     expect(explanationsByParagraph(parsed, pack).map((e) => [e.law, e.para])).toEqual([['Änderung des Ehegesetzes', '1'], ['Änderung des Eingetragene Partnerschaft-Gesetzes', '45']])
   })
 
+  it('liest, was vor dem ersten genannten Gesetz steht, als das erste, wenn das genannte das zweite ist', () => {
+    // BEGUT_B483FDDC: §§ 1 to 66 of the Tabak- und Nikotinsucht-Gesetz, then „Zu Artikel 2 bis 4".
+    const read = (named: string) => besonderer(head('erll', 'Zu § 1 (Ziel)') + text('Schutz.') + head('erlz', named) + head('erll', 'Zu § 7:') + text('Folge.'))
+    const pack = articles({ numeral: '1', key: 'Tabak- und Nikotinsucht-Gesetz' }, { numeral: '2', key: 'Änderung des Arzneimittelgesetzes' }, { numeral: '3', key: 'Änderung des ORF-Gesetzes' })
+    const placed = (named: string) => explanationsByParagraph(read(named), pack).map((e) => [e.law, e.para])
+    expect(placed('Zu Artikel 2 (Änderung des Arzneimittelgesetzes)')).toEqual([['Tabak- und Nikotinsucht-Gesetz', '1'], ['Änderung des Arzneimittelgesetzes', '7']])
+    // The third law named first leaves two it may belong to; the first one named says nothing about what stands before it.
+    expect(placed('Zu Artikel 3 (Änderung des ORF-Gesetzes)')).toEqual([['Änderung des ORF-Gesetzes', '7']])
+    expect(placed('Zu Artikel 1 (Tabak- und Nikotinsucht-Gesetz)')).toEqual([['Tabak- und Nikotinsucht-Gesetz', '7']])
+  })
+
   it('verwirft eine Überschrift über mehrere Artikel: ihre §§ sind mehrerer Gesetze', () => {
     // The shape of the social-insurance packages: under the first Artikel
     // (the ASVG) the GSVG's § 36 would stand at the ASVG's § 36.
