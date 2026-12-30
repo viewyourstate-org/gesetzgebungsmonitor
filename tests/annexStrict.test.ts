@@ -330,6 +330,15 @@ describe('annexStrictChecks: what the right column strikes, the draft strikes (2
     expect(check(blocksWith('1. In § 5 entfällt Abs. 3.'), '(1) Die Behörde entscheidet.', '(1) Die Behörde ist zuständig. (2) Die Behörde entscheidet.').state).toBe('differs')
   })
 
+  it('takes no word of a rewritten Absatz for the twin of one lost from an Absatz the draft leaves alone (30.12.2026)', () => {
+    // Fault injection: the „nicht" the payload of Abs. 3 prints covered any „nicht" the reader lost from the §, and the page
+    // showed the deletion without a mark. Between the two stands text both columns keep and no line touches.
+    const current = '(1) Die Behörde ist an Weisungen nicht gebunden. (2) Sie entscheidet über den Antrag. (3) Die Frist beträgt vier Wochen und ist nicht erstreckbar.'
+    const blocks = [...blocksWith('1. § 5 Abs. 3 lautet:'), abs('"(3) Die Frist beträgt sechs Wochen und ist nicht erstreckbar."')]
+    expect(check(blocks, current.replace('vier', 'sechs'), current).state).toBe('holds')
+    expect(check(blocks, current.replace('vier', 'sechs').replace('nicht gebunden', 'gebunden'), current)).toMatchObject({ state: 'differs', struckNotInDraft: ['nicht'] })
+  })
+
   it('judges the struck text of the reading the check holds: the twin a flipped reading keeps is no struck text', () => {
     // Staatsanwaltschaftsgesetz § 8b (22.11.2026): the diff strikes „kann die" before the old wording and shows it new after the
     // inserted one; read with „kann die" kept, every new word is the draft's, and the struck „kann die" is that reading's kept twin.

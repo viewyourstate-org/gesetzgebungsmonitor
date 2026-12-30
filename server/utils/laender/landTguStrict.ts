@@ -2236,7 +2236,9 @@ export function strictCheck(unit: LawDiffUnit, wording: readonly (DraftWording |
  *  - a twin: a struck stretch whose words stand kept, as one stretch, inside
  *    one of the above — the word diff keeps the first equal words it meets,
  *    and the other copy is the one the draft struck (`check 4` of the oracle
- *    names the same trap). The kept words of a sentence a line only names by
+ *    names the same trap). Not across text both columns keep and no
+ *    instruction touches: the copies then stand apart, and the struck one is
+ *    lost (30.12.2026). The kept words of a sentence a line only names by
  *    its number cover no twin; there only the cut shifted at the sentence's
  *    edge is the sentence's;
  *  - `byPosition`: what is left, where it is no more stretches than the
@@ -2813,6 +2815,9 @@ function struckAccount(
   // draft strikes one copy, it may keep that one and strike the other — „(1) [Konventionsreisepässe sind Fremden, denen
   // in …] Fremden, denen in einem anderen Staat" (Fremdenpolizeigesetz, § 94). Read the other way, a struck stretch whose
   // words stand kept, as one stretch, inside what an instruction strikes or rewrites, is that instruction's.
+  // The other reading exists only where every kept word between the two copies is one an instruction strikes or rewrites
+  // too: any other it would cross. Without this, a „nicht" a payload of Abs. 3 prints covered any „nicht" lost from the §
+  // (30.12.2026: of 1,275 kept negations taken out of sound right columns 32 passed so; no § of the 348 cached annexes moves).
   const twins = (): void => {
     const runs = runsLeft()
     const at = new Map(left.map((l, k) => [l.p, k]))
@@ -2821,7 +2826,9 @@ function struckAccount(
       for (const k of placesOf(words, seq)) {
         const span = left.slice(k, k + seq.length)
         const c = cover.get(span[0]!.p)
-        if (c && span.every((l) => l.kind === 'equal' && cover.get(l.p) === c) && at.get(run[0]!) !== k) {
+        const from = at.get(run[0]!)!
+        const between = left.slice(Math.min(from, k) + seq.length, Math.max(from, k))
+        if (c && span.every((l) => l.kind === 'equal' && cover.get(l.p) === c) && from !== k && between.every((l) => struck.has(l.p) || cover.has(l.p))) {
           for (const q of run) mark(q, c)
           break
         }
