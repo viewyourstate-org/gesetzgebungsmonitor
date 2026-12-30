@@ -847,7 +847,8 @@ const SUB_HEADING_RE = /^zu\s+(?:§|abs\b|lit\b|z\s*\d)/i
  * „Zu Z 2 (§ 10 Abs. 4a bis 4e):" in „Zu Abs. 4a:" … „Zu Abs. 4e:" (48/ME).
  * Those belong to the heading above: they name no Ziffer of their own, stand
  * under the same Artikel, and name no § it does not. The first passage that
- * breaks one of these ends the run.
+ * breaks one of these ends the run. A § inside a range the heading prints is
+ * named by it, though no list says it (`inPrintedRange`, 30.12.2026).
  *
  * Under a heading titled by § alone, only one naming no § at all: „Zu Abs.
  * 1:" and „Zu Abs. 9:" under „Zu § 267a:" (4/ME XXVIII). One naming a § is a
@@ -884,12 +885,30 @@ function ownedPassages(doc: HtmlExplanations, index: number): number[] {
     }
     if (p.ziffern.length > 0 || p.article !== head.article || !SUB_HEADING_RE.test(p.heading)) break
     const named = headingAddress(leadingAddress(p.heading)).paragraphs
-    if (named.some((x) => !paras.has(explanationParaId(x)))) break
+    if (named.map(explanationParaId).some((id) => !paras.has(id) && !(id && inPrintedRange(head.heading, id)))) break
     if (head.ziffern.length === 0 && named.length > 0) break
     out.push(i)
   }
   known.set(index, out)
   return out
+}
+
+/** „§§ 342 bis 344a", „§ 153h bis § 153l": the two ends of a range of §§. */
+const PARAGRAPH_RANGE_RE = /§§?\s*(\d+)([a-z]*)\s*(?:bis|–|-)\s*(?:§\s*)?(\d+)([a-z]*)(?![\w.])/gi
+
+/**
+ * Whether the § lies in a range the heading prints. `headingAddress` names no
+ * § between letters, since a list of them would be invented („§§ 15a bis
+ * 15d"); asked of a § the document heads itself, nothing is. Without it the
+ * run under „Zu Z 1 (§§ 15a bis 15d GOG):" ended behind § 15a, and the
+ * Begründungen of §§ 15b to 15d were compared at no change (89/ME XXVII).
+ */
+function inPrintedRange(heading: string, id: string): boolean {
+  const own = /^(\d+)([a-z]*)$/.exec(id)
+  if (!own) return false
+  const upTo = (a: readonly string[], b: readonly string[]) => Number(a[0]) < Number(b[0]) || (a[0] === b[0] && a[1]! <= b[1]!)
+  const at = [own[1]!, own[2]!]
+  return [...heading.toLowerCase().matchAll(PARAGRAPH_RANGE_RE)].some((m) => upTo([m[1]!, m[2]!], at) && upTo(at, [m[3]!, m[4]!]))
 }
 
 /** `ownedPassages` per document, read once: `textOf` asks it for every passage of every entry. */

@@ -433,6 +433,20 @@ describe('compareReasoning — die Begründung an der Ziffer (01.10.2026)', () =
     expect(entry.segments?.map((s) => s.text).join(' ')).not.toContain('Anderes')
   })
 
+  it('nimmt sie auch, wo die Überschrift ihre §§ als Bereich mit Buchstaben nennt (89/ME XXVII „§§ 15a bis 15d")', () => {
+    const units = [z('Z1', 'Z1', 'Nach § 15 werden folgende §§ 15a bis 15d samt Überschriften eingefügt: …')]
+    const doc = (last: string, range = '§§ 15a bis 15d') => erl(`Zu Z 1 (${range}):`, 'Allgemeines.', 'Zu § 15a:', 'Die Datenverarbeitung.', 'Zu § 15b:', 'Die Einsicht.', 'Zu § 15d:', last, 'Zu § 15e:', 'Ein anderer Paragraph.')
+    const compared = (before: ReturnType<typeof erl>, after: ReturnType<typeof erl>) => Object.values(compareReasoning(units, before, after).entries)[0]!
+
+    // The run ended behind § 15a, and what the Vorlage changed in § 15d's Begründung read as unchanged.
+    for (const range of ['§§ 15a bis 15d', '§ 15a bis § 15d', '§§ 14 bis 15d']) {
+      const entry = compared(doc('Die Löschung.', range), doc('Die Löschung nach zehn Jahren.', range))
+      expect(entry.changed).toBe(true)
+      expect(entry.segments?.map((s) => s.text).join(' ')).not.toContain('anderer Paragraph')
+    }
+    expect(compared(doc('Die Löschung.', '§§ 15a bis 15b'), doc('Die Löschung nach zehn Jahren.', '§§ 15a bis 15b')).changed).toBe(false)
+  })
+
   it('nimmt eine nach § betitelte Passage, wo eine Seite die Ziffer nicht betitelt (48/ME XXVIII)', () => {
     const units = [z('Z9', 'Z6', 'Nach § 11 Abs. 1a wird folgender Abs. 1b eingefügt: "(1b) …"'), z('Z1', 'Z1', 'In § 2 wird "a" durch "b" ersetzt.')]
     const before = erl('Zu Z 1 (§ 2):', 'Eins.', 'Zu § 11 Abs. 1b:', 'Die Begründung des neuen Absatzes.')
