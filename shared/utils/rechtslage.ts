@@ -33,6 +33,13 @@
  * two Landesgesetze, Art. 38 Abs. 2 K-LVG for Kärnten's Verordnungen. A
  * claim of absence on this page is a claim about that search.
  *
+ * READ AGAIN AT THE YEAR'S END (30.12.2026): every version of every cited
+ * provision in the RIS, the Bundesgesetzblatt I and the nine
+ * Landesgesetzblätter since May, and the searches above once more. No cited
+ * provision had changed and none has a later version to come; the one new
+ * hit is § 7 Abs. 5 Wiener Antidiskriminierungsgesetz (in force since
+ * 16.12.2026).
+ *
  * Copy in German, out of the page's logic, so a second language can replace
  * it in one place.
  */
@@ -43,7 +50,7 @@ import { LAND_CODES, LAND_NAME, LAND_SLUG } from './laender'
 export const RECHTSLAGE_PATH = '/rechtslage'
 
 /** The day every provision below was read at its source. */
-export const RECHTSLAGE_READ_ON = '2026-11-29'
+export const RECHTSLAGE_READ_ON = '2026-12-30'
 
 /** A text the page names, with where it can be read. */
 export interface LawText {
@@ -540,7 +547,7 @@ const LAND: Record<LandCode, Omit<LandRechtslage, 'land' | 'id' | 'name'>> = {
     },
     basis: [
       { label: 'Art. 68 Abs. 4 L-VG', href: ris('LrBgld', '10000141', 'Artikel', '68') },
-      { label: '§§ 6–9 Bürgerinnen- und Bürgerinitiative sowie Bürgerinnen- und Bürgerbegutachtung', href: ris('LrBgld', '10000145', 'Paragraf', '6') },
+      { label: '§§ 6–9 Bürgerinnen- und Bürgerinitiative sowie Bürgerinnen- und Bürgerbegutachtung', href: 'https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=LrBgld&Gesetzesnummer=10000145' },
     ],
   },
   ktn: {
@@ -649,13 +656,14 @@ const LAND: Record<LandCode, Omit<LandRechtslage, 'land' | 'id' | 'name'>> = {
     duty: 'notInConstitution',
     // „Praxis“: the monitor reads Wien's list of drafts in Begutachtung (`server/utils/laender/wien.ts`).
     short: { laws: SHORT_PRACTICE, ordinances: SHORT_NOT_REGULATED, motions: SHORT_NOT_REGULATED, who: SHORT_NOT_REGULATED, frist: SHORT_NOT_REGULATED, omission: SHORT_NOT_REGULATED },
-    note: 'Eine Volltextsuche nach „Begutachtungsverfahren“ im Wiener Landesrecht fand Bestimmungen nur für einzelne Fälle, darunter: Entwürfe, die den Zugang zu einem Beruf oder seine Ausübung beschränken, sind zu veröffentlichen, und „Jedermann“ kann mindestens eine Woche lang Stellung nehmen. Findet ein Begutachtungsverfahren statt, ist der Stadtrechnungshof einzubeziehen, und bei Fragen der Gleichbehandlung im Dienst der Gemeinde die Stellen dafür. Eine allgemeine Pflicht fand sie nicht; ausgeschlossen ist sie damit nicht.',
+    note: 'Eine Volltextsuche nach „Begutachtungsverfahren“ im Wiener Landesrecht fand Bestimmungen nur für einzelne Fälle, darunter: Entwürfe, die den Zugang zu einem Beruf oder seine Ausübung beschränken, sind zu veröffentlichen, und „Jedermann“ kann mindestens eine Woche lang Stellung nehmen. Findet ein Begutachtungsverfahren statt, ist der Stadtrechnungshof einzubeziehen, bei Fragen der Gleichbehandlung im Dienst der Gemeinde die Stellen dafür und bei Fragen des Antidiskriminierungsgesetzes die Stelle zur Bekämpfung von Diskriminierungen. Eine allgemeine Pflicht fand sie nicht; ausgeschlossen ist sie damit nicht.',
     rows: {},
     basis: [
       { label: 'Wiener Stadtverfassung', href: 'https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=LrW&Gesetzesnummer=20000308' },
       { label: '§ 31 Wiener Dienstleistungsgesetz', href: ris('LrW', '20000046', 'Paragraf', '31') },
       { label: '§ 16 Stadtrechnungshofgesetz', href: ris('LrW', '20000684', 'Paragraf', '16') },
       { label: '§ 26a Wiener Gleichbehandlungsgesetz', href: ris('LrW', '20000144', 'Paragraf', '26a') },
+      { label: '§ 7 Abs. 5 Wiener Antidiskriminierungsgesetz', href: ris('LrW', '20000171', 'Paragraf', '7') },
     ],
   },
 }

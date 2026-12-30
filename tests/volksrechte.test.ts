@@ -34,7 +34,7 @@ describe('Volksrechte der Länder (/rechtslage, 04.12.2026)', () => {
   })
 
   it('is dated, and the page says what the reading left out', () => {
-    expect(VOLKSRECHTE_READ_ON).toBe('2026-12-04')
+    expect(VOLKSRECHTE_READ_ON).toBe('2026-12-30')
     expect(readFileSync('app/components/method/MethodRechtslageVolksrechte.vue', 'utf8')).toContain('Bürgerrat Vorarlbergs')
   })
 

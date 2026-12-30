@@ -52,8 +52,8 @@ import { LAND_CODES, LAND_NAME, LAND_SLUG } from './laender'
 import { BUND_ANLIEGEN_PATH, WEGE_PATH } from './levelPaths'
 import { NOT_IN_CONSTITUTION, SHORT_NOT_REGULATED, rechtslageOpenLine, type LawText, type RechtslageCellMark, type RechtslageLegendLine, type RechtslageTableColumn, type RechtslageTableRow } from './rechtslage'
 
-/** The day every cell below was read at its source. */
-export const VOLKSRECHTE_READ_ON = '2026-12-04'
+/** The day every cell below was last held against its source: read on 04.12.2026, unchanged at the year's end. */
+export const VOLKSRECHTE_READ_ON = '2026-12-30'
 
 export const VOLKSRECHTE_DE = {
   // „Volksrechte der Länder" until the Bund became a row (04.12.2026).
