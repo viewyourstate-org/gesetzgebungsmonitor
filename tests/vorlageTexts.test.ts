@@ -114,7 +114,7 @@ describe('part headings the ressort numbers, or leaves out (30.12.2026)', () => 
 
 describe('the heading of a division (30.12.2026)', () => {
   it('ends the passage before it, and what introduces the division stands at no §', () => {
-    const line = (cls: string, text: string) => ({ cls, text })
+    const line = (cls: string, text: string): TextBlock => ({ kind: 'abs', cls, text, gld: null })
     const read = (...headings: string[]) =>
       parseExplanationBlocks(
         [
@@ -133,7 +133,7 @@ describe('the heading of a division (30.12.2026)', () => {
 
 describe('an Allgemeiner Teil inside an Artikel (69 d.B. XXVI, 30.12.2026)', () => {
   const read = (...lines: string[]) =>
-    parseExplanationBlocks(lines.map((text) => ({ cls: /^(?:Zu|Allg|Bes)/.test(text) ? '82ErlUeberschrL' : '83ErlText', text })), { generalAsHeaded: true, atParagraph: true })
+    parseExplanationBlocks(lines.map((text) => ({ kind: 'abs', cls: /^(?:Zu|Allg|Bes)/.test(text) ? '82ErlUeberschrL' : '83ErlText', text, gld: null })), { generalAsHeaded: true, atParagraph: true })
 
   it('leaves the §§ behind it under that Artikel', () => {
     const { general, special } = read(

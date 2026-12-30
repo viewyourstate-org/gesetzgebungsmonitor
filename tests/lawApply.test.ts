@@ -1488,10 +1488,6 @@ describe('compound lines and punctuation (2026-09-09)', () => {
     const unit = (line: string, ...payload: string[]) => [{ article: null, articleNumber: null, id: 'Z1', heading: null, quotedHeadings: [], stammnorm: null, text: '', blocks: [{ kind: 'novao' as const, cls: '', text: line, gld: null }, ...payload.map((text) => ({ kind: 'abs' as const, cls: '', text, gld: null }))] }]
     const read = (line: string, ...payload: string[]) => instructionsFromUnits(unit(line, ...payload))
     for (const [line, text] of [
-      // BGBl. I Nr. 101/2025
-      ['In § 2 wird im ersten Satz die Zahl "2027" durch die Zahl "2031" ersetzt. Zudem wird folgender letzter Satz ergänzt:', '"Die Änderungen treten mit dem der Kundmachung folgenden Tag in Kraft."'],
-      // A47AAFCB
-      ['Der bisherige § 79 erhält die Absatzbezeichnung "(1)" . Folgender Abs. 2 wird angefügt:', '"(2) Abweichend von Abs. 1 muss die Eignung später vorliegen."'],
       // 85E7DF49: RIS types the next lettered line as new text of this one
       ['a) In § 31 Abs. 1 wird die Wortfolge "des Bundesministers" durch die Wortfolge "der Behörde" ersetzt.', 'In Abs. 2 werden die Wortfolge "dem Bundesminister" durch die Wortfolge "der Behörde" ersetzt.'],
       ['§ 15 wird wie folgt geändert:', '"(1) Der Schutz richtet sich nach dem Recht des Aufenthalts."'],
@@ -1500,10 +1496,16 @@ describe('compound lines and punctuation (2026-09-09)', () => {
       expect(instructions, line).toHaveLength(0)
       expect(refused.map((r) => r.reason), line).toEqual(['Neuer Text, den keine gelesene Anweisung einsetzt'])
     }
+    // BGBl. I Nr. 101/2025: „ergänzt" is no verb the grammar reads, and since 30.12.2026 it says so itself.
+    const added = read('In § 2 wird im ersten Satz die Zahl "2027" durch die Zahl "2031" ersetzt. Zudem wird folgender letzter Satz ergänzt:', '"Die Änderungen treten mit dem der Kundmachung folgenden Tag in Kraft."')
+    expect(added.instructions).toHaveLength(0)
+    expect(added.refused.map((r) => r.reason)).toEqual(['Teil nicht gelesen: kein bekanntes Verb'])
     // BGBl. I Nr. 97/2025, § 60: both sentences went in twice.
     const shared = read('In § 60 Abs. 1 lautet der erste Satz und nach dem ersten Satz wird folgender Satz eingefügt:', '"Der Antrag ist elektronisch einzubringen. Fehlen die Voraussetzungen, kann er schriftlich erfolgen."')
     expect(shared.instructions).toHaveLength(0)
     expect(shared.refused.map((r) => r.reason)).toEqual(['Neuer Text für mehrere Stellen — welcher Satz wohin gehört, ist nicht bestimmbar'])
+    // A47AAFCB: two sentences, and since 30.12.2026 both are read.
+    expect(read('Der bisherige § 79 erhält die Absatzbezeichnung "(1)" . Folgender Abs. 2 wird angefügt:', '"(2) Abweichend von Abs. 1 muss die Eignung später vorliegen."').instructions.map((i) => i.op.kind)).toEqual(['renumber', 'append'])
     // One text for several places, said with „jeweils", stays read.
     expect(read('Dem § 13 Abs. 1 und 3 wird jeweils folgender Satz angefügt:', '"Dieser Absatz ist sinngemäß anzuwenden."').instructions).toHaveLength(2)
     expect(read('In § 13 Abs. 1 wird das Wort "a" durch das Wort "b" ersetzt und folgender Satz angefügt:', '"Dieser Absatz ist sinngemäß anzuwenden."').instructions).toHaveLength(2)
