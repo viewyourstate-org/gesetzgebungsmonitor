@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { alignUnits, articlePairs, asChanges, changesOf, diffAtSamePlace, diffLawPackage, diffLawUnits, pairArticles, pairOtherTexts, pairSameInstruction, scopeToDraft, summarizeDiff } from '../server/utils/diff/lawDiff'
-import { normalizeGld, novaoHeading, parseLawUnits, parseLawUnitsFromRis, type LawUnit } from '../server/utils/lawtext/lawUnits'
+import { normalizeGld, novaoHeading, parseLawUnits, parseLawUnitsFromRis, segmentUnits, type LawUnit } from '../server/utils/lawtext/lawUnits'
 import { parseParliamentHtml } from '../server/utils/lawtext/parliamentHtml'
 import { parseRisXml } from '../server/utils/lawtext/risXml'
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -649,20 +649,18 @@ describe('die Anlage nennt sich im eigenen Text (26.09.2026)', () => {
     `<dokument><ueberschrift typ="titel">Bundesgesetz</ueberschrift><absatz typ="promkleinlsatz">Das X-Gesetz, BGBl. I Nr. 1/2000, wird wie folgt ge&auml;ndert:</absatz>${blocks.join('')}</dokument>`
   const anlage = (t: string) => `<ueberschrift typ="anlage">${t}</ueberschrift>`
 
-  it('keeps the designation and drops the schedule’s title', () => {
-    const units = parseLawUnitsFromRis(
-      ris(
-        '<absatz typ="novao1">193. Anhang III lautet:</absatz>',
-        anlage('"Anhang III'),
-        anlage('Liste der zentralen &ouml;ffentlichen Auftraggeber*)'),
-        '<listelem>1. Bundeskanzleramt</listelem>',
-      ),
+  it('keeps the designation in the engine’s text and the schedule’s title for the comparison', () => {
+    const xml = ris(
+      '<absatz typ="novao1">193. Anhang III lautet:</absatz>',
+      anlage('"Anhang III'),
+      anlage('Liste der zentralen &ouml;ffentlichen Auftraggeber*)'),
+      '<listelem>1. Bundeskanzleramt</listelem>',
     )
-    expect(units[0]!.text).toContain('"Anhang III')
-    // The title is a `section` on BOTH sides and stays dropped on both —
-    // keeping it here would be the same asymmetry in the other direction.
-    expect(units[0]!.text).not.toContain('Liste der zentralen')
-    expect(units[0]!.text).toContain('1. Bundeskanzleramt')
+    // The title is a `section` on BOTH sides and stays out of the text the
+    // engine and its checks read, on both.
+    expect(segmentUnits(parseRisXml(xml))[0]!.text).toBe('Anhang III lautet: "Anhang III 1. Bundeskanzleramt')
+    // The station comparison prints the instruction with all it quotes (30.12.2026).
+    expect(parseLawUnitsFromRis(xml)[0]!.text).toBe('Anhang III lautet: "Anhang III Liste der zentralen öffentlichen Auftraggeber*) 1. Bundeskanzleramt')
   })
 
   it('keeps the second designation of an instruction that enacts two', () => {
@@ -685,7 +683,7 @@ describe('die Anlage nennt sich im eigenen Text (26.09.2026)', () => {
     // 88/ME: „Anlage 3" and „(zu § 10 Abs. 1a UStG)" as two blocks. Only
     // directly behind the designation, and only as a bare parenthetical —
     // the line after that is the title again.
-    const units = parseLawUnitsFromRis(
+    const units = segmentUnits(parseRisXml(
       ris(
         '<absatz typ="novao1">4. Nach der Anlage 2 wird folgende Anlage 3 eingef&uuml;gt:</absatz>',
         anlage('"Anlage 3'),
@@ -693,7 +691,7 @@ describe('die Anlage nennt sich im eigenen Text (26.09.2026)', () => {
         anlage('Verzeichnis der dem Steuersatz unterliegenden Gegenst&auml;nde'),
         '<listelem>1. Milch</listelem>',
       ),
-    )
+    ))
     expect(units[0]!.text).toContain('(zu § 10 Abs. 1a UStG)')
     expect(units[0]!.text).not.toContain('Verzeichnis der dem Steuersatz')
   })
@@ -708,6 +706,60 @@ describe('die Anlage nennt sich im eigenen Text (26.09.2026)', () => {
       `<absatz typ="novao1">1. &sect; 2 lautet:</absatz><absatz typ="abs">"(1) Neu."</absatz></dokument>`,
     )
     expect(units[0]!.article).toBe('Änderung des Aktiengesetzes')
+  })
+})
+
+describe('an instruction shows every line it quotes (30.12.2026)', () => {
+  // Division headings, law titles and the entries of a table of contents are
+  // structure to the reader of the blocks, and the page printed the
+  // instruction with nothing behind its colon.
+  const novelle = (...blocks: string[]) => parseLawUnitsFromRis(
+    `<dokument><ueberschrift typ="titel">Bundesgesetz</ueberschrift><absatz typ="promkleinlsatz">Das X-Gesetz, BGBl. I Nr. 1/2000, wird wie folgt ge&auml;ndert:</absatz>${blocks.join('')}</dokument>`)
+  const g1 = (t: string) => `<ueberschrift typ="g1">${t}</ueberschrift>`
+  const g2 = (t: string) => `<ueberschrift typ="g2">${t}</ueberschrift>`
+  const novao = (t: string) => `<absatz typ="novao1">${t}</absatz>`
+  const toc = (...rows: [string, string][]) =>
+    `<table><tbody>${rows.map(([gld, t]) => `<tr><td><inhaltsvz typ="eintrag">${gld}</inhaltsvz></td><td><inhaltsvz typ="eintrag">${t}</inhaltsvz></td></tr>`).join('')}</tbody></table>`
+
+  it('sees the heading of a division change', () => {
+    // 244/ME XXVII, Strafgesetzbuch Z 3: draft and Vorlage, „unverändert" until now.
+    const draft = novelle(novao('3. Die &Uuml;berschrift des Achtzehnten Abschnitts des Besonderen Teils lautet:'), g1('"Achtzehnter Abschnitt'), g2('Strafbare Handlungen bei Wahlen, Volksabstimmungen und Volksbefragungen"'))
+    const bill = novelle(novao('3. Die &Uuml;berschrift des Achtzehnten Abschnitts des Besonderen Teils lautet:'), g1('"Achtzehnter Abschnitt'), g2('Strafbare Handlungen bei Wahlen und Volksabstimmungen"'))
+    const [unit] = diffLawPackage(draft, bill).units
+    expect(unit).toMatchObject({ id: 'Z3', change: 'changed' })
+    expect(unit!.editorial).toBeFalsy()
+    expect(unit!.toText).toBe('Die Überschrift des Achtzehnten Abschnitts des Besonderen Teils lautet: "Achtzehnter Abschnitt Strafbare Handlungen bei Wahlen und Volksabstimmungen"')
+  })
+
+  it('keeps a quoted line between the blocks it stands between', () => {
+    const [unit] = novelle(novao('1. Nach &sect; 12 wird folgender Abschnitt eingef&uuml;gt:'), g1('"2. Abschnitt'), g2('Entsendungen'), '<absatz typ="abs">(1) Neu.</absatz>', g1('3. Abschnitt'), '<absatz typ="abs">(2) Auch neu."</absatz>')
+    expect(unit!.text).toBe('Nach § 12 wird folgender Abschnitt eingefügt: "2. Abschnitt Entsendungen (1) Neu. 3. Abschnitt (2) Auch neu."')
+  })
+
+  it('reads the entries of a table of contents, with quotation marks or without', () => {
+    // 353/ME XXVII quotes none; 74/ME XXVIII does.
+    expect(novelle(novao('1. Im Inhaltsverzeichnis wird nach dem Eintrag zu &sect; 2 folgender Eintrag eingef&uuml;gt:'), toc(['&sect; 2a', 'Definition der Nominee-Vereinbarung']))[0]!.text)
+      .toMatch(/eingefügt: § 2a Definition der Nominee-Vereinbarung$/)
+  })
+
+  it('leaves out the heading that divides the package itself', () => {
+    // „2. Abschnitt Finanzen" stands between two laws of a Budgetbegleitgesetz.
+    const units = novelle(novao('1. &sect; 5 lautet:'), '<absatz typ="abs">"(1) Neu."</absatz>', g1('2. Abschnitt'), g2('Finanzen'))
+    expect(units[0]!.text).toBe('§ 5 lautet: "(1) Neu."')
+  })
+
+  it('does not take the entry of one § for the entry of another', () => {
+    // 74/ME XXVIII, AsylG: the two lines are alike by their template alone.
+    const entry = (z: number, para: number, title: string) => [novao(`${z}. Im Inhaltsverzeichnis lautet der Eintrag zu &sect; ${para}:`), toc([`"&sect; ${para}.`, `${title}"`])]
+    const units = diffLawPackage(
+      novelle(...entry(18, 20, 'Durchf&uuml;hrung pers&ouml;nlicher Anh&ouml;rungen und von Beschwerdeverhandlungen')),
+      novelle(...entry(34, 52, 'Gegenstandslosigkeit von Aufenthaltstiteln')),
+    ).units
+    expect(units.map((u) => [u.change, u.id])).toEqual([['inserted', 'Z34'], ['removed', 'Z18']])
+    // The same entry behind another one stays one instruction (114/ME XXVII, KartG).
+    const behind = (z: number, place: string) => [novao(`${z}. Im Inhaltsverzeichnis wird nach ${place} folgender Eintrag eingef&uuml;gt:`), toc(['"&sect; 35a.', 'Zustellung an Unternehmer und Unternehmervereinigungen"'])]
+    const moved = diffLawPackage(novelle(...behind(4, 'dem 3. Abschnitt des II. Hauptst&uuml;cks')), novelle(...behind(3, 'dem Eintrag zu &sect; 35'))).units
+    expect(moved.map((u) => [u.change, u.fromId, u.id])).toEqual([['changed', 'Z4', 'Z3']])
   })
 })
 

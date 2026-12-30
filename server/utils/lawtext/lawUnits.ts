@@ -97,6 +97,14 @@ export interface LawUnit {
   text: string
   blocks: TextBlock[]
   /**
+   * What the instruction quotes and `text` leaves out, each line behind the
+   * number of `blocks` it follows: the heading of a division, the title of a
+   * law, the entries of a table of contents. The engine applies none of them
+   * and its checks are keyed on `text` as it is; the station comparison shows
+   * the instruction and needs them (`withQuotedLines`).
+   */
+  quotedLines?: { after: number; text: string }[]
+  /**
    * The Stammnorm of the law this unit's Artikel amends, read from the
    * Artikel's Promulgationsklausel (`promulgationByArticle`); null for a new
    * law or a clause that cites none. The clause is no unit of its own — it
@@ -371,6 +379,22 @@ export function segmentUnits(blocks: readonly TextBlock[]): LawUnit[] {
     return unit
   }
 
+  /**
+   * A line the open instruction quotes and its text leaves out
+   * (`LawUnit.quotedLines`). A table of contents inside a Novelle is always
+   * quoted, and so is a division heading within one, whether or not the draft
+   * sets quotation marks around it (305/ME XXVII, 353/ME). Any other heading
+   * outside quotation marks divides the package itself („2. Abschnitt
+   * Finanzen" between two laws of a Budgetbegleitgesetz) and is nobody's text.
+   */
+  const noteQuoted = (b: TextBlock, inPayload: boolean): void => {
+    if (!novelleMode || !current) return
+    const lines = current.quotedLines ?? []
+    const inUnmarkedToc = lines.length > 0 && !lines.some((line) => line.text.includes('"'))
+    if (b.kind !== 'toc' && !inPayload && !inUnmarkedToc && !b.text.trimStart().startsWith('"')) return
+    current.quotedLines = [...lines, { after: current.blocks.length, text: b.gld ? `${b.gld} ${b.text}` : b.text }]
+  }
+
   for (const b of blocks) {
     if (prev) {
       const { flips, depth } = quoteShift(prev.text)
@@ -424,8 +448,8 @@ export function segmentUnits(blocks: readonly TextBlock[]): LawUnit[] {
         // **The designation is the whole test, and that is what keeps the two
         // readers equal.** The payload's *further* headings — an Anlage's
         // subtitle („Liste der zentralen öffentlichen Auftraggeber*)") — are a
-        // `section` on BOTH sides and go on being dropped on both; keeping
-        // them here would create the same asymmetry in the other direction.
+        // `section` on BOTH sides and stay out of the engine's text on both;
+        // the station comparison gets them back (`withQuotedLines`).
         if (novelleMode && current && (ANLAGE_DESIGNATION_RE.test(b.text) || (continuesAnlage && ANLAGE_CONTINUATION_RE.test(b.text)))) {
           current.blocks.push(b)
           anlageRun = true
@@ -474,13 +498,16 @@ export function segmentUnits(blocks: readonly TextBlock[]): LawUnit[] {
           if (articleTitle === null && !qualifier && (!articleOpened || namesArticle)) articleTitle = b.text
           articleOpened = true
         }
+        noteQuoted(b, inPayload)
         continue
       case 'title':
         // Same window: the late title blocks are what a Verordnung prints
         // inside the instruction that re-issues a law in full.
         if (articleNumber === null && !novelleMode && !isQualifierLine(b.text)) articleTitle = b.text
+        noteQuoted(b, inPayload)
         continue
       case 'toc':
+        noteQuoted(b, inPayload)
         continue
       case 'para_head':
         // Inside a Novelle a § heading is quoted text and goes straight into
@@ -658,10 +685,32 @@ function dropTocEntries(units: LawUnit[]): void {
   for (let i = units.length - 1; i >= 0; i--) if (isEntry(units[i]!)) units.splice(i, 1)
 }
 
-export function parseLawUnits(html: string): LawUnit[] {
-  return segmentUnits(parseParliamentHtml(html))
+/**
+ * The units with every line their instructions quote (`LawUnit.quotedLines`)
+ * at its place in the text, for the station comparison, which prints it.
+ *
+ * Without them „Im Inhaltsverzeichnis lautet der Eintrag zu § 8:" stood on
+ * the page with nothing behind the colon, and „Die Überschrift des Achtzehnten
+ * Abschnitts lautet: … bei Wahlen, Volksabstimmungen und Volksbefragungen" →
+ * „… bei Wahlen und Volksabstimmungen" was „unverändert" (244/ME XXVII,
+ * Strafgesetzbuch Z 3, 30.12.2026). Quoted § headings were always in the text
+ * for the same reason.
+ */
+export function withQuotedLines(units: readonly LawUnit[]): LawUnit[] {
+  return units.map((u) => {
+    if (!u.quotedLines) return u
+    const lines = u.blocks.map((b) => b.text)
+    for (const line of u.quotedLines.toReversed()) lines.splice(line.after, 0, line.text)
+    return { ...u, text: lines.join(' ') }
+  })
 }
 
+/** A station's text as the § comparison reads it: Parliament's HTML. */
+export function parseLawUnits(html: string): LawUnit[] {
+  return withQuotedLines(segmentUnits(parseParliamentHtml(html)))
+}
+
+/** The same from RIS's XML. */
 export function parseLawUnitsFromRis(xml: string): LawUnit[] {
-  return segmentUnits(parseRisXml(xml))
+  return withQuotedLines(segmentUnits(parseRisXml(xml)))
 }

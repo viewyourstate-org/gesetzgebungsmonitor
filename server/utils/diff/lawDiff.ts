@@ -33,7 +33,7 @@ import { articleNameTokens, jaccardSimilarity } from '../lawtext/lawNames'
 import { leadingArticleKey } from '../text/designation'
 import { sameStammnormCited, type BgblCitation } from '../lawtext/bgblCitation'
 import { instructionParagraphs } from '../lawtext/instructionAddress'
-import { addressOf, exactPlaceOf, paragraphAddressed, placePutIn } from './instructionPlace'
+import { addressOf, exactPlaceOf, instructionLine, isAboutContents, paragraphAddressed, placePutIn } from './instructionPlace'
 import { compareWords, diffTokens, isAddressOnlyDifference, isEditorialChange, renumberingOf, sameWording, tokenSimilarity, type DiffOptions, type TokenDiff } from './wordDiff'
 import { isInstructionId } from '../../../shared/utils/changeShare'
 import { PARAGRAPH_NUMBER } from '../../../shared/utils/paragraphNumber'
@@ -479,7 +479,7 @@ function isInstruction(u: LawUnit): boolean {
  */
 function addressOnlyPair(a: LawUnit, b: LawUnit): boolean {
   if (!isInstruction(a) || !isInstruction(b) || sameWording(a.text, b.text)) return false
-  return isAddressOnlyDifference(diffTokens(a.text, b.text).segments) || bareInOtherParagraphs(a, b)
+  return isAddressOnlyDifference(diffTokens(a.text, b.text).segments) || bareInOtherParagraphs(a, b) || namesOtherEntries(a, b)
 }
 
 /**
@@ -502,6 +502,26 @@ function bareInOtherParagraphs(a: LawUnit, b: LawUnit): boolean {
   if (!x || !y) return false
   const numbers = (u: LawUnit) => new Set(u.text.match(new RegExp(PARAGRAPH_NUMBER, 'g')))
   return !numbers(b).has(x) && !numbers(a).has(y)
+}
+
+/**
+ * Two instructions for different entries of the Inhaltsverzeichnis that
+ * announce different ones (30.12.2026).
+ *
+ * „Im Inhaltsverzeichnis lautet der Eintrag zu § 20: „§ 20. Durchführung
+ * persönlicher Anhörungen …"" and the same line for „§ 52. Gegenstandslosigkeit
+ * von Aufenthaltstiteln" are alike by their template (74/ME XXVIII, AsylG),
+ * and the page showed the one as the other, reworded. What they announce tells
+ * them apart: „nach dem 3. Abschnitt …" and „nach dem Eintrag zu § 35" with one
+ * and the same new entry are one instruction (114/ME XXVII).
+ */
+function namesOtherEntries(a: LawUnit, b: LawUnit): boolean {
+  const [placeA, placeB] = [a, b].map((u) => isAboutContents(u.text) ? exactPlaceOf(u.text) : null)
+  // „Das Inhaltsverzeichnis wird wie folgt geändert:" names its entries further on.
+  if (!placeA?.includes(' ') || !placeB?.includes(' ') || placeA === placeB) return false
+  const [x, y] = [a, b].map((u) => compareWords(u.text.slice(instructionLine(u.text).length)))
+  if (wordless(x!) || wordless(y!)) return wordless(x!) !== wordless(y!)
+  return tokenSimilarity(x!, y!, 0.5) < 0.5
 }
 
 /**
