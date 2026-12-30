@@ -403,6 +403,43 @@ describe('parseExplanations — wo der Besondere Teil anders gesetzt ist (30.12.
   })
 })
 
+describe('parseExplanations — ein Satz, der als Überschrift gesetzt ist (30.12.2026)', () => {
+  const passages = (body: string) => parseExplanations(doc(head('erlz', 'Besonderer Teil') + body)).special?.passages.map((p) => [p.heading, p.paragraphs, p.text])
+
+  it('gehört zur Passage darüber und nicht an die §§, die er zitiert', () => {
+    // C9055EC9: the whole reasoning of Z 2 is one line typed as a heading.
+    const sentence = 'Für den Bereich der Nachsichten gem. § 109 Abs. 10 SchFG erfolgt eine Begriffsanpassung.'
+    expect(passages(head('erll', 'Zu Z 2 (§ 16 Abs. 1)') + head('erll', sentence) + head('erll', 'Zu Z 3 (§ 17):') + text('Text.'))).toEqual([
+      ['Zu Z 2 (§ 16 Abs. 1)', ['§ 16'], [sentence]],
+      ['Zu Z 3 (§ 17):', ['§ 17'], ['Text.']],
+    ])
+    // CD3C21EF opens such a sentence with „Zur …", COO_2026 prints two words, A93F21DF runs on to a list.
+    expect(passages(head('erll', 'Zu § 5:') + text('Eins.') + head('erll', 'Zur Überführung des § 64 Abs. 3a wird vorgeschlagen, Verfahren fortzuführen.') + head('erll', 'Redaktionelle Berichtigung.'))).toEqual([
+      ['Zu § 5:', ['§ 5'], ['Eins.', 'Zur Überführung des § 64 Abs. 3a wird vorgeschlagen, Verfahren fortzuführen.', 'Redaktionelle Berichtigung.']],
+    ])
+    expect(passages(head('erll', 'Zu § 39') + head('erll', 'Abs. 2 setzt in Ergänzung des § 6 Abs. 2 weitere Ausnahmen der Richtlinie um:') + text('Z 1 setzt Art. 3 um.'))).toEqual([
+      ['Zu § 39', ['§ 39'], ['Abs. 2 setzt in Ergänzung des § 6 Abs. 2 weitere Ausnahmen der Richtlinie um:', 'Z 1 setzt Art. 3 um.']],
+    ])
+  })
+
+  it('gibt die Adresse frei, die an seinem Ende steht', () => {
+    // C6C19BE4: § 20 is explained behind the last sentence on § 19.
+    expect(passages(head('erll', 'Zu § 19 (Vertriebene)') + head('erll', 'Dies gilt nicht nach § 6 Abs. 2. Zu § 20 (Sonstige Drittstaatsangehörige)') + text('Zwanzig.'))).toEqual([
+      ['Zu § 19 (Vertriebene)', ['§ 19'], ['Dies gilt nicht nach § 6 Abs. 2.']],
+      ['Zu § 20 (Sonstige Drittstaatsangehörige)', ['§ 20'], ['Zwanzig.']],
+    ])
+  })
+
+  it('erklärt vor der ersten Adresse keinen §, und eine Überschrift bleibt eine', () => {
+    expect(passages(head('erll', 'Nach § 2 Abs. 1 Z 19 gelten Trittroller als Kleinfahrzeuge.') + text('Mehr.'))).toEqual([
+      [null, [], ['Nach § 2 Abs. 1 Z 19 gelten Trittroller als Kleinfahrzeuge.', 'Mehr.']],
+    ])
+    for (const heading of ['§ 4:', 'Zu Z 5.', 'Abs. 1:', 'Z 9 bis 11 (§ 21h Abs. 6 Z 1 lit. e, Z 2 lit. i und j):', 'Zur Überschrift von § 26 und zur Einfügung des neuen Abs. 3:', '2. Abschnitt']) {
+      expect(passages(head('erll', 'Zu § 1:') + text('Eins.') + head('erll', heading) + text('Zwei.'))?.map((p) => p[0])).toEqual(['Zu § 1:', heading])
+    }
+  })
+})
+
 describe('ziffernOf — die Novellierungsanordnungen einer Passagenüberschrift (01.10.2026)', () => {
   const read = (heading: string) => ziffernOf(heading).map((z) => `${z.article ?? '–'}:${z.ziffer}`)
 

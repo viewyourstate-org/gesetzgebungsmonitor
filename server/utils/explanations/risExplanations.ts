@@ -810,11 +810,12 @@ export function parseExplanations(xml: string): ExplanationsDocument {
   // begins — see `divide`.
   const divided = special || !general ? null : divide(general)
   const specialOfOurs = special ? null : (divided?.special ?? addressedParts(parts))
+  const addressed = special ?? specialOfOurs
   return {
     parts,
     general: divided?.general ?? general,
     generalInferred: !labelled && inferred !== null,
-    special: special ?? specialOfOurs,
+    special: addressed && { ...addressed, passages: sentencesAsText(addressed.passages) },
     specialInferred: specialOfOurs !== null,
     chars: parts.reduce((sum, p) => sum + p.chars, 0),
   }
@@ -832,6 +833,50 @@ const ADDRESS_HEADING_RE = /^zu\s+(?:§|z\s*\d|art\b|artikel\b|abs\b|anlage\b)/i
 /** Whether a heading opens a passage of the Besonderer Teil — shared with `explanations/explanationsHtml.ts`. */
 export function isAddressHeading(heading: string): boolean {
   return ADDRESS_HEADING_RE.test(normalizeText(heading).trim())
+}
+
+/** A colon ends a title of this length at most: „Zugangs-VO:", „Zur Novellierung der §§ 7 und 8:". */
+const COLON_TITLE_MAX_WORDS = 7
+
+/**
+ * Whether a line typed as a heading is a sentence of the reasoning: it ends
+ * like one, or it runs on to a list („… laut Art. 10 Abs. 5 um:"), and says
+ * more outside its brackets than an address does.
+ */
+function isSentenceHeading(heading: string): boolean {
+  const outside = heading.replace(/\([^()]*\)/g, ' ').split(/\s+/).filter(Boolean)
+  if (isAddressHeading(heading) || outside.every(isAddressWord)) return false
+  if (/[.!?;]["'“”»«)\]]*$/.test(heading)) return true
+  return heading.endsWith(':') && !/^zu[mr]?\s/i.test(heading) && outside.length > COLON_TITLE_MAX_WORDS
+}
+
+/** „… zu ermöglichen. Zu § 20 (Sonstige Drittstaatsangehörige)": an address typed onto the end of such a sentence. */
+const ADDRESS_AFTER_SENTENCE_RE = /^(.*[.!?])\s*(Zu\s+(?:§|Z\s*\d)(?:[^.]|Abs\.)*)$/
+
+/**
+ * The sentences a ressort typed as a heading put back into the passage they
+ * stand in (30.12.2026). Each opened a passage of its own, addressed by the
+ * §§ it cites: „… gem. § 109 Abs. 10 SchFG erfolgt eine Begriffsanpassung …"
+ * was kept from the Ziffer it explains (C9055EC9), and „Abs. 3 stellt klar
+ * … gemäß § 6 …" stood at § 6 instead of § 18 (C6C19BE4). Before the first
+ * address such a sentence explains no § and names none.
+ */
+function sentencesAsText(passages: readonly ExplanationsPassage[]): ExplanationsPassage[] {
+  const out: ExplanationsPassage[] = []
+  const append = (text: readonly string[], article: string | null) => {
+    const last = out.at(-1)
+    if (last && last.article === article) out[out.length - 1] = { ...last, text: [...last.text, ...text] }
+    else out.push({ heading: null, article, paragraphs: [], items: [], text: [...text] })
+  }
+  for (const p of passages) {
+    const [, sentence, address] = (p.heading !== null && !isAddressHeading(p.heading) && ADDRESS_AFTER_SENTENCE_RE.exec(p.heading)) || []
+    if (sentence && address) {
+      append([sentence], p.article)
+      out.push({ ...p, heading: address, ...headingAddress(address) })
+    } else if (p.heading !== null && isSentenceHeading(p.heading)) append([p.heading, ...p.text], p.article)
+    else out.push(p)
+  }
+  return out
 }
 
 /**
