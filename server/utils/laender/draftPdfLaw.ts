@@ -502,9 +502,12 @@ const UNTITLED_MEASURE = 60
 /** The titles stand above where at least this share of the §§ has a line there that can be one; in a law that sets them there, a § without is the exception. */
 const TITLED_ABOVE_SHARE = 0.6
 
+/** A row of a table of amounts, „> 220 m² 5.513 € 2.756 €": the end of the § above, not the title of the one below (Salzburg 35661, whose §§ have none). Two figures: a title can end in one, „… des Frauenanteiles von 40 %". */
+const AMOUNTS_RE = /\d(?:\s?(?:m²|€|%|Euro))?\s+\d[\d.,]*(?:\s?(?:€|%|Euro)|,\d+)$/
+
 /** Whether a line can be a §'s title by its looks alone. */
 const looksLikeTitle = (line: string | undefined): line is string =>
-  !!line && line.length <= 90 && !/[.;:,)]$/.test(line) && !OPENS_RE.test(line) && !isDivision(line)
+  !!line && line.length <= 90 && !/[.;:,)]$/.test(line) && !AMOUNTS_RE.test(line) && !OPENS_RE.test(line) && !isDivision(line)
 
 /**
  * A heading over the next §§ without a division's number, where every § has
@@ -527,7 +530,7 @@ const TITLE_MEASURE = 110
 /** Not a division told by a letter („C. Gemeinschafts- und Funktionsflächen …"), and not a page's foot („J-EuropaschutzgebietsVO … \\ Verordnungen"). */
 const NO_TITLE_RE = /^\p{Lu}\.\s|\s[/\\]\s/u
 const canBeTitleLine = (line: string): boolean =>
-  line.length <= TITLE_MEASURE && !/[.;:]$/.test(line) && !OPENS_RE.test(line) && !isDivision(line) && !NO_TITLE_RE.test(line)
+  line.length <= TITLE_MEASURE && !/[.;:]$/.test(line) && !AMOUNTS_RE.test(line) && !OPENS_RE.test(line) && !isDivision(line) && !NO_TITLE_RE.test(line)
 /** The end of a sentence, or of a table of amounts. */
 const TEXT_END_RE = /(?:[.;:€%]|\d,\d+)$/
 

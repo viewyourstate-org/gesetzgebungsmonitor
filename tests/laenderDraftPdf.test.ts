@@ -1383,6 +1383,17 @@ describe('the whole law text of a draft, whatever its form (26.12.2026)', () => 
         '§ 2', '(1) Diese Verordnung tritt in Kraft.')).toEqual(['§1 „(1) Die Gemeinden Andau, Weiden am See, Winden am See und Zurndorf werden dem „Tourismusverband Nordburgenland“ zugewiesen.“', '§2 (1) Diese Verordnung tritt in Kraft.'])
     })
 
+    it('leaves the last row of a table to its §, and takes a title that ends in a figure', () => {
+      // Salzburg 35661: the last row of §§ 1 and 2 stood as the title of the next §, and on the page as added by the Landesgesetzblatt.
+      expect(texts('Auf Grund der §§ 7 Abs 4 und 13 Abs 4 wird verordnet:', '§ 1', 'Die Abgabe darf nicht überschreiten:', '> 190 bis 220 m² 2.426 €', '> 220 m² 2.756 €',
+        '§ 2', 'Die Abgabe für Leerstand darf nicht überschreiten:', '> 190 bis 220 m² 4.851 € 2.426 €', '> 220 m² 5.513 € 2.756 €', '§ 3', 'Diese Verordnung tritt mit 1. Jänner 2027 in Kraft.')).toEqual([
+        '§1 Die Abgabe darf nicht überschreiten: > 190 bis 220 m² 2.426 € > 220 m² 2.756 €',
+        '§2 Die Abgabe für Leerstand darf nicht überschreiten: > 190 bis 220 m² 4.851 € 2.426 € > 220 m² 5.513 € 2.756 €',
+        '§3 Diese Verordnung tritt mit 1. Jänner 2027 in Kraft.',
+      ])
+      expect(titles('Auf Grund des § 9 wird verordnet:', 'Ziel', '§ 1', '(1) Text eins.', 'Vorgangsweise zur Erreichung des Frauenanteiles von 40 %', '§ 2', '(1) Text zwei.')).toEqual([['§1', 'Ziel'], ['§2', 'Vorgangsweise zur Erreichung des Frauenanteiles von 40 %']])
+    })
+
     it('asks each Artikel of a package for itself', () => {
       const below = [1, 2, 3, 4, 5].flatMap((n) => [`§ ${n}`, `Titel ${n}`, `(1) Text ${n}.`])
       const above = [2, 3].flatMap((n) => [`Überschrift ${n}`, `§ ${n}`, `(1) Satz ${n}.`])
