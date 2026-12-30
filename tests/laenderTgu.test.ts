@@ -615,6 +615,9 @@ describe('withoutDivision — the heading of a division over its first § (Salzb
     expect(withoutDivision(p([`${DIVISION} Einsatz des Vermögens`, text], [`${DIVISION} Einsatz des Vermögens`, text]), ris(TITLE))).toBeNull()
     expect(withoutDivision(p(['zu gewähren. Einsatz des Einkommens', text], ['zu gewähren. Einsatz des Einkommens', text]), ris(TITLE))).toBeNull()
     expect(withoutDivision(p(['Einsatz des Einkommens', text], ['Einsatz des Einkommens', text]), ris(TITLE))).toBeNull()
+    // Words added behind the division's name, and a sentence that opens with „Teil" where RIS prints no title.
+    expect(withoutDivision(p([`${DIVISION} Einsatz des Einkommens`, text], [`${DIVISION} und Hilfen Einsatz des Einkommens`, text]), ris(TITLE))).toBeNull()
+    expect(withoutDivision(p(['1. Teil der Kosten trägt das Land, den Rest die Gemeinde.', text], ['1. Teil der Kosten trägt das Land, den Rest die Gemeinde.', text]), ris(''))).toBeNull()
   })
 })
 

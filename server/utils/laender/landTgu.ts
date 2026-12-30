@@ -1321,8 +1321,10 @@ function risTitle(risText: string): string {
  * the 81 §§ of Salzburg that RIS refused. Where the division ends and the
  * title begins the line does not say; RIS's title does. Null, and the § is
  * asked as it is printed, where the line opens with no division, does not
- * end with RIS's title, or where the new text stands under another heading:
- * then the draft changes the division, and leaving it out would hide that.
+ * end with RIS's title, or where the new text stands under another heading,
+ * or the same with words added behind it: then the draft changes the
+ * division, and leaving it out would hide that. Null too for a line that ends
+ * a sentence where RIS prints no title: „1. Teil der Kosten …" would be law.
  */
 export function withoutDivision(p: TguParagraph, risText: string): TguParagraph | null {
   const [head, ...rest] = p.old
@@ -1335,11 +1337,11 @@ export function withoutDivision(p: TguParagraph, risText: string): TguParagraph 
     return null
   }
   const title = letters(risTitle(risText))
-  if (!letters(head).endsWith(title)) return null
+  if (!letters(head).endsWith(title) || (!title && /[.,;:]$/.test(head))) return null
   const division = letters(head).slice(0, letters(head).length - title.length)
   const old = after(head, division)
   const neu = p.neu.length ? after(p.neu[0]!, division) : ''
-  if (!division || old === null || neu === null) return null
+  if (!division || old === null || neu === null || /^\p{Ll}/u.test(neu)) return null
   return { ...p, old: [old, ...rest].filter(Boolean), neu: [neu, ...p.neu.slice(1)].filter(Boolean) }
 }
 
