@@ -42,10 +42,10 @@
  * its own reason (`because: 'foreign'`): which change is this draft's is
  * not read.
  *
- * THE PAGE'S FURNITURE is not a §'s text: the foot „Seite 1 von 16", the
- * footnotes under the text (smaller than it, below its last line), the
- * title „Textgegenüberstellung (Kunsttext)" and „Entwurf – Stand: …" over
- * it, and Vorarlberg's note under a §, „*) Fassung LGBl.Nr. 44/2007, …",
+ * THE PAGE'S FURNITURE is not a §'s text: the foot „Seite 1 von 16" or
+ * the number alone (`withoutPageNumber`), the footnotes under the text
+ * (smaller than it, below its last line), the title „Textgegenüberstellung
+ * (Kunsttext)" and „Entwurf – Stand: …" over it, and Vorarlberg's note under a §, „*) Fassung LGBl.Nr. 44/2007, …",
  * which RIS does not carry as the law's text either. A heading's footnote
  * mark, „§ 22*)", is read by the flow.
  *
@@ -169,6 +169,8 @@ export function formMarker(form: DocumentForm): Marker {
  * ------------------------------------------------------------------ */
 
 const PAGE_FOOT_RE = /^Seite\s+\d+\s+von\s+\d+$/
+/** The page's number without the word: „2" (Vorarlberg), „12 von 60" (Steiermark). */
+const PAGE_NUMBER_RE = /^(\d{1,4})(?:\s+von\s+\d{1,4})?$/
 /** The document's title and Vorarlberg's „Entwurf – Stand: 6.11.2026" over it. */
 const HEAD_RE = /^(?:Textgegenüberstellung\b|Entwurf\s*[-–]\s*Stand:)/
 /** Vorarlberg's note under a §: „*) Fassung LGBl.Nr. 44/2007, 11/2014, …". */
@@ -209,6 +211,18 @@ function footnoteSeparator(lines: readonly InkLine[], rules: ColourTguPage['rule
 }
 
 /**
+ * A page's lines without its number, where it stands alone on the first or
+ * the last line and IS this page's number: a number elsewhere, or another
+ * one, is the law's. Vorarlberg's „2" went into the § that ran over the
+ * page's end, „… zur Verfügung zu 2 stellen" (AEWG § 3, 31179981), in both
+ * columns, where no comparison shows it.
+ */
+function withoutPageNumber(lines: readonly InkLine[]): readonly InkLine[] {
+  const isNumber = (l: InkLine) => Number(PAGE_NUMBER_RE.exec(inkText(l))?.[1]) === l.page
+  return lines.filter((l, i) => !((i === 0 || i === lines.length - 1) && isNumber(l)))
+}
+
+/**
  * A page's lines without its furniture. The footnotes stand under Word's
  * separator (`footnoteSeparator`): the Dienstrecht package sets them in the
  * text's own size, and „1 Die beabsichtigten Änderungen sind im
@@ -217,7 +231,9 @@ function footnoteSeparator(lines: readonly InkLine[], rules: ColourTguPage['rule
  * last line; a smaller line ABOVE it stays, as text — dropped there, it
  * would leave a § cut short without a trace.
  */
-function withoutFurniture(lines: readonly InkLine[], rules: ColourTguPage['rules'], body: number): InkLine[] {
+function withoutFurniture(page: readonly InkLine[], rules: ColourTguPage['rules'], body: number): InkLine[] {
+  // The number first: set in the text's size, it would count as the text's last line, and the footnotes above it as text.
+  const lines = withoutPageNumber(page)
   const full = (l: InkLine) => l.size >= 0.95 * body
   const separator = footnoteSeparator(lines, rules)
   // A page with no line in the text's size has no last line to stand below: it keeps every line.

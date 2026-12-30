@@ -238,6 +238,19 @@ describe('colourTguReading: Vorarlberg’s Kunsttext', () => {
     expect(colourTguReading([q], []).paragraphs[0]!.neu.join(' ')).toContain('Neuer Satz')
   })
 
+  it('leaves out the page’s number where it stands alone at the page’s edge, and no other number', () => {
+    // AEWG § 3 (31179981): „… zur Verfügung zu 2 stellen", the foot of page 2 in the § that runs over it, in both columns.
+    const pages = [
+      page(line(276, 700, 'Baugesetz'), line(LEFT, 685, 'LGBl.Nr. 52/2001'), line(CENTRE, 640, '§ 3'), line(105, 625, '(1) Die Unterlagen sind zur Verfügung zu'), line(287, 40, '1')),
+      page(line(287, 800, '2 von 3'), line(LEFT, 780, 'stellen. Die Abgabe beträgt je Fläche von mehr als'), line(LEFT, 768, '200'), line(LEFT, 756, 'Euro, sonst'), line(LEFT, 744, '7')),
+      page(line(LEFT, 780, 'Euro.'), ...body(768)),
+    ]
+    const [three] = colourTguReading(pages, []).paragraphs
+    for (const side of [three!.old, three!.neu]) {
+      expect(side.join(' ')).toContain('zur Verfügung zu stellen. Die Abgabe beträgt je Fläche von mehr als 200 Euro, sonst 7 Euro.')
+    }
+  })
+
   it('reads „[…]" alone on its line as the „…" of a § printed with omissions', () => {
     const p = page(line(276, 700, 'Baugesetz'), line(LEFT, 685, 'LGBl.Nr. 52/2001'), line(CENTRE, 640, '§ 3'), line(105, 625, '[…]'), line(105, 613, '(2) Die Frist beträgt ', del('zehn'), ins('vierzehn'), ' Tage.'), ...body(601))
     expect(colourTguReading([p], []).paragraphs[0]!.old[0]).toBe('…')
