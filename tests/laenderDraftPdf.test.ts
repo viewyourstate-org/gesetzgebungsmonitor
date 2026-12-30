@@ -269,6 +269,20 @@ describe('lawBlocksFromPdfPages — a Land draft from its PDF', () => {
     expect(diffLandDraft(landDraftUnits(pages)!, landDraftUnits(other)!).map((u) => u.change)).toEqual(['changed'])
   })
 
+  it('drops the Zahl and the state of the draft printed over each page, and no day the law runs over the break with (30.12.2026)', () => {
+    const law = (...head: string[]) => lawBlocksFromPdfPages([page('Der Landtag hat beschlossen:', '§ 1', 'Ladepunkte', '(1) Dies gilt, soweit es vertretbar ist, bis'), page(...head, '1. Jänner 2027', 'und im Stand: 1.1.2027.')])!.at(-1)!.text
+    const whole = '(1) Dies gilt, soweit es vertretbar ist, bis 1. Jänner 2027 und im Stand: 1.1.2027.'
+    expect(law()).toBe(whole)
+    // Oberösterreich v560198 and v552070, Niederösterreich, Steiermark's template.
+    for (const head of [['Beilage zu IKD-2024-115940/75', 'Stand: 19.08.2026'], ['Entwurf, Stand 16.12.2025 Seite 2 von 3'], ['2', 'Stand: Begutachtung'], ['LegHB_VorA2_V2.2_12/2024']]) {
+      expect(law(...head, 'dem')).toBe(whole.replace('bis', 'bis dem'))
+    }
+    // Wien: 2026012, 2026003, 2026009.
+    for (const head of [['GZ: 1083557-2026 1 von 4', 'Stand: 16. Dezember 2026'], ['MA58-1668854-2025', 'Stand: 18.03.2026'], ['Seite 1 von 2', '821297/2026', '15. September 2026']]) {
+      expect(law(...head, 'dem')).toBe(whole.replace('bis', 'bis dem'))
+    }
+  })
+
   it('drops Salzburg\'s running head wrapped onto two lines, and on a network path (33547; a 2024 draft)', () => {
     const law = (...head: string[]) => lawBlocksFromPdfPages([page('Der Salzburger Landtag hat beschlossen:', '§ 1', 'Höchstsätze', '(1) Der Tagsatz beträgt 35,82 Euro.', ...head, '(2) Das Format .docx ist zulässig.')])!.map((b) => b.text).join(' | ')
     expect(law('Q:\\2003\\GESETZ-BEARBEITEN-AKTUELL\\L-Tarifobergrenzen-Verordnung für', '2026.docx \\ 27.11.2025 07:29:00')).not.toMatch(/GESETZ-BEARBEITEN|27\.11\.2025/)

@@ -29,6 +29,7 @@ import type { TextBlock } from '../lawtext/lawUnits'
 import { ANNEX_CLS } from './annexesApart'
 import { RUNS_ON_RE } from './landTgu'
 import { SIGNING_OFFICE } from './lgblSignature'
+import { headLines } from './texts/pageHead'
 
 /** Running header and footer lines of the Land's draft template. */
 /* Tirol's running head is its Geschäftszahl and version: „VD-173/2-2026 Fassung vom 9. März 2026" (23.10.2026),
@@ -59,7 +60,7 @@ const BARE_NUMBER_RE = /^\d+$/
  * „.docx": law text can name a file format. Steiermark's template of 2011
  * prints its own name over the first page, „LegHB_VorA1_V2.0_10/2011 1".
  */
-const RUNNING_HEAD_RE = /^(?:[A-Z]:\\|\\\\)\S|^LegHB_\S+ \d+$|\.docx?\s*\\\s*\d{2}\.\d{2}\.\d{4}\s+\d{2}:\d{2}(?::\d{2})?$/
+const RUNNING_HEAD_RE = /^(?:[A-Z]:\\|\\\\)\S|^LegHB_\S+(?: \d+)?$|\.docx?\s*\\\s*\d{2}\.\d{2}\.\d{4}\s+\d{2}:\d{2}(?::\d{2})?$/
 
 /**
  * Kärnten's session stamp, „REG.SITZG.", over every page of a Vorlage for
@@ -93,12 +94,13 @@ export function withoutLandtagStamp(page: string): string {
   return [...lines.slice(0, -1), lines.at(-1)!.trim().replace(LANDTAG_STAMP_RE, '')].join('\n')
 }
 
-/** A page's lines of law text: without its running head and footer, a session stamp at its head, and a bare number at its edge (`BARE_NUMBER_RE`). */
+/** A page's lines of law text: without its running head and footer (`headLines` too), a session stamp at its head, and a bare number at its edge (`BARE_NUMBER_RE`). */
 function pageLines(page: string): string[] {
   const all = page.split('\n').map((l) => l.replace(/\s+/g, ' ').trim())
     .filter((l) => l && !RUNNING_HEAD_RE.test(l) && (BARE_NUMBER_RE.test(l) || !NOISE_RE.test(l)))
-  const lines = SESSION_STAMP_RE.test(all[0] ?? '') ? all.slice(1) : all
-  return lines.filter((l, k) => !BARE_NUMBER_RE.test(l) || (k > 0 && k < lines.length - 1))
+  const stamped = SESSION_STAMP_RE.test(all[0] ?? '') ? all.slice(1) : all
+  const lines = stamped.filter((l, k) => !BARE_NUMBER_RE.test(l) || (k > 0 && k < stamped.length - 1))
+  return lines.slice(headLines(lines))
 }
 
 /** A row of a table of figures by its first cell, a year or a step: „2001 1,674", „2 - 2427,1 2610,1 -". */

@@ -170,6 +170,15 @@ describe('a Land\'s Erläuterungen', () => {
   /** One page of lines, each `[text, bold]` — as `pdfStyledPages` reads them. */
   const styled = (lines: [string, boolean][]): [string[], boolean[][]] => [[lines.map(([t]) => t).join('\n')], [lines.map(([, b]) => b)]]
 
+  it('leaves out the head of the document that follows, whose page number makes it another line on each page (Wien 2026012)', () => {
+    const parsed = parseLandExplanations([
+      'GZ: 1083557-2026\nStand: 16. Dezember 2026 1 von 2\nErläuterungen\nAllgemeiner Teil\nDer Schutz wird verbessert.\nBesonderer Teil\nZu Z 1 (§ 5):\nDie Meldung ist neu.',
+      'GZ: 1083557-2026\nStand: 16. Dezember 2026 2 von 2\nZu Z 2 (§ 13):\nDer Verstoß ist zu sanktionieren.',
+      'GZ: 1083557-2026 1 von 9\nStand: 16. Dezember 2026\nTextgegenüberstellung\nGeltende Fassung',
+    ])!
+    expect(parsed.particular.map((p) => p.text)).toEqual([['Die Meldung ist neu.'], ['Der Verstoß ist zu sanktionieren.']])
+  })
+
   it('takes a whole line in bold for a heading where only its weight tells (Wien)', () => {
     const [pages, bold] = styled([
       ['ERLÄUTERUNGEN', true],

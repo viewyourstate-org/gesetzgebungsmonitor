@@ -11,6 +11,7 @@
  */
 
 import { withPdf, type PdfDocument } from '../../text/pdfDocument'
+import { isWienStampLine } from './signatureStamp'
 
 export interface StyledPages {
   pages: string[]
@@ -51,8 +52,9 @@ async function styledPagesOf(doc: PdfDocument): Promise<StyledPages> {
     let line: boolean | null = null
     for (const item of content.items as any[]) {
       if (typeof item.str !== 'string') continue
-      text += item.str + (item.hasEOL ? '\n' : '')
-      if (item.str.trim()) line = (line ?? true) && isBold(item.fontName)
+      const str = isWienStampLine(item.str.trim()) ? '' : item.str
+      text += str + (item.hasEOL ? '\n' : '')
+      if (str.trim()) line = (line ?? true) && isBold(item.fontName)
       if (item.hasEOL) {
         lines.push(line === true)
         line = null

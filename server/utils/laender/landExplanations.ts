@@ -5,7 +5,7 @@
  * heading, for the § it explains — as the Ministerialentwurf's page shows
  * the ressort's.
  *
- * PURE MODULE — no imports, so vitest runs it directly.
+ * PURE MODULE — what it imports is pure as well, so vitest runs it directly.
  *
  * Three layouts, one reader:
  *  - Oberösterreich: the Begutachtungsentwurf opens with them, „A.
@@ -17,6 +17,7 @@
  *    „Besonderer Teil" … „Zu Z 1 (§ 2 Abs. 8):", the Textgegenüberstellung
  *    after them; headings in bold, many without a number (`boldHeading`).
  */
+import { headLines } from './texts/pageHead'
 
 export interface ExplanationPassage {
   heading: string | null
@@ -111,10 +112,15 @@ const REPEATED_LABEL_RE = /^Umsetzungshinweise?(?:\s+zu\s+[^:]{1,40})?:$/
  * Begründungen reads. Salzburg's 34234 lost „werden." from a § of its
  * Vorlage, and the Begründung of § 13 read „geändert". A running head
  * stands within the first two lines of its page (Salzburg's wraps onto
- * two), a footer within the last two, once the page number is set aside.
+ * two), a footer within the last two, once the page number is set aside. A
+ * head that prints the page's number behind the Zahl is another line on each
+ * page, and told by its form (`headLines`).
  */
 function withoutFurniture(pages: readonly (readonly Line[])[]): Line[] {
-  const lines = pages.map((page) => page.filter(({ text }) => text && !PAGE_NOISE_RE.test(text)))
+  const lines = pages.map((page) => {
+    const printed = page.filter(({ text }) => text && !PAGE_NOISE_RE.test(text))
+    return printed.slice(headLines(printed.map((l) => l.text)))
+  })
   const placeOf = (k: number, n: number) => (k < EDGE ? `oben ${k}` : k >= n - EDGE ? `unten ${n - 1 - k}` : null)
   const pagesAt = new Map<string, number>()
   for (const page of lines) {

@@ -11,6 +11,12 @@ describe('the signature stamp', () => {
     expect(withoutSignatureStamp(`14. § 11 entfällt.${SHORT}`)).toBe('14. § 11 entfällt.')
   })
 
+  it('of Wien is taken off the end of the law, with a break or without one before it (2026012, 2026007)', () => {
+    const stamp = 'Dieses Dokument wurde amtssigniert.\nDiese Amtssignatur gilt für Wien als Gemeinde und Land.\nInformation zur Prüfung des elektronischen Siegels\nbzw. der elektronischen Signatur finden Sie unter:\nhttps://www.wien.gv.at/amtssignatur'
+    expect(withoutSignatureStamp(`tritt am 1. Jänner 2027 in Kraft.“${stamp}`)).toBe('tritt am 1. Jänner 2027 in Kraft.“')
+    expect(withoutSignatureStamp(`Der Landesamtsdirektor:\n${stamp}`)).toBe('Der Landesamtsdirektor:\n')
+  })
+
   it('leaves law on signatures as it stands', () => {
     const law = 'Die Übermittlung ist mit einer qualifizierten elektronischen Signatur zu versehen. Das elektronische Original ist aufzubewahren.'
     expect(withoutSignatureStamp(law)).toBe(law)
