@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { publishedAfter, versionPairFor } from '../server/utils/harness/risKonsHistory'
+import { byEffect, publishedAfter, versionPairFor } from '../server/utils/harness/risKonsHistory'
 import type { KonsParagraphRef } from '../server/utils/ris/konsLaw'
 
 /** One RIS version of a §: the day it took effect and the BGBl RIS names as its last amendment. */
@@ -64,6 +64,16 @@ describe('versionPairFor', () => {
     // RIS consolidated 62/2026 after 88/2026 and built on its text: no second version of 01.01.2027.
     const built = [estg[1]!, estg[2]!, estg[3]!]
     expect(day(versionPairFor(built, 'BGBl. I Nr. 62/2026')!.before)).toBe('2026-10-17 BGBl. I Nr. 88/2026')
+  })
+
+  it('pairs the same versions whatever order RIS lists one day in', () => {
+    // UStG § 6 (30.12.2026).
+    const ustg = [version('2025-07-01', 'BGBl. I Nr. 25/2025'), version('2026-01-01', 'BGBl. I Nr. 25/2025'), version('2026-01-01', 'BGBl. I Nr. 97/2025'), version('2026-01-01', 'BGBl. I Nr. 98/2025')]
+    for (const order of [[0, 1, 2, 3], [3, 2, 1, 0], [2, 0, 3, 1]]) {
+      const list = order.map((i) => ustg[i]!).sort(byEffect)
+      expect(list).toEqual(ustg)
+      expect(day(versionPairFor(list, 'BGBl. I Nr. 97/2025')!.before)).toBe('2026-01-01 BGBl. I Nr. 25/2025')
+    }
   })
 
   it('keeps the plain case plain', () => {

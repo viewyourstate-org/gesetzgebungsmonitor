@@ -100,8 +100,24 @@ export async function fetchAllVersions(gesetzesnummer: string): Promise<Map<stri
     if (seen >= hits || refs.length === 0) break
   }
   if (seen < hits) throw new Error(`Fassungen unvollständig: ${seen} von ${hits} für Gesetzesnummer ${gesetzesnummer}`)
-  for (const list of out.values()) list.sort((a, b) => String(a.inkrafttreten).localeCompare(String(b.inkrafttreten)))
+  for (const list of out.values()) list.sort(byEffect)
   return out
+}
+
+/**
+ * Oldest first; versions of one day in the order of the BGBl that made them
+ * (30.12.2026). RIS lists them in no fixed order: UStG § 6 has three of
+ * 01.01.2026 (BGBl. I Nr. 25, 97 and 98/2025), and between two runs of one
+ * afternoon they changed places. 97/2025 was then held against the text
+ * before 25/2025, and the § read as half applied.
+ */
+export function byEffect(a: KonsParagraphRef, b: KonsParagraphRef): number {
+  const day = String(a.inkrafttreten).localeCompare(String(b.inkrafttreten))
+  if (day) return day
+  const [x, y] = [amendedBy(a), amendedBy(b)]
+  if (y !== null && publishedAfter(x, y)) return 1
+  if (x !== null && publishedAfter(y, x)) return -1
+  return a.nor.localeCompare(b.nor)
 }
 
 /**
