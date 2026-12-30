@@ -853,8 +853,8 @@ describe('one address names one place (26.09.2026)', () => {
     // „§ 21c Z 1 lit. b, c, e und f entfällt." deleted lit. b alone.
     expect(places('§ 21c Z 1 lit. b, c, e und f entfällt.')).toEqual(['§ 21c - 1 b c,e,f'])
     expect(places('In § 5 Abs. 1 Z 2 lit. a und lit. b wird das Wort "x" durch das Wort "y" ersetzt.')).toEqual(['§ 5 1 2 a b'])
-    // „und im Schlussteil" is no Litera „im".
-    expect(places('In § 5 Abs. 1 Z 2 lit. a und im Schlussteil wird das Wort "x" durch das Wort "y" ersetzt.')[0]).toBe('§ 5 1 2 a -')
+    // „und im Schlussteil" is no Litera „im", and no part of the lit. a either.
+    expect(parseInstruction('In § 5 Abs. 1 Z 2 lit. a und im Schlussteil wird das Wort "x" durch das Wort "y" ersetzt.')).toMatchObject({ ops: [], reason: 'Einheit ohne Operation: lit. a neben „Schlussteil"' })
   })
 
   it('reads a place that opens a higher level as a place of its own', () => {
@@ -2718,5 +2718,29 @@ describe('every verb of a clause has its operation (30.12.2026)', () => {
 
   it('reads the sentence behind „erhält die Bezeichnung"', () => {
     expect(parseInstruction('In § 3 erhält Abs. 3 die Bezeichnung "(4)". Folgender Abs. 3 wird eingefügt:').ops).toMatchObject([{ kind: 'renumber', to: '(4)' }, { kind: 'insertAfter', childIds: ['3'] }])
+  })
+})
+
+describe('a unit and a sentence named beside each other (30.12.2026)', () => {
+  // The Einleitungssatz of the Z 1 was replaced, the last sentence of the Z 2a struck.
+  it('are two things, and the line is refused', () => {
+    for (const [line, beside] of [
+      ['In § 17 Abs. 2 lauten der Einleitungssatz und die Z 1:', 'Z 1 neben „Einleitungssatz"'],
+      ['§ 73 erster Satz und Z 1 lautet:', 'Z 1 neben „erster"'],
+      ['In § 42a Abs. 2 lauten Z 3 und der Schlussteil:', 'Z 3 neben „Schlussteil"'],
+      ['In § 248 Abs. 2 entfällt die Z 2a und der letzte Satz.', 'Z 2a neben „letzte"'],
+      ['In § 58 Abs. 2 entfällt die Z 1 und im Schlusssatz die Wortfolge "a".', 'Z 1 neben „Schlusssatz"'],
+      ['In § 41d Abs. 3 und 4 sowie im Einleitungsteil und im Schlussteil zu § 41f wird die Wortfolge "a" jeweils durch die Wortfolge "b" ersetzt.', 'Abs. 3 neben „Einleitungsteil"'],
+    ] as const) expect(parseInstruction(line), line).toMatchObject({ ops: [], reason: `Einheit ohne Operation: ${beside}` })
+  })
+
+  it('is no such pair where the sentence or the unit has an address of its own', () => {
+    for (const line of [
+      'In § 3 Abs. 2 Z 2 lit. c und im Schlussteil des § 3 Abs. 2 wird das Wort "a" durch das Wort "b" ersetzt.',
+      'Im § 44 Abs. 2 erster Satz sowie Abs. 2 Z 3 wird jeweils das Zitat "a" durch das Zitat "b" ersetzt.',
+      'Im § 449 Abs. 2 entfällt im dritten Satz und im Abs. 4 erster und dritter Satz jeweils der Ausdruck "a".',
+      'Im § 30d Abs. 1 entfällt der zweite Satz und Abs. 1 lautet:',
+      '§ 5 Abs. 1 Z 2 letzter Satz lautet:',
+    ]) expect(parseInstruction(line), line).toMatchObject({ reason: null })
   })
 })

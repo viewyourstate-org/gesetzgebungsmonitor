@@ -4336,6 +4336,35 @@ const NAMED_ONLY_RES = [
   /(?<![\p{L}])(?:folgende[rns]?(?:\s+neue[rns]?)?|als|ein(?:en)?\s+neue[rn]?)\s+(?:(?:\p{Ll}+te[rns]?(?:\s*,\s*|\s+(?:und\s+)?))+(?=(?:Halb)?S(?:atz|ätze))|(?=Schluss))\p{Lu}\p{L}+/gu,
 ]
 
+const BESIDE_SENTENCE = String.raw`(?:(?:im|in\s+der|der|die|den|dem|das)\s+)?((?:(?:vor)?letzte|erste|zweite|dritte|vierte|fünfte|sechste)[rnms]?(?=(?:\s+(?:und|sowie|bis)\s+(?:(?:der|im)\s+)?\p{Ll}+te[rnms]?)?\s+(?:Halb)?S(?:atz|ätze))|(?:Einleitung|Schluss)s?(?:s?teil|s?[aä]tz))`
+const BESIDE_UNIT = String.raw`(?<![\p{L}])(?:Abs(?:\.|atz)|Z(?:iffer)?|lit(?:\.|era))\s*(?:\d+[a-z]{0,2}|[a-z]{1,2})(?![\p{L}\p{N}])`
+const UNIT_THEN_SENTENCE_RE = new RegExp(String.raw`(${BESIDE_UNIT})(?:\s*(?:,|und|sowie|bis)\s*(?:\d+[a-z]{0,2}|[a-z]{1,2})(?![\p{L}\p{N}]))*\s+(?:und|sowie)\s+${BESIDE_SENTENCE}`, 'gu')
+const SENTENCE_THEN_UNIT_RE = new RegExp(String.raw`${BESIDE_SENTENCE}(?:\s+(?:Halb)?S(?:atz(?:es)?|ätzen?))?\s+(?:und|sowie)\s+(?:(?:im|in|in\s+der|der|die|den|dem|das)\s+)?(${BESIDE_UNIT})(?!\s*,?\s*(?:(?:\p{Ll}+te[rnms]?\s+(?:und\s+|sowie\s+)?)+(?:Halb)?S|Einleit|Schluss|Z|lit))`, 'gu')
+/**
+ * „In § 248 Abs. 2 entfällt die Z 2a und der letzte Satz" names two things
+ * beside each other, and the address put one into the other: the last
+ * sentence of the Z 2a went, and that of the Absatz stayed (VAG,
+ * BGBl. I Nr. 6/2026; 30.12.2026).
+ */
+function unitReadIntoSentence(text: string, ops: readonly NovaoOp[]): string | null {
+  const part = (word: string): string => (/^(?:einl|schl)/i.test(word) ? word.slice(0, 5).toLowerCase() : sentenceKey(word))
+  const within = (unit: string, sentence: string): boolean => {
+    // „entfällt der zweite Satz und Abs. 1 lautet", behind „In § 30d Abs. 1": the unit has a place of its own.
+    if (text.split(unit).length > 2) return false
+    const id = unit.replace(/^\p{L}+\.?\s*/u, '').toLowerCase()
+    const level = /^A/.test(unit) ? 'abs' : /^Z/.test(unit) ? 'z' : 'lit'
+    const key = part(sentence.replace(/[nms]$/, ''))
+    return ops.some((op) => {
+      const a = opAddress(op)
+      const said = a?.satz ?? a?.halbsatz
+      return !!a && !!said && level === (a.lit ? 'lit' : a.z ? 'z' : 'abs') && [a[level], ...a.siblings].some((u) => u?.toLowerCase() === id) && part(said) === key
+    })
+  }
+  for (const m of text.matchAll(UNIT_THEN_SENTENCE_RE)) if (within(m[1]!, m[2]!)) return `${m[1]} neben „${m[2]}"`
+  for (const m of text.matchAll(SENTENCE_THEN_UNIT_RE)) if (within(m[2]!, m[1]!)) return `${m[2]} neben „${m[1]}"`
+  return null
+}
+
 /**
  * **Every unit a line names is carried by one of its operations, or the line
  * is refused** (30.12.2026). A clause the grammar passed by left no trace: the
@@ -4403,6 +4432,9 @@ function unitWithoutOperation({ line, ops }: ParsedInstruction): string | null {
     }
   }
   const missing = (level: string, id: string): boolean => !carried.has(`${level} ${id.toLowerCase()}`)
+
+  const beside = unitReadIntoSentence(text, ops)
+  if (beside) return beside
 
   for (const { level, sign, list, ids } of NAMED_BELOW) {
     for (const m of text.matchAll(list)) {
