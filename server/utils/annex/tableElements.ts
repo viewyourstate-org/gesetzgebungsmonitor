@@ -297,18 +297,20 @@ export function itemsInOrder(body: string): ComparisonItem[] {
  *
  * Only where the HEADER row opens with an empty cell one column wide, and only
  * such a cell is taken off any row: the empty left side of an inserted
- * provision spans the left column, never one grid column of a spacer.
+ * provision spans the left column, never one grid column of a spacer. And only
+ * off a row wider than the two columns (30.12.2026): a table nested in the page's
+ * layout has a grid of its own, `1 | 1`, and its empty cell is the left column.
+ * Without it the new § 50 Abs. 10 of the Psychologengesetz 2013 was a row of
+ * one cell, read as a heading, and lost before the next Artikel.
  */
 function withoutSpacerColumn<T extends { inner: string }>(rows: readonly T[]): T[] {
   const isSpacer = (cell: Element): boolean => spanOf(cell) === 1 && cellText(cell.inner) === ''
-  const spaced = rows.some((r) => {
-    const cells = outermost(r.inner, 'td')
-    return cells.length >= 3 && isSpacer(cells[0]!) && HEADER_CURRENT_RE.test(cellText(cells[1]!.inner)) && HEADER_PROPOSED_RE.test(cellText(cells[2]!.inner))
-  })
-  if (!spaced) return [...rows]
+  const header = rows.map((r) => outermost(r.inner, 'td')).find((cells) => cells.length >= 3 && isSpacer(cells[0]!) && HEADER_CURRENT_RE.test(cellText(cells[1]!.inner)) && HEADER_PROPOSED_RE.test(cellText(cells[2]!.inner)))
+  if (header === undefined) return [...rows]
+  const columns = spanOf(header[1]!) + spanOf(header[2]!)
   return rows.map((r) => {
     const cells = outermost(r.inner, 'td')
-    if (cells.length < 2 || !isSpacer(cells[0]!)) return r
+    if (cells.length < 2 || !isSpacer(cells[0]!) || cells.reduce((n, c) => n + spanOf(c), 0) <= columns) return r
     return { ...r, inner: r.inner.slice(0, cells[0]!.open) + r.inner.slice(cells[0]!.close) }
   })
 }

@@ -1316,6 +1316,18 @@ describe('an annex that opens every row with a spacer column', () => {
     expect(parse(xml, articles).filter((r) => r.kind === 'article').map((r) => r.heading)).toEqual(['Artikel 2 — Änderung des GmbH-Gesetzes'])
   })
 
+  it('leaves the empty left cell of a nested table that has no spacer', () => {
+    // IFG-Materien-Anpassungsgesetz, Artikel 18 (30.12.2026): „(10) § 43 Abs. 2 … tritt … in Kraft" was a row of one cell and gone.
+    const nested = xml.replace('</table>', `<tr><td><nbsp /></td><td colspan="5"><table>
+      <tr><td><gldsym>§ 50.</gldsym> (1) bis (9) …</td><td><gldsym>§ 50.</gldsym> (1) bis (9) …</td></tr>
+      <tr><td><nbsp /></td><td>(10) § 43 Abs. 2 tritt mit 1. September 2025 in Kraft.</td></tr>
+    </table></td></tr></table>`)
+    expect(parse(nested).slice(-2)).toMatchObject([
+      { para: '§ 50.', change: 'unchanged' },
+      { para: '§ 50.', change: 'inserted', current: '', proposed: '(10) § 43 Abs. 2 tritt mit 1. September 2025 in Kraft.' },
+    ])
+  })
+
   it('does not take a spacer for granted where the header has none', () => {
     const plain = `<table>
       <tr><td>Geltende Fassung</td><td>Vorgeschlagene Fassung</td></tr>
