@@ -18,6 +18,14 @@ describe('what is not comparable', () => {
     expect(comparableTokens('Nach § 217 Abs. 2 entscheidet die Behörde.')).toContain('217')
   })
 
+  // B-VG Art. 23d stood at 90 % for „Artikel" and „23d" alone (RIS 086E602B).
+  it("discounts an Artikel's designation as it does a §'s", () => {
+    expect(comparableTokens('Artikel 23d. (1) Der Bund unterrichtet die Länder.')).toEqual(['der', 'bund', 'unterrichtet', 'die', 'länder'])
+    expect(comparableTokens('Art. 25a. Im Inland ansässige Unternehmer')).toEqual(['inland', 'ansässige', 'unternehmer'])
+    expect(comparableTokens('Artikel 11. … Art. 26. und 27. …')).toEqual([])
+    expect(comparableTokens('nach Artikel 23d Abs. 2 entscheidet')).toContain('23d')
+  })
+
   it("discounts RIS's editorial notes and web-view boilerplate", () => {
     expect(comparableTokens('(Anm.: Abs. 2 aufgehoben durch BGBl. I Nr. 1/2020)')).toEqual([])
     expect(comparableTokens('Beachte für folgende Bestimmung Der Text gilt.')).toEqual(['der', 'text', 'gilt'])
