@@ -341,6 +341,18 @@ export function lgblRenumbered(units: readonly LawUnit[]): Map<string | null, Se
 }
 
 /**
+ * The §§ whose own wording an instruction carries, by the heading or the
+ * sign each opens with: „Nach § 7 wird eingefügt:" / „Entgelt bei
+ * Pauschalvereinbarungen" / „§ 7a" (30.12.2026). Never one the wording cites.
+ */
+function enactedParagraphs(u: Pick<LawUnit, 'blocks'>): string[] {
+  return u.blocks.flatMap((b) => {
+    const opens = /^(?:(§)|Art(?:ikel|\.))\s*(\d+[a-z]*)(?![\p{L}\d])/u.exec(b.gld ?? (b.kind === 'para_head' ? b.text : ''))
+    return opens ? [`${opens[1] ?? 'Art.'}${opens[2]}`] : []
+  })
+}
+
+/**
  * The §§ the Landesgesetzblatt's instructions name, per law — the law as
  * its Artikel names it („Änderung des Salzburger …"), null where the
  * Landesgesetzblatt changes one law without Artikel.
@@ -351,6 +363,7 @@ export function lgblInstructedParagraphs(units: readonly LawUnit[]): Map<string 
     if (!/^Z/.test(u.id)) continue
     const set = out.get(u.article) ?? new Set<string>()
     for (const head of [u.heading ?? u.text, ...subInstructionHeads(u.text)]) for (const k of lgblNamedParagraphs(head)) set.add(k)
+    for (const k of enactedParagraphs(u)) set.add(k)
     out.set(u.article, set)
   }
   return out

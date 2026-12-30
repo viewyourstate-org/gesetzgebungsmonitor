@@ -50,6 +50,14 @@ describe('instructions', () => {
     expect([...lgblInstructedParagraphs([z('Im § 18 werden folgende Änderungen vorgenommen', text)]).get(null)!].sort()).toEqual(['§12e', '§18', '§41'])
     expect(subInstructionHeads('Im § 5 tritt mit 1.1.2026 in Kraft.')).toEqual([])
   })
+  it('names the §§ an instruction inserts with their own headings, none that their wording cites (30.12.2026)', () => {
+    const named = (...lines: string[]) => [...lgblInstructedParagraphs(lgblUnits(`<risdok><nutzdaten>${lines.join('')}</nutzdaten></risdok>`)).values()].flatMap((s) => [...s]).sort()
+    // Salzburg LGBl. Nr. 42/2019, Z 3, and Oö. LGBl. Nr. 68/2021, Artikel I Z 13.
+    expect(named('<absatz typ="novao1">3. Nach § 7 wird eingefügt:</absatz>', '<ueberschrift typ="para">„Entgelt bei Pauschalvereinbarungen</ueberschrift>', '<ueberschrift typ="para">§ 7a</ueberschrift>',
+      '<absatz typ="abs">Das Entgelt nach § 9 ist aufzuschlüsseln.“</absatz>')).toEqual(['§7', '§7a'])
+    expect(named('<absatz typ="novao1">13. Nach § 44 wird folgendes 4. HAUPTSTÜCK eingefügt:</absatz>', '<ueberschrift typ="para">„§ 44a<br/>Berufsbild</ueberschrift>', '<absatz typ="abs">(1) § 12 gilt sinngemäß.</absatz>',
+      '<ueberschrift typ="para">§ 44b<br/>Berufsausbildung</ueberschrift>', '<absatz typ="abs">(1) Die Ausbildung umfasst Module.“</absatz>')).toEqual(['§44', '§44a', '§44b'])
+  })
   it('groups by the Artikel’s law, and finds it for a Kurztitel in the genitive', () => {
     const z = (article: string | null, heading: string) => ({ article, articleNumber: null, id: 'Z1', heading, quotedHeadings: [], text: '', blocks: [], stammnorm: null })
     const m = lgblInstructedParagraphs([z('Änderung des Salzburger Kinderbildungs- und -betreuungsgesetzes 2019', '§ 5 lautet:')])
