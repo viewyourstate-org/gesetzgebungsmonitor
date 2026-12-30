@@ -144,6 +144,15 @@ describe('matchLgbl — the rule', () => {
     expect(find('Gesetz über den Bergsport – StBSpG', 'Gesetz vom 5. Februar 2025 über Bergführer und Bergsport')).toBe('nicht-gefunden')
   })
 
+  it('reads a name through its hyphens where the Kundmachung sets them elsewhere', () => {
+    const find = (title: string, titel: string) => match([draft({ kind: 'verordnung', title })], [lgbl({ typ: 'Verordnung', titel })]).get('sbg-1')?.state
+    expect(find('Verordnung der Salzburger Landesregierung, mit der die Trumerseen-Naturschutzgebietsverordnung geändert wird', 'Verordnung der Salzburger Landesregierung vom 6. Februar 2025, mit der die Trumerseen-Naturschutzgebiets-Verordnung geändert wird')).toBe('gefunden')
+    // RIS breaks a name behind its hyphen.
+    expect(find('Verordnung, mit der die Landes- und Gemeindeverwaltungsabgabenverordnung 2005 geändert wird', 'Verordnung mit der die Landes- und Gemeinde- Verwaltungsabgabenverordnung 2005 geändert wird')).toBe('gefunden')
+    // A law of its own is no other's part.
+    expect(find('Verordnung, mit der die Gemeinde-Bezügeverordnung geändert wird', 'Verordnung, mit der die Bezügeverordnung geändert wird')).toBe('nicht-gefunden')
+  })
+
   it('finds a Verlautbarung, which RIS files as „Sonstiges", and no agreement filed there too', () => {
     const verlautbarung = (year: number, start: string) => draft({ kind: 'verordnung', startedAt: start, title: `Verlautbarung der Salzburger Landesregierung über die Höhe der Kostenbeiträge gemäß § 62 Abs 1 des Salzburger Krankenanstaltengesetzes 2000 für das Jahr ${year}` })
     const r = match([verlautbarung(2025, '2024-12-10')], [

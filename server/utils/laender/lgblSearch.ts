@@ -135,6 +135,15 @@ export function lgblWords(title: string): Set<string> {
   return new Set(lgblNorm(title).split(' ').filter((w) => w.length > 1 && !STOP.has(w)))
 }
 
+/**
+ * The words of a title whose names are read through their hyphens:
+ * „Naturschutzgebiets-Verordnung" and „Naturschutzgebietsverordnung" are one.
+ * „Kinderbildungs- und …" ends in one and stays, and so does the
+ * Landes-Verfassungsgesetz, which joined would be the type of a law (`STOP`).
+ */
+const compoundWords = (title: string): Set<string> =>
+  lgblWords(title.replace(/(?<!\bLandes)-(?=\p{L})/gu, '').replace(/(?<!\bLandes)- (?=\p{Lu})/gu, ''))
+
 /** The years a title names, its own date's left out. */
 const titleYears = (title: string): string[] => title.replace(TITLE_DATE_RE, ' ').match(/\b(?:19|20)\d\d\b/g) ?? []
 
@@ -280,7 +289,7 @@ const DASHED_ABBREVIATION_RE = /\s[–—-]\s(?:(?:S|Bgld|Stmk|Oö|NÖ)\.\s?)?(?
 
 /** The best candidate for one draft. */
 function bestFor(draft: LandConsultation, index: readonly IndexedEntry[], ref: string, taken: ReadonlySet<string>): Claim | null {
-  const full = bestForWords(lgblWords(draft.title), draft, index, ref, taken)
+  const full = bestForWords(lgblWords(draft.title), draft, index, ref, taken, 'words')
   if (full.best) return full.best
   // The whole title was found, in a law passed before the Frist ended or in
   // another draft's: a looser search would only find another law, a later
@@ -294,10 +303,13 @@ function bestFor(draft: LandConsultation, index: readonly IndexedEntry[], ref: s
   // that is a law's name.
   const core = lgblWords(draft.title.replace(/\([^)]*\)/g, ' ').replace(DASHED_ABBREVIATION_RE, ' '))
   const named = core.size === 1 && /^.{8,}(?:gesetz|verordnung|ordnung|statut)$/.test([...core][0]!)
-  return core.size >= 2 || named ? bestForWords(core, draft, index, ref, taken).best : null
+  const short: Search = core.size >= 2 || named ? bestForWords(core, draft, index, ref, taken, 'words') : { best: null, setAside: false }
+  if (short.best || short.setAside) return short.best
+  // The whole title once more, where the Kundmachung sets a hyphen elsewhere.
+  return bestForWords(compoundWords(draft.title), draft, index, ref, taken, 'compounds').best
 }
 
-function bestForWords(words: Set<string>, draft: LandConsultation, index: readonly IndexedEntry[], ref: string, taken: ReadonlySet<string>): Search {
+function bestForWords(words: Set<string>, draft: LandConsultation, index: readonly IndexedEntry[], ref: string, taken: ReadonlySet<string>, by: 'words' | 'compounds'): Search {
   if (!words.size) return { best: null, setAside: false }
   const from = Date.parse(ref)
   const to = from + WINDOW_DAYS * DAY_MS
@@ -313,13 +325,13 @@ function bestForWords(words: Set<string>, draft: LandConsultation, index: readon
     const ofYear = year.isSame(e.years)
     let shared = 0
     // The older collection writes the year without the word („… davon - 2014").
-    for (const w of words) if (e.words.has(w) || (ofYear && w === 'jahr')) shared++
+    for (const w of words) if (e[by].has(w) || (ofYear && w === 'jahr')) shared++
     if (shared / words.size < MIN_CONTAINMENT - 1e-9) continue
     if (passedTooEarly(draft, e.decidedAt)) {
       setAside = true
       continue
     }
-    const f1 = (2 * shared) / (words.size + e.words.size)
+    const f1 = (2 * shared) / (words.size + e[by].size)
     candidates++
     // Another draft's, but still a candidate by its title: what is left is not the single one.
     if (taken.has(e.entry.nr)) {
@@ -364,7 +376,7 @@ function settleDoubleClaims(searched: readonly Searched[], index: readonly Index
   }
 }
 
-interface IndexedEntry { entry: LgblEntry; words: Set<string>; years: string[]; decidedAt: string | null }
+interface IndexedEntry { entry: LgblEntry; words: Set<string>; compounds: Set<string>; years: string[]; decidedAt: string | null }
 
 /**
  * The day a draft's search starts from, or null where no search can answer:
@@ -396,7 +408,7 @@ export function matchLgbl(
 ): Map<string, LgblResult> {
   const results = new Map<string, LgblResult>()
   if (!lgbl.length) return results
-  const index: IndexedEntry[] = lgbl.map((entry) => ({ entry, words: lgblWords(entry.titel), years: titleYears(entry.titel), decidedAt: lawDecidedAt(entry) }))
+  const index: IndexedEntry[] = lgbl.map((entry) => ({ entry, words: lgblWords(entry.titel), compounds: compoundWords(entry.titel), years: titleYears(entry.titel), decidedAt: lawDecidedAt(entry) }))
   const risSince = lgbl.reduce((min, e) => (e.datum < min ? e.datum : min), lgbl[0]!.datum)
 
   const recorded = drafts.flatMap((d) => (d.stage && d.stage !== 'unknown' && d.stage.station === 'bgbl' && d.stage.detail ? [d.stage.detail] : []))
