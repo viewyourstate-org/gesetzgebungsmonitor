@@ -282,6 +282,8 @@ const inOnePiece = (xml: string): string =>
  */
 const MISTYPED_INSTRUCTION_RE = /^(\d+)([a-z]?)\.\s*(?:(?:Im|In|Dem|Den|Nach|Vor|Der|Die|Das)\s|§).*\s(?:laute[tn]|eingefügt|angefügt|ersetzt|entfällt|entfallen|vorangestellt)(?![\p{L}\d])/u
 const NUMBER_RE = /^(\d+)[a-z]?\./
+/** An item of a quoted list, „1. die Zuweisung von dem Land …", which RIS types as an instruction (Oberösterreich LGBl. Nr. 113/2019, § 62a in Z 29; 30.12.2026). */
+const LIST_ITEM_RE = /^\d+[a-z]?\.\s+(?:der|die|das)\s/
 function instructionsInTurn(xml: string): string {
   let last = 0
   return xml.replace(/<(absatz|ueberschrift) typ="([^"]+)"[^>]*>([\s\S]*?)<\/\1>/g, (element: string, tag: string, typ: string, inner: string, at: number) => {
@@ -291,7 +293,9 @@ function instructionsInTurn(xml: string): string {
       return element
     }
     if (typ === 'novao1' || typ === 'novao2') {
-      last = Number(NUMBER_RE.exec(text)?.[1] ?? last)
+      const number = Number(NUMBER_RE.exec(text)?.[1] ?? last)
+      if (number <= last && LIST_ITEM_RE.test(text)) return `<absatz typ="satz">${inner}</absatz>`
+      last = number
       return element
     }
     if (typ !== 'satz' && typ !== 'erltext' && !(tag === 'ueberschrift' && DIVISION_TYPES.has(typ))) return element

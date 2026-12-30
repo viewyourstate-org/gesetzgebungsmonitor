@@ -234,3 +234,12 @@ describe('an Artikel whose heading RIS sets unlike the others', () => {
     expect(read(contents('I'), contents('II'), first).map(([number, id]) => [number, id])).toEqual([['Artikel I', 'Z1']])
   })
 })
+
+describe('an instruction\'s number', () => {
+  it('is none where a quoted list counts its items from 1 again (Oberösterreich LGBl. Nr. 113/2019, § 62a)', () => {
+    const units = read(changes('Erste Gesetz'), abs('1. § 1 entfällt.', 'novao1'), abs('2. Nach § 62 wird folgender § 62a eingefügt:', 'novao1'), abs('„(1) Zuständig ist sie für:'),
+      abs('1. die Zuweisung von Mitteln,', 'novao1'), abs('2. die Erstellung von Berichten.“', 'novao1'), abs('3. § 63 entfällt.', 'novao1'))
+    expect(units.map(([, id]) => id)).toEqual(['Z1', 'Z2', 'Z3'])
+    expect(units[1]![3]).toContain('1. die Zuweisung von Mitteln, 2. die Erstellung von Berichten.')
+  })
+})
