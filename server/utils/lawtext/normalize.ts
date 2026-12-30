@@ -117,6 +117,14 @@ function foldDotRuns(t: string): string {
   return t.replace(DOT_RUN_RE, (run) => (dotWeight(run) >= 3 ? ' ' : run))
 }
 
+/**
+ * »…« and «…», which one source sets where the other sets „…". `normalizeText`
+ * makes one mark of „ “ ” and leaves these as printed; for the comparison they
+ * are the same mark (30.12.2026): the draft 116/ME XXVIII quotes in »…«, its
+ * Vorlage in „…", and seven instructions stood as changed over it alone.
+ */
+const GUILLEMETS_RE = /[»«]/g
+
 /** A token that is nothing but dots — the omission mark, in whichever spelling. */
 const DOT_TOKEN_RE = /^[.…]+$/
 
@@ -173,7 +181,7 @@ const SPACE_BEFORE_PUNCT_RE = /\s+([.,;:])(?![.…])/g
  */
 export function compareKey(t: string): string {
   // An image is not compared, so its mark decides nothing (`withoutFigures`).
-  return foldSpacing(foldDotRuns(normalizeText(withoutFigures(t))))
+  return foldSpacing(foldDotRuns(normalizeText(withoutFigures(t)).replace(GUILLEMETS_RE, '"')))
 }
 
 /**
@@ -297,7 +305,7 @@ export function displayTokens(t: string): string[] {
 export function compareToken(word: string): string {
   // Between two digits the hyphen is a range and stays one, as in the unit
   // key (`foldSpacing`): „3-5" folded to „35" aligned as `equal` with „35".
-  const folded = word.replace(INNER_HYPHEN_RE, (run: string, at: number) => (DIGIT_RE.test(word[at - 1] ?? '') && DIGIT_RE.test(word[at + run.length] ?? '') ? '-' : ''))
+  const folded = word.replace(GUILLEMETS_RE, '"').replace(INNER_HYPHEN_RE, (run: string, at: number) => (DIGIT_RE.test(word[at - 1] ?? '') && DIGIT_RE.test(word[at + run.length] ?? '') ? '-' : ''))
   // „..." and „…" are one notation in two spellings, and „…." is it with the
   // sentence's full stop behind it. Compared as written, the same omission on
   // the two sides of a Gegenüberstellung reads as a changed word.

@@ -115,6 +115,13 @@ describe('compareKey', () => {
     expect(compareKey('Arbeits-zeit')).toBe(compareKey('Arbeitszeit'))
   })
 
+  it('takes »…« for „…", and prints what the source prints (116/ME XXVIII, 30.12.2026)', () => {
+    expect(compareKey('die Wortfolge »Diese weiteren Kontaktdaten« durch')).toBe(compareKey('die Wortfolge „Diese weiteren Kontaktdaten“ durch'))
+    expect(displayTokens('die Wortfolge »Diese').map(compareToken)).toEqual(displayTokens('die Wortfolge „Diese').map(compareToken))
+    expect(displayTokens('»Diese')).toEqual(['»Diese'])
+    expect(compareKey('die Wortfolge »Diese«')).not.toBe(compareKey('die Wortfolge Diese'))
+  })
+
   it('still separates texts that differ in a word', () => {
     expect(compareKey('OTC-Derivaten')).not.toBe(compareKey('OTC-Kontrakten'))
   })
