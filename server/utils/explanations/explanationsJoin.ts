@@ -59,9 +59,23 @@ const ARTICLE_NUMERAL_RE = /^(?:zu\s+)?art(?:ikel)?\.?\s*([0-9]+[a-z]?|[ivxlc]+)
  */
 function namesSeveralArticles(heading: string): boolean {
   const numerals = new Set([...heading.matchAll(ARTICLE_WITH_ZIFFER_RE)].map((m) => m[1]!.toLowerCase()))
+  if (numerals.size > 1) return true
+  // The address alone, its brackets out: twice, for one inside another.
+  let address = heading
+  for (let i = 0; i < 2; i++) address = address.replace(/\([^()]*\)/g, ' ')
+  for (const m of address.matchAll(ARTICLE_LIST_RE)) for (const n of m[1]!.split(/,|und|sowie|bis|–|-/)) numerals.add(n.trim().toLowerCase())
   return numerals.size > 1
 }
 const ARTICLE_WITH_ZIFFER_RE = /(?:^|[,(]|\b(?:und|sowie))\s*(?:zu\s+(?:den\s+)?)?art(?:ikel|\.)\s*([0-9]+[a-z]?|[ivxlc]+)\s+Z(?=\s*\d)/gi
+/**
+ * The Artikel a heading lists without a Ziffer of their own, or with one for
+ * all of them (30.12.2026): „Zu Art. 1 Z 1 und 3 sowie Art. 2 bis 4 (§§ 51 …
+ * ASVG; §§ 27 … GSVG; …):" (CF28D2C0), „Zu Art. 5 bis 8 jeweils Z 3 und Art.
+ * 10 und 11 jeweils Z 5 (…)" (196B9BA1). Read as the first Artikel's alone,
+ * the Begründung of the GSVG's § 27 stood at the ASVG's. Only where the list
+ * ends the address, or a Ziffer or „jeweils" follows: „Art. 6 DSGVO" is cited.
+ */
+const ARTICLE_LIST_RE = /(?:^|,|\b(?:und|sowie))\s*(?:zu\s+(?:den\s+)?)?art(?:ikeln?|\.)\s*((?:[0-9]+[a-z]?|[ivxlc]+)(?:\s*(?:,|und|sowie|bis|–|-)\s*(?:[0-9]+[a-z]?|[ivxlc]+)\b)*)(?=\s*(?:[:,]|$|Z\s*\d|jeweils\b|und\b|sowie\b))/gi
 
 /**
  * From where on two law names count as the same, where the passage names no

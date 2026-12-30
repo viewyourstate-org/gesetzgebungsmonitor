@@ -219,6 +219,24 @@ describe('explanationsByParagraph — die Passage an ihrem Paragraphen', () => {
     expect(explanationsByParagraph(parsed, pack)).toEqual([])
   })
 
+  it('verwirft sie auch, wo nicht jeder Artikel seine Ziffer nennt (30.12.2026)', () => {
+    // BEGUT_CF28D2C0, 196B9BA1 and 644 d.B. XXVII: the GSVG's § 27 stood at the ASVG's.
+    const parsed = besonderer(
+      [
+        'Zu Art. 1 Z 1 und 3 sowie Art. 2 bis 3 (§§ 51 Abs. 7 sowie 248c ASVG; §§ 27 Abs. 6 sowie 143 GSVG; § 24 BSVG):',
+        'Zu Art. 1 bis 2 jeweils Z 3 und Art. 3 jeweils Z 5 (§ 1 ASVG; § 2 GSVG; § 3 BSVG):',
+        'Zu Artikel 2 und 3 (§ 11a GSVG und § 18a BSVG):',
+        'Zu Art. 1, 2 und 3 (§ 5):',
+      ].map((h) => head('erll', h) + text('Gleichlautend.')).join('') +
+      head('erll', 'Zu Art. 2 Z 1, 3 und 5 (§ 2 GSVG) und Art. 6 DSGVO:') +
+      text('Nur das GSVG.') +
+      head('erll', 'Zu Artikel 3 (§ 5), vgl. Art. 4 und 5 DSGVO:') +
+      text('Nur das BSVG.'),
+    )
+    const pack = articles({ numeral: '1', key: 'ASVG' }, { numeral: '2', key: 'GSVG' }, { numeral: '3', key: 'BSVG' })
+    expect(explanationsByParagraph(parsed, pack).map((e) => `${e.law} ${e.para}`)).toEqual(['GSVG 2', 'BSVG 5'])
+  })
+
   it('verwirft eine Passage, deren Gesetz im Mehrgesetzespaket unbestimmt bleibt', () => {
     const parsed = besonderer(head('erll', 'Zu Z 1 (§ 7):') + text('Dazu.'))
     const pack = articles({ numeral: '1', key: 'Änderung der Notariatsordnung' }, { numeral: '2', key: 'Änderung der Rechtsanwaltsordnung' })
