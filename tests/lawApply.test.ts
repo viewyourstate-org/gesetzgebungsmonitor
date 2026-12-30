@@ -1476,6 +1476,57 @@ describe('compound lines and punctuation (2026-09-09)', () => {
     expect(refused).toHaveLength(1)
   })
 
+  it('refuses a line whose new text no operation takes, or two would take whole', () => {
+    // The clause that announces the new text is not in the operations read, so
+    // the § came out without it and was reported as applied.
+    const unit = (line: string, ...payload: string[]) => [{ article: null, articleNumber: null, id: 'Z1', heading: null, quotedHeadings: [], stammnorm: null, text: '', blocks: [{ kind: 'novao' as const, cls: '', text: line, gld: null }, ...payload.map((text) => ({ kind: 'abs' as const, cls: '', text, gld: null }))] }]
+    const read = (line: string, ...payload: string[]) => instructionsFromUnits(unit(line, ...payload))
+    for (const [line, text] of [
+      // BGBl. I Nr. 101/2025
+      ['In § 2 wird im ersten Satz die Zahl "2027" durch die Zahl "2031" ersetzt. Zudem wird folgender letzter Satz ergänzt:', '"Die Änderungen treten mit dem der Kundmachung folgenden Tag in Kraft."'],
+      // A47AAFCB
+      ['Der bisherige § 79 erhält die Absatzbezeichnung "(1)" . Folgender Abs. 2 wird angefügt:', '"(2) Abweichend von Abs. 1 muss die Eignung später vorliegen."'],
+      // 85E7DF49: RIS types the next lettered line as new text of this one
+      ['a) In § 31 Abs. 1 wird die Wortfolge "des Bundesministers" durch die Wortfolge "der Behörde" ersetzt.', 'In Abs. 2 werden die Wortfolge "dem Bundesminister" durch die Wortfolge "der Behörde" ersetzt.'],
+      ['§ 15 wird wie folgt geändert:', '"(1) Der Schutz richtet sich nach dem Recht des Aufenthalts."'],
+    ] as const) {
+      const { instructions, refused } = read(line, text)
+      expect(instructions, line).toHaveLength(0)
+      expect(refused.map((r) => r.reason), line).toEqual(['Neuer Text, den keine gelesene Anweisung einsetzt'])
+    }
+    // BGBl. I Nr. 97/2025, § 60: both sentences went in twice.
+    const shared = read('In § 60 Abs. 1 lautet der erste Satz und nach dem ersten Satz wird folgender Satz eingefügt:', '"Der Antrag ist elektronisch einzubringen. Fehlen die Voraussetzungen, kann er schriftlich erfolgen."')
+    expect(shared.instructions).toHaveLength(0)
+    expect(shared.refused.map((r) => r.reason)).toEqual(['Neuer Text für mehrere Stellen — welcher Satz wohin gehört, ist nicht bestimmbar'])
+    // One text for several places, said with „jeweils", stays read.
+    expect(read('Dem § 13 Abs. 1 und 3 wird jeweils folgender Satz angefügt:', '"Dieser Absatz ist sinngemäß anzuwenden."').instructions).toHaveLength(2)
+    expect(read('In § 13 Abs. 1 wird das Wort "a" durch das Wort "b" ersetzt und folgender Satz angefügt:', '"Dieser Absatz ist sinngemäß anzuwenden."').instructions).toHaveLength(2)
+  })
+
+  it('reads the next lettered line RIS set as a plain sentence as an instruction', () => {
+    // Glücksspielgesetz § 24 and § 52 (85E7DF49): the b) stood as new text of
+    // the a), and „d) Abs. 1 Z 10 lautet:" behind the new Z 9 as its words.
+    const novao = (text: string) => ({ kind: 'novao' as const, cls: 'absatz/novao2', text, gld: null })
+    const satz = (text: string) => ({ kind: 'other' as const, cls: 'absatz/satz', text, gld: null })
+    const item = (text: string) => ({ kind: 'ziff' as const, cls: 'listelem/', text, gld: null })
+    const read = (...blocks: { kind: 'novao' | 'other' | 'ziff'; cls: string; text: string; gld: null }[]) => {
+      const { instructions, refused } = instructionsFromUnits([{ article: null, articleNumber: null, id: 'Z1', heading: null, quotedHeadings: [], stammnorm: null, text: '', blocks }])
+      return { refused: refused.length, lines: instructions.map((i) => [i.op.kind, opAddress(i.op)?.para, opAddress(i.op)?.abs, i.payload.map((p) => p.text)]) }
+    }
+    expect(read(novao('§ 24 wird wie folgt geändert:'), novao('a) In Abs. 1 wird das Wort "Amt" durch das Wort "Behörde" ersetzt.'), satz('b) In Abs. 2 wird das Wort "Amt" durch das Wort "Behörde" ersetzt.'))).toEqual({
+      refused: 0,
+      lines: [['replacePhrase', '§ 24', '1', []], ['replacePhrase', '§ 24', '2', []]],
+    })
+    expect(read(novao('§ 52 wird wie folgt geändert:'), novao('c) Abs. 1 Z 9 lautet:'), item('"9. wer Einsätze annimmt;"'), satz('d) Abs. 1 Z 10 lautet:'), item('"10. wer Gewinne auszahlt."'))).toEqual({
+      refused: 0,
+      lines: [['replace', '§ 52', '1', ['wer Einsätze annimmt;']], ['replace', '§ 52', '1', ['wer Gewinne auszahlt.']]],
+    })
+    // The law's own list, a letter out of turn and a line without a container stay new text.
+    expect(read(novao('§ 24 wird wie folgt geändert:'), novao('a) Dem Abs. 1 wird folgender Satz angefügt:'), satz('b) In Abs. 2 genannte Personen sind ausgenommen.')).lines).toEqual([['append', '§ 24', '1', ['In Abs. 2 genannte Personen sind ausgenommen.']]])
+    expect(read(novao('§ 24 wird wie folgt geändert:'), novao('a) Abs. 1 lautet:'), satz('c) In Abs. 2 wird das Wort "Amt" durch das Wort "Behörde" ersetzt.')).lines).toHaveLength(1)
+    expect(read(novao('a) § 24 Abs. 1 lautet:'), satz('b) In Abs. 2 wird das Wort "Amt" durch das Wort "Behörde" ersetzt.')).lines).toHaveLength(1)
+  })
+
   it('leaves no space in front of a comma the operand brought along', () => {
     // "die Wort- und Zeichenfolge „ , 10c“" inserted after a word read
     // "Erzeugnissen , die"; four §§ diverged on that space alone.

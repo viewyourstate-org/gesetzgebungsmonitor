@@ -457,7 +457,7 @@ export function instructionsFromUnits(units: readonly LawUnit[]): { instructions
           continue
         }
       }
-      if (b.kind === 'novao') groups.push({ line: b.text, payload: [], open: OPEN_SENTENCE_RE.test(normalizeText(b.text)) })
+      if (b.kind === 'novao' || (last && isNextLetteredLine(groups[0]!.line, last.line, b))) groups.push({ line: b.text, payload: [], open: OPEN_SENTENCE_RE.test(normalizeText(b.text)) })
       else if (groups.length) {
         groups[groups.length - 1]!.payload.push(payloadLine(b))
         if (b.cls.startsWith('table:')) tables.add(groups.length - 1)
@@ -526,17 +526,74 @@ export function instructionsFromUnits(units: readonly LawUnit[]): { instructions
         refused.push({ line: group.line, reason: parsed.reason ?? 'nicht gelesen', inherited: container, created: created() })
         continue
       }
+      const homeless = homelessPayload(parsed.ops, group.payload)
+      if (homeless !== null) refused.push({ line: group.line, reason: homeless, inherited: container, created: created() })
       for (const op of parsed.ops) {
         if (op.kind === 'container') {
           container = op.target
           continue
         }
+        if (homeless !== null) continue
         const payload = parsePayload(stripPayloadQuotes(group.payload))
         instructions.push({ op: divisionOfParagraphs(op, payload), payload, line: group.line })
       }
     }
   }
   return { instructions, refused }
+}
+
+const LETTERED_RE = /^\s*([a-z])\)\s/
+
+/**
+ * „b) In Abs. 2 werden … ersetzt." under „§ 17 wird wie folgt geändert: a) In
+ * Abs. 1 wird … ersetzt.", set by RIS as a plain sentence (`absatz/satz`) and
+ * not as an instruction. Taken as the new text of the a), the b) was carried
+ * out nowhere, and a replacement installed it as words of the law
+ * (Glücksspielgesetz, 85E7DF49: eight lines; 30.12.2026).
+ *
+ * Only the next letter of a list that a container line opened, and only a
+ * line the grammar reads whole: a list of the law's own text gives no
+ * instruction.
+ */
+function isNextLetteredLine(opening: string, before: string, b: { kind: string; cls: string; text: string }): boolean {
+  if (b.kind !== 'other' || !b.cls.endsWith('absatz/satz')) return false
+  const letter = LETTERED_RE.exec(b.text)?.[1]
+  const previous = LETTERED_RE.exec(before)?.[1]
+  if (!letter || !previous || letter.charCodeAt(0) !== previous.charCodeAt(0) + 1) return false
+  const container = parseInstruction(opening, null).ops.find((op) => op.kind === 'container')
+  if (container?.kind !== 'container') return false
+  const read = parseInstruction(b.text, container.target)
+  return read.ops.length > 0 && read.reason === null
+}
+
+/** Whether an operation installs new text, and whether as sentences of a unit that stands. */
+function installs(op: NovaoOp): 'unit' | 'sentence' | null {
+  if (op.kind === 'append' || op.kind === 'insertAfter') return op.child === 'satz' || op.child === 'halbsatz' ? 'sentence' : 'unit'
+  if (op.kind === 'replace') return op.target.satz || op.target.halbsatz ? 'sentence' : 'unit'
+  return op.kind === 'replaceHeading' || op.kind === 'toc' ? 'unit' : null
+}
+
+/**
+ * Why the new text under a line has no place among the operations read from
+ * it, or null. A line can be read without a reason and still say more than
+ * its operations: „… durch die Zahl ‚2031' ersetzt. Zudem wird folgender
+ * letzter Satz ergänzt:" came out as the replacement alone, and the § stood
+ * there without the new sentence, reported as applied (BGBl. I Nr. 101/2025;
+ * 27 lines of the 1,200 drafts, 30.12.2026). The draft's own text says so:
+ * it is there, and nothing installs it.
+ *
+ * The same where two different operations on sentences would each take all
+ * of it: „lautet der erste Satz und nach dem ersten Satz wird folgender Satz
+ * eingefügt" put both sentences in twice (BGBl. I Nr. 97/2025). One text for
+ * several places („jeweils folgender Satz angefügt") is one operation each,
+ * of one kind.
+ */
+function homelessPayload(ops: readonly NovaoOp[], payload: readonly PayloadLine[]): string | null {
+  if (!payload.some((l) => normalizeText(lineText(l)))) return null
+  const takers = ops.filter((op) => installs(op) !== null)
+  if (takers.length === 0) return 'Neuer Text, den keine gelesene Anweisung einsetzt'
+  if (new Set(takers.map((op) => op.kind)).size > 1 && takers.some((op) => installs(op) === 'sentence')) return 'Neuer Text für mehrere Stellen — welcher Satz wohin gehört, ist nicht bestimmbar'
+  return null
 }
 
 const RENAMED_TO_RE = new RegExp(String.raw`(?<![\p{L}])(?:wird|werden)\s+(?:zu|in)\s+(?:den\s+)?§\s*(${PARAGRAPH_NUMBER})`, 'u')
