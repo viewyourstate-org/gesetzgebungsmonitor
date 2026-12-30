@@ -115,6 +115,20 @@ function articleKeyOf(heading: string | null, articles: readonly DraftArticle[])
   return best?.key ?? null
 }
 
+/**
+ * Whether an entry is the draft's own title above „Artikel 1" („Bundesgesetz,
+ * mit dem … geändert wird"), which `draftArticles` reads as an Artikel without
+ * a number. Counted as a law, it made a package of two out of a draft with a
+ * single Artikel, and every passage under no Artikel heading was discarded:
+ * the Tabakgesetz of 2025 (BDAC7BE6) showed none of its 16 (30.12.2026).
+ * Where the first number printed is „Artikel 2", the title heads the first
+ * law itself (Zeitungs-Zustellung-Förderungs-Gesetz, CE31DEAA).
+ */
+function isPackageTitle(article: DraftArticle, articles: readonly DraftArticle[]): boolean {
+  if (article.number !== null || article.amends) return false
+  return /^(?:1|i|x\d*)$/i.test(articles.find((a) => a.number !== null)?.numeral ?? '')
+}
+
 /** „Zu Abs. 3:", „Abs. 4", „Zu lit. b:" — the address of a part of the § above it. */
 const SUB_HEADING_RE = /^(?:zu\s+)?(?:den\s+)?(?:abs(?:\b|ätze)|lit\b)/i
 /** „Zu Z 3:", „Zu Z 4: Diese Definition …" — an item of the § above in a new law, an instruction in a Novelle. */
@@ -186,7 +200,7 @@ export function explanationsByParagraph(
    * whose §§ matched perfectly (Honigverordnung Novelle 2025, 9 of 9 wide).
    * Measured rather than assumed: `pnpm corpus:erlaeuterungen -- --join`.
    */
-  const keyed = articles.filter((a) => a.key !== null)
+  const keyed = articles.filter((a) => a.key !== null && !isPackageTitle(a, articles))
   const only = keyed.length === 1 ? keyed[0]!.key : null
   /** The last passage that stands at a §, while passages under it may follow; `printed`: the §§ its heading stands at. */
   let above: { article: string | null; heading: string; law: string | null; paras: string[]; items: boolean; printed: Set<string> } | null = null

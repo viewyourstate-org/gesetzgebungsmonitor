@@ -180,6 +180,18 @@ describe('explanationsByParagraph — die Passage an ihrem Paragraphen', () => {
     ])
   })
 
+  it('hält den Titel über „Artikel 1" nicht für ein zweites Gesetz (30.12.2026)', () => {
+    // BEGUT_BDAC7BE6: „Bundesgesetz, mit dem das Bundesgesetz über das Herstellen … geändert wird" above a single Artikel 1.
+    const parsed = besonderer(head('erll', 'Zu § 9 (Kontrolle)') + text('Dazu.'))
+    const title = { ...articles({ numeral: null, key: 'Bundesgesetz, mit dem das Tabakgesetz geändert wird' })[0]!, amends: false }
+    const [one, two] = articles({ numeral: '1', key: 'Änderung des Tabakgesetzes' }, { numeral: '2', key: 'Änderung des KommAustria-Gesetzes' })
+    expect(explanationsByParagraph(parsed, [title, one!]).map((e) => [e.law, e.para])).toEqual([['Änderung des Tabakgesetzes', '9']])
+    // Two laws below it: still nobody says which one § 9 is of.
+    expect(explanationsByParagraph(parsed, [title, one!, two!])).toEqual([])
+    // CE31DEAA prints no „Artikel 1": the title heads the first law.
+    expect(explanationsByParagraph(parsed, [title, two!])).toEqual([])
+  })
+
   it('liest die Artikelüberschrift des Besonderen Teils, auch als Passage gesetzt', () => {
     // Berufsrechts-Änderungsgesetz 2024: „Zu Art. 1 (Änderung der
     // Notariatsordnung)" stands as `erll`, not as `erlz`.
