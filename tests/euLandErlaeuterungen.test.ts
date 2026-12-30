@@ -100,6 +100,18 @@ describe('readLandEuStatement', () => {
     expect(statementActs(s).map((a) => a.celex)).toEqual(['32016R2031'])
   })
 
+  it('ends Burgenland\'s EU section at the Vorblatt\'s next heading, not in the Erläuterungen behind it (bgld-b4355ed0, 31.12.2026)', () => {
+    const erl = ['Erläuterungen', 'Zu § 8:', 'Mit dieser Bestimmung wird der Hinweis auf die Umsetzung der RL 2000/29/EG in die Verordnung', 'aufgenommen.', 'Zu § 11:', 'Regelt das Inkrafttreten.']
+    const s = readLandEuStatement([], [...BGLD_VORBLATT, 'Auswirkungen in umweltpolitischer Hinsicht, insbesondere Klimaverträglichkeit:', 'Keine.', ...erl])!
+    expect(s.sentence).toMatch(/durchgeführt \(CELEX-Nr\. 32016R2031\)\.$/)
+    expect(statementActs(s).map((a) => a.celex)).toEqual(['32016R2031'])
+    // The heading of its own that follows in other Vorblätter, typed „umweltpolitscher" once; and the Erläuterungen directly.
+    const heading = 'Verhältnis zu Rechtsvorschriften der Europäischen Union:'
+    for (const next of ['Auswirkungen in umweltpolitscher Hinsicht, insbesondere Klimaverträglichkeit:', 'Erläuterungen', 'Erläuternde Bemerkungen']) {
+      expect(readLandEuStatement([], [heading, 'Rechtsvorschriften der Europäischen Union werden nicht berührt.', next, 'Text.'])!.sentence).toBe('Rechtsvorschriften der Europäischen Union werden nicht berührt.')
+    }
+  })
+
   it('names only the enumerated acts where the statement enumerates them (bgld-c372, 05.11.2026)', () => {
     const statement = (sentence: string) => ({ road: 'vorblatt' as const, heading: null, sentence, cls: 'frei-umsetzung' as const })
     const c372 = statement('Der vorliegende Entwurf dient der Umsetzung folgender Rechtsakte der Europäischen Union: - Richtlinie 2023/970/EU zur Stärkung der Anwendung des Grundsatzes des gleichen Entgelts, ABl. Nr. L 132 vom 17.5.2023 S. 21, - Richtlinie 2024/1499/EU über Standards für Gleichbehandlungsstellen und zur Änderung der Richtlinien 2000/43/EG und 2004/113/EG, ABl. L 2024/1499, 29.5.2024, und - Richtlinie 2024/1500/EU über Standards für Gleichbehandlungsstellen, ABl. L 2024/1500, 29.5.2024. Die Durchführung einer Verhältnismäßigkeitsprüfung gemäß den Vorgaben des Burgenländischen EU-Berufsangelegenheitengesetzes bzw. der Richtlinie 2018/958/EU über eine Verhältnismäßigkeitsprüfung, ABl. Nr. L 173 vom 09.07.2018 S. 25, war nicht erforderlich.')

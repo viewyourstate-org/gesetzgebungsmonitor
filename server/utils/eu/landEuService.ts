@@ -209,7 +209,8 @@ export const readLandEuRecht = defineCachedFunction(
     // -3 (13.12.2026): acts from the prose's own sentence (`proseActSentences`) and Niederösterreich's law text.
     // -4 (26.12.2026): „verordnet:" on a line of its own opens the law text too (`draftPdfLaw.ts`).
     // -5 (31.12.2026): a statement names acts only from its implementing sentences (`statementActs`).
-    name: 'land-eu-recht-5',
+    // -6 (31.12.2026): Burgenland's EU section ends at its next heading (`vorblatt.ts`).
+    name: 'land-eu-recht-6',
     base: DERIVED_CACHE,
     getKey: landDraftCacheKey,
     maxAge: DERIVED_ANALYSIS_TTL_S,

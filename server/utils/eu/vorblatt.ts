@@ -50,8 +50,15 @@ export const EU_HEADING = /Verhältnis\s+zu\s+(?:den\s+)?Rechtsvorschriften\s+de
  * verschiedenen Gruppen der Gesellschaft". Without them an Oberösterreich
  * section V ran on into the Besonderer Teil and found an implementation
  * there. A numbered heading's „VI." is left out of the section.
+ *
+ * Burgenland also heads „Auswirkungen betreffend verschiedene Gruppen der
+ * Gesellschaft" and „Auswirkungen in umweltpolitischer Hinsicht" (once
+ * „umweltpolitscher"), and its Erläuterungen may follow in the same document
+ * (31.12.2026): the Rebzikadenverordnung's section (bgld-b4355ed0…) ran on
+ * for 6,600 characters to „Zu § 8: … die Umsetzung der RL 2000/29/EG", and
+ * the page named a directive as carried out that its Vorblatt never names.
  */
-const AFTER_EU = /(?:\b[IVX]+\.\s*|\b\d+\.\s*)?Auswirkungen\s+auf\s+die\s+verschiedenen\s+Gruppen|Besonderheiten\s+des\s+(?:Normerzeugungs|Normsetzungs|Gesetzgebungs)verfahrens|Vereinfachte\s+wirkungsorientierte|Wirkungsorientierte\s+Folgenabschätzung|Datenschutz-Folgenabschätzung|Inkrafttreten/
+const AFTER_EU = /(?:\b[IVX]+\.\s*|\b\d+\.\s*)?Auswirkungen\s+(?:auf|betreffend)\s+(?:die\s+)?verschiedenen?\s+Gruppen|Auswirkungen\s+in\s+umweltpoliti?scher\s+Hinsicht|(?<=\n)\s*Erläuter(?:ungen|nde\s+Bemerkungen)\s*:?\s*(?=\n)|Besonderheiten\s+des\s+(?:Normerzeugungs|Normsetzungs|Gesetzgebungs)verfahrens|Vereinfachte\s+wirkungsorientierte|Wirkungsorientierte\s+Folgenabschätzung|Datenschutz-Folgenabschätzung|Inkrafttreten/
 /** The WFA tool's page footer and header lines, dropped before the lines are joined — here and in `wfa/wirkungsdimensionen.ts`. */
 export const PAGE_NOISE = /^\s*(?:\d+\s+von\s+\d+|Seite\s+\d+(?:\s+von\s+\d+)?|www\.ris\.bka\.gv\.at.*)\s*$/i
 
