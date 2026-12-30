@@ -2138,6 +2138,32 @@ function operandQuotes(line: string): QuoteMark[] {
 }
 
 /**
+ * **A quotation that says WHERE is no text that goes** (30.12.2026). „In
+ * Anlage 1 Z 5 Attribut ‚stand' entfällt im Wert ‚be' die Wendung ‚…'"
+ * struck „stand" and „be" too, „entfällt das Wort ‚oder' vor der
+ * Schulartbezeichnung ‚Neue Mittelschule'" the Schulart, and „die Wortfolge
+ * ‚mit dem Wort ‚Wahlkarte' in auffälliger Weise'" the two halves around the
+ * inner quotation. A text that goes is announced as one (`PHRASE_OBJECT`), or
+ * stands in a row behind one. Returns the words in front of the first
+ * quotation that is neither, or null.
+ */
+const ANNOUNCED_TEXT = String.raw`(?:${PHRASE_OBJECT}|Wörtern?|Halbs[aä]tze?|Wort-\s*und\s*Ziffernfolge|Wortteil|Buchstaben?|Gesetzeszitat)(?:\s+auf)?\s*:?\s*$`
+const ANNOUNCED_TEXT_RE = new RegExp(String.raw`(?<![\p{L}])${ANNOUNCED_TEXT}`, 'iu')
+const PLACE_IN_TEXT_RE = new RegExp(String.raw`(?<![\p{L}])(?:im|in\s+(?:dem|der|den))\s+${ANNOUNCED_TEXT}`, 'iu')
+const IN_A_ROW_RE = /^\s*,?\s*(?:und|sowie|oder|bzw\.?|bis)?\s*(?:jeweils\s+)?(?:die|das|der|den|dem)?\s*$/i
+function placeQuotation(line: string, objects: readonly QuoteMark[]): string | null {
+  // An empty one is a quotation cut by the one inside it (`unaccounted`).
+  if (objects.some((q) => !q.text.trim())) return null
+  for (const [i, q] of objects.entries()) {
+    const before = line.slice(0, q.at)
+    const words = before.slice(before.lastIndexOf('"') + 1)
+    if (ANNOUNCED_TEXT_RE.test(words) ? !PLACE_IN_TEXT_RE.test(words) : i > 0 && objects[i - 1]!.ord === q.ord - 1 && IN_A_ROW_RE.test(words)) continue
+    return `${words.trim().split(/\s+/).slice(-3).join(' ')} …`
+  }
+  return null
+}
+
+/**
  * **A mark named beside a deleted text goes with it** (30.12.2026). „In § 60
  * Abs. 3 Z 2 entfallen nach dem Wort ‚Mittelschulen' der Beistrich und das
  * Wort ‚Hauptschulen'": the mark carries no quotation, and read by the
@@ -3591,6 +3617,8 @@ function readClause(raw: string, inherited: NovaoAddress | null | undefined, who
       // operand, the word itself was deleted and „das (), BGBl. Nr. 292/1921"
       // reported as carried out (Energie-Control-Gesetz § 29, 32/ME XXVIII).
       // Brackets named any other way are refused, not guessed.
+      const place = placeQuotation(line, objects)
+      if (place) return fail(`Stelle „${place}" nicht gelesen`)
       const bracketsAround = (q: QuoteMark): boolean => BRACKETS_AROUND_RE.test(line.slice(0, q.at))
       if (/\bKlammern?\b/i.test(said) && !objects.some(bracketsAround)) return fail('Klammern genannt, aber nicht „um das Wort …" — Stelle nicht abgebildet')
       take(...objects.map((q) => q.ord))

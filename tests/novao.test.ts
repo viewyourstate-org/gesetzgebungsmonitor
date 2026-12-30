@@ -2546,3 +2546,23 @@ describe('the words an instruction quotes are no wording of its own (30.12.2026)
     expect(parseInstruction('In § 12 Abs. 1 wird nach dem Satz "Die Bezirksverwaltungsbehörde ist die katasterführende Stelle." folgender Satz eingefügt:')).toMatchObject({ ops: [], reason: 'Stelle „nach dem Satz …" nicht gelesen' })
   })
 })
+
+describe('a quotation that says where is no text that goes (30.12.2026)', () => {
+  // „oder" went, and the Schulart with it.
+  it('refuses a deletion beside a quoted place', () => {
+    for (const line of [
+      'In § 8b entfällt das Wort "oder" vor der Schulartbezeichnung "Neue Mittelschule".',
+      'In Anlage 1 Z 7 entfällt im Attribut "wdhp-bestand" die Wortfolge "bzw. Kolloquien,".',
+      'Im § 120 entfällt im Verweis auf "§ 9a - Fachliche Anstellungserfordernisse" die Wortfolge "Horten und".',
+      // The quotation inside the quotation split the text in two.
+      'In § 2d Abs. 2 Z 1 lit. a entfällt die Wortfolge "für den Tätigkeitsbereich "Forschung" (bPK-BF-FO)".',
+    ]) expect(parseInstruction(line), line).toMatchObject({ ops: [], reason: expect.stringMatching(/^Stelle „.* …" nicht gelesen$/) })
+  })
+
+  it('still strikes every text of a row, and one announced by its verweis', () => {
+    const gone = (line: string) => parseInstruction(line).ops.map((o) => (o.kind === 'deletePhrase' ? o.text : o.kind))
+    expect(gone('In § 59b Abs. 4 entfallen die Wortfolgen "oder an einer Hauptschule", "oder an Hauptschulen" und jeweils "oder je Hauptschule".')).toEqual(['oder an einer Hauptschule', 'oder an Hauptschulen', 'oder je Hauptschule'])
+    expect(gone('In § 188 Abs. 2 dritter Satz entfällt der Verweis auf "88".')).toEqual(['88'])
+    expect(gone('Im § 4 Abs. 1 Z 3 entfällt der Ausdruck: "lit. a, b oder c".')).toEqual(['lit. a, b oder c'])
+  })
+})
