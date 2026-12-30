@@ -2563,6 +2563,13 @@ function applyOne(law: StandingLaw, instruction: Instruction, renamed: Renaming[
             if (!text.endsWith(op.endMark.from)) return `Satzzeichen „${op.endMark.from}" steht nicht am Ende`
             text = joinPhrase(text.slice(0, -op.endMark.from.length), op.endMark.to, '')
           }
+          // „… als große Kapitalgesellschaft." and „, soweit gesetzlich nichts
+          // anderes bestimmt ist.": the Halbsatz brings the sentence's stop
+          // with it, so the old one goes (UGB § 221, BGBl. I Nr. 6/2026).
+          if (op.child === 'halbsatz' && /^[,;].*\.$/s.test(added) && text.endsWith('.')) {
+            slot.write(joinPhrase(text.slice(0, -1), added, ''))
+            return null
+          }
           // A new sentence of a unit named without one goes behind its list
           // as a Schlussteil, below; the mark in front of it is replaced here.
           if (!op.target.satz && op.child === 'satz' && host.children.length) slot.write(text)

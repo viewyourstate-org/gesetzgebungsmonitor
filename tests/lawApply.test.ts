@@ -2358,6 +2358,13 @@ describe('the Halbsatz behind a replaced semicolon (27.09.2026)', () => {
 })
 
 describe('a Halbsatz quoted in the line and joined at the end (27.09.2026)', () => {
+  it('takes the full stop of the sentence it continues (30.12.2026)', () => {
+    const l: StandingLaw = { paragraphs: [para('221', 'Größe', ['Groß ist sie immer. Ein Unternehmen gilt stets als groß. Es folgt mehr.'])] }
+    const { law: out, results } = run(l, instr('Dem § 221 Abs. 1 zweiter Satz wird folgender Halbsatz angefügt:', [', soweit nichts anderes bestimmt ist.']))
+    expect(results[0]!.reason).toBeNull()
+    expect(out.paragraphs[0]!.children[0]!.text).toBe('Groß ist sie immer. Ein Unternehmen gilt stets als groß, soweit nichts anderes bestimmt ist. Es folgt mehr.')
+  })
+
   it('appends it behind the last character of the unit', () => {
     // Glücksspiel draft, § … Abs. 2 Z 1: „wird am Ende der Halbsatz ‚…;' angefügt".
     const l: StandingLaw = { paragraphs: [para('5', 'S', [{ text: 'Die Spielbank hat', ziffern: ['die Identität festzustellen;', 'Aufzeichnungen zu führen.'] }])] }
