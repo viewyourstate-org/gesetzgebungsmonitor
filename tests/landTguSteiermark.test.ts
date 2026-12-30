@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { parseAnnexPdf, type AnnexPage } from '../server/utils/annex/annexPdf'
 import { columnParagraphs, type ColumnRow } from '../server/utils/laender/landTgu'
-import { stmkColumnPages, withoutOrientation } from '../server/utils/laender/landTguSteiermark'
+import { stmkColumnPages, titlesUnder, withoutOrientation } from '../server/utils/laender/landTguSteiermark'
 
 /**
  * Steiermark's two columns (23.12.2026), in the geometry its documents have:
@@ -78,8 +78,11 @@ describe('withoutOrientation', () => {
 
 describe('Steiermark\'s two columns through the Bund\'s reader', () => {
   const absatz = '(1) Die Bewerberin oder der Bewerber hat die für die Aufgaben erforderliche Eignung durch ein Zeugnis nachzuweisen, das nicht älter ist als'
-  const read = (items: Item[], laws = ['Steiermärkisches Beispielgesetz']) =>
-    columnParagraphs(withoutOrientation(parseAnnexPdf(stmkColumnPages([page(items)]), [], { headingsCentred: true, cutAtGaps: true, hyphensByWord: true }).rows.map((r) => ({ kind: r.kind, law: r.law, heading: r.heading, para: r.para, current: r.current, proposed: r.proposed, changed: r.change !== 'unchanged' }))), laws)
+  const read = (items: Item[], laws = ['Steiermärkisches Beispielgesetz']) => {
+    const pages = stmkColumnPages([page(items)])
+    const rows = parseAnnexPdf(pages, [], { headingsCentred: true, cutAtGaps: true, hyphensByWord: true }).rows
+    return columnParagraphs(withoutOrientation(rows.map((r) => ({ kind: r.kind, law: r.law, heading: r.heading, para: r.para, current: r.current, proposed: r.proposed, changed: r.change !== 'unchanged' })), titlesUnder(pages)), laws)
+  }
 
   it('reads a § with its heading below the designation, and no § out of the table of contents', () => {
     const got = read([
@@ -88,7 +91,51 @@ describe('Steiermark\'s two columns through the Bund\'s reader', () => {
       ...body(`${absatz} ein Jahr.`, 370, RIGHT),
     ])
     expect(got.map((p) => p.number)).toEqual(['4'])
-    expect(got[0]!.old.join(' ')).toBe(`Qualifikation ${absatz} zwei Jahre.`)
-    expect(got[0]!.neu.join(' ')).toBe(`Qualifikation ${absatz} ein Jahr.`)
+    expect(got[0]!.old).toEqual(['Qualifikation', `${absatz} zwei Jahre.`])
+    expect(got[0]!.neu).toEqual(['Qualifikation', `${absatz} ein Jahr.`])
+  })
+
+  // „Ziel Ziel dieses Gesetzes ist die Gewährung …" opened § 1 of the
+  // Grundversorgungsgesetz (e722d609), and every other § of the form had its
+  // title in its text and none over it (30.12.2026).
+  it('tells the title from a text that begins with the same word, and from the next § below a short one', () => {
+    const got = read([
+      ...both((c) => [
+        centred('§ 1', 480, c), centred('Ziel', 466, c), run('Ziel dieses Gesetzes ist die Gewährung der Grundversorgung.', c.from + 20, 452, c.to - c.from - 20),
+        centred('§ 2', 430, c), centred('Inkrafttreten', 416, c), run('Dieses Gesetz tritt mit 1. Jänner in Kraft.', c.from + 20, 402),
+        centred('§ 2a', 380, c), centred('Inkrafttreten von Novellen', 366, c), run('(1) § 1 tritt mit 1. Juli in Kraft.', c.from + 20, 352),
+      ]),
+      ...body('Weiters gilt das Alte.', 338, LEFT), ...body('Weiters gilt das Neue.', 338, RIGHT),
+    ])
+    expect(got.map((p) => [p.number, p.old[0]])).toEqual([['1', 'Ziel'], ['2', 'Inkrafttreten'], ['2a', 'Inkrafttreten von Novellen']])
+    expect(got[0]!.neu[1]).toBe('Ziel dieses Gesetzes ist die Gewährung der Grundversorgung.')
+  })
+})
+
+describe('titlesUnder', () => {
+  const titles = (items: Item[]) => [...titlesUnder(stmkColumnPages([page([...body('Ein Absatz über die ganze Breite der Spalte, der ihre beiden Ränder zeigt, wie jeder.', 505, LEFT), ...items])]))]
+
+  it('joins a title over two lines, one as wide as the column over its „(1)" too', () => {
+    const wide = 'Verfahren zur Erlassung und Änderung eines örtlichen Entwicklungskonzeptes'
+    expect(titles([centred('§ 24', 480, LEFT), centred('Verfahren zur Erlassung und', 466, LEFT), centred('Änderung des Konzeptes', 454, LEFT), run('(1) Die Gemeinde hat', LEFT.from + 20, 440)])).toEqual([['24', ['Verfahren zur Erlassung und Änderung des Konzeptes']]])
+    expect(titles([centred('§ 24', 480, LEFT), run(wide, LEFT.from, 466, LEFT.to - LEFT.from), run('(1) Die Gemeinde hat', LEFT.from + 20, 440)])).toEqual([['24', [wide]]])
+  })
+
+  it('names none for a § without one', () => {
+    expect(titles([centred('§ 3', 480, LEFT), run('Werden später Tatsachen bekannt, ist sie abzuerkennen.', LEFT.from + 20, 466)])).toEqual([])
+  })
+})
+
+describe('withoutOrientation with the titles', () => {
+  const titled = new Map([['4', ['Verfahren', 'Verfahren zur Novelle LGBl. Nr. […]']]])
+
+  it('takes the longest title that stands there, its last mark with it', () => {
+    const [r] = withoutOrientation([pair('§ 4. Verfahren (1) Alt.', '§ 4. Verfahren zur Novelle LGBl. Nr. […] (1) Neu.')], titled)
+    expect([r!.current, r!.proposed]).toEqual(['Verfahren § 4. (1) Alt.', 'Verfahren zur Novelle LGBl. Nr. […] § 4. (1) Neu.'])
+  })
+
+  it('sets it under a division\'s heading the draft adds, and leaves a § alone that has none', () => {
+    const rows = withoutOrientation([pair('§ 4. (1) Alt.', '2. Abschnitt Prüfung § 4. Verfahren (1) Neu.')], titled)
+    expect([rows[0]!.current, rows[0]!.proposed]).toEqual(['§ 4. (1) Alt.', '2. Abschnitt Prüfung Verfahren § 4. (1) Neu.'])
   })
 })

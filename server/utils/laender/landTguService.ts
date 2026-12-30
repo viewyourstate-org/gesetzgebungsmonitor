@@ -55,7 +55,7 @@ import { ktnTguReading } from './landTguKaernten'
 import { tirolTguReading } from './landTguTirol'
 import { colourTguPages, type ColourTguPage } from './landTguColourPages'
 import { colourTguDated, colourTguReading } from './landTguColour'
-import { stmkColumnPages, withoutOrientation } from './landTguSteiermark'
+import { stmkColumnPages, titlesUnder, withoutOrientation } from './landTguSteiermark'
 import { filedAt } from './lgblSearch'
 import { guardTguUnits, instructedAccount, notHeld, undrafted, unprintedInstructed, withoutDraftRules } from './landTguGuard'
 import type { Gathered } from '../cache/gathered'
@@ -592,8 +592,10 @@ async function readSteiermark(detail: LandDraftRecord, draftPagesOf?: PagesReade
   // A copy: the PDF reader takes the bytes it is given.
   if (!sideBySide(await tguPages(bytes.slice()))) return readSteiermarkColour(detail, draftPagesOf, async () => bytes)
   const draftText = await draftTextOf(draftSource(detail.draft.documents, 'Land Steiermark', draftPagesOf))
+  const pages = stmkColumnPages((await pagesOf(bytes)).map(withoutPageNumber))
+  const titles = titlesUnder(pages)
   return {
-    ...columnReading(stmkColumnPages((await pagesOf(bytes)).map(withoutPageNumber)), detail.draft.title, draftText, { headingsCentred: true, cutAtGaps: true, hyphensByWord: true }, withoutOrientation),
+    ...columnReading(pages, detail.draft.title, draftText, { headingsCentred: true, cutAtGaps: true, hyphensByWord: true }, (rows) => withoutOrientation(rows, titles)),
     fromDocument: { label: doc.title, url, publisher: 'Land Steiermark' },
     date: doc.date ?? detail.draft.startedAt ?? detail.draft.deadline ?? detail.draft.placedAt ?? new Date().toISOString().slice(0, 10),
   }

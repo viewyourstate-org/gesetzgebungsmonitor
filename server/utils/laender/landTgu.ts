@@ -77,7 +77,7 @@ export const HEADING_OFFSET = 2
 /** A wide heading leaves at least this much at either edge; one that does not is told by the „(1)" below it (`headedLines`). */
 const HEADING_MARGIN = 6
 /** A heading runs over at most this many lines. */
-const TITLE_LINES = 4
+export const TITLE_LINES = 4
 /** A line of text that happens to be set in from both edges alike opens an Absatz or runs on. */
 const TEXT_LINE_RE = /^\(\d|[.:;,–]$/
 
@@ -527,7 +527,7 @@ const SIDE_DIVISION_RE = /^(?:\d+[a-z]?|[IVXL]+)\.\s*(?:Hauptstück|Abschnitt|Te
 const EDGE_SHARE = 0.03
 
 /** The text's left and right edge: the outermost places enough of its lines start and end at; null without places. */
-function textEdges(lines: readonly TguLine[]): { left: number; right: number } | null {
+export function textEdges(lines: readonly Pick<TguLine, 'x0' | 'x1'>[]): { left: number; right: number } | null {
   const at = (side: 'x0' | 'x1') => {
     const tally = new Map<number, number>()
     for (const l of lines) if (l[side] !== undefined) tally.set(Math.round(l[side]), (tally.get(Math.round(l[side])) ?? 0) + 1)

@@ -29,7 +29,7 @@
  * 1,282 are withheld, half of them for want of RIS's text (29.12.2026).
  */
 import type { AnnexPage } from '../annex/annexPdf'
-import type { ColumnRow } from './landTgu'
+import { isTitleLine, textEdges, TITLE_LINES, type ColumnRow } from './landTgu'
 
 /** The two columns' items of a page. */
 const columnsOf = (page: AnnexPage): AnnexPage['items'][] => [page.items.filter((i) => i.x < page.width / 2), page.items.filter((i) => i.x >= page.width / 2)]
@@ -58,6 +58,75 @@ export function stmkColumnPages(pages: readonly AnnexPage[]): AnnexPage[] {
   })
 }
 
+/** The titles the document prints under each §'s designation, by the §'s number: a package prints a „§ 5" per law. */
+export type TitlesUnder = ReadonlyMap<string, readonly string[]>
+
+/** A designation alone on its line, as `stmkColumnPages` sets it: „§ 64.". */
+const DESIGNATION_RE = /^§\s*(\d+[a-z]*)\.$/
+
+/** A column's lines from the top: their text and where they stand. */
+function linesOf(column: AnnexPage['items']): { raw: string; x0: number; x1: number }[] {
+  const lines: { y: number; items: AnnexPage['items'][number][] }[] = []
+  for (const item of column.filter((i) => i.text.trim() !== '').sort((a, b) => b.y - a.y)) {
+    const line = lines.at(-1)
+    if (line && line.y - item.y < 2) line.items.push(item)
+    else lines.push({ y: item.y, items: [item] })
+  }
+  return lines.map(({ items }) => {
+    const [first, last] = [items.sort((a, b) => a.x - b.x)[0]!, items.at(-1)!]
+    return { raw: items.map((i) => i.text).join('').trim(), x0: first.x, x1: last.x + last.width }
+  })
+}
+
+/**
+ * The title under each designation of the pages `stmkColumnPages` gives. It
+ * is told by where it stands, as in the one-column documents (`isTitleLine`,
+ * `headedLines`); once the reader has joined the lines, „Ziel Ziel dieses
+ * Gesetzes ist …" does not say where the title ends (30.12.2026).
+ */
+export function titlesUnder(pages: readonly AnnexPage[]): TitlesUnder {
+  const titles = new Map<string, string[]>()
+  for (const side of [0, 1] as const) {
+    const columns = pages.map((page) => linesOf(columnsOf(page)[side]!))
+    const edges = textEdges(columns.flat())
+    if (!edges) continue
+    for (const lines of columns) {
+      lines.forEach((line, at) => {
+        const number = DESIGNATION_RE.exec(line.raw)?.[1]
+        if (!number) return
+        const next = lines.findIndex((l, i) => i > at && DESIGNATION_RE.test(l.raw))
+        const below = lines.slice(at + 1, Math.min(at + 2 + TITLE_LINES, next < 0 ? lines.length : next))
+        const text = below.findIndex((l) => !/\p{L}/u.test(l.raw) || !isTitleLine(l, edges, (line.x0 + line.x1) / 2))
+        // Titles down to the column's end: the text is on the next page.
+        const n = Math.max(text < 0 && below.length <= TITLE_LINES ? below.length : text, below.findIndex((l) => /^\(1\)/.test(l.raw)))
+        if (n > 0) titles.set(number, [...(titles.get(number) ?? []), below.slice(0, n).map((l) => l.raw).join(' ')])
+      })
+    }
+  }
+  return titles
+}
+
+/** Two printings of one title, whatever the line breaks did to its spaces and hyphens. */
+const unbroken = (text: string) => text.replace(/[\s\u00AD-]+/g, '')
+/** The longest a line of `columnParagraphs` may be and still be read as the § above its designation. */
+const TITLE_LENGTH = 120
+
+/** A § with the title it prints below its designation above it, where the Bund's template has it and `columnParagraphs` looks for it. */
+function titleAbove(text: string, titles: TitlesUnder): string {
+  const [above, own] = atDesignation(text)
+  const m = /^§\s*(\d+[a-z]*)\.\s*/.exec(own)
+  if (!m) return text
+  const words = own.slice(m[0].length).split(/\s+/)
+  let end = 0
+  for (const title of titles.get(m[1]!) ?? []) {
+    const n = words.findIndex((_, k) => unbroken(words.slice(0, k + 1).join('')) === unbroken(title))
+    // The longest: „Verfahren" and „Verfahren bei Gefahr" may be the titles of two laws' § 5.
+    if (n >= end) end = n + 1
+  }
+  const over = [above, ...words.slice(0, end)].filter(Boolean).join(' ')
+  return end && end < words.length && over.length <= TITLE_LENGTH ? `${over} ${m[0].trim()} ${words.slice(end).join(' ')}` : text
+}
+
 /** A column's text of a § in two: what stands above its designation, and the § from its designation on. */
 function atDesignation(text: string): [above: string, rest: string] {
   const at = /§\s*\d+[a-z]*\./.exec(text)?.index ?? 0
@@ -79,14 +148,19 @@ function withoutDivisionsAfter(old: string, proposed: string): [string, string] 
  * the table of contents. A heading the columns print differently stays: the
  * draft changes or adds the division.
  */
-export function withoutOrientation(rows: readonly ColumnRow[]): ColumnRow[] {
-  return rows.map((r) => {
-    if (r.kind !== 'pair' || !r.para) return r
-    const [current, right] = withoutDivisionsAfter(r.current, r.proposed)
-    const [aboveOld, old] = atDesignation(current)
-    const [aboveNew, proposed] = atDesignation(right)
-    const contents = (above: string) => /^Inhaltsverzeichnis\b/i.test(above)
-    if (aboveOld === aboveNew) return { ...r, current: old, proposed }
-    return { ...r, current: contents(aboveOld) ? old : current, proposed: contents(aboveNew) ? proposed : right }
+export function withoutOrientation(rows: readonly ColumnRow[], titles: TitlesUnder = new Map()): ColumnRow[] {
+  return rows.map((row) => {
+    if (row.kind !== 'pair' || !row.para) return row
+    const r = withoutDivisions(row)
+    return { ...r, current: titleAbove(r.current, titles), proposed: titleAbove(r.proposed, titles) }
   })
+}
+
+function withoutDivisions(r: ColumnRow): ColumnRow {
+  const [current, right] = withoutDivisionsAfter(r.current, r.proposed)
+  const [aboveOld, old] = atDesignation(current)
+  const [aboveNew, proposed] = atDesignation(right)
+  const contents = (above: string) => /^Inhaltsverzeichnis\b/i.test(above)
+  if (aboveOld === aboveNew) return { ...r, current: old, proposed }
+  return { ...r, current: contents(aboveOld) ? old : current, proposed: contents(aboveNew) ? proposed : right }
 }
