@@ -6,7 +6,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LandConsultation } from '../shared/types'
-import { STMK_PERIODS, isStmkDocumentUrl, parseStmkDraft, parseStmkRows, stmkDated, stmkEarlyBeilageOf, stmkLetterOf, stmkNumber, stmkPartsOf, stmkRowsOf } from '../server/utils/laender/steiermark'
+import { STMK_PACER, STMK_PERIODS, isStmkDocumentUrl, parseStmkDraft, parseStmkRows, stmkDated, stmkEarlyBeilageOf, stmkLetterOf, stmkNumber, stmkPartsOf, stmkRowsOf } from '../server/utils/laender/steiermark'
 import { stmkLandtagRowsOf } from '../server/utils/laender/stmkLandtag'
 import { stmkLetterDays } from '../server/utils/laender/stmkLetter'
 import { LandSourceError } from '../server/utils/laender/gate'
@@ -70,6 +70,9 @@ describe('a draft of the two oldest archives', () => {
     expect(dated).toMatchObject({ startedAt: '2011-07-28', deadline: '2011-09-02' })
     expect(dated).not.toHaveProperty('fristGap')
     expect(dated).not.toHaveProperty('placedAt')
+    // The page lays the days of its list's draft on: nothing else of that one, which was read weeks before.
+    const listed: LandConsultation = { ...draft, title: 'Alt', documents: [], startedAt: '2011-07-28', deadline: '2011-09-02' }
+    expect(stmkDated(draft, listed)).toEqual(dated)
     // Which of the two it is, the page says: a letter nobody could read, or none.
     expect(stmkDated(draft, { startedAt: null, deadline: null })).toEqual({ ...draft, fristGap: 'letterUnread' })
     expect(stmkDated(draft, null)).toEqual({ ...draft, fristGap: 'noLetter' })
@@ -81,6 +84,8 @@ describe('a draft of the two oldest archives', () => {
     expect(letter([['Bekanntmachung', '10 _Novelle_Bekanntmachung.pdf']])).toBe('Bekanntmachung')
     expect(letter([['Verfassungsdienst', 'Kundmachungsgesetz_Bekanntmachung.pdf']])).toBe('Verfassungsdienst')
     expect(letter([['Lichtspielgesetz, Entwurf', 'Entwurf.pdf'], ['Stellungnahme zur Bekanntmachung', 'x.pdf']])).toBeNull()
+    // The label can be the submitter's name, and the file is what says so.
+    expect(letter([['Maria Muster', 'Stellungnahme_zur_Bekanntmachung.pdf']])).toBeNull()
   })
 })
 
@@ -157,20 +162,35 @@ describe('the days a cover letter names', () => {
 
 const draft = (id: string, startedAt: string): LandConsultation => ({ id: `stmk-${id}`, land: 'stmk', kind: 'gesetz', title: `Entwurf ${id}`, startedAt, deadline: null, fristGap: 'outOfScope', url: `https://pallast2.stmk.gv.at/${id}`, documents: [], active: false })
 const RUNNING = '94033248-0d80-41f9-a9e5-708aa66e43c7'
-const early = vi.fn<(key: string) => Promise<LandConsultation[]>>()
+/** An early period's drafts; undefined asks PALLAST, as the reader does. */
+const early = vi.fn<(key: string) => Promise<LandConsultation[]> | undefined>()
+const detail = vi.fn<() => Promise<unknown>>()
 const index = vi.fn<(name: string) => Promise<unknown>>()
-const ANSWERS: Record<string, (...args: never[]) => Promise<unknown>> = {
+const ANSWERS: Record<string, (...args: never[]) => Promise<unknown> | undefined> = {
   'land-stmk-search': async () => [{ uuid: RUNNING, type: { value: 'BEGUTACHTUNGSVERFAHREN' }, subject: 'Entwurf eines Gesetzes' }],
   'land-stmk-listed-detail': async () => ({ uuid: RUNNING, type: { value: 'BEGUTACHTUNGSVERFAHREN' }, subject: 'Entwurf eines Gesetzes', tsSubmit: '30.10.2026 11:17:48', datEvaluation: '11.12.2026 23:59:59', attachments: [] }),
   'land-stmk-past-period': (key: string) => (key === '17' ? Promise.resolve([draft(`17-${UUID}`, '2016-03-01')]) : key === '18' ? Promise.resolve([]) : early(key)),
   'land-stmk-landtag-index': (name: string) => index(name),
+  'land-stmk-detail': () => detail(),
 }
+/** Holds nothing, and as Nitro's asks once for who asks at the same time. */
+const running = new Map<string, Promise<unknown>>()
 vi.stubGlobal('defineCachedFunction', <A extends unknown[], T>(fn: (...args: A) => Promise<T>, opts: { name: string }) =>
-  (...args: A): Promise<T> => (ANSWERS[opts.name] ? ANSWERS[opts.name]!(...args as unknown as never[]) as Promise<T> : fn(...args)))
-vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('nothing is fetched here') }))
-vi.mock('../server/utils/laender/lgblIndex', () => ({ fetchDraftLgblIndex: async () => [{ nr: 'LGBl. Nr. 1/2015', titel: 'Gesetz über etwas anderes', typ: 'Landesgesetz', datum: '2015-01-02', url: null }], lgblRecord: vi.fn() }))
-vi.mock('../server/utils/laender/texts/kundmachung', () => ({ RESOLVED: {}, resolveKundmachung: vi.fn() }))
-const { readLaenderInWindow } = await import('../server/utils/laender/sources')
+  (...args: A): Promise<T> => {
+    const own = ANSWERS[opts.name]?.(...args as unknown as never[]) as Promise<T> | undefined
+    if (own) return own
+    const key = `${opts.name} ${JSON.stringify(args)}`
+    if (!running.has(key)) running.set(key, Promise.resolve(fn(...args)).finally(() => running.delete(key)))
+    return running.get(key) as Promise<T>
+  })
+const asked = vi.fn(async () => { throw new Error('nothing is fetched here') })
+vi.stubGlobal('fetch', asked)
+const lgbls = vi.hoisted(() => ({ index: vi.fn(), decidedAt: vi.fn() }))
+const OTHER_LGBL = { nr: 'LGBl. Nr. 1/2015', titel: 'Gesetz über etwas anderes', typ: 'Landesgesetz', datum: '2015-01-02', url: null }
+lgbls.index.mockResolvedValue([OTHER_LGBL])
+vi.mock('../server/utils/laender/lgblIndex', () => ({ fetchDraftLgblIndex: lgbls.index, olderDecidedAt: lgbls.decidedAt, lgblRecord: vi.fn() }))
+vi.mock('../server/utils/laender/texts/kundmachung', () => ({ RESOLVED: {}, resolveKundmachung: async () => ({ value: null, complete: true }) }))
+const { readLandDraft, readLaenderInWindow } = await import('../server/utils/laender/sources')
 
 describe('Steiermark\'s list and its two oldest archives', () => {
   beforeEach(() => {
@@ -196,9 +216,16 @@ describe('Steiermark\'s list and its two oldest archives', () => {
       return [draft(`${key}-${REF}`, '2012-03-01')]
     })
     const { items, sources } = await read('2008-10-28')
-    expect(items.map((d) => d.id).sort()).toEqual([`stmk-17-${UUID}`, `stmk-${RUNNING}`])
-    expect(sources[0]).toMatchObject({ state: 'ok', unreadEntries: [{ title: 'Archiv der Gesetzesentwürfe vor Juni 2015', state: 'unavailable', archiveOf: 'gesetz' }] })
+    expect(items.map((d) => d.id).sort()).toEqual([`stmk-16-${REF}`, `stmk-17-${UUID}`, `stmk-${RUNNING}`])
+    expect(sources[0]).toMatchObject({ state: 'ok', unreadEntries: [{ title: 'Archiv der Gesetzesentwürfe der XV. Landtagsperiode', state: 'unavailable', archiveOf: 'gesetz' }] })
     expect(items.find((d) => d.id === `stmk-17-${UUID}`)).toMatchObject({ lgblSearch: 'nicht-gefunden' })
+    // A list from after its last draft lacks nothing.
+    expect((await read('2011-01-01')).sources[0]).not.toHaveProperty('unreadEntries')
+  })
+
+  it('names both as one archive where neither answers', async () => {
+    early.mockRejectedValue(new Error('PALLAST antwortet nicht'))
+    expect((await read('2008-10-28')).sources[0]!.unreadEntries).toEqual([expect.objectContaining({ title: 'Archiv der Gesetzesentwürfe vor Juni 2015' })])
   })
 
   it('says nothing of the archive in a window its drafts cannot stand in', async () => {
@@ -215,5 +242,62 @@ describe('Steiermark\'s list and its two oldest archives', () => {
     })
     const { items } = await read('2008-10-28')
     expect(items.filter((d) => d.landtagUnread).map((d) => d.id).sort()).toEqual([`stmk-15-${REF}`, `stmk-16-${REF}`])
+  })
+
+  it('asks an archive that failed once in half an hour, not with every view of a list', async () => {
+    vi.spyOn(STMK_PACER, 'turn').mockResolvedValue()
+    early.mockReturnValue(undefined)
+    asked.mockClear()
+    expect((await read('2008-10-28')).sources[0]!.unreadEntries).toHaveLength(1)
+    const failures = () => vi.mocked(console.warn).mock.calls.filter(([m]) => /^\[laender\] stmk Archiv XVI? /.test(String(m)))
+    await vi.waitFor(() => expect(failures()).toHaveLength(2), { timeout: 4000 })
+    const once = asked.mock.calls.length
+    for (let i = 0; i < 3; i++) expect((await read('2008-10-28')).sources[0]!.unreadEntries).toHaveLength(1)
+    expect(once).toBeGreaterThan(1)
+    expect(asked).toHaveBeenCalledTimes(once)
+    expect(failures()).toHaveLength(2)
+  })
+})
+
+describe('the page of a draft of the two oldest archives', () => {
+  const TITLE = 'Entwurf eines Gesetzes, mit dem das Steiermärkische Lichtspielgesetz 1983 geändert wird'
+  const listed = parseStmkDraft(answer(OFFICIAL), REF, XVI)!.draft
+  const page = () => readLandDraft('stmk', `16-${REF}`)
+  beforeEach(() => {
+    detail.mockReset().mockResolvedValue(answer(OFFICIAL))
+    early.mockReset()
+    lgbls.decidedAt.mockReset()
+    lgbls.index.mockReset().mockResolvedValue([OTHER_LGBL])
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+  })
+
+  it('takes the days its list read from the cover letter, and names the letter as their source', async () => {
+    early.mockResolvedValue([stmkDated(listed, { startedAt: '2011-07-28', deadline: '2011-09-02' })])
+    const read = (await page())!
+    expect(read.draft).toMatchObject({ startedAt: '2011-07-28', deadline: '2011-09-02' })
+    expect(read.fristDocument).toBe(read.draft.documents.find((d) => d.title === 'Versendschreiben')!.url)
+  })
+
+  it('says which of the two it is where there are none: a letter that was not read, or no letter', async () => {
+    for (const [days, fristGap] of [[{ startedAt: null, deadline: null }, 'letterUnread'], [null, 'noLetter']] as const) {
+      early.mockResolvedValue([stmkDated(listed, days)])
+      const read = (await page())!
+      expect(read.draft).toMatchObject({ startedAt: null, deadline: null, fristGap, placedAt: '2011-07-29' })
+      expect(read).not.toHaveProperty('fristDocument')
+    }
+  })
+
+  it('says of a Landesgesetzblatt it found whether its text names no day of the Beschluss or was not read', async () => {
+    early.mockResolvedValue([stmkDated(listed, { startedAt: '2011-07-28', deadline: '2011-09-02' })])
+    lgbls.index.mockResolvedValue([OTHER_LGBL, { nr: 'LGBl. Nr. 5/2012', titel: TITLE.replace('Entwurf eines Gesetzes', 'Gesetz'), typ: 'Landesgesetz', datum: '2012-01-20', url: null, older: true }])
+    lgbls.decidedAt.mockResolvedValue('2011-11-15')
+    const read = (await page())!
+    expect(read.draft.stage).toMatchObject({ detail: 'LGBl. Nr. 5/2012', older: true })
+    expect(read.enacted).toMatchObject({ decidedAt: '2011-11-15' })
+    expect(read).not.toHaveProperty('wayUnread')
+    lgbls.decidedAt.mockResolvedValue(null)
+    expect(await page()).not.toHaveProperty('wayUnread')
+    lgbls.decidedAt.mockRejectedValue(new Error('RIS 503'))
+    expect(await page()).toMatchObject({ wayUnread: true, enacted: { decidedAt: null } })
   })
 })

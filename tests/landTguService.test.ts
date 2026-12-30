@@ -543,6 +543,29 @@ describe('compareTgu — Steiermark\'s two forms (23.12.2026)', () => {
     expect(colourTguReading).not.toHaveBeenCalled()
   })
 
+  it('files a § in doubt between two laws of a package under the one beside it only where that law\'s instructions name it, else under none (2014)', async () => {
+    header('Entwurf')
+    const [jagd, bau] = ['Steiermärkisches Jagdgesetz', 'Steiermärkisches Baugesetz']
+    const [hege, abstand] = ['Hege (1) Das Wild ist zu hegen, soweit es dieses Gesetz bestimmt.', 'Abstände (1) Zwischen Gebäuden ist der Abstand einzuhalten, den dieses Gesetz bestimmt.']
+    lawInForce.mockImplementation(async (_land, law) => (law === jagd ? new Map([['45', 'ris:45']]) : law === bau ? new Map([['48', 'ris:48']]) : new Map()))
+    paragraphText.mockImplementation(async (url: string) => ris(url === 'ris:45' ? hege : abstand))
+    const RUHE = 'Wildruhe (1) Das Wild darf im Winter nicht gestört werden.'
+    colourTguReading.mockReturnValue({ paragraphs: [
+      para('45', { law: null, old: [hege], neu: ['Hege (1) Das Wild ist überall zu hegen.'] }),
+      para('46a', { law: null, neu: [RUHE] }),
+      para('46b', { law: null, neu: ['Futter (1) Das Wild darf im Winter gefüttert werden.'] }),
+      para('48', { law: null, old: [abstand], neu: ['Abstände (1) Zwischen Gebäuden ist kein Abstand einzuhalten.'] }),
+    ] } as never)
+    draftSource.mockReturnValue({ document: { label: 'Entwurf', url: 'https://pallast2.stmk.gv.at/1', publisher: 'Land Steiermark' }, read: async () => ({ units: null, text: [
+      'Artikel 1', `Das ${jagd.replace('isches', 'ische')}, LGBl. Nr. 1/2000, wird wie folgt geändert:`, '1. § 45 lautet:', '„§ 45', 'Hege', '(1) Das Wild ist überall zu hegen.“', '2. Nach § 45 wird folgender § 46a eingefügt:', '„§ 46a', 'Wildruhe', '(1) Das Wild darf im Winter nicht gestört werden.“',
+      'Artikel 2', `Das ${bau.replace('isches', 'ische')}, LGBl. Nr. 2/2000, wird wie folgt geändert:`, '1. § 48 lautet:', '„§ 48', 'Abstände', '(1) Zwischen Gebäuden ist kein Abstand einzuhalten.“',
+    ].join('\n') }) })
+    const d = stmk()
+    const r = (await compareTgu('stmk', { ...d, draft: { ...d.draft, title: 'Entwurf eines Gesetzes, mit dem das Steiermärkische Jagdgesetz und das Steiermärkische Baugesetz geändert werden' } } as LandDraftDetail)).value
+    expect(r.units.map((u) => [u.article, u.id, u.change])).toEqual([[jagd, '§45', 'changed'], [jagd, '§46a', 'inserted'], [bau, '§48', 'changed']])
+    expect(r.withheld).toEqual([{ law: null, id: '§46b', reason: 'inserted' }])
+  })
+
   // Behindertengesetz, 10.12.2013: „… neuerlich gewähren. 20" was shown as § 24a's new wording.
   it('hands the reader each page without the number at its foot', async () => {
     header('Geltende Fassung', 'Vorgeschlagene Fassung')

@@ -69,6 +69,8 @@ const props = defineProps<{
   chainGap?: LandChainGap | null
   /** How the draft was enacted, by the Land's line or by RIS's fields about its Landesgesetzblatt (`LandDraftDetail.enacted`). */
   enacted?: LandEnacted | null
+  /** RIS did not answer for the way of a law the monitor found (`LandDraftDetail.wayUnread`). */
+  wayUnread?: boolean
   /** The other laws of the same draft (`LandConsultation.furtherLaws`). */
   furtherLaws?: readonly LandLawOfDraft[]
   /** Whether RIS answered for the draft's Landesgesetzblatt (`LandConsultation.lgblSearch`). */
@@ -199,8 +201,9 @@ const standDe = computed(() => {
 const decisionDayGap = computed((): LandGap | null => {
   if (!decided.value || ofProject.value || props.landtag?.decision?.date) return null
   if (fromLand.value) return { kind: 'unreadable', text: LAND_GAP_ROWS_DE.decisionDayAfterLgbl }
+  if (props.wayUnread) return { kind: 'unavailable', text: LAND_GAP_ROWS_DE.decisionDayUnread }
   if (lgblOlder.value) return { kind: 'unreadable', text: LAND_GAP_ROWS_DE.decisionDayNotFound }
-  return isLaw.value || kundmachung.value?.via === 'suche' ? { kind: 'notPublished', text: LAND_GAP_ROWS_DE.decisionDayNotInRis } : null
+  return isLaw.value || kundmachung.value?.via === 'suche' ? { kind: 'outOfScope', text: LAND_GAP_ROWS_DE.decisionDayNotInRis } : null
 })
 /* The Landtag's text not found in its register, so no comparison after the Vorlage; while the register is not read, its own gap says so (`voteGap`). */
 const passedTextMissing = computed(() => landPassedTextMissing(props.land, props.landtag, props.comparisons, props.view.recordFrom))
@@ -230,10 +233,20 @@ const amendmentRows = computed(() => ({
   landtag: landAmendmentsRow(props.landtag?.amendments, 'landtag'),
 }))
 const shownAmendmentRows = computed(() => Object.values(amendmentRows.value).filter((row) => row !== null))
-/* Why the Beschluss stands without its vote, in the Land's terms. */
+/* Whose words the gap of a missing vote takes; a law whose fields RIS did not give has only RIS's. */
+const voteFrom = computed(() => {
+  if (fromRis.value || (props.wayUnread && !props.enacted)) return 'ris'
+  return fromLand.value ? 'land' : 'landtag'
+})
+/* Why the Beschluss stands without its vote, in the Land's terms. Without RIS's fields nobody knows of a report: not read, never „none". */
 const voteGap = computed(() => (decided.value && !props.landtag?.decision?.vote
-  ? landVoteGapDe(props.land, props.landtag ?? { report: null, decision: null }, fromRis.value ? 'ris' : fromLand.value ? 'land' : 'landtag', props.chainGap?.station === 'parlament' && props.chainGap.kind === 'unavailable')
+  ? landVoteGapDe(props.land, props.landtag ?? { report: null, decision: null, reportRead: props.wayUnread && !props.enacted ? false : undefined }, voteFrom.value, props.chainGap?.station === 'parlament' && props.chainGap.kind === 'unavailable')
   : null))
+/* Why nobody can say how the law came to the Landtag: RIS does not hold it, names no way of the older ones, or not of this one. */
+const routeGap = computed(() => {
+  if (lgblNotInRis.value) return LAND_GAP_ROWS_DE.routeNotInRis
+  return lgblOlder.value ? LAND_GAP_ROWS_DE.routeNotInOlder(authenticFrom.value) : LAND_GAP_ROWS_DE.routeNotNamed(props.land)
+})
 /* What the report is cited by, after „Bericht": „Beilage 1420/2026", or Tirol's
    „und Antrag, GZ 396/2026" (`linkText`, the end of its label). */
 const reportName = computed(() => {
@@ -345,7 +358,7 @@ function withheldLinkDe(to: 'zur Regierungsvorlage' | 'zum Initiativantrag'): st
           <GapNote v-if="law.route && !law.route.url && withheldLinkDe('zum Initiativantrag')" kind="outOfScope" :text="withheldLinkDe('zum Initiativantrag')!" class="text-ink-secondary" />
           <p v-else-if="law.route && !law.route.url" class="text-ink-secondary">Der Initiativantrag ist im RIS nicht verlinkt.</p>
           <!-- RIS does not name it, the Landtag's register does: the monitor's gap, as at the vote (`landVoteGapDe`). -->
-          <GapNote v-if="!law.route" kind="outOfScope" :text="lgblNotInRis ? LAND_GAP_ROWS_DE.routeNotInRis : lgblOlder ? LAND_GAP_ROWS_DE.routeNotInOlder(authenticFrom) : LAND_GAP_ROWS_DE.routeNotNamed(land)" class="text-ink-secondary" />
+          <GapNote v-if="!law.route" kind="outOfScope" :text="routeGap" class="text-ink-secondary" />
         </template>
         <template #value-ausschuss>
           <p v-if="landtag?.committee">

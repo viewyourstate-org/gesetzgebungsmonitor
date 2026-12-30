@@ -84,7 +84,7 @@ import { decodeEntities } from '../parliament/htmlText'
 import { UpstreamHttpError, UpstreamTooLargeError } from '../upstream/fetch'
 import { LandSourceError } from './gate'
 import { landDate } from './draftKind'
-import { lgblWords, type LgblEntry } from './lgblSearch'
+import { entryFind, lgblWords, type LgblEntry } from './lgblSearch'
 import { documentLink } from './session'
 import { documentStep, landDocumentName } from './documentName'
 import { StmkNotJsonError, isStmkRef, stmkDraftUrl, type StmkLandtagType, type StmkPeriod } from './steiermark'
@@ -701,7 +701,7 @@ export const STMK_CHAIN_GAP_DE = {
   rvUnavailable: gapDe('unavailable', 'die Regierungsvorlagen des Landtags, unter denen der Monitor die zu diesem Entwurf sucht. Er liest sie nach und nach ein.'),
   rvNotFound: 'Keine gefunden. Der Monitor sucht die Regierungsvorlage über Geschäftszahl und Titel des Entwurfs; eine unter anderer Geschäftszahl und anderem Titel findet er nicht.',
   rvNoGz: gapDe('unreadable', 'Eine Regierungsvorlage zu diesem Entwurf fand der Monitor über seinen Titel nicht, und seine Geschäftszahl, über die er sie sonst sucht, kann er nicht lesen.'),
-  rvNoStart: gapDe('unreadable', 'Wann die Begutachtung dieses Entwurfs begann, kann der Monitor nicht lesen; ohne diesen Tag sucht er die Regierungsvorlage nicht.'),
+  rvNoStart: gapDe('outOfScope', 'die Regierungsvorlage. Der Monitor sucht sie ab dem Tag, an dem die Begutachtung begann, und kennt ihn bei diesem Entwurf nicht.'),
   rvAmbiguous: (names: readonly string[]) => gapDe('unreadable', `Zu diesem Entwurf passen ${names.length} Regierungsvorlagen des Landtags (${names.join(', ')}); welche ihn umsetzt, entscheidet der Monitor nicht.`),
   beschlussUnavailable: gapDe('unavailable', 'die Beschlüsse des Landtags, unter denen der Monitor den zu dieser Vorlage sucht.'),
   beschlussNotFound: 'Keiner gefunden. Der Monitor sucht den Beschluss des Landtags unter der Einlagezahl der Vorlage; ob der Landtag sie noch berät, sagt er deshalb nicht.',
@@ -835,7 +835,7 @@ export function stmkChainOf(
   const lgbl = index ? lgblOfBeschluss(b.date, v.title, index, decidedAt) : null
   // Without the Landesgesetzblatt's index the Beschluss still stands; the Kundmachung's row says it could not look (`lgblUnread`).
   const stage: LandStage = lgbl
-    ? { station: 'bgbl', label: 'Kundgemacht', detail: lgbl.nr, date: lgbl.datum, url: lgbl.url, via: 'suche', unique: true, certainBy: 'beschluss' }
+    ? { ...entryFind(lgbl), unique: true, certainBy: 'beschluss' }
     : { station: 'parlament', label: 'Im Landtag beschlossen', detail: null, date: b.date, joined: true }
   return { procedure, stage, landtag: { committee: null, subcommittee: false, report: null, motions: [], decision: { date: b.date, vote: b.vote, ...(b.voteUnnamed ? { voteUnnamed: true as const } : {}) } }, gap: null, lgblUnread: index === null }
 }

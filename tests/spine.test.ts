@@ -806,7 +806,7 @@ describe('landStations — a Land\'s draft', () => {
 
   it('says at the Vorlage and at the Landtag why the monitor\'s own join found none, by the lead word of its section', () => {
     const rows = (kind: LandChainGap['kind'], text: string) => landStations(land({ land: 'stmk', lgblSearch: 'nicht-gefunden' }), { chainGap: { station: 'rv', kind, text } }).slice(2, 4).map((s) => s.facts)
-    expect(rows('notFound', 'Keine gefunden. Der Monitor sucht …')).toEqual([['keine gefunden'], ['Nicht im Monitor']])
+    expect(rows('notFound', 'Keine gefunden. Der Monitor sucht …')).toEqual([['keine gefunden'], ['ohne Regierungsvorlage nicht gesucht']])
     expect(rows('ambiguous', 'Nicht lesbar: Zu diesem Entwurf passen 2 …')).toEqual([['Nicht lesbar'], ['Nicht lesbar']])
     expect(rows('unavailable', 'Gerade nicht abrufbar: die Regierungsvorlagen …')).toEqual([['Gerade nicht abrufbar'], ['Gerade nicht abrufbar']])
     expect(rows('notSearched', 'Nicht im Monitor: die Regierungsvorlage …')).toEqual([['Nicht im Monitor'], ['Nicht im Monitor']])
@@ -816,12 +816,22 @@ describe('landStations — a Land\'s draft', () => {
     const at = (o: Partial<LandConsultation>) => new URL(lgblRow(o).source!.href).searchParams.get('Abfrage')
     expect([at({ startedAt: '2013-05-06', deadline: '2013-06-14' }), at({ startedAt: '2014-10-01', deadline: '2014-11-12' }), at({ land: 'stmk', startedAt: '2013-10-01', deadline: '2013-11-12' })]).toEqual(['Lgbl', 'LgblAuth', 'LgblAuth'])
     expect(lgblRow({ land: 'ooe' }).source?.href).toMatch(/Bundesland=Ober%C3%B6sterreich$/)
+    // One named beside the link: the collection that holds it, whenever the draft was.
+    const refuted = { lgblSearch: 'widerlegt', startedAt: '2014-05-06', deadline: '2014-06-14' } as const
+    expect([at({ ...refuted, lgblRefuted: 'LGBl. Nr. 12/2015' }), at({ ...refuted, lgblRefuted: 'LGBl. Nr. 80/2014' })]).toEqual(['LgblAuth', 'Lgbl'])
+  })
+
+  it('looks for the Vorlage in the Landtag\'s register, and offers no link where the Landtag keeps none', () => {
+    const at = (code: LandConsultation['land']) => landStations(land({ land: code }))[2]!.source?.href
+    expect(at('stmk')).toBe('https://pallast2.stmk.gv.at/pallast-p/pub/documents')
+    expect(at('ktn')).toBeUndefined()
   })
 
   it('says why a draft without a date is not searched, and not where the date stands elsewhere', () => {
     const lead = (o: Partial<LandConsultation>) => lgblRow({ startedAt: null, deadline: null, ...o }).source?.lead
     expect(lead({})).toBe('das Land nennt kein Datum, und unsere Suche braucht eines –')
     expect([lead({ fristUnknown: 'outOfScope' }), lead({ fristGap: 'outOfScope' }), lead({ placedAt: '2026-03-01' }), lead({ startedAt: '2026-01-05' })]).toEqual([null, null, null, null])
+    for (const fristGap of ['letterUnread', 'noLetter'] as const) expect(lead({ land: 'stmk', placedAt: '2013-02-07', fristGap })).toBe('ohne Beginn und Frist sucht der Monitor es nicht –')
   })
 
   it('leads a miss to the Land\'s remark where the draft has one, and only a miss', () => {

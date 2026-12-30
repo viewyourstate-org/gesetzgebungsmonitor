@@ -79,7 +79,7 @@ export const LAND_GAP_ROWS_DE = {
   enacted: 'Erlassen',
   enactedBy: { landesregierung: 'von der Landesregierung', landeshauptmann: 'vom Landeshauptmann' },
   /** The day of a Beschluss that no source gives, or none that can be right. */
-  decisionDayNotInRis: 'Den Tag des Beschlusses nennt das RIS für dieses Gesetz nicht.',
+  decisionDayNotInRis: 'der Tag des Beschlusses. Das Rechtsinformationssystem nennt ihn für dieses Gesetz nicht.',
   decisionDayNotFound: 'der Tag des Beschlusses. Im Text des Landesgesetzblatts fand ihn der Monitor nicht.',
   decisionDayAfterLgbl: 'der Tag des Beschlusses. Das Land nennt einen, der nach der Kundmachung liegt.',
   /** A Landesgesetzblatt from before RIS's authentic ones (`LandStage.older`): `year` is the first of those. */
@@ -110,7 +110,7 @@ export const LAND_GAP_ROWS_DE = {
   fristOnFirstLaw: (placed: boolean) => `sie stand auf der Seite des ersten Gesetzes aus diesem Entwurf, die das Land nicht mehr führt.${placed ? ' In der Liste steht der Entwurf beim Tag seiner Kundmachung.' : ''}`,
   /** Steiermark's archives to June 2015, where only the cover letter names the days (`fristGap: 'letterUnread' | 'noLetter'`). */
   fristInLetterUnread: 'Beginn und Frist konnte der Monitor aus dem Begutachtungsschreiben, das unter den Dokumenten steht, nicht auslesen.',
-  fristWithoutLetter: 'das Register des Landtags nennt weder Beginn noch Frist, und ein Begutachtungsschreiben, das sie nennt, liegt dem Entwurf nicht bei.',
+  fristWithoutLetter: 'Beginn und Frist. Das Register des Landtags nennt sie nicht, und ein Begutachtungsschreiben liegt dem Entwurf dort nicht bei.',
   listedByOnlyDay: ' In der Liste steht der Entwurf bei dem einzigen Tag, den das Register nennt.',
   stageUnknown: 'was aus dem Entwurf wurde.',
   furtherLaw: 'Weiteres Gesetz aus diesem Entwurf',
@@ -201,7 +201,7 @@ export function landFristGapRows(
   const frist = (text: string, kind: GapKind = 'notPublished'): LandGapRow => ({ key: 'frist', title: DE.frist, gap: { kind, text } })
   const listed = d.placedAt ? DE.listedByOnlyDay : ''
   if (d.fristGap === 'letterUnread') return [frist(DE.fristInLetterUnread + listed, 'unreadable')]
-  if (d.fristGap === 'noLetter') return [frist(DE.fristWithoutLetter + listed)]
+  if (d.fristGap === 'noLetter') return [frist(DE.fristWithoutLetter + listed, 'outOfScope')]
   // Tirol's Verordnungen: the register they are published in has no field for the Frist.
   if (d.fristUnknown) {
     return [

@@ -207,7 +207,7 @@ export function titleDecisionDate(title: string): string | null {
   return m ? landDate(`${m[1]}. ${m[2]} ${m[3]}`) : null
 }
 
-const DAY_IN_TEXT_RE = new RegExp(`(?:Verfassungsgesetz|Landesverfassungsgesetz|Gesetz)\\s+vom\\s+(\\d{1,2})\\.\\s*(${MONTHS})\\s+(\\d{4})`, 'iu')
+const DAY_IN_TEXT_RE = new RegExp(`Gesetz\\s+vom\\s+(\\d{1,2})\\.\\s*(${MONTHS})\\s+(\\d{4})`, 'iu')
 
 /**
  * The day of the Beschluss off a Landesgesetzblatt's text, which opens with
@@ -351,9 +351,10 @@ export function lgblSearchDay(draft: Pick<LandConsultation, 'stage' | 'startedAt
   return draft.startedAt ?? draft.deadline
 }
 
-/** A Landesgesetzblatt of the monitor's own finding, as the draft's station. */
-export const searchFind = ({ detail, date, url }: Pick<LandStage, 'detail' | 'url'> & { date?: string | null }): LandStage =>
-  ({ station: 'bgbl', label: 'Kundgemacht', detail, date: date ?? null, url, via: 'suche' })
+/** A Landesgesetzblatt of the monitor's own finding, as the draft's station. The one place that builds it: `older` left out had a page offer a comparison no text is read for. */
+export const searchFind = ({ detail, date, url, older }: Pick<LandStage, 'detail' | 'url' | 'older'> & { date?: string | null }): LandStage =>
+  ({ station: 'bgbl', label: 'Kundgemacht', detail, date: date ?? null, url, via: 'suche', ...(older ? { older: true as const } : {}) })
+export const entryFind = (e: LgblEntry): LandStage => searchFind({ detail: e.nr, date: e.datum, url: e.url, older: e.older })
 
 /**
  * Every closed draft of one Land against that Land's Landesgesetzblatt;
@@ -383,9 +384,8 @@ export function matchLgbl(
       results.set(draft.id, {
         state: 'gefunden',
         stage: {
-          ...searchFind({ detail: claim.entry.nr, date: claim.entry.datum, url: claim.entry.url }),
+          ...entryFind(claim.entry),
           unique: claim.candidates === 1,
-          ...(claim.entry.older ? { older: true as const } : {}),
         },
       })
     } else {

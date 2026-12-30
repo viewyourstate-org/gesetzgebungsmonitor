@@ -555,7 +555,7 @@ export type LandChainGapKind = 'unavailable' | 'ambiguous' | 'notFound' | 'notSe
  * (Steiermark, `stmkLandtag.ts`): at the Vorlage or at the Landtag's
  * Beschluss, why, and the sentence that station's section draws — a gap
  * sentence (`gapDe`), or for `notFound` the search's state in plain words.
- * The rail reads the kind, never the text (`landStations`).
+ * The rail reads the kind and, for a gap, the sentence's lead word (`landStations`).
  */
 export interface LandChainGap {
   station: 'rv' | 'parlament'
@@ -614,14 +614,15 @@ export interface LandDraftDetail {
   statementsElsewhere?: { before: string; label: string; href: string; after: string } | null
   /**
    * Where the draft's documents stand, where that place lets no program read
-   * them (Tirol's Landtagsevidenz, 15.12.2026) or shows an error in their
-   * place (Oberösterreich's Landtag, 30.12.2026): a row of the frame in the
+   * them (Tirol's Landtagsevidenz, 15.12.2026): a row of the frame in the
    * place of the list, like `statementsElsewhere` (`docs/decisions/ui.md`,
    * „What exists elsewhere is a row of the facts frame"). With it,
    * `documents` is empty, nothing is read from them, and `procedure` and
    * `landtag` are null. Absent on every other draft.
    */
   documentsElsewhere?: { before: string; label: string; href: string; after: string } | null
+  /** Why the draft's documents are not there, as a gap sentence in the place of the list: the Land's page of the draft shows an error (Oberösterreich, 30.12.2026). The rest as with `documentsElsewhere`. */
+  documentsGap?: string
   /**
    * How many files the Land publishes that hold several Stellungnahmen
    * together (Steiermark's „Stellungnahmen Teil 1" … as zip, 14.12.2026):
@@ -657,6 +658,15 @@ export interface LandDraftDetail {
   chainGap?: LandChainGap
   /** How the draft was enacted (`LandEnacted`); absent where its Landesgesetzblatt is not known, or a record of the Landtag gives the way. */
   enacted?: LandEnacted
+  /**
+   * RIS did not answer for what lies before a Landesgesetzblatt the monitor
+   * found (`withWayOfFind`): for its fields, and then `enacted` is missing
+   * too, or for the text of one from before the authentic ones, which alone
+   * names the day of the Beschluss. Never the same as a day RIS does not give.
+   */
+  wayUnread?: true
+  /** The document a Frist was read from, where the draft's page names none (Steiermark before June 2015: the cover letter): its address among `documents`. */
+  fristDocument?: string
   /**
    * Documents the Land links under the draft whose address holds another
    * draft's file today, by title (Oberösterreich, `ooeVerordnungen.ts`,

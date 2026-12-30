@@ -131,7 +131,7 @@ const unavailable = (reason: string, publisher: string, document: LandExplanatio
  */
 export async function readLandExplanations(
   land: LandCode,
-  detail: { draft: Pick<LandDraftRecord['draft'], 'title' | 'documents'> } & Pick<LandDraftDetail, 'documentsElsewhere' | 'documentsReplaced'>,
+  detail: { draft: Pick<LandDraftRecord['draft'], 'title' | 'documents'> } & Pick<LandDraftDetail, 'documentsElsewhere' | 'documentsGap' | 'documentsReplaced'>,
   bytesOf: LandBytesReader = landPdfBytes,
   pagesOf: PagesReader = async (url) => pagesOfBytes(await bytesOf(url)),
 ): Promise<LandExplanationsRead> {
@@ -149,12 +149,13 @@ export async function readLandExplanations(
   const done = (response: LandExplanationsResponse, draftFailed = false): LandExplanationsRead => ({ response, pages, draftUrl, draftFailed })
   // No document to read them from: said of the list, which proves no absence („hat das Land nicht veröffentlicht" until 21.11.2026);
   // where the documents stand at a place the monitor may not read, that place (`documentsElsewhere`, Tirol);
-  // where the address the Land gives for them holds another draft's today, that (`documentsReplaced`, Oberösterreich).
+  // where the address the Land gives for them holds another draft's today, that (`documentsReplaced`, Oberösterreich);
+  // where the Land's page of them shows an error, that (`documentsGap`, Oberösterreich).
   const elsewhere = detail.documentsElsewhere
   const replaced = gone.explanations ? gapDe('notPublished', `die Erläuterungen zu diesem Entwurf; ${DOCUMENT_REPLACED_DE}`) : null
   const reason = elsewhere
     ? gapDe('outOfScope', `Die Dokumente dieses Entwurfs stehen ${elsewhere.before}${elsewhere.label}${elsewhere.after}`)
-    : replaced ?? gapDe('unreadable', 'Unter den Dokumenten zu diesem Entwurf fand der Monitor keine Erläuterungen.')
+    : detail.documentsGap ?? replaced ?? gapDe('unreadable', 'Unter den Dokumenten zu diesem Entwurf fand der Monitor keine Erläuterungen.')
   if (!doc || !url) return done(unavailable(reason, publisher))
   const read = HEADINGS_BY_WEIGHT.has(land) ? await styledPages(await bytesOf(url)) : { pages: await pagesOf(url), bold: undefined }
   pages.set(url, read.pages)

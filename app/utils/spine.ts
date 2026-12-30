@@ -55,7 +55,7 @@ import { STATUS_AT_BUNDESRAT } from '#shared/utils/draftStations'
 import { PARLIAMENT_COMPARISON_QUESTION, UPSTREAM_AUSSCHUSS_TITLE, UPSTREAM_PLENUM_TITLE, landStationPairQuestion, lawStationPairQuestion } from '#shared/utils/lawStations'
 import type { SourceEntry } from '#shared/utils/provenance'
 import { LGBL_AUTHENTIC_FROM, isOlderLgbl } from '#shared/utils/lgblCollections'
-import { landtagRegisterAddress } from '#shared/utils/quellenAdressen'
+import { landtagSearchAddress } from '#shared/utils/quellenAdressen'
 import { LAND_NAME, furtherLawsDe, landRouteNumberDe, landShortTitle, landStageGapKind, landtagPairOf, severalLgbl, stageLawsDe } from '#shared/utils/laender'
 import { SECOND_ROUND_CLAUSE, SECOND_ROUND_FROM } from '#shared/utils/secondRound'
 import { draftFristStart } from '#shared/utils/fristStart'
@@ -1822,15 +1822,19 @@ type Lookup = Omit<NonNullable<Station['source']>, 'lead'>
  * RIS's list of the Land's Landesgesetzblätter: the authentic ones, or the
  * collection from before (`LGBL_AUTHENTIC_FROM`). A law comes months after
  * its draft, so for a Begutachtung of the last half year before the change
- * it is the later one.
+ * it is the later one. The one that holds `nr` where a Landesgesetzblatt is
+ * named beside the link.
  */
-function risLookup(d: Pick<LandConsultation, 'land' | 'startedAt' | 'deadline' | 'placedAt'>): Lookup {
-  const older = (spanInDays(d.deadline ?? d.startedAt ?? d.placedAt, LGBL_AUTHENTIC_FROM[d.land]) ?? 0) > 183
+function risLookup(d: Pick<LandConsultation, 'land' | 'startedAt' | 'deadline' | 'placedAt'>, nr?: string): Lookup {
+  const older = nr ? isOlderLgbl(d.land, nr) : (spanInDays(d.deadline ?? d.startedAt ?? d.placedAt, LGBL_AUTHENTIC_FROM[d.land]) ?? 0) > 183
   return { href: `https://www.ris.bka.gv.at/Ergebnis.wxe?Abfrage=${older ? 'Lgbl' : 'LgblAuth'}&Bundesland=${encodeURIComponent(LAND_NAME[d.land])}`, label: 'im RIS nachsehen' }
 }
 
-/** The register of the Land's Landtag, for the Vorlage the monitor does not have. */
-const landtagLookup = (land: LandCode): Lookup => ({ href: landtagRegisterAddress(land).href, label: 'beim Landtag nachsehen' })
+/** The register of the Land's Landtag, for the Vorlage the monitor does not have; none where the Landtag keeps none. */
+function landtagLookup(land: LandCode): Pick<Station, 'source'> {
+  const register = landtagSearchAddress(land)
+  return register ? { source: { lead: null, href: register.href, label: 'beim Landtag nachsehen' } } : {}
+}
 
 /** Why a Landesgesetzblatt with a like title is not this draft's (`texts/kundmachung.ts`): RIS links it to another Vorlage, or, before it linked any, its own text is another. */
 const refutedDe = (land: LandCode, nr: string | undefined): string =>
@@ -1877,7 +1881,7 @@ function searchedRow(
       return {
         state: 'current',
         facts: ['keine Kundmachung gefunden'],
-        source: { lead: refutedDe(d.land, d.lgblRefuted), ...ris },
+        source: { lead: refutedDe(d.land, d.lgblRefuted), ...risLookup(d, d.lgblRefuted) },
       }
     case 'vor-ris':
       // Begun before the first Landesgesetzblatt the monitor searches: not searched, so no miss.
@@ -1887,10 +1891,15 @@ function searchedRow(
     default: {
       // Not searched (`lgblSearchDay`): the Land gives no date to search from. A date that stands elsewhere is no such gap of the Land.
       const undated = !d.startedAt && !d.deadline && !d.placedAt && d.fristUnknown !== 'outOfScope' && d.fristGap !== 'outOfScope'
+      // Steiermark's oldest archives date a draft by its cover letter alone (`stmkLetter.ts`).
+      const withoutLetter = d.fristGap === 'letterUnread' || d.fristGap === 'noLetter'
       return {
         state: 'open',
         facts: [GAP_LEAD_DE.outOfScope],
-        source: { lead: undated ? 'das Land nennt kein Datum, und unsere Suche braucht eines –' : null, ...ris },
+        source: {
+          lead: withoutLetter ? 'ohne Beginn und Frist sucht der Monitor es nicht –' : undated ? 'das Land nennt kein Datum, und unsere Suche braucht eines –' : null,
+          ...ris,
+        },
       }
     }
   }
@@ -1962,8 +1971,12 @@ function beschlossenDe(vote: string | null | undefined): string {
   return how ? `${how} beschlossen` : 'beschlossen'
 }
 
-/** Whose gap it is that the monitor's join stopped (`LandDraftDetail.chainGap`), by the lead word of its sentence; null where it searched and found none. */
-const stoppedAt = (chainGap: LandChainGap | null): string | null => (chainGap && splitGap(chainGap.text)?.lead) ?? null
+/**
+ * What a row says where the monitor's join stopped (`LandDraftDetail.chainGap`):
+ * `missed` where it searched and found nothing, else whose gap it is, by the
+ * lead word the station's section opens with.
+ */
+const stoppedAt = (chainGap: LandChainGap, missed: string): string | null => (chainGap.kind === 'notFound' ? missed : splitGap(chainGap.text)?.lead ?? null)
 
 /**
  * The Vorlage of a Gesetz where no record names it, with the way to look for
@@ -1971,8 +1984,8 @@ const stoppedAt = (chainGap: LandChainGap | null): string | null => (chainGap &&
  * join stopped, „Die Regierungsvorlage" says why, by the same lead word.
  */
 function unknownVorlage(d: Pick<LandConsultation, 'land'>, chainGap: LandChainGap | null, gap: GapKind): Station {
-  const fact = chainGap?.station === 'rv' ? stoppedAt(chainGap) ?? 'keine gefunden' : GAP_LEAD_DE[gap]
-  return { id: 'rv', name: 'Regierungsvorlage', state: 'unknown', facts: [fact], source: { lead: null, ...landtagLookup(d.land) }, comparison: null }
+  const stopped = chainGap?.station === 'rv' ? stoppedAt(chainGap, 'keine gefunden') : null
+  return { id: 'rv', name: 'Regierungsvorlage', state: 'unknown', facts: [stopped ?? GAP_LEAD_DE[gap]], ...landtagLookup(d.land), comparison: null }
 }
 
 /** The rows after the Begutachtung of a Gesetz of which the monitor knows no later station: pending while the Frist runs, else unknown. */
@@ -1984,8 +1997,8 @@ function unfollowedWay(d: LandRailDraft, chainGap: LandChainGap | null, lgbl: Pi
   const gap = d.stage === 'unknown' ? landStageGapKind(d.stageGap) : 'outOfScope'
   return [
     unknownVorlage(d, chainGap, gap),
-    // The join looks for the Beschluss under the Vorlage: where it stopped there, this row has the same reason.
-    { id: 'parlament', name: names.parlament, state: 'unknown', facts: [stoppedAt(chainGap) ?? GAP_LEAD_DE[gap]], comparison: null },
+    // The join looks for the Beschluss under the Vorlage: where it stopped there, this row has the same reason, and without a Vorlage it did not search.
+    { id: 'parlament', name: names.parlament, state: 'unknown', facts: [(chainGap && stoppedAt(chainGap, 'ohne Regierungsvorlage nicht gesucht')) ?? GAP_LEAD_DE[gap]], comparison: null },
     { id: 'bgbl', name: names.bgbl, comparison: null, ...lgbl, state: 'unknown' },
   ]
 }

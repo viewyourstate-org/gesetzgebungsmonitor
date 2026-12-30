@@ -143,7 +143,10 @@ Landtag Steiermark's periods (`stmk-perioden/`, `stmk-landtag/`,
 `server/utils/laender/stmkPastStore.ts`: losing them costs some 170 requests
 to the Land), the register of Burgenland's Landtag (`bgld-landtag/`,
 `server/utils/laender/bgldLandtagStore.ts`: losing it costs some 200 requests,
-a quarter of an hour) and the pause after a site's refusal (`pauses/<name>.json`,
+a quarter of an hour), which Landesgesetzblatt became of a draft from before
+2015 (`land-kundmachung/`, `server/utils/laender/texts/kundmachungStore.ts`:
+losing it costs some 900 of Salzburg's PDFs, each read again when a list or a
+page asks for its draft) and the pause after a site's refusal (`pauses/<name>.json`,
 `server/utils/laender/pauseFile.ts`: losing it asks a site too early). The
 Länder archive is the one thing there that cannot be recovered at all once a
 Land has deleted its draft — it has no backup yet, and it is not republished

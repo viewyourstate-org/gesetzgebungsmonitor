@@ -23,6 +23,7 @@ import type {
   LaenderResponse,
   LandStatement,
 } from '#shared/types'
+import { gapDe } from '#shared/utils/gaps'
 import { LAND_CODES, LAND_DRAFTS_CLOSED, LAND_DRAFTS_MISSING, LAND_LAW_DRAFTS_CLOSED } from '#shared/utils/laender'
 import { landDraftDate, landDraftInWindow } from '#shared/utils/draftOrder'
 import { landPeriodWindow } from '#shared/utils/periodCalendar'
@@ -129,7 +130,7 @@ import { VBG_PROJECTS, parseVbgProject, parseVbgProjects, vbgBegutachtungen, vbg
 import { LandEntryError, LandNotReadError, LandReadingError, LandSourceError, landSourceStateOf } from './gate'
 import { coldReads } from './coldReads'
 import { draftKindOfTitle } from './draftKind'
-import { LandSession, LandSiteBlockedError } from './session'
+import { LandSession, LandSiteBlockedError, LandSiteBusyError } from './session'
 import { pagesOfBytes, pdfPages } from './texts/read'
 import { fetchDraftLgblIndex, fetchLgblIndex, olderDecidedAt } from './lgblIndex'
 import { hasTgu } from './landTguService'
@@ -572,8 +573,8 @@ async function ooeGesetze(): Promise<LandConsultation[]> {
   return withOoeRecords([...current, ...archive.filter((d) => !known.has(d.id))])
 }
 
-/** Where a draft's documents and Stellungnahmen stand whose page the Landtag's system does not load (`parseOoeDetail`). */
-const OOE_PAGE_BROKEN_DE = { before: 'auf der ', label: 'Seite des Landtags', after: '. Sie zeigt zu diesem Entwurf nur eine Fehlermeldung.' } as const
+/** What a draft's page lacks where the Landtag's system does not load its page (`parseOoeDetail`). */
+const ooePageBroken = (what: string) => gapDe('unavailable', `${what} zu diesem Entwurf. Die Seite des Oö. Landtags, auf der sie stehen, zeigt nur eine Fehlermeldung.`)
 
 const oberoesterreich: LandReader = {
   listUrl: OOE_GESETZE,
@@ -654,17 +655,15 @@ const oberoesterreich: LandReader = {
     if (!detail) {
       /* The Landtag's page answers with an error of its own, and the Land's
        * lists know the draft: its title and its Frist stand, and the page
-       * says where the rest is (30.12.2026; until then a 503, and one draft
+       * says why the rest is not there (30.12.2026; until then a 503, and one draft
        * has had no page since 14.12.2026 at the latest, 2021/16032). */
       if (!listed) return null
-      const elsewhere = { ...OOE_PAGE_BROKEN_DE, href: url }
       return {
         draft: withLandActiveOn([{ ...listed, stage: 'unknown' as const }])[0]!,
         statements: null,
         statementsUrl: url,
-        statementsGap: null,
-        statementsElsewhere: elsewhere,
-        documentsElsewhere: elsewhere,
+        statementsGap: ooePageBroken('die Stellungnahmen'),
+        documentsGap: ooePageBroken('die Dokumente'),
         filing: { kind: 'form', url: ooeFormUrl(jahr!, nummer!) },
         summary: null,
         procedure: null,
@@ -1360,6 +1359,29 @@ async function stmkEarlyDays(answer: unknown, ref: string, period: StmkPeriod, f
   return pages ? stmkLetterDays(pages.join('\n'), { ...parseStmkEntwurf(answer, ref, period), filedAt }) : none
 }
 
+/** A closed period's drafts, those on disk as they are, the rest from PALLAST. */
+async function readStmkPeriod(period: StmkPeriod): Promise<LandConsultation[]> {
+  const rows = stmkRowsOf(await readStmkSearch(period), period)
+  return stmkPastDrafts(rows.map((r) => r.ref), period, async (ref) => {
+    const answer = await stmkJson(stmkDetailUrl(ref, period))
+    const parsed = parseStmkDraft(answer, ref, period)
+    if (!parsed) throw new LandSourceError('stmk', `${period.gp}: keine Begutachtung: ${ref}`)
+    return period.early ? stmkDated(parsed.draft, await stmkEarlyDays(answer, ref, period, parsed.draft.placedAt ?? null)) : parsed.draft
+  })
+}
+
+/**
+ * A failed read of one of the two oldest archives, held for half an hour:
+ * the lists stand without it (`unreadEntries`), so every view of one would
+ * ask again. A block pauses by itself, and a read our own queue refused says
+ * nothing of the archive.
+ */
+const stmkEarlyHold = new FailureHold(30 * 60 * 1000, (err) => err instanceof LandSiteBlockedError || err instanceof LandSiteBusyError)
+const stmkEarlyFailed = (period: StmkPeriod) => (err: unknown): never => {
+  console.warn(`[laender] stmk Archiv ${period.gp} nicht abrufbar:`, err instanceof Error ? err.message : err)
+  throw err
+}
+
 /**
  * A closed period's drafts, parsed — held a week in the derived layer, as
  * Burgenland's past years (`bgldPastYear`), and on disk, where a restart
@@ -1370,16 +1392,14 @@ async function stmkEarlyDays(answer: unknown, ref: string, period: StmkPeriod, f
 const stmkPastPeriod = defineCachedFunction(
   async (key: string): Promise<LandConsultation[]> => {
     const period = STMK_PERIODS.find((p) => p.key === key)!
-    const rows = stmkRowsOf(await readStmkSearch(period), period)
-    return stmkPastDrafts(rows.map((r) => r.ref), period, async (ref) => {
-      const answer = await stmkJson(stmkDetailUrl(ref, period))
-      const parsed = parseStmkDraft(answer, ref, period)
-      if (!parsed) throw new LandSourceError('stmk', `${period.gp}: keine Begutachtung: ${ref}`)
-      return period.early ? stmkDated(parsed.draft, await stmkEarlyDays(answer, ref, period, parsed.draft.placedAt ?? null)) : parsed.draft
-    })
+    return period.early ? stmkEarlyHold.run(key, () => readStmkPeriod(period).catch(stmkEarlyFailed(period))) : readStmkPeriod(period)
   },
   { name: 'land-stmk-past-period', base: DERIVED_CACHE, getKey: (key: string) => key, ...staleWithin(SETTLED_TTL_S, SETTLED_STALE_S) },
 )
+
+/** A draft of the two oldest archives as its period's list has it: with the days of its cover letter, which the interface does not give. */
+const stmkListedEarly = async (ref: string, period: StmkPeriod): Promise<LandConsultation | undefined> =>
+  (await stmkPastPeriod(period.key)).find((d) => d.id === `stmk-${stmkNumber(ref, period)}`)
 
 /**
  * Whether PALLAST lists `ref` in its period, asked of the cached searches
@@ -1460,8 +1480,8 @@ const STMK_LANDTAG_READS: StmkLandtagReads = {
     if (!period.key) return parseStmkEntwurf(await fetchStmkListedDetail(stmkDetailUrl(ref)), ref, period)
     const entwurf = await stmkLandtagFact(period, `entwurf-${ref}`, async () => parseStmkEntwurf(await stmkJson(stmkDetailUrl(ref, period)), ref, period))
     if (!period.early) return entwurf
-    // The interface dates none of these: the day stands in the cover letter, read with the period's drafts (`stmkPastPeriod`). A letter with its Frist alone: its Vorlage was filed after that day too.
-    const listed = (await stmkPastPeriod(period.key)).find((d) => d.id === `stmk-${stmkNumber(ref, period)}`)
+    // A letter with its Frist alone: its Vorlage was filed after that day too.
+    const listed = await stmkListedEarly(ref, period)
     return { ...entwurf, startedAt: listed?.startedAt ?? listed?.deadline ?? null }
   },
   vorlage: (period, ref) => stmkLandtagFact(period, ref, async () => parseStmkVorlage(await stmkJson(stmkDetailUrl(ref, period)), ref, period)),
@@ -1539,17 +1559,35 @@ async function stmkChain(period: StmkPeriod, ref: string): Promise<StmkChain> {
 
 /** The reads of `all`: the running list's and each closed period's. */
 const stmkColdReads = coldReads('stmk', STMK_COLD_BUDGET_MS)
-/** The two oldest archives', apart: what happens to them says nothing of the Land's list (`unreadEntries`). */
+/** The two oldest archives', apart: what happens to one says nothing of the other, nor of the Land's list (`unreadEntries`). */
 const stmkEarlyReads = coldReads('stmk', STMK_COLD_BUDGET_MS)
-/** One after the other: their first read ever and a reader's page wait in the same queue (`STMK_PACER`). */
-async function stmkEarlyPeriods(): Promise<LandConsultation[]> {
-  const drafts: LandConsultation[] = []
-  for (const p of STMK_PERIODS) if (p.early) drafts.push(...await stmkPastPeriod(p.key))
-  return drafts
+/** How long a list waits for them: they are there or take minutes, and the list stands without them. */
+const STMK_EARLY_BUDGET_MS = 200
+const STMK_EARLY = STMK_PERIODS.filter((p) => p.early)
+/**
+ * What the two oldest archives gave: the drafts of each that answered, and
+ * those that did not. Asked one after the other: their first read ever and a
+ * reader's page wait in the same queue (`STMK_PACER`).
+ */
+async function stmkEarlyDrafts(budgetMs = STMK_EARLY_BUDGET_MS): Promise<{ drafts: LandConsultation[]; missing: StmkPeriod[] }> {
+  let before: Promise<unknown> = Promise.resolve()
+  const reads = await Promise.all(STMK_EARLY.map(async (period) => {
+    const read = before.then(() => stmkPastPeriod(period.key))
+    before = read.catch(() => undefined)
+    return { period, outcome: await stmkEarlyReads.settled(period.gp, read, budgetMs) }
+  }))
+  return {
+    drafts: reads.flatMap(({ outcome }) => (outcome.state === 'answered' ? outcome.value : [])),
+    missing: reads.flatMap(({ period, outcome }) => (outcome.state === 'answered' ? [] : [period])),
+  }
 }
-const stmkEarlyDrafts = (budgetMs = STMK_COLD_BUDGET_MS) => stmkEarlyReads.settled('Archiv', stmkEarlyPeriods(), budgetMs)
-/** The last day a draft of theirs can have begun. */
-const STMK_EARLY_UNTIL = landPeriodWindow('stmk', 16)!.to!
+/** Those that did not answer as one entry, since a list says so once per kind of archive (`landUnreadEntryGaps`); `until` is the last day a draft of theirs can have begun. */
+function stmkEarlyUnread(missing: readonly StmkPeriod[]): LandUnreadEntry[] {
+  const [newest] = missing
+  if (!newest) return []
+  const title = missing.length === STMK_EARLY.length ? 'Archiv der Gesetzesentwürfe vor Juni 2015' : `Archiv der Gesetzesentwürfe der ${newest.gp}. Landtagsperiode`
+  return [{ title, url: stmkListUrl(newest), state: 'unavailable', archiveOf: 'gesetz', until: landPeriodWindow('stmk', Number(newest.key))!.to! }]
+}
 
 /** How long a list waits for the chain's index: only a warm one is used, a cold one goes on behind the list (`stmkLandtagIndex`); the prewarm as Burgenland's (`BGLD_LIST_BUDGET_MS`). */
 const STMK_LIST_INDEX_BUDGET_MS = 200
@@ -1596,14 +1634,12 @@ const steiermark: LandReader = {
     ])
     // The chain's index, filled behind every read of the lists, never waited for (`stmkLandtagIndex`); the archive's starts from the days its drafts carry.
     void withinBudget(stmkLandtagIndex('alle'), 0)
-    if (early.state === 'answered') void withinBudget(stmkLandtagIndex('archiv'), 0)
+    if (!early.missing.length) void withinBudget(stmkLandtagIndex('archiv'), 0)
     if (read.some((r) => r === null)) throw stmkColdReads.notIn()
-    return [...read.flatMap((r) => r ?? []), ...(early.state === 'answered' ? early.value : [])]
+    return [...read.flatMap((r) => r ?? []), ...early.drafts]
   },
   // Asked a little shorter than `all` asks: an archive that answers between the two is there and named, never missing without a word.
-  unreadEntries: async () => (await stmkEarlyDrafts(STMK_COLD_BUDGET_MS - 100)).state === 'answered'
-    ? []
-    : [{ title: 'Archiv der Gesetzesentwürfe vor Juni 2015', url: stmkListUrl(STMK_PERIODS.find((p) => p.early)), state: 'unavailable', archiveOf: 'gesetz', until: STMK_EARLY_UNTIL }],
+  unreadEntries: async () => stmkEarlyUnread((await stmkEarlyDrafts(STMK_EARLY_BUDGET_MS / 2)).missing),
   detail: async (number) => {
     const parts = stmkPartsOf(number)
     if (!parts) return null
@@ -1614,10 +1650,12 @@ const steiermark: LandReader = {
     const parsed = parseStmkDraft(answer, parts.ref, parts.period)
     if (!parsed) return null
     const hasLetter = parsed.draft.documents.some((d) => /versendeschreiben/i.test(d.title))
-    // The days of a draft in the two oldest archives, as its list has them from the cover letter.
-    const listed = parts.period.early ? (await stmkPastPeriod(parts.period.key)).find((d) => d.id === parsed.draft.id) : undefined
+    const listed = parts.period.early ? await stmkListedEarly(parts.ref, parts.period) : undefined
+    const letter = listed?.deadline ? stmkLetterOf(answer) : null
+    const fristDocument = parsed.draft.documents.find((d) => d.title === letter?.label)?.url
     return {
-      draft: withLandActiveOn([listed ? stmkDated(parsed.draft, listed) : parsed.draft])[0]!,
+      draft: withLandActiveOn([listed ? stmkDated(parsed.draft, listed.fristGap === 'noLetter' ? null : listed) : parsed.draft])[0]!,
+      ...(fristDocument ? { fristDocument } : {}),
       statements: parsed.statements,
       statementsUrl: parsed.draft.url,
       statementsGap: null,
@@ -1996,13 +2034,13 @@ async function readLandRows(land: LandCode, rows: (reader: LandReader) => Promis
   return { rows: read, withoutNumber: withLandEntriesActiveOn(withoutNumber), unreadEntries }
 }
 
-/** A Land's state after its read: the entries without a number only where it read, and only those of what was asked (`keep`). */
-function landSourceOf(land: LandCode, result: PromiseSettledResult<LandRowsRead>, keep: (entry: LandEntryWithoutNumber) => boolean, whole = false): LandSourceState {
+/** A Land's state after its read: the entries without a number only where it read, and only those of what was asked (`keep`), as the unread ones (`isInWindow`). */
+function landSourceOf(land: LandCode, result: PromiseSettledResult<LandRowsRead>, keep: (entry: LandEntryWithoutNumber) => boolean, isInWindow: (entry: LandUnreadEntry) => boolean = () => true, whole = false): LandSourceState {
   const state = landSourceStateOf(result)
   if (result.status === 'rejected' && state !== 'outOfScope') console.warn(`[laender] ${land} nicht abrufbar:`, result.reason instanceof Error ? result.reason.message : result.reason)
   const withoutNumber = result.status === 'fulfilled' ? result.value.withoutNumber.filter(keep) : []
   const reading = result.status === 'rejected' && result.reason instanceof LandReadingError
-  const unreadEntries = result.status === 'fulfilled' ? result.value.unreadEntries : []
+  const unreadEntries = result.status === 'fulfilled' ? result.value.unreadEntries.filter(isInWindow) : []
   return { land, state, listUrl: (whole && READERS[land].wholeUrl) || READERS[land].listUrl, ...(reading ? { reading: true as const } : {}), ...(withoutNumber.length ? { withoutNumber } : {}), ...(unreadEntries.length ? { unreadEntries } : {}) }
 }
 
@@ -2057,15 +2095,13 @@ export async function readLaenderInWindow(
   /* An entry without a number by the drafts' own rules: in the window by its
    * date, in the tab by its Frist. */
   const keep = (entry: LandEntryWithoutNumber) => landDraftInWindow(entry, window, keepRunning) && inTab(entry)
+  /* An archive whose last draft began before the window leaves nothing out of it. */
+  const isInWindow = (entry: LandUnreadEntry) => !entry.until || window.from <= entry.until
   const items: LandConsultation[] = []
   const sources: LandSourceState[] = lands.map((land, i) => {
     const result = results[i]!
-    if (result.status === 'fulfilled') {
-      items.push(...result.value.rows)
-      // An archive whose last draft began before the window leaves nothing out of it.
-      result.value.unreadEntries = result.value.unreadEntries.filter((e) => !e.until || window.from <= e.until)
-    }
-    return landSourceOf(land, result, keep, whole(READERS[land]))
+    if (result.status === 'fulfilled') items.push(...result.value.rows)
+    return landSourceOf(land, result, keep, isInWindow, whole(READERS[land]))
   })
   const { items: inWindow, verdicts } = await withListVerdicts(
     withLandActiveOn(items).filter((d) => landDraftInWindow(d, window, keepRunning)),
@@ -2159,17 +2195,21 @@ export async function readLandDraft(land: LandCode, number: string, opts: { chai
 /**
  * The Landtag's part of a Gesetz whose Landesgesetzblatt the monitor found,
  * where no record of the Landtag gave it (`wayOfFind`). Without RIS's answer
- * the page stays as it is: the find stands, and what lies before it says
- * that the monitor does not have it.
+ * the find stands, and what lies before it says that it is not to be had
+ * just now (`wayUnread`).
  */
 async function withWayOfFind(land: LandCode, detail: LandDraftRecord): Promise<LandDraftRecord> {
   const { stage, kind } = detail.draft
   if (kind !== 'gesetz' || detail.enacted || !stage || stage === 'unknown' || stage.station !== 'bgbl' || stage.via !== 'suche') return detail
   if (detail.procedure?.some((s) => s.station === 'parlament')) return detail
   const law = (await fetchDraftLgblIndex(land).catch(() => null))?.find((e) => e.nr === stage.detail)
-  if (!law) return detail
-  const decidedAt = lawDecidedAt(law) ?? (law.older ? await olderDecidedAt(law).catch(() => null) : null)
-  return { ...detail, ...wayOfFind(land, detail, law, decidedAt) }
+  if (!law) return { ...detail, wayUnread: true }
+  const day = lawDecidedAt(law)
+  if (day || !law.older) return { ...detail, ...wayOfFind(land, detail, law, day) }
+  const text = await settleWithinBudget(olderDecidedAt(law), GARNISH_BUDGET_MS)
+  return text.state === 'answered'
+    ? { ...detail, ...wayOfFind(land, detail, law, text.value) }
+    : { ...detail, ...wayOfFind(land, detail, law, null), wayUnread: true }
 }
 
 type LandJoins = {

@@ -421,7 +421,8 @@ export function stmkEarlyBeilageOf(label: string, filename: string): StmkBeilage
   if (what === 'document') return fileIsStatement || (attached && !/Anlage/i.test(file)) ? 'unnamed' : 'document'
   if (what !== 'unnamed' || attached) return what
   // „Anschreiben“ is not the Land's: it brings the Landesschulrat's Stellungnahme, which stands beside it (three drafts, 2012 and 2013).
-  if (LETTER_RE.test(label) || LETTER_RE.test(file)) return 'document'
+  // Nor is a „Stellungnahme zur Bekanntmachung": the label can be the submitter's name, and what is taken for the letter is opened.
+  if (!fileIsStatement && (LETTER_RE.test(label) || LETTER_RE.test(file))) return 'document'
   return fileIsStatement || SUBMITTER_ALONE_RE.test(label) || SUBMITTER_ALONE_RE.test(file) || namedSubmitter(label) !== null ? 'statement' : 'unnamed'
 }
 
@@ -508,7 +509,7 @@ export function parseStmkDraft(json: unknown, ref: string, period: StmkPeriod = 
  */
 export function stmkDated(draft: LandConsultation, days: Pick<LandConsultation, 'startedAt' | 'deadline'> | null): LandConsultation {
   const { fristGap: _, placedAt, ...rest } = draft
-  if (days?.deadline) return { ...rest, ...days }
+  if (days?.deadline) return { ...rest, startedAt: days.startedAt, deadline: days.deadline }
   return { ...rest, fristGap: days ? 'letterUnread' : 'noLetter', ...(placedAt ? { placedAt } : {}) }
 }
 

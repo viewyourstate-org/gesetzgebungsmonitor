@@ -79,7 +79,7 @@ describe('landFristGapRows — no Frist the Land names: the gap in the Frist’s
     const [unread] = landFristGapRows(draft({ fristGap: 'letterUnread', placedAt: '2013-02-07' }))!
     expect(unread!.gap).toEqual({ kind: 'unreadable', text: 'Beginn und Frist konnte der Monitor aus dem Begutachtungsschreiben, das unter den Dokumenten steht, nicht auslesen. In der Liste steht der Entwurf bei dem einzigen Tag, den das Register nennt.' })
     const [none] = landFristGapRows(draft({ fristGap: 'noLetter', placedAt: '2014-02-25' }))!
-    expect(none!.gap).toMatchObject({ kind: 'notPublished', text: expect.stringContaining('ein Begutachtungsschreiben, das sie nennt, liegt dem Entwurf nicht bei') })
+    expect(none!.gap).toEqual({ kind: 'outOfScope', text: 'Beginn und Frist. Das Register des Landtags nennt sie nicht, und ein Begutachtungsschreiben liegt dem Entwurf dort nicht bei. In der Liste steht der Entwurf bei dem einzigen Tag, den das Register nennt.' })
   })
 
   it('keeps what the Land gives and ends in the Frist’s row', () => {

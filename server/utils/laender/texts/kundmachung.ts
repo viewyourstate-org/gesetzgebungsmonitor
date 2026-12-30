@@ -21,6 +21,8 @@
  *  - What RIS files under a short title of then the title search misses, or
  *    passes over for a later one of the full title: the texts are asked of
  *    those too (`shortTitled`), and there alone a draft without a find gets one.
+ *    Not of a Gesetz with a find of the authentic collection: its Vorlage
+ *    decides, and asking further after a refuted one found none (sbg-18264).
  *
  * Null: nothing is certain, and nothing is compared against it.
  */
@@ -37,6 +39,7 @@ import { lgblWords, namesOtherYear, shortTitled, type LgblEntry } from '../lgblS
 import { containedIn, MIN_SHINGLES, pickByVorlage, SAME_TITLE_JACCARD, shingles, titleJaccard, VORLAGE_CONTAINED } from '../vorlageMatch'
 import { salzburgDraftsNamed } from '../salzburg'
 import { draftSource, landPdfBytes, pagesOfBytes, pdfLinks, readLgbl, TEXT_POLICY, type ReadText, type TextSource } from './read'
+import { keepVerdict, keptVerdict } from './kundmachungStore'
 import { salzburgLandtag } from './salzburgLandtag'
 
 /** At most this many documents are read to decide one draft. */
@@ -116,7 +119,7 @@ const likeTitled = (among: readonly LgblEntry[], entry: LgblEntry): LgblEntry[] 
  * without it sbg-8157 took the Verordnung of the same name of 2006. None
  * where the search found none and no short title fits: the draft is not read.
  */
-export function wordingCandidates(index: readonly LgblEntry[], draft: Pick<LandConsultation, 'kind' | 'title' | 'startedAt' | 'deadline'>, startedAt: string, titleNr: string | null): LgblEntry[] {
+function wordingCandidates(index: readonly LgblEntry[], draft: Pick<LandConsultation, 'kind' | 'title' | 'startedAt' | 'deadline'>, startedAt: string, titleNr: string | null): LgblEntry[] {
   const until = `${Number(startedAt.slice(0, 4)) + 2}${startedAt.slice(4)}`
   const within = index.filter((e) => e.datum >= startedAt && e.datum <= until)
   const found = within.find((e) => e.nr === titleNr)
@@ -282,13 +285,18 @@ export const RESOLVED: Partial<Record<LandCode, readonly LandConsultation['kind'
  * no candidate holds stays so until one is published — but a decision that
  * rests on a failed read only an hour (`INCOMPLETE_MS`): until 23.10.2026 a
  * Vorlage that timed out counted as one that holds none of the draft, and
- * that stood for the week.
+ * that stood for the week. A draft from before RIS's authentic
+ * Landesgesetzblätter is decided once and kept on disk (`kundmachungStore.ts`).
  */
 const INCOMPLETE_MS = 60 * 60 * 1000
 export const resolveKundmachung = defineCachedFunction(
   async (land: LandCode, draft: LandConsultation): Promise<Gathered<KundmachungVerdict>> => {
+    if (!RESOLVED[land]?.includes(draft.kind) || searchFindOf(draft) === undefined) return { value: null, complete: true }
+    const kept = await keptVerdict(land, draft)
+    if (kept !== undefined) return { value: kept, complete: true }
     const reads: Reads = { complete: true }
-    const value = RESOLVED[land]?.includes(draft.kind) ? await resolve(land, draft, reads) : null
+    const value = await resolve(land, draft, reads)
+    if (reads.complete) await keepVerdict(land, draft, value)
     return { value, complete: reads.complete }
   },
   {

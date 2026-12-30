@@ -21,7 +21,7 @@ function draft(stage: LandConsultation['stage']): Pick<LandConsultation, 'land' 
   return { land: 't', kind: 'gesetz', active: false, startedAt: '2026-01-10', deadline: '2026-02-20', stage }
 }
 
-const DRAFT_CASES: { name: string; procedure: LandProcedureStep[] | null; stage: LandConsultation['stage']; enacted?: LandEnacted }[] = [
+const DRAFT_CASES: { name: string; procedure: LandProcedureStep[] | null; stage: LandConsultation['stage']; enacted?: LandEnacted; wayUnread?: true }[] = [
   { name: 'the whole record (Tirol)', procedure: [rv, committee, plenary, lgblStep], stage: kundgemacht },
   { name: 'a Vorlage alone', procedure: [rv], stage: { station: 'rv', label: 'Regierungsvorlage', detail: null, date: '2026-04-22' } },
   { name: 'a Beschluss in a record without its entry step (Oberösterreich)', procedure: [committee, { ...plenary, label: 'Antrag angenommen - einstimmig' }], stage: { station: 'parlament', label: 'Im Landtag beschlossen', detail: 'einstimmig', date: '2026-05-20' } },
@@ -29,6 +29,7 @@ const DRAFT_CASES: { name: string; procedure: LandProcedureStep[] | null; stage:
   { name: 'a record with only the Vorlage and the Kundmachung', procedure: [rv, lgblStep], stage: kundgemacht },
   { name: 'a Kundmachung whose number the record does not give (Oberösterreich)', procedure: [rv, committee, plenary, { ...lgblStep, label: 'Kundmachung im Landesgesetzblatt' }], stage: { ...kundgemacht, detail: null, url: null } },
   { name: 'a Kundmachung the title search found', procedure: [lgblStep], stage: { ...kundgemacht, via: 'suche' }, enacted: { from: 'ris', by: 'landtag', decidedAt: null, route: null } },
+  { name: 'the same, while RIS does not answer for its way', procedure: null, stage: { ...kundgemacht, via: 'suche' }, wayUnread: true },
   { name: 'the same, and RIS names its Vorlage', procedure: [rv, plenary, lgblStep], stage: { ...kundgemacht, via: 'suche' }, enacted: { from: 'ris', by: 'landtag', decidedAt: '2026-05-20', route: { kind: 'vorlage', number: '1', url: null } } },
   { name: 'a search find beside a Vorlage of the Landtag\'s register (Steiermark)', procedure: [rv, lgblStep], stage: { ...kundgemacht, via: 'suche' } },
   { name: 'a search find RIS links to the Vorlage (Salzburg)', procedure: [rv, plenary, lgblStep], stage: { ...kundgemacht, via: 'suche', certainBy: 'vorlage' } },
@@ -37,8 +38,8 @@ const DRAFT_CASES: { name: string; procedure: LandProcedureStep[] | null; stage:
 ]
 
 describe('a Land draft page', () => {
-  it.each(DRAFT_CASES)('links a reached station into its own section: $name', ({ procedure, stage, enacted }) => {
-    const view = landStationView({ procedure, stage, enacted })
+  it.each(DRAFT_CASES)('links a reached station into its own section: $name', ({ procedure, stage, enacted, wayUnread }) => {
+    const view = landStationView({ procedure, stage, enacted, wayUnread })
     const anchors = landStationAnchors(view)
     for (const s of landStations(draft(stage), { steps: procedure, enacted })) {
       const reached = s.state === 'done' || s.state === 'current'

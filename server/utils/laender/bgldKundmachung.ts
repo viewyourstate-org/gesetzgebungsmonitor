@@ -27,6 +27,7 @@
  * filed as laws. RIS gives the day of the Kundmachung and the page of it.
  */
 import type { LandEnacted, LandLandtag, LandLawRoute, LandProcedureStep, LandStage } from '#shared/types'
+import { isOlderLgbl } from '#shared/utils/lgblCollections'
 import type { BgldEntry, BgldOutcome } from './burgenland'
 import { landDate } from './draftKind'
 import { isLawEntry, risLawRecord, routeOf } from './landLaws'
@@ -34,7 +35,7 @@ import { lawDecidedAt, matchLgbl, MONTHS, sameMatter, type LgblEntry } from './l
 
 /** What the reader lays onto a closed draft that carries the line. */
 export interface BgldStand {
-  /** `unknown`: the line is in a form not read, or names a number RIS should hold and does not (`RIS_FROM`). */
+  /** `unknown`: the line is in a form not read, or names a number RIS should hold and does not (`isOlderLgbl`). */
   stage: LandStage | 'unknown'
   /** Absent where the line was replaced: then nothing but the search's find is known. */
   enacted?: LandEnacted
@@ -51,15 +52,6 @@ export function bgldDecidedAt(e: LgblEntry): string | null {
   const m = DAY_IN_TITLE_RE.exec(e.titel.split(/,|\smit (?:der|dem|welcher)\s/u)[0]!)
   return m ? landDate(`${m[1]}. ${m[2]} ${m[3]}`) : null
 }
-
-/**
- * RIS's authentic Landesgesetzblätter of Burgenland begin with this year:
- * every one of the 714 numbers the archive names from it on is there
- * (26.12.2026). One RIS does not have is a misprint or newer than the index
- * held, and no proof that RIS lacks it. An earlier number without an entry
- * in the older collection is the Land's alone.
- */
-const RIS_FROM = 2015
 
 // `\b` knows ASCII letters only and never matches before „Ä".
 const AMENDS_RE = /(?<!\p{L})(?:geändert|Novelle|Änderung)(?!\p{L})/u
@@ -160,7 +152,10 @@ export function bgldStands(entries: readonly BgldEntry[], index: readonly LgblEn
   for (const { draft, outcome } of entries) {
     if (!outcome) continue
     const ris = outcome === 'unread' ? null : byNr.get(outcome.nr) ?? null
-    if (outcome === 'unread' || (!ris && Number(outcome.nr.slice(-4)) >= RIS_FROM)) {
+    /* RIS's authentic collection holds every one of the 714 numbers the archive names from its first year on (26.12.2026):
+     * one it does not have is a misprint or newer than the index held, and no proof that RIS lacks it. An earlier number
+     * without an entry in the older collection is the Land's alone. */
+    if (outcome === 'unread' || (!ris && !isOlderLgbl('bgld', outcome.nr))) {
       stands[draft.id] = NOT_READ
       continue
     }

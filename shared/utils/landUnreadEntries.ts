@@ -20,13 +20,15 @@ import { type ListGapPart, listGapOf, type ListGap } from './draftList/notes'
 export const landsNotWhole = (sources: readonly Pick<LandSourceState, 'land' | 'state' | 'unreadEntries'>[]): LandCode[] =>
   sources.filter((s) => s.state !== 'ok' || s.unreadEntries?.length).map((s) => s.land)
 
+/** „in Salzburg", but „im Burgenland" and „in der Steiermark". */
+const inLandDe = (land: LandCode): string => ({ bgld: 'im Burgenland', stmk: 'in der Steiermark' } as Partial<Record<LandCode, string>>)[land] ?? `in ${LAND_NAME[land]}`
+
 /** Up to this many entries are named by their titles; more are counted. */
 const NAMED = 3
 
 /** One state's entries as a gap's parts, without the lead word: each title the link to the Land's page of it. */
 function unreadEntriesParts(land: LandCode, entries: readonly LandUnreadEntry[]): ListGapPart[] {
-  const where = `in ${LAND_NAME[land]}`
-  const rest = `${where}, ${entries.length === 1 ? 'dessen Entwurf deshalb fehlen kann' : 'deren Entwürfe deshalb fehlen können'}.`
+  const rest = `${inLandDe(land)}, ${entries.length === 1 ? 'dessen Entwurf deshalb fehlen kann' : 'deren Entwürfe deshalb fehlen können'}.`
   if (entries.length > NAMED) return [{ text: `die Seiten von ${formatNumberDe(entries.length)} Gesetzesvorhaben ${rest}` }]
   return [
     { text: entries.length === 1 ? 'die Seite des Gesetzesvorhabens „' : 'die Seiten der Gesetzesvorhaben „' },
@@ -41,7 +43,7 @@ function unreadEntriesParts(land: LandCode, entries: readonly LandUnreadEntry[])
 const unreadArchiveParts = (land: LandCode, archive: LandUnreadEntry): ListGapPart[] => [
   { text: 'das ' },
   { text: archive.title, link: { href: archive.url, external: true } },
-  { text: ` in ${LAND_NAME[land]}, dessen Entwürfe deshalb fehlen können.` },
+  { text: ` ${inLandDe(land)}, dessen Entwürfe deshalb fehlen können.` },
 ]
 
 /** A gap per state: a page that did not answer is no page we could not read. An archive has one of its own. */

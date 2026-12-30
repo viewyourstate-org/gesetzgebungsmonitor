@@ -370,8 +370,10 @@ könnte.
 
 PALLAST führt sie: 82 Begutachtungen in der XVI. GP (`pallast-16-p`), 35 in der
 XV. (`pallast-15-p`), keine in der XIV. Zwei der XV. sind doppelt eingetragen;
-es bleiben 115, die erste vom 03.06.2008. Dieselbe Schnittstelle, dieselbe
-Lizenz (CC BY 4.0) wie die jüngeren. Der Monitor liest sie seither.
+es bleiben 115, die erste vom 03.06.2008. Dieselbe Schnittstelle wie bei den
+jüngeren, für die der Eintrag des Landtags auf data.gv.at CC BY 4.0 nennt; ob
+das für die Entwürfe der Landesregierung gilt, sagt er nicht. Der Monitor
+liest sie seither.
 
 **Beginn und Frist stehen nicht im Register,** nur im Begutachtungsschreiben,
 das den Dokumenten beiliegt. Jedes wurde gelesen und mit dem Ergebnis des

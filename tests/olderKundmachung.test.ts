@@ -1,4 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LandConsultation } from '#shared/types'
 import type { LgblEntry } from '../server/utils/laender/lgblSearch'
 
@@ -46,6 +49,7 @@ vi.mock('../server/utils/laender/texts/read', async (original) => ({
 }))
 
 const { resolveKundmachung } = await import('../server/utils/laender/texts/kundmachung')
+const { forgetLoadedVerdicts } = await import('../server/utils/laender/texts/kundmachungStore')
 
 const draft = {
   id: 'sbg-18286', land: 'sbg', kind: 'gesetz', title: TITLE, startedAt: '2013-05-01', deadline: null, url: '', documents: [], active: false,
@@ -56,7 +60,23 @@ const decide = async (of = draft) => {
   return { verdict: value && value !== 'widerlegt' ? [value.record.nr, value.certainBy, value.searched] : value, complete }
 }
 
+let stateDir: string
+let before: string | undefined
+/** As after a restart, on a disk that holds nothing. */
+const emptyDisk = () => {
+  if (stateDir) rmSync(stateDir, { recursive: true, force: true })
+  process.env.BM_STATE_DIR = stateDir = mkdtempSync(join(tmpdir(), 'bm-kundmachung-'))
+  forgetLoadedVerdicts()
+}
+afterEach(() => {
+  rmSync(stateDir, { recursive: true, force: true })
+  if (before === undefined) delete process.env.BM_STATE_DIR
+  else process.env.BM_STATE_DIR = before
+})
+
 beforeEach(() => {
+  before = process.env.BM_STATE_DIR
+  emptyDisk()
   readDraft.mockReset().mockImplementation(async () => ({ units: units.value, text: DRAFT_TEXT }))
   units.value = [{ heading: null, text: DRAFT_TEXT }]
   index.length = 0
@@ -87,6 +107,7 @@ describe('a Gesetz found in RIS\'s older collection', () => {
 
   it('is not refuted by other words alone: the Landtag can have rewritten the law', async () => {
     for (const text of [REWRITTEN, amends('66/2011') + REWRITTEN]) {
+      emptyDisk()
       texts.set('https://ris/LGBl. Nr. 92/2013.xml', text)
       expect(await decide()).toEqual({ verdict: null, complete: true })
     }
@@ -146,6 +167,7 @@ describe('a Landesgesetzblatt under a short title', () => {
     file('8/2014', '2014-01-30', 'Eigenanteils-Verordnung Magistrat', ALIKE)
     const magistrat = { ...missed, title: 'Verordnung über den Eigenanteil an den Fahrtkosten (Eigenanteils-Verordnung Magistrat)' }
     expect(await decide(magistrat)).toMatchObject({ verdict: ['LGBl. Nr. 8/2014', 'wortlaut', null] })
+    emptyDisk()
     file('94/2012', '2012-12-30', 'Eigenanteils-Verordung Magistrat', DRAFT_TEXT)
     expect(await decide(magistrat)).toEqual({ verdict: null, complete: true })
   })
@@ -161,5 +183,49 @@ describe('a Landesgesetzblatt under a short title', () => {
   it('is decided anew once the search answers: the answer without one is held under another key', () => {
     const key = keys.get('land-kundmachung') as (land: string, d: LandConsultation) => string
     expect(key('sbg', missed)).not.toBe(key('sbg', { ...missed, lgblSearch: 'nicht-abrufbar' }))
+  })
+})
+
+describe('a decision about a draft from before RIS\'s authentic Landesgesetzblätter', () => {
+  const xml = 'https://ris/LGBl. Nr. 92/2013.xml'
+  beforeEach(() => {
+    index.push(older('LGBl. Nr. 92/2013', '2013-11-29'))
+    texts.set(xml, DRAFT_TEXT)
+  })
+
+  it('is read once and stands after a restart, „undecided" too', async () => {
+    const found = await decide()
+    const none = { ...draft, id: 'sbg-1', title: 'Gesetz über etwas anderes', stage: undefined, lgblSearch: 'nicht-gefunden' } as LandConsultation
+    expect((await decide(none)).verdict).toBeNull()
+    index.length = 0
+    texts.clear()
+    readDraft.mockRejectedValue(new Error('asked again'))
+    for (const restarted of [false, true]) {
+      if (restarted) forgetLoadedVerdicts()
+      expect(await decide()).toEqual(found)
+      expect((await decide(none)).verdict).toBeNull()
+    }
+  })
+
+  it('is read anew where the draft or what the search found is another', async () => {
+    await decide()
+    readDraft.mockClear()
+    for (const other of [{ title: `${TITLE} (Novelle 2013)` }, { deadline: '2013-06-14' }, { documents: [{ title: 'Entwurf', url: 'https://land/neu.pdf' }] }, { stage: { ...(draft.stage as object), detail: 'LGBl. Nr. 93/2013' } }]) {
+      await decide({ ...draft, ...other } as LandConsultation)
+    }
+    expect(readDraft).toHaveBeenCalledTimes(3 + 1)
+  })
+
+  it('is not kept where a read failed, nor of a draft whose Landesgesetzblatt is an authentic one', async () => {
+    texts.clear()
+    expect((await decide()).complete).toBe(false)
+    texts.set(xml, DRAFT_TEXT)
+    expect((await decide()).verdict).toEqual(['LGBl. Nr. 92/2013', 'wortlaut', null])
+    index.push({ ...older('LGBl. Nr. 40/2015', '2015-06-03'), older: undefined, typ: 'Verordnung' })
+    const late = { ...draft, kind: 'verordnung', startedAt: '2015-01-02', stage: { ...(draft.stage as object), detail: 'LGBl. Nr. 40/2015', older: undefined } } as LandConsultation
+    readDraft.mockClear()
+    await decide(late)
+    await decide(late)
+    expect(readDraft).toHaveBeenCalledTimes(2)
   })
 })

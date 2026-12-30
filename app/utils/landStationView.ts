@@ -42,6 +42,8 @@ export interface LandStationInput {
    * Landtag.
    */
   enacted?: Pick<LandEnacted, 'by' | 'from'> | null
+  /** RIS did not answer for the way of a law the monitor found (`LandDraftDetail.wayUnread`): the Landtag passed it all the same. */
+  wayUnread?: boolean
   /**
    * Where the record comes from: `ris` for a law's record built from RIS's
    * fields, `land` for the Land's line under the draft, `project` for the
@@ -106,7 +108,7 @@ export function landStationView(input: LandStationInput): LandStationView {
      here; one it has as unknown says so there, with the way to look. */
   const railShowsStations = s !== null && !noLandtag && (s.via !== 'suche' || rvStep !== null)
   const reachedWithoutStep = !isLaw && !rvStep && railShowsStations
-  const landtagDecided = isLaw || (railShowsStations && (s.station === 'parlament' || s.station === 'bgbl'))
+  const landtagDecided = isLaw || !!input.wayUnread || (railShowsStations && (s.station === 'parlament' || s.station === 'bgbl'))
   return {
     rv: rvStep ? { step: rvStep } : reachedWithoutStep ? { step: null } : null,
     // What the Landtag did past the Vorlage's arrival and the Kundmachung, or that it decided.

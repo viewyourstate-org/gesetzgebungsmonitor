@@ -116,6 +116,17 @@ export function landtagRegisterAddress(land: LandCode): SourceAddress {
   return a.landtag ?? a.drafts
 }
 
+/**
+ * Where a reader looks for a Regierungsvorlage the monitor does not have:
+ * the Landtag's register, in Steiermark all of PALLAST, whose `drafts`
+ * address lists the Begutachtungen alone. Null for Kärnten, whose Landtag
+ * keeps no register (`docs/research/landtagsregister.md`).
+ */
+export function landtagSearchAddress(land: LandCode): SourceAddress | null {
+  const a: LandAddresses = LAND_ADDRESSES[land]
+  return land === 'stmk' ? { label: a.drafts.label, href: 'https://pallast2.stmk.gv.at/pallast-p/pub/documents' } : a.landtag ?? null
+}
+
 /** The EU's sources, under the names of their entries on `/quellen` (moved there from its template, 05.12.2026). */
 export const EU_ADDRESSES = {
   portal: { label: 'Portal „Ihre Meinung zählt“', href: 'https://ec.europa.eu/info/law/better-regulation/have-your-say_de' },

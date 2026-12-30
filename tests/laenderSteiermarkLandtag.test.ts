@@ -522,6 +522,11 @@ describe('the chain on the draft\'s page', () => {
     expect(chain.gap).toBeNull()
   })
 
+  it('marks one of RIS\'s older collection, whose text nothing is compared with', () => {
+    const chain = stmkChainOf(found(), rows(), beschluss1409(), [{ ...INDEX[0]!, older: true }], STMK_PERIODS, lawDecidedAt)
+    expect(chain.stage).toMatchObject({ detail: 'LGBl. Nr. 70/2026', certainBy: 'beschluss', older: true })
+  })
+
   it('takes no Landesgesetzblatt of another day or another law, and says the index unread', () => {
     expect(lgblOfBeschluss('2026-07-08', vorlage1409().title, INDEX, lawDecidedAt)).toBeNull()
     expect(lgblOfBeschluss('2026-07-07', vorlage363().title, INDEX, lawDecidedAt)).toBeNull()
@@ -569,7 +574,7 @@ describe('the chain on the draft\'s page', () => {
     expect(stmkChainOf(find, undefined, undefined, null, STMK_PERIODS, lawDecidedAt).gap).toEqual({
       station: 'rv',
       kind: 'notSearched',
-      text: 'Nicht lesbar: Wann die Begutachtung dieses Entwurfs begann, kann der Monitor nicht lesen; ohne diesen Tag sucht er die Regierungsvorlage nicht.',
+      text: 'Nicht im Monitor: die Regierungsvorlage. Der Monitor sucht sie ab dem Tag, an dem die Begutachtung begann, und kennt ihn bei diesem Entwurf nicht.',
     })
   })
 

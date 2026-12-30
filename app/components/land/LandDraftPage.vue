@@ -141,7 +141,7 @@ const tguDocument = computed(() => landTguDocument(draft.value?.documents ?? [])
    row holds that gap (12.12.2026, `landDraftFacts.ts`). */
 const TGU_ROW: Fact[] = [{ key: 'tgu', title: 'Textgegenüberstellung des Landes' }]
 const tguGap = computed(() => (draft.value ? landTguGap(draft.value) : null))
-/** Where the documents stand when the monitor may not read them (`documentsElsewhere`): the row the Stellungnahmen use. */
+/** Where the documents stand when the monitor may not read them (`documentsElsewhere`), or why they are not there (`documentsGap`): the row the Stellungnahmen use. */
 const DOCUMENTS_ELSEWHERE_ROW: Fact[] = [{ key: 'veroeffentlicht', title: 'Veröffentlichung' }]
 
 /* The span of a reckoned Frist, as the Land's letter writes it. */
@@ -173,10 +173,14 @@ const gapsOf = (rows: readonly Pick<LandGapRow, 'key' | 'gap'>[]) => rows.flatMa
 const fristFactGaps = computed(() => gapsOf(fristFacts.value))
 const fristGaps = computed(() => gapsOf(fristGapRows.value ?? []))
 /* Where the Frist and the remark were read: the draft's own page. Oberösterreich's Verordnungsentwürfe have none,
-   their `url` is the PDF, and both stand on the Land's list or its archive's page of a year (`listUrl`). */
-const fristSource = computed(() => (props.land === 'ooe' && draft.value?.kind === 'verordnung'
-  ? { href: data.value!.listUrl, label: 'Liste des Landes' }
-  : { href: draft.value?.url ?? '', label: 'Entwurf beim Land' }))
+   their `url` is the PDF, and both stand on the Land's list or its archive's page of a year (`listUrl`); Steiermark's
+   of before June 2015 in its cover letter (`fristDocument`). */
+const fristSource = computed(() => {
+  if (data.value?.fristDocument) return { href: data.value.fristDocument, label: 'Begutachtungsschreiben' }
+  return props.land === 'ooe' && draft.value?.kind === 'verordnung'
+    ? { href: data.value!.listUrl, label: 'Liste des Landes' }
+    : { href: draft.value?.url ?? '', label: 'Entwurf beim Land' }
+})
 /* Its credit line only beside a fact the Land gives, as under the other frames; a frame of gaps alone has no source to name. */
 const fristGapSourced = computed(() => (fristGapRows.value ?? []).some((r) => !r.gap))
 
@@ -212,6 +216,7 @@ const stationView = computed(() => landStationView({
   stage: draft.value?.stage,
   stageGap: draft.value?.stageGap,
   enacted: data.value?.enacted,
+  wayUnread: data.value?.wayUnread,
   recordFrom: data.value?.procedureFrom,
 }))
 /* What RIS says of a law whose Landesgesetzblatt is known, where no record of the Landtag does: how it came to the Landtag. */
@@ -405,8 +410,9 @@ useDetailShareImage(() => (draft.value ? { path: landDraftPath(props.land, draft
         <!-- Not where the documents stand at a place the monitor may not
              read (`documentsElsewhere`, Tirol since 15.12.2026): there
              „Dokumente" names that place, and a row here would blame a
-             reading that never happened. -->
-        <PageSubsection v-else-if="amends && !detail.documentsElsewhere" id="gegenueberstellung" heading="Was ändert der Entwurf?">
+             reading that never happened. Nor where the Land's page of them
+             shows an error (`documentsGap`). -->
+        <PageSubsection v-else-if="amends && !detail.documentsElsewhere && !detail.documentsGap" id="gegenueberstellung" heading="Was ändert der Entwurf?">
           <!-- Found or not, the row of the frame: where it is not found, its
                value is the gap (12.12.2026). -->
           <FactList :facts="TGU_ROW">
@@ -418,7 +424,7 @@ useDetailShareImage(() => (draft.value ? { path: landDraftPath(props.land, draft
         </PageSubsection>
         <!-- The Land's reasons, after what the draft changes — the order of
              the Ministerialentwurf's page. -->
-        <LandExplanationsSection v-if="!detail.documentsElsewhere" :land="land" :number="number" />
+        <LandExplanationsSection v-if="!detail.documentsElsewhere && !detail.documentsGap" :land="land" :number="number" />
         <!-- Named like the Dokumente of the other draft pages, and OPEN
              where they fold (22.10.2026): there the documents follow the
              comparison and the Erläuterungen, here they are the only way
@@ -429,9 +435,10 @@ useDetailShareImage(() => (draft.value ? { path: landDraftPath(props.land, draft
                in the place of the list where the monitor may not read them
                (`documentsElsewhere`, Tirol, 15.12.2026; ui.md, „What exists
                elsewhere is a row of the facts frame"). -->
-          <FactList v-if="detail.documentsElsewhere" :facts="DOCUMENTS_ELSEWHERE_ROW">
+          <FactList v-if="detail.documentsElsewhere || detail.documentsGap" :facts="DOCUMENTS_ELSEWHERE_ROW">
             <template #value-veroeffentlicht>
-              <p>{{ detail.documentsElsewhere.before }}<ExternalLink :href="detail.documentsElsewhere.href" class="link-inline">{{ detail.documentsElsewhere.label }}</ExternalLink>{{ detail.documentsElsewhere.after }}</p>
+              <GapNote v-if="detail.documentsGap" :text="detail.documentsGap" />
+              <p v-else-if="detail.documentsElsewhere">{{ detail.documentsElsewhere.before }}<ExternalLink :href="detail.documentsElsewhere.href" class="link-inline">{{ detail.documentsElsewhere.label }}</ExternalLink>{{ detail.documentsElsewhere.after }}</p>
             </template>
           </FactList>
           <template v-else>
@@ -555,6 +562,7 @@ useDetailShareImage(() => (draft.value ? { path: landDraftPath(props.land, draft
         :cite-as="citeAs"
         :frist="{ startedAt: detail.draft.startedAt, deadline: detail.draft.deadline }"
         :enacted="detail.enacted"
+        :way-unread="detail.wayUnread"
         :further-laws="detail.draft.furtherLaws"
         :lgbl-search="detail.draft.lgblSearch"
         :law="enactedLaw"

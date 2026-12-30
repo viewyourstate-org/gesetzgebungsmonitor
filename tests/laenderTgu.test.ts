@@ -377,6 +377,13 @@ describe('strikesOmitted — an omission of the new side is no deletion (29.12.2
     expect(strikesOmitted(unit({ type: 'equal', text: 'Organe und Gliederung' }, organs, { type: 'inserted', text: '...' }, { type: 'equal', text: '(3) Mitglieder' }))).toBe(true)
     expect(strikesOmitted(unit({ type: 'inserted', text: '(1) bis (2) […]' }, organs))).toBe(true)
   })
+  it('reads dotted lines before a word at once', () => {
+    const dotted = Array.from({ length: 12 }, (_, i) => `(${i + 1}) ........`).join(' ')
+    const t0 = performance.now()
+    expect(strikesOmitted(unit(organs, { type: 'inserted', text: `${dotted} Neu` }))).toBe(false)
+    expect(performance.now() - t0).toBeLessThan(100)
+    expect(strikesOmitted(unit(organs, { type: 'inserted', text: dotted }))).toBe(true)
+  })
   it('leaves a true deletion, an open Landesgesetzblatt number and a mark on both sides', () => {
     expect(strikesOmitted(unit(organs, { type: 'inserted', text: 'Die Kammer hat Organe. …' }))).toBe(false)
     expect(strikesOmitted(unit({ type: 'removed', text: '94/2005' }, { type: 'inserted', text: '[…]' }))).toBe(false)

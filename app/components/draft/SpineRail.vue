@@ -67,7 +67,8 @@
  * („In 3 Entwürfen der Länder ausgeführt →" lands in „Ausführung durch die
  * Länder", `BgblLaenderBlock`; `Station.followUp`). The links out are a
  * station whose record exists only at the source, a Verordnung's
- * Kundmachung in RIS (`Station.source`), and a motion's Begutachtung, which
+ * Kundmachung in RIS or a Vorlage in the Landtag's register
+ * (`Station.source`), and a motion's Begutachtung, which
  * happened on the pages of the drafts it carries or of the item it relates
  * to (`Station.followUp`, 22.12.2026; docs/decisions/ui.md, „Five
  * stations").

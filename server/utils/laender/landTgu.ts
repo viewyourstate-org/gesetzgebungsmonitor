@@ -1003,8 +1003,12 @@ export function withMarkedOmissions(text: string): string {
 /** A stretch shorter than this proves nothing either way. */
 const MIN_STRETCH_WORDS = 6
 
-/** Nothing but an omission: the mark, and the designations it stands for — „...", „(2) …", „bis (5) […]". */
-const ONLY_OMITTED_RE = /^(?:\(?\d{0,3}[a-z]?[.)]|bis|und|[[\]\s]|…|\.{3,})+$/u
+/**
+ * Nothing but an omission: the mark, and the designations it stands for —
+ * „...", „(2) …", „bis (5) […]". No character can be read in two ways: where
+ * a dot could, five dotted lines before a word took 1.5 seconds.
+ */
+const ONLY_OMITTED_RE = /^(?:\d{1,3}[a-z]?[.)]|[a-z][.)]|bis|und|[[\]()\s…]|\.+(?!\.))+$/u
 
 /**
  * Whether a § shown as changed strikes what its new side only leaves out

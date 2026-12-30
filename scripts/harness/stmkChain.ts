@@ -12,8 +12,10 @@
  * the searches for Begutachtungen and Vorlagen, the answer of every
  * Begutachtung and of every Vorlage whose title names a law
  * (`isLawVorlageRow`), and for a draft of the two oldest archives its cover
- * letter, which dates it (`stmkLetterDays`; `letters/<GP>-<ref>.pdf`) — some
- * 1,000 requests, one every ten seconds
+ * letter, which dates it (`stmkLetterDays`). Of the letter only its two days
+ * are kept (`letter-<GP>-<ref>.json`), as in production, so after a change to
+ * `stmkLetterDays` these files are deleted and the letters asked for again.
+ * Some 1,000 requests, one every ten seconds
  * (`STMK_PACER`'s pace), through `scripts/lib/http.ts`. Each answer lands in
  * the cache directory (default `$HARNESS_CACHE/stmk-chain`, `.harness-cache`
  * when unset) as it comes, and nothing on disk is asked again: a run broken
@@ -56,7 +58,7 @@ import { argPair } from '../lib/args'
 import { getJson } from '../lib/http'
 import { draftKindOfTitle } from '../../server/utils/laender/draftKind'
 import { STMK_INDEX_PERIODS, STMK_PERIODS, droppedConnection, parseStmkDraft, stmkAttachmentBytes, stmkAttachmentUrl, stmkDetailUrl, stmkIndexOf, stmkLetterOf, stmkSearchBody, stmkSearchUrl, type StmkIndexName, type StmkLandtagType, type StmkPeriod } from '../../server/utils/laender/steiermark'
-import { stmkLetterDays } from '../../server/utils/laender/stmkLetter'
+import { stmkLetterDays, type StmkLetterDays } from '../../server/utils/laender/stmkLetter'
 import { pagesOfBytes } from '../../server/utils/laender/texts/read'
 import {
   parseStmkEntwurf,
@@ -92,20 +94,20 @@ async function cached(file: string, ask: () => Promise<unknown>): Promise<unknow
   const path = join(cache, file)
   if (!existsSync(path) && seed && existsSync(join(seed, file))) copyFileSync(join(seed, file), path)
   if (existsSync(path)) return JSON.parse(readFileSync(path, 'utf8')) as unknown
-  return paced(file, ask, (answer) => writeFileSync(path, JSON.stringify(answer)))
+  const answer = await paced(file, ask)
+  writeFileSync(path, JSON.stringify(answer))
+  return answer
 }
 
-/** One request at PALLAST's pace, its answer kept by `keep`. */
-async function paced(file: string, ask: () => Promise<unknown>, keep: (answer: unknown) => void): Promise<unknown> {
+/** One request at PALLAST's pace. */
+async function paced(file: string, ask: () => Promise<unknown>): Promise<unknown> {
   if (asked >= maxRequests) throw new NotFetched(file)
   const wait = last + PACE_MS - Date.now()
   if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait))
   asked++
   last = Date.now()
   try {
-    const answer = await ask()
-    keep(answer)
-    return answer
+    return await ask()
   } catch (err) {
     // A block is PALLAST's word: no further request, from this run or the next minutes'.
     if (err instanceof UpstreamHttpError && err.status === 403) {
@@ -139,12 +141,12 @@ async function letterDay(period: StmkPeriod, ref: string): Promise<string | null
   const json = await record(period, ref)
   const letter = stmkLetterOf(json)
   if (!letter) return null
-  const path = join(cache, 'letters', `${period.gp}-${ref}.pdf`)
-  if (!existsSync(path)) await paced(path, () => withResets(() => getJson(stmkAttachmentUrl(ref, letter.uuid, period), opts)), (answer) => writeFileSync(path, stmkAttachmentBytes(answer).bytes))
-  const days = stmkLetterDays((await pagesOfBytes(new Uint8Array(readFileSync(path)))).join('\n'), { ...parseStmkEntwurf(json, ref, period), filedAt: parseStmkDraft(json, ref, period)?.draft.placedAt ?? null })
+  const days = await cached(`letter-${period.gp}-${ref}.json`, () => withResets(async () => {
+    const { bytes } = stmkAttachmentBytes(await getJson(stmkAttachmentUrl(ref, letter.uuid, period), opts))
+    return stmkLetterDays((await pagesOfBytes(bytes)).join('\n'), { ...parseStmkEntwurf(json, ref, period), filedAt: parseStmkDraft(json, ref, period)?.draft.placedAt ?? null })
+  })) as StmkLetterDays
   return days.startedAt ?? days.deadline
 }
-mkdirSync(join(cache, 'letters'), { recursive: true })
 
 const reads: StmkLandtagReads = {
   rows: async (period, type) => stmkLandtagRowsOf(await search(period, type), type, period),
