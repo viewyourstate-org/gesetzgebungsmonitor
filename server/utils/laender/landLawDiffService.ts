@@ -148,7 +148,7 @@ export function compareReadTexts(from: LandTextStation, to: LandTextStation, rea
   if (!overall.unchanged && !overall.changed) return unavailable(from, to, NOTHING_PAIRS, docs)
   const { units: settled, withheld, unread } = settleAnnounced(all, x, y)
   // Only towards the Landesgesetzblatt: the Vorlage's Begründung is joined to each instruction by its number.
-  const units = pairOtherTexts(to === 'lgbl' ? joinSplitInstructions(settled) : settled)
+  const units = pairOtherTexts(to === 'lgbl' ? joinSplitInstructions(settled) : settled, { paraHeadings: 'lines' })
   const s = summarizeDiff(units)
   // Pages inside either PDF without text: what stood on them reads as removed or new (`textlessPages`);
   // and pages a reader cut after the text's end (`ReadText.droppedPages`, `withoutCertification`).

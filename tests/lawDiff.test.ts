@@ -1413,7 +1413,25 @@ describe('a § heading both texts print and print differently', () => {
     expect(changesOf(u).inserted).not.toHaveProperty('headingSegments')
   })
 
-  it('stays out of the comparison the Länder run', () => {
+  it('does not take the heading of a § the later text dropped for part of the next one\'s (251/ME XXVII, 2455 d.B. § 2)', () => {
+    const first = doc('Unmittelbare Bundesvollziehung', 'Die Angelegenheiten dieses Gesetzes können von Bundesbehörden besorgt werden.', '1')
+    const goal = (heading: string) => doc(heading, 'Ziel dieses Gesetzes ist eine sichere Versorgung mit Gas.', '2')
+    const under = (heading: string) => diffLawPackage([...first, ...goal('Ziel')], goal(heading)).units.find((u) => u.id === '§2')
+    expect(under('Unmittelbare Bundesvollziehung Ziel')).toMatchObject({ change: 'unchanged' })
+    expect(under('Oberstes Ziel')).toMatchObject({ change: 'changed' })
+  })
+
+  it('is a changed § out of a PDF\'s lines too, but for a § 1 of whose heading one text has only the end', () => {
+    const lines = (from: string, to: string, id?: string) => diffLawUnits(doc(from, undefined, id), doc(to, undefined, id), { paraHeadings: 'lines' })[0]
+    expect(lines('ab dem 1. Jänner 2025', 'Monatsentgelt der Gemeindevertragsbediensteten ab dem 1. Jänner 2025', '1')).toMatchObject({ change: 'unchanged' })
+    expect(lines('Geltungsbereich', 'Räumlicher Geltungsbereich')).toMatchObject({ change: 'changed' })
+    expect(lines('Geltungsbereich', 'Anwendungsbereich', '1')).toMatchObject({ change: 'changed' })
+    expect(lines('Andere Rechtsvorschriften', 'Anwendbarkeit des AVG')).toMatchObject({ change: 'changed', heading: 'Anwendbarkeit des AVG' })
+    expect(lines('Prüfungszeugnis', 'Zeugnis')).toMatchObject({ change: 'changed' })
+    expect(lines('Inkrafttreten', 'Inkrafttreten, Außerkrafttreten')).toMatchObject({ change: 'changed' })
+  })
+
+  it('stays out where the heading is carried apart', () => {
     expect(diffLawUnits(doc('Stillende Mütter'), doc('Beschäftigungsverbote für stillende Mütter'))[0]).toMatchObject({ change: 'unchanged' })
   })
 })

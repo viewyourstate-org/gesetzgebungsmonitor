@@ -679,12 +679,18 @@ function removedUnit(u: LawUnit, articles: ReadonlyMap<string | null, string | n
 /** What a comparison of units may do beyond the word diff's own options. */
 export interface UnitDiffOptions extends DiffOptions {
   /**
-   * Compare the § headings too (`headingDiff`). For the Bund's stations, whose
-   * documents set a § heading in a class of its own; the Länder's drafts come
-   * out of a PDF's lines and their Textgegenüberstellungen carry the heading
-   * apart (`landTgu.ts`).
+   * Compare the § headings too (`headingDiff`), and where they come from:
+   * `class`, a document that sets a § heading in a class of its own (the
+   * Bund's stations); `lines`, the lines above the § of a Land's PDF. Left out
+   * where the heading is carried apart (`landTgu.ts`).
    */
-  paraHeadings?: boolean
+  paraHeadings?: 'class' | 'lines'
+}
+
+/** What stands before the shorter heading where the longer one ends in it whole („Ziel" in „Unmittelbare Bundesvollziehung Ziel"), or null. */
+function headingInFront(a: string, b: string): string | null {
+  const [short, long] = [normalizeText(a), normalizeText(b)].sort((x, y) => x.length - y.length) as [string, string]
+  return long.endsWith(` ${short}`) ? long.slice(0, -short.length).trim() : null
 }
 
 /**
@@ -698,10 +704,21 @@ export interface UnitDiffOptions extends DiffOptions {
  * Only where both texts have one. A heading only one text gives its § is as
  * often a heading the other sets in another class (XXVI 76/ME § 75, XXVII
  * 4095/A § 1), and that is no change of the law.
+ *
+ * Nor is more in front of the same heading, where it is not this §'s:
+ *  - the heading of a § the other text alone has (`oneSided`). The Beschluss
+ *    on 251/ME XXVII dropped § 1 and left its heading „Unmittelbare
+ *    Bundesvollziehung" standing above „Ziel", the heading of § 2;
+ *  - out of a PDF's lines at § 1, whatever it is. No end of a sentence parts
+ *    the enacting words above it from a title set there, and of one over two
+ *    lines the reader has the second alone: „ab dem 1. Jänner 2025"
+ *    (Salzburg 31402). All four such headings of 2,002 comparisons are a § 1's.
  */
-function headingDiff(from: LawUnit, to: LawUnit): LawDiffSegment[] | null {
+function headingDiff(from: LawUnit, to: LawUnit, by: NonNullable<UnitDiffOptions['paraHeadings']>, oneSided: ReadonlySet<string>): LawDiffSegment[] | null {
   if (isInstruction(from) || isInstruction(to) || !from.heading || !to.heading) return null
   if (compareKey(from.heading) === compareKey(to.heading)) return null
+  const inFront = headingInFront(from.heading, to.heading)
+  if (inFront !== null && ((by === 'lines' && to.id === '§1') || oneSided.has(compareKey(inFront)))) return null
   return diffTokens(from.heading, to.heading).segments
 }
 
@@ -717,6 +734,7 @@ export function diffLawUnits(from: readonly LawUnit[], to: readonly LawUnit[], w
   const renumbered = renumberingOf(pairs.map((p) => ({ fromId: p.from.id, toId: p.to.id, article: p.to.article })))
   const removedSet = new Set(onlyFrom)
   const insertedSet = new Set(onlyTo)
+  const headingsOneSided = new Set([...onlyFrom, ...onlyTo].flatMap((u) => (u.heading && !isInstruction(u) ? [compareKey(u.heading)] : [])))
   const out: LawDiffUnit[] = []
   let fromCursor = 0
   // The position of every earlier unit, looked up once instead of scanned per
@@ -741,7 +759,7 @@ export function diffLawUnits(from: readonly LawUnit[], to: readonly LawUnit[], w
     const m = toPartner.get(r)!
     flushRemovedBefore(m)
     const sameText = compareKey(m.text) === compareKey(r.text)
-    const headingSegments = words.paraHeadings ? headingDiff(m, r) : null
+    const headingSegments = words.paraHeadings ? headingDiff(m, r, words.paraHeadings, headingsOneSided) : null
     if (sameText && !headingSegments) {
       out.push(toUnit('unchanged', m, r, null))
       continue
@@ -863,7 +881,7 @@ export function diffLawPackage(
   to: readonly LawUnit[],
   { keepAddedLaws = false, keepDroppedLaws = false, beyondCeiling = false }: { keepAddedLaws?: boolean; keepDroppedLaws?: boolean; beyondCeiling?: boolean } = {},
 ): LawPackageDiff {
-  const words: UnitDiffOptions = { beyondCeiling, paraHeadings: true }
+  const words: UnitDiffOptions = { beyondCeiling, paraHeadings: 'class' }
   const map = pairArticles(from, to)
   if (map.size === 0) return { units: diffAtSamePlace(from, to, words), lawsOnlyInTo: [], lawsOnlyInFrom: [], addedLaws: [], droppedLaws: [], unpaired: from.length > 0 && to.length > 0 }
   const pairedFrom = new Set(map.keys())
@@ -1212,6 +1230,7 @@ function pairAtPlace(units: readonly LawDiffUnit[], placeOf: (u: LawDiffUnit) =>
 function otherTextAt(r: LawDiffUnit, i: LawDiffUnit, { paraHeadings }: UnitDiffOptions): LawDiffUnit {
   // Each § heading stands whole like its text, no word of it marked (`headingDiff`).
   const headings = paraHeadings && !isInstructionId(i.id) && r.heading && i.heading && compareKey(r.heading) !== compareKey(i.heading)
+    && !(paraHeadings === 'lines' && i.id === '§1' && headingInFront(r.heading, i.heading) !== null)
     ? [{ type: 'removed' as const, text: r.heading }, { type: 'inserted' as const, text: i.heading }]
     : null
   return {

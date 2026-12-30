@@ -234,7 +234,7 @@ export function diffLandDraft(draftAsRead: LawUnit[], kundmachungAsRead: LawUnit
   // the ceiling, 17 changed units of the cached station pairs stood unmarked
   // under „Texte dieser Länge …", and a fault set into one went unmarked
   // too (`landStations.ts`, fault injection). Cost: at most 70 ms a pair.
-  const words = { beyondCeiling: true }
+  const words = { beyondCeiling: true, paraHeadings: 'lines' } as const
   const result = pairAtAgreeingPlace(diffAtSamePlace(from, to, words), words)
   const unmark = (s: string | null | undefined) => (s == null ? s : s.replace(PAIR_MARK_RE, ''))
   return result.map((u) => ({ ...u, article: unmark(u.article) ?? null, ...(u.fromArticle ? { fromArticle: unmark(u.fromArticle)! } : {}) }))
