@@ -251,6 +251,16 @@ describe('colourTguReading: Vorarlberg’s Kunsttext', () => {
     }
   })
 
+  it('leaves out the head RIS prints on every page of a law', () => {
+    // L-DBR § 48 (stmk-17-d0167728), marked in RIS's own print: „Landesrecht Steiermark" stood in the § that runs over the page's end.
+    const pages = [
+      page(line(415, 800, 'Landesrecht Steiermark'), line(276, 700, 'Baugesetz'), line(LEFT, 685, 'LGBl.Nr. 52/2001'), line(CENTRE, 640, '§ 3'), line(105, 625, '(1) Die Frist beträgt')),
+      page(line(415, 800, 'Landesrecht Steiermark'), line(LEFT, 780, del('zehn'), ins('vierzehn'), ' Tage. Das Landesrecht Steiermark kennt keine andere.'), ...body(768)),
+    ]
+    const [three] = colourTguReading(pages, []).paragraphs
+    expect(three!.old.join(' ')).toContain('(1) Die Frist beträgt zehn Tage. Das Landesrecht Steiermark kennt keine andere.')
+  })
+
   it('reads „[…]" alone on its line as the „…" of a § printed with omissions', () => {
     const p = page(line(276, 700, 'Baugesetz'), line(LEFT, 685, 'LGBl.Nr. 52/2001'), line(CENTRE, 640, '§ 3'), line(105, 625, '[…]'), line(105, 613, '(2) Die Frist beträgt ', del('zehn'), ins('vierzehn'), ' Tage.'), ...body(601))
     expect(colourTguReading([p], []).paragraphs[0]!.old[0]).toBe('…')

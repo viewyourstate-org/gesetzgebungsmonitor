@@ -171,8 +171,13 @@ export function formMarker(form: DocumentForm): Marker {
 const PAGE_FOOT_RE = /^Seite\s+\d+\s+von\s+\d+$/
 /** The page's number without the word: „2" (Vorarlberg), „12 von 60" (Steiermark). */
 const PAGE_NUMBER_RE = /^(\d{1,4})(?:\s+von\s+\d{1,4})?$/
-/** The document's title and Vorarlberg's „Entwurf – Stand: 6.11.2026" over it. */
-const HEAD_RE = /^(?:Textgegenüberstellung\b|Entwurf\s*[-–]\s*Stand:)/
+/**
+ * The document's title and Vorarlberg's „Entwurf – Stand: 6.11.2026" over it;
+ * and „Landesrecht Steiermark" on every page of a document marked in RIS's
+ * own print of the law, which stood inside each § that runs over a page's
+ * end (L-DBR, stmk-17-d0167728).
+ */
+const HEAD_RE = /^(?:Textgegenüberstellung\b|Entwurf\s*[-–]\s*Stand:|Landesrecht\s+\p{Lu}[\p{L}-]+$)/u
 /** Vorarlberg's note under a §: „*) Fassung LGBl.Nr. 44/2007, 11/2014, …". */
 const FASSUNG_NOTE_RE = /^\*\)\s*Fassung\b/
 /** A line that only goes on with a list of Landesgesetzblätter: „12/2014, 17/2014, …", „Nr. 54/2015, …", „und Nr. xx/2027". */
