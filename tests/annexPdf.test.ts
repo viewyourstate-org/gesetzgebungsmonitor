@@ -1191,6 +1191,41 @@ describe('what looks like a provision but is not', () => {
     expect(rows[1]!.proposed).toBe('Artikel 11. (1) Der Bund regelt nach Art. 14a. Abs. 2 und gemäß Art. 15. das Wohnungswesen und die Pflege.')
   })
 
+  // The Versorgungssicherungsgesetz's constitutional clause (RIS 9E5072AC),
+  // the EGVG's Artikel (0E198F25, a draft of December 2026), Salzburg's
+  // Landes-Verfassungsgesetz (35597): each stood in the front matter.
+  it('opens an Artikel that is a provision itself, and not the draft\'s own', () => {
+    const articles = draft({ n: '1', title: 'Änderung des Preisgesetzes 1992' }, { n: '2', title: 'Änderung des Einführungsgesetzes' })
+    const parsed = parseAnnexPdf([headerPage(), pageOf([
+      { x: 300, y: 760, width: 260, text: 'Artikel 1' },
+      { x: 300, y: 746, width: 260, text: '(Verfassungsbestimmung)' },
+      { x: 300, y: 732, width: 260, text: 'Änderung des Preisgesetzes 1992' },
+      ...page([
+        { y: 710, left: 'Artikel I', right: 'Artikel I' },
+        { y: 696, left: '(Verfassungsbestimmung)', right: '(Verfassungsbestimmung)' },
+        { y: 682, left: '(1) Das gilt bis 31. Dezember 2026.', right: '(1) Das gilt bis 31. Dezember 2036.' },
+        { y: 668, left: 'Artikel II', right: 'Artikel II' },
+        { y: 654, left: 'Preisbestimmung', right: 'Preisbestimmung' },
+        { y: 640, left: '§ 1. (1) Der Minister bestimmt den Preis.', right: '§ 1. (1) Der Minister bestimmt den Preis.' },
+      ]).items,
+      { x: 300, y: 600, width: 260, text: 'Artikel 2' },
+      { x: 300, y: 586, width: 260, text: 'Änderung des Einführungsgesetzes' },
+      ...page([
+        { y: 560, left: 'Artikel V', right: 'Artikel V' },
+        { y: 546, left: '(1) bis (9) ...', right: '(1) bis (9) ...' },
+        { y: 532, right: '(10) Art. I tritt mit 1. Jänner in Kraft.' },
+      ]).items,
+    ])], articles)
+    expect(parsed.refusal).toBeNull()
+    expect(parsed.rows.filter((r) => r.kind === 'pair').map((r) => [r.law, r.gld, r.change])).toEqual([
+      ['Änderung des Preisgesetzes 1992', 'Artikel I', 'changed'],
+      ['Änderung des Preisgesetzes 1992', '§ 1.', 'unchanged'],
+      ['Änderung des Einführungsgesetzes', 'Artikel V', 'changed'],
+    ])
+    expect(parsed.frontMatterDiffers).toEqual([])
+    expect(parsed.rows.find((r) => r.gld === 'Artikel I')!.proposed).toBe('Artikel I (Verfassungsbestimmung) (1) Das gilt bis 31. Dezember 2036.')
+  })
+
   // BWG § 19a (RIS 70112EBB): „… keine qualifizierte Zweigstelle eines
   // ausländischen Kreditinstituts gemäß" over „§ 19b.". The citation opened
   // a § 19b, and § 19a ended at „gemäß" without its Abs. 2 and 3.
@@ -2184,8 +2219,9 @@ describe('front matter that differs between the columns (19.11.2026, audit A3)',
   const front = (lines: { y: number; left?: string; right?: string }[], articles: DraftArticle[] = ONE_LAW) =>
     parseAnnexPdf([headerPage(), page([...lines, body])], articles).frontMatterDiffers
 
-  // The Versorgungssicherungsgesetz (RIS 9E5072AC): its Art. I opens no unit,
-  // and „31. Dezember 2026" → „2036" was in no row and on no page.
+  // The Versorgungssicherungsgesetz (RIS 9E5072AC): „31. Dezember 2026" →
+  // „2036" was in no row and on no page. Its „Artikel I" on a line of its own
+  // is a row since 30.12.2026 („opens an Artikel that is a provision itself").
   it('names the law whose text before the first § differs', () => {
     expect(front([
       { y: 700, left: 'Artikel I (Verfassungsbestimmung)', right: 'Artikel I (Verfassungsbestimmung)' },

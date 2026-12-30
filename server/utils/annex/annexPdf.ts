@@ -838,6 +838,24 @@ const ARTICLES_ELIDED_RE = /^\s+(?:bis|und)\s+\d+[a-z]*\.\s*(?:\.\.\.|…)$/
 /** "Artikel 3" with nothing else on the line. */
 const BARE_ARTICLE_RE = /^Artikel\s+(?:[Xx]?\d+[a-z]?|[IVXL]+)$/
 
+const ARTICLE_ALONE_RE = /^(Artikel\s+(?:\d+[a-z]?|[IVXL]+)\.?)$/
+/**
+ * „Artikel I" alone on its line, over „(1)": an Artikel that is a provision
+ * itself, not the draft's Artikel, whose line below names a law. The
+ * Versorgungssicherungsgesetz, the Lebensmittelbewirtschaftungsgesetz and the
+ * Preisgesetz keep their constitutional clause so („Artikel I
+ * (Verfassungsbestimmung) (1) Die Erlassung und Aufhebung …"), and the EGVG
+ * its whole text. Read as the draft's, each was front matter: the ten more
+ * years a draft of 2026 gives the Versorgungssicherungsgesetz (RIS 9E5072AC),
+ * the scope the EGVG changes (0E198F25), were in no row. `below` are the
+ * column's next lines.
+ */
+function articleOverAbsatz(text: string, below: readonly string[]): RegExpExecArray | null {
+  const marker = ARTICLE_ALONE_RE.exec(text.trim())
+  const next = below[0]?.trim() === '(Verfassungsbestimmung)' ? below[1] : below[0]
+  return marker && next !== undefined && /^\(1\)/.test(next.trim()) ? marker : null
+}
+
 /**
  * A PDF stores no spaces between text runs — it moves the cursor instead. So
  * the runs of one line have to be re-spaced from their geometry, or the line
@@ -2018,7 +2036,7 @@ function unitsOfColumn(lines: readonly ColumnLine[], contents: ContentsLines, la
     const restated = markerOf(line.text) ? null : restatedParagraph(line, current.parts)
     // The instruction is no text of either §: not the end of the one above, not the heading of this one.
     if (restated) current.parts.pop()
-    const marker = restated ?? markerOf(line.text) ?? undottedParagraph(line, current.parts)
+    const marker = restated ?? markerOf(line.text) ?? undottedParagraph(line, current.parts) ?? articleOverAbsatz(line.text, nextTexts(lines, i, (l) => l.text))
     // „… eines ausländischen Kreditinstituts gemäß" over „§ 19b.", „… die
     // in" over „Anlage C festgelegten …": a citation the line above runs on
     // into, wrapped to the head of a line. Read as a marker it opened a
@@ -2355,6 +2373,13 @@ type Role =
   | { role: 'title'; at: number }
   | { role: 'heading' }
 
+/** The next two texts a column prints below line `i`. */
+function nextTexts<T>(lines: readonly T[], i: number, textOf: (line: T) => string): string[] {
+  const texts: string[] = []
+  for (let j = i + 1; j < lines.length && texts.length < 2; j++) if (textOf(lines[j]!).trim()) texts.push(textOf(lines[j]!))
+  return texts
+}
+
 /**
  * The lines that might open a law, with the title that belongs to each.
  *
@@ -2371,6 +2396,7 @@ function candidateLines(lines: readonly AnnexLine[], edges: ColumnEdges, lawName
     if (roles.has(i)) continue
     const text = headingText(line, edges)
     if (text === null) continue
+    if (!line.spanning && articleOverAbsatz(text, nextTexts(lines, i, line.left ? (l) => l.left : (l) => l.right))) continue
     // A law's bare name across both columns, or the same in each, where the
     // document heads its laws so (`AnnexLayout`) — titled as the draft names
     // it, which is what `resolveBoundaries` holds it against.
