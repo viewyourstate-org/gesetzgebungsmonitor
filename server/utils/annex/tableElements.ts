@@ -15,6 +15,7 @@ import { cellText, HEADER_CURRENT_RE, HEADER_PROPOSED_RE } from './tableCells'
  * in the left column as text the draft removes (XXVII 353 d.B.).
  */
 export const COLSPAN_RE = /colspan=["']?(\d+)/i
+const ROWSPAN_RE = /rowspan=["']?(\d+)/i
 
 /**
  * Elements of one kind at the outermost nesting level, as their inner HTML.
@@ -233,6 +234,37 @@ function isTableContent(inner: string): boolean {
 }
 
 /**
+ * The rows with an empty cell where one from a row above reaches into them
+ * (`rowspan`), as the table prints it. HTML leaves such a cell out, and every
+ * cell behind it then stood one column too far left (30.12.2026): beside the
+ * old § 31 Abs. 1 ÄrzteG, set in one cell, the new wording runs over four
+ * rows, and three of them went out as text the draft removes.
+ */
+function withCoveredCells(rows: readonly Element[]): Element[] {
+  let reaching: { column: number; span: number; rows: number }[] = []
+  return rows.map((row) => {
+    const next = reaching.filter((r) => r.rows > 1).map((r) => ({ ...r, rows: r.rows - 1 }))
+    const covered: { at: number; span: number }[] = []
+    let column = 0
+    const pass = (at: number): void => {
+      for (let r = reaching.find((x) => x.column === column); r; r = reaching.find((x) => x.column === column)) {
+        covered.push({ at, span: r.span })
+        column += r.span
+      }
+    }
+    for (const cell of outermost(row.inner, 'td')) {
+      pass(cell.open)
+      const down = Number(ROWSPAN_RE.exec(cell.attrs)?.[1] ?? 1)
+      if (down > 1) next.push({ column, span: spanOf(cell), rows: down - 1 })
+      column += spanOf(cell)
+    }
+    pass(row.inner.length)
+    reaching = next
+    return covered.length === 0 ? row : { ...row, inner: covered.reduceRight((inner, c) => `${inner.slice(0, c.at)}<td colspan="${c.span}"></td>${inner.slice(c.at)}`, row.inner) }
+  })
+}
+
+/**
  * Every row of the document in printed order, nested tables flattened in place.
  *
  * `at` is the position of the *outermost* row a nested one sits in, so that
@@ -241,7 +273,7 @@ function isTableContent(inner: string): boolean {
  */
 function rowsInOrder(html: string, at?: number): Element[] {
   const out: Element[] = []
-  for (const row of outermost(html, 'tr')) {
+  for (const row of withCoveredCells(outermost(html, 'tr'))) {
     const pos = at ?? row.at
     const cells = outermost(row.inner, 'td')
     const wide = coversTheWidth(cells)

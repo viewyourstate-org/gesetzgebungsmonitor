@@ -1288,6 +1288,31 @@ describe('parseTextComparison — die Parlamentskopie desselben Anhangs', () => 
   })
 })
 
+describe('a cell that reaches down over the rows below it', () => {
+  it('leaves the new text beside it in the right column (ÄrzteG § 31, 30.12.2026)', () => {
+    const xml = `<table>
+      <tr><td colspan="2">Geltende Fassung</td><td colspan="2">Vorgeschlagene Fassung</td></tr>
+      <tr><td colspan="2" rowspan="3"><gldsym>§ 31.</gldsym> (1) Alt.</td><td colspan="2"><gldsym>§ 31.</gldsym> (1) Neu:</td></tr>
+      <tr><td colspan="2">1. Erste,</td></tr>
+      <tr><td colspan="2">2. Zweite.</td></tr>
+      <tr><td colspan="2"><gldsym>§ 32.</gldsym> Alt.</td><td colspan="2"><gldsym>§ 32.</gldsym> Neu.</td></tr>
+    </table>`
+    expect(parse(xml).map((r) => [r.para, r.change, r.current, r.proposed])).toEqual([
+      ['§ 31.', 'changed', '(1) Alt.', '(1) Neu:'],
+      ['§ 31.', 'inserted', '', '1. Erste,'],
+      ['§ 31.', 'inserted', '', '2. Zweite.'],
+      ['§ 32.', 'changed', 'Alt.', 'Neu.'],
+    ])
+  })
+
+  it('leaves the old text beside it in the left column, and takes no lone cell for a heading (FHStG § 24, ApoG § 7)', () => {
+    const left = annex(['<tr><td><gldsym>§ 24.</gldsym> Alt.</td><td rowspan="2"><gldsym>§ 24.</gldsym> Neu.</td></tr>', '<tr><td>Zweiter alter Satz.</td></tr>', pair('<gldsym>§ 26.</gldsym> Alt.', '<gldsym>§ 26.</gldsym> Neu.')])
+    expect(parse(left).map((r) => [r.para, r.heading, r.change, r.current])).toEqual([['§ 24.', null, 'changed', 'Alt.'], ['§ 24.', null, 'removed', 'Zweiter alter Satz.'], ['§ 26.', null, 'changed', 'Alt.']])
+    const right = annex(['<tr><td rowspan="2"><gldsym>§ 7.</gldsym> Alt.</td><td><gldsym>§ 7.</gldsym> Neu.</td></tr>', '<tr><td>(2) Zweiter neuer Absatz.</td></tr>', pair('<gldsym>§ 8.</gldsym> Alt.', '<gldsym>§ 8.</gldsym> Neu.')])
+    expect(parse(right).map((r) => [r.para, r.heading, r.change, r.proposed])).toEqual([['§ 7.', null, 'changed', 'Neu.'], ['§ 7.', null, 'inserted', '(2) Zweiter neuer Absatz.'], ['§ 8.', null, 'changed', 'Neu.']])
+  })
+})
+
 describe('an annex that opens every row with a spacer column', () => {
   // 20/ME XXVIII: an empty one-column cell before „Geltende Fassung" (colspan 2)
   // and „Vorgeschlagene Fassung" (colspan 3), on a grid whose rows run 1+2+3,
