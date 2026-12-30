@@ -197,7 +197,7 @@ const ORDINAL_SATZ = new RegExp(`\\b(${ORDINAL_WORD})[rnsm]?(?:\\s+und\\s+(${ORD
 // „7. Satz", and „Satz 7" (4/ME XXVIII, UGB § 270: „In § 270 Abs. 3 lautet
 // Satz 7:"; 20.11.2026). Group 1 or 2 is the number.
 const NUMERIC_SATZ = /\b(\d{1,2})\.\s*Satz(?:es)?\b|\bSatz(?:es)?\s+(\d{1,2})(?![\d.]|\s*(?:Abs|Z|lit)\b)/i
-const GROUP_SATZ = /\b(ersten|letzten)\s+(beiden|zwei|drei|vier|fünf)\s+Sätze\b/i
+const GROUP_SATZ = /\b(ersten|letzten)\s+(beiden|zwei|drei|vier|fünf)\s+Sätzen?\b/i
 // „Die Einleitung des § 3c Abs. 1 lautet:" is the Einleitungsteil too. Read
 // without it, the address was the whole Absatz, and its new opening replaced
 // the Ziffern below with it (AC8FD757, 26.10.2026). „Allgemeine Einleitung"
@@ -211,7 +211,7 @@ const HALBSATZ_NOUN_RE = /\b(?:der|den|dem|die|einen?|ein)\s+(?:Halbsatz(?:es)?|
 /** „erster Halbsatz", „im letzten Halbsatz", „der zweite Halbsatz". */
 const ORDINAL_HALBSATZ = new RegExp(`\\b(${ORDINAL_WORD})[rnsm]?\\s+Halbsatz(?:es)?\\b`, 'i')
 /** Any sentence word at all — an address that carries one must resolve it or be refused. */
-const SATZ_WORD = /\bS[äa]tze?s?\b|\bHalbsatz|\bEinleitungssatz|\bEinleitungsteil|\b(?<!Allgemeine[nr]?\s)Einleitung\b|\bSchlusssatz|\bSchlussteil/i
+const SATZ_WORD = /\bS[äa]tz(?:e[ns]?)?\b|\bHalbsatz|\bEinleitungssatz|\bEinleitungsteil|\b(?<!Allgemeine[nr]?\s)Einleitung\b|\bSchlusssatz|\bSchlussteil/i
 
 /**
  * The units below the Litera — and the whole reason they are named here is
@@ -604,6 +604,37 @@ const ORDINAL_BY_INDEX = ['erster', 'zweiter', 'dritter', 'vierter', 'fünfter',
 const COUNT_WORD: Record<string, number> = { beiden: 2, zwei: 2, drei: 3, vier: 4, fünf: 5 }
 
 /**
+ * **Sentences named one by one, with the noun behind each or behind the last,
+ * in words or in figures** (30.12.2026): „der zweite, dritte und vierte
+ * Satz", „erster Satz und zweiter Satz", „der 2. und 3. Satz", „Satz 1 und
+ * 2", „in den Sätzen 1, 2 und 4". `ORDINAL_SATZ` and `NUMERIC_SATZ` read the
+ * two or the one next to the noun, so „§ 5 Abs. 3 entfallen der zweite,
+ * dritte und vierte Satz" kept the second, and „lauten der 2. und 3. Satz"
+ * restated the third with both. Whole, a list without a gap is the run it
+ * names, as „erster und zweiter Satz" is. With a gap or an article at each it
+ * is several places, and refused here.
+ */
+const LISTED_SENTENCE = String.raw`(?:${ORDINAL_WORD}[rnsm]?|(?<!(?:Abs\.|Absatz|Z|Ziffer|§|Art\.|Artikel)\s*)(?<!\d)\d{1,2}\.)`
+const SENTENCE_LIST_RE = new RegExp(String.raw`(?<![\p{L}])${LISTED_SENTENCE}(?:\s+Satz(?:es)?)?(?:(?:\s*,\s*(?:und\s+|sowie\s+)?|\s+(?:und|sowie)\s+)(?:(?:im|in\s+dem|de[mnrs]|die)\s+)?${LISTED_SENTENCE}(?:\s+Satz(?:es)?)?)+(?<=Satz(?:es)?)(?![\p{L}])`, 'iu')
+const SENTENCE_FIGURES_RE = /\bS[äa]tz(?:e[ns]?)?\s+(\d{1,2}(?:\s*(?:,|und|sowie|bis)\s*\d{1,2})+)(?![\d.\p{L}]|\s*(?:Abs|Z|lit)(?![\p{L}]))/iu
+
+function sentenceList(tail: string): { satz: string | null; satzCount: number } | null {
+  const figures = SENTENCE_FIGURES_RE.exec(tail)?.[1]
+  const list = figures ? null : SENTENCE_LIST_RE.exec(tail)?.[0]
+  if (!figures && !list) return null
+  const several = { satz: null, satzCount: 0 }
+  if (list && /[\s,](?:im|in\s+dem|de[mnrs]|die)\s/i.test(list)) return several
+  const named = figures
+    ? [...figures.matchAll(/\d+/g)].map((m) => Number(m[0]) - 1)
+    : [...list!.matchAll(new RegExp(LISTED_SENTENCE, 'giu'))].map((m) => (/^\d/.test(m[0]) ? Number.parseInt(m[0], 10) - 1 : ORDINAL_INDEX[m[0].toLowerCase().replace(/[rnsm]$/, '')]))
+  const [first, second] = named
+  const range = figures !== undefined && /bis/.test(figures)
+  if (range && named.length === 2 && second! > first!) return { satz: ORDINAL_BY_INDEX[first!] ?? null, satzCount: second! - first! + 1 }
+  if (range || named.some((n, i) => n === undefined || (i > 0 && n !== named[i - 1]! + 1))) return several
+  return { satz: ORDINAL_BY_INDEX[first!] ?? null, satzCount: named.length }
+}
+
+/**
  * Reads the sentence part of an address. `null` means no sentence is
  * addressed; `{ satz: null }` means a sentence word is there but not
  * understood, and the caller must refuse.
@@ -617,7 +648,8 @@ function parseSatz(text: string): { satz: string | null; satzCount: number; halb
   const tail = hm ? text.replace(hm[0], ' ') : text
   const sentence = parseSentence(tail)
   if (!halbsatz) return sentence ? { ...sentence, halbsatz: null } : null
-  if (sentence?.satz === null) return { satz: null, satzCount: 0, halbsatz: null }
+  // One Halbsatz lies in one sentence.
+  if (sentence && (sentence.satz === null || sentence.satzCount > 1)) return { satz: null, satzCount: 0, halbsatz: null }
   return { satz: sentence?.satz ?? null, satzCount: sentence?.satzCount ?? 0, halbsatz }
 }
 
@@ -634,7 +666,7 @@ function parseSatz(text: string): { satz: string | null; satzCount: number; halb
  * is refused; only a text operation reads it as two places
  * (`sentencePairPlaces`).
  */
-const SENTENCE_PAIR_RE = new RegExp(`\\b(${ORDINAL_WORD}[rnsm]?)\\s+und\\s+((?:im|in\\s+dem|de[mnrs])\\s+)?(${ORDINAL_WORD}[rnsm]?)\\s+(Satz(?:es)?)\\b`, 'gi')
+const SENTENCE_PAIR_RE = new RegExp(`\\b(${ORDINAL_WORD}[rnsm]?)(?:\\s+Satz(?:es)?)?\\s+(?:und|sowie)\\s+((?:im|in\\s+dem|de[mnrs])\\s+)?(${ORDINAL_WORD}[rnsm]?)\\s+(Satz(?:es)?)\\b`, 'gi')
 
 /**
  * **A range of sentences is the run it names** (13.12.2026): „dritter bis
@@ -679,6 +711,8 @@ function parseSentence(tail: string): { satz: string | null; satzCount: number }
   if (part) return { satz: /^Einleitung|^einleitend/i.test(part[1]!) ? 'einleitung' : 'schluss', satzCount: 1 }
   const group = GROUP_SATZ.exec(tail)
   if (group) return { satz: /^ersten$/i.test(group[1]!) ? 'erster' : 'letzter', satzCount: COUNT_WORD[group[2]!.toLowerCase()]! }
+  const list = sentenceList(tail)
+  if (list) return list
   // A pair with the article repeated is two places, never the second alone.
   if ([...tail.matchAll(SENTENCE_PAIR_RE)].some((m) => m[2])) return { satz: null, satzCount: 0 }
   const ordinal = ORDINAL_SATZ.exec(tail)
@@ -2224,6 +2258,9 @@ const MARK_SET_END_RE = /\b(?:ein|einen)\s+(?:Beistrich|Strichpunkt|Punkt|Doppel
 /** A clause that opens with an anchor of its own: „vor dem Strichpunkt …", „nach dem Wort …". */
 const ANCHOR_OPENS_RE = /^\s*(?:nach|vor)\s+(?:dem|der|den)\s/i
 
+const OPEN_ORDINAL_RE = new RegExp(String.raw`(?<![\p{L}])${ORDINAL_WORD}[rnsm]?\s*$`, 'iu')
+const ORDINAL_OPENS_RE = new RegExp(String.raw`^\s*(?:(?:der|die|den|dem|im)\s+)?${ORDINAL_WORD}[rnsm]?(?![\p{L}])`, 'iu')
+
 export function splitCompound(line: string): string[] {
   const sentences = splitInstructionSentences(line)
   if (sentences.length > 1) return sentences.flatMap(splitCompound)
@@ -2253,6 +2290,11 @@ export function splitCompound(line: string): string[] {
     // dropped and only Z 2 deleted — FPG § 52 Abs. 4, and „entfallen Abs. 1
     // und 1a; …" in the Waldresilienzfondsgesetz (28.09.2026).
     if (/^\s*(?:\d+[a-z]*|[a-z]{1,2})(?=\s*(?:[;,.)]|und\b|sowie\b|bis\b|$))/.test(masked.slice(at))) continue
+    // „entfallen der erste und zweite Satz und entfällt im dritten Satz …":
+    // an ordinal without its noun is the open half of a pair. Cut there,
+    // „entfallen der erste" named no sentence, and the whole Absatz went
+    // (§ 27 Abs. 2, § 73 Abs. 7, 30.12.2026).
+    if (OPEN_ORDINAL_RE.test(masked.slice(last, m.index!)) && ORDINAL_OPENS_RE.test(masked.slice(at))) continue
     // The verbs of the instruction, not of the law text it quotes: „die
     // Wortfolge ‚wird ersetzt' und …" names no second clause (28.09.2026).
     // Nor does a half that opens with „durch": „das Wort ‚oder' gestrichen
@@ -3993,6 +4035,13 @@ export function parseInstruction(raw: string, inherited?: NovaoAddress | null): 
     // exactly one unit of the level the clause names — „nachfolgend" is
     // relative to it, and behind anything else (an insertion, a list) it
     // could mean more than one place.
+    // „entfallen der zweite sowie dritte Satz und werden durch folgenden
+    // ersetzt": the object is what the clause before has deleted, and inherited
+    // the clause would replace the whole Absatz (§ 8 Abs. 1, 30.12.2026).
+    if (before?.kind === 'delete' && /^(?:wird|werden)\s+durch\s+folgende/i.test(part.trim())) {
+      reasons.push('Ersatz für eine gestrichene Einheit — nicht gelesen')
+      continue
+    }
     const following = FOLLOWING_UNITS_RE.exec(part.trim())
     if (following) {
       const level = FOLLOWING_LEVEL[following[1]!.toLowerCase()]!

@@ -2387,3 +2387,40 @@ describe('a quotation inside a quotation (30.12.2026)', () => {
     }
   })
 })
+
+describe('sentences named one by one (30.12.2026)', () => {
+  const run = (line: string) => parseInstruction(line).ops.map((o) => ('target' in o ? `${o.kind} ${addressKey(o.target)}` : o.kind))
+
+  // „dritte und vierte Satz" was read, and the second sentence stayed.
+  it('reads a list of three as the run it names', () => {
+    expect(run('In § 66 Abs. 4 entfallen der zweite, dritte und vierte Satz.')).toEqual(['delete § 66 Abs. 4 zweiter Satz +2'])
+    expect(run('§ 6 Abs. 2 zweiter, dritter und vierter Satz lauten:')).toEqual(['replace § 6 Abs. 2 zweiter Satz +2'])
+    expect(run('Im § 24 Abs. 3 lautet der erste, zweite, dritte, vierte, fünfte und sechste Satz:')).toEqual(['replace § 24 Abs. 3 erster Satz +5'])
+  })
+
+  it('reads the noun behind each ordinal, and figures', () => {
+    expect(run('§ 50 Abs. 1 zweiter Satz und dritter Satz wird durch folgenden Satz ersetzt:')).toEqual(['replace § 50 Abs. 1 zweiter Satz +1'])
+    expect(run('In § 3 Abs. 4 lauten der 2. und 3. Satz:')).toEqual(['replace § 3 Abs. 4 zweiter Satz +1'])
+    expect(run('§ 3 Abs. 5 Satz 1 und 2 lauten:')).toEqual(['replace § 3 Abs. 5 erster Satz +1'])
+    // The figure behind „Abs." is no sentence.
+    expect(run('In § 8 Abs. 1, 2. Satz wird das Wort "x" durch das Wort "y" ersetzt.')).toEqual(['replacePhrase § 8 Abs. 1 zweiter Satz'])
+  })
+
+  it('reads a pair with a gap as two places of a text operation', () => {
+    expect(run('In § 36 Abs. 4 erster Satz und dritter Satz wird der Verweis "§ 10 Abs. 1 bis 4" durch den Verweis "§ 10 Abs. 1 bis 4a" ersetzt.')).toEqual(['replacePhrase § 36 Abs. 4 dritter Satz', 'replacePhrase § 36 Abs. 4 erster Satz'])
+  })
+
+  it('refuses what it cannot place', () => {
+    for (const line of ['Im § 4a Abs. 1 Z 2 zweiter, vierter und letzter Satz wird jeweils der Ausdruck "im letzten Jahr" durch den Ausdruck "zuvor" ersetzt.', 'In § 35 Abs. 8 wird in den Sätzen 1, 2 und 4 das Wort "Daten" jeweils durch die Worte "personenbezogenen Daten" ersetzt.', '§ 27 Abs. 6 Z 1 lit. a entfällt in beiden Sätzen jeweils die Wortfolge "mit umfassender Amtshilfe".', 'Art. 151 Abs. 7 erster Satz zweiter Halbsatz und zweiter Satz entfällt.']) {
+      expect(parseInstruction(line).ops, line).toEqual([])
+    }
+  })
+
+  // „entfallen der erste" named no sentence, and the whole Absatz went.
+  it('does not cut a line between two ordinals', () => {
+    expect(run('In § 27 Abs. 2 entfallen der erste und zweite Satz und entfällt im dritten Satz das Wort "jedoch".')).toEqual(['delete § 27 Abs. 2 erster Satz +1', 'deletePhrase § 27 Abs. 2 dritter Satz'])
+    expect(run('In § 73 Abs. 7 entfallen der zweite, dritte und vierte Satz und wird folgender Satz angefügt:')).toEqual(['delete § 73 Abs. 7 zweiter Satz +2', 'append § 73 Abs. 7'])
+    expect(run('In § 93 Abs. 4 entfallen der dritte und der vierte Satz und es werden nach dem zweiten Satz folgende Sätze eingefügt:')).toEqual(['delete § 93 Abs. 4 dritter Satz +1', 'insertAfter'])
+    expect(parseInstruction('In § 8 Abs. 1 entfallen der zweite sowie dritte Satz und werden durch folgenden ersetzt:').reason).toMatch(/^Teil nicht gelesen: Ersatz für eine gestrichene Einheit/)
+  })
+})
