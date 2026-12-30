@@ -2380,6 +2380,14 @@ describe('a range below the § whose last unit is new (28.09.2026)', () => {
     const l: StandingLaw = { paragraphs: [para('1', 'Ziele', [{ text: 'Ziele sind:', ziffern: ['a,', 'b,', 'c.'] }])] }
     expect(run(l, instr('§ 1 Abs. 1 Z 1 bis 4 lautet:', ['1. A,', '2. B,', '3. C.'])).results[0]!.applied).toBe(false)
   })
+
+  it('puts the new unit where its number belongs, not beside the first one named (30.12.2026)', () => {
+    // NLAV § 4: „§ 4 Abs. 1 Z 1 und 5 lauten:", Z 5 new behind a standing Z 4.
+    const l: StandingLaw = { paragraphs: [para('4', 'Flächen', [{ text: 'Flächen sind:', ziffern: ['a,', 'b,', 'c.'] }])] }
+    const { law: out, results } = run(l, instr('§ 4 Abs. 1 Z 1 und 4 lauten:', ['1. A,', '4. D.']))
+    expect(results[0]!.reason).toBeNull()
+    expect(out.paragraphs[0]!.children[0]!.children.map((c) => `${c.id}:${c.text}`)).toEqual(['1:A,', '2:b,', '3:c.', '4:D.'])
+  })
 })
 
 describe('a quoted word joined at the end of its unit (28.09.2026)', () => {

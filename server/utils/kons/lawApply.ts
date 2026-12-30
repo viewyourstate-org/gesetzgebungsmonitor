@@ -2383,7 +2383,21 @@ function applyOne(law: StandingLaw, instruction: Instruction, renamed: Renaming[
           const present = nodes.filter((n): n is LawNode => n !== null)
           const parent = parentOf(law, present[0]!)
           if (!named || !parent) return `Nicht im geltenden Text: ${op.target.raw.slice(0, 60)}`
-          return spliceRun(parent.children, present, payload, level, law, false, { address: op.target, host: parent })
+          // Each standing unit in its own place, each new one where its number
+          // belongs. Installed as one run at the first one's place, the new
+          // Z 5 of „§ 4 Abs. 1 Z 1 und 5 lauten:" stood between Z 1 and Z 2,
+          // and the annex, which prints Z 1 and Z 5 alone, confirmed it
+          // (NLAV, 04891AF5, 30.12.2026).
+          for (const [i, block] of payload.entries()) {
+            const standing = nodes[i]
+            const fresh = { ...block }
+            const reason = standing
+              ? spliceRun(parent.children, [standing], [block], level, law, false, { address: op.target, host: parent })
+              : placeByNumber(parent, level, [fresh])
+            if (reason) return reason
+            if (!standing) arriveUnit(law, fresh)
+          }
+          return null
         }
       }
       for (const [i, id] of ids.entries()) {
