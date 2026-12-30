@@ -309,6 +309,40 @@ describe('the heading of a §, as the page sets it', () => {
   })
 })
 
+describe('headings that stand over the next §', () => {
+  const read = (...lines: Parameters<typeof page>) => colourTguReading([page(line(276, 700, 'Baugesetz'), line(LEFT, 685, 'LGBl.Nr. 52/2001'), ...lines)], []).paragraphs
+  /** A centred line: its middle is that of a „§ 4" at `CENTRE`. */
+  const centred = (y: number, text: string, mark = (x: string) => x as ReturnType<typeof ins> | string) => line(297 - text.length * 2.5, y, mark(text))
+
+  it('ends the § above before a division whose designation the reader does not know (Steiermark 18-1707, „Abschnitt IV")', () => {
+    const [a, b] = read(line(CENTRE, 640, '§ 20'), ...body(625), centred(560, 'Abschnitt IV'), centred(548, 'Erhaltung der Berufsschulen'), line(CENTRE, 530, '§ 22'), ...body(515))
+    expect(a!.neu.join(' ')).toMatch(/entscheiden,$/)
+    expect(b).toMatchObject({ number: '22', changed: false })
+    expect(b!.division).toBeUndefined()
+  })
+
+  it('takes a heading the law sets over its „§ 3" for that §, where the draft changes it (Steiermark 94033248, Waldschutzgesetz)', () => {
+    const [a, b] = read(line(CENTRE, 640, '§ 2'), ...body(625), centred(560, 'Vertrauenswürdigkeit', del), centred(548, '§ 3', del), line(105, 536, del('(1) Wegen mangelnder Verlässlichkeit ist nicht zu bestellen.')))
+    expect(a!.old.join(' ')).toMatch(/entscheiden,$/)
+    expect(a!.changed).toBe(false)
+    expect(b).toMatchObject({ number: '3', division: { old: 'Vertrauenswürdigkeit' } })
+  })
+
+  it('keeps with its § a last line that is no heading: not centred on the next number, or with its full stop', () => {
+    const [a] = read(line(CENTRE, 640, '§ 20'), ...body(625), line(200, 560, 'nach Anhörung der Gemeinde'), line(CENTRE, 540, '§ 22'), ...body(525))
+    expect(a!.neu.join(' ')).toMatch(/nach Anhörung der Gemeinde$/)
+    const [b] = read(line(CENTRE, 640, '§ 20'), ...body(625), centred(560, 'nach Anhörung der Gemeinde.'), line(CENTRE, 540, '§ 22'), ...body(525))
+    expect(b!.neu.join(' ')).toMatch(/nach Anhörung der Gemeinde\.$/)
+  })
+
+  it('does not report as new over the next § what stood unchanged over a § the draft strikes (Steiermark 94033248, Straßenverwaltungsgesetz § 38)', () => {
+    const paragraphs = read(line(CENTRE, 640, '§ 28'), ...body(625), centred(560, 'B. Besondere Bestimmungen'), centred(548, 'c) Konkurrenzstraßen', del), line(CENTRE, 530, del('§ 38')), line(LEFT, 515, del('Ausmaß und Umfang des Ausbaues setzt die Landesregierung fest.')), centred(490, 'V. Abschnitt'), centred(478, 'Verfahren'), line(CENTRE, 460, '§ 47'), ...body(445))
+    expect(paragraphs.map((p) => [p.number, p.division])).toEqual([
+      ['28', undefined], ['38', { old: 'B. Besondere Bestimmungen c) Konkurrenzstraßen' }], ['47', undefined],
+    ])
+  })
+})
+
 describe('the document’s own marks, from the page to the compared unit', () => {
   it('shows a § as the document marks it, where the word diff would align it otherwise, with the changed division heading it opens with', () => {
     // As Landesbedienstetengesetz § 57: the document moves words the word diff would keep.

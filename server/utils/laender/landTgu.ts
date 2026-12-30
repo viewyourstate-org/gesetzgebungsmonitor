@@ -73,7 +73,7 @@ export interface TguLine {
 /** A heading stands centred: further in from the column's left edge than any indented first line (+20) or list item (+45). */
 export const CENTRED_INDENT = 60
 /** How far the middle of a heading's line may stand from the middle of the „§ 4" over it: in 3,135 of 3,157 headings of Oberösterreich, Vorarlberg and Steiermark, not a point. */
-const HEADING_OFFSET = 2
+export const HEADING_OFFSET = 2
 /** A wide heading leaves at least this much at either edge; one that does not is told by the „(1)" below it (`headedLines`). */
 const HEADING_MARGIN = 6
 /** A heading runs over at most this many lines. */

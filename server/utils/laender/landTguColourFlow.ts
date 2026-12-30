@@ -35,7 +35,7 @@
  *  - a division heading in capitals, „I. HAUPTSTÜCK";
  *  - a line that names the law the lines below belong to (`ColourLine.law`).
  */
-import { CENTRED_INDENT, headedLines, isTitleLine, joinLines, tguParagraphKey, type TguParagraph, type TguReading } from './landTgu'
+import { CENTRED_INDENT, HEADING_OFFSET, headedLines, isTitleLine, joinLines, tguParagraphKey, type TguParagraph, type TguReading } from './landTgu'
 import type { ColourLine } from './landTguColourLines'
 import type { LawDiffSegment } from '../../../shared/types'
 
@@ -52,6 +52,29 @@ export const FLOW_ARTICLE_RE = /^Artikel\s+(?:[IVXL]+|\d+)$/
 /** „Anlage 1 (§§ 39 Abs. 1 und 41)": an annex after the last §, which it would otherwise run on into (Tirol 730/2026). */
 const ANNEX_RE = /^Anlage(?:\s+\d+[a-z]?)?(?:\s+\(.*\))?$/
 const CONTENTS_RE = /^Inhaltsverzeichnis$/i
+
+/** A division's heading runs over a few lines at most. */
+const DIVISION_LINES = 6
+
+/**
+ * Whether a line may be a heading over the next §: centred, with a word in
+ * it, read with certainty, and no sentence that ends there. Whether it is
+ * one, the line below it says (`headingsOver`).
+ */
+const mayBeHeading = (line: ColourLine) => !line.unsure && /\p{L}/u.test(line.raw) && !/[.;,:!?“"]$/.test(line.raw)
+
+/**
+ * How many of a §'s last lines are headings over what the next line opens,
+ * the „§ 4" or the division at `middle`: those in a row that stand centred
+ * on it. „Abschnitt IV", „C. Soziale Dienste" and „II. Volksschulen" are no
+ * designation `DIVISION_SOURCE` knows, and a law may set each §'s heading
+ * over its number (Vorarlberg's Flurverfassungsgesetz, 34289504): each ended
+ * the § above in both columns, and where it did, RIS refused that §.
+ */
+function headingsOver(tail: readonly ColourLine[], middle: number): number {
+  const n = tail.findLastIndex((l) => Math.abs((l.x0 + l.x1) / 2 - middle) > HEADING_OFFSET)
+  return tail.length - 1 - n
+}
 
 /** A column of a page, and where its text's left edge is (the leftmost line where not given). */
 export interface FlowColumn {
@@ -128,20 +151,54 @@ export function colourFlow(pages: readonly FlowPage[], laws: readonly string[]):
   /** Inside the law's table of contents: no line is a §'s text until the first centred § heading */
   let contents = false
   /**
-   * The division headings since the last § of each side, and whether the
-   * draft marks any of them: a changed one goes to the § below it on its
-   * side, as Oberösterreich's (`tguParagraphs`, 26.10.2026) — Tirol
-   * 728/2026 renames its 2. to 4. Abschnitt, 723/2026 repeals its 7a.
-   * Abschnitt, and neither stood on the page.
+   * The heading lines since the last § of each side: where the draft marks
+   * any of them they go to the § below, each side on its own, as
+   * Oberösterreich's (`tguParagraphs`, 26.10.2026) — Tirol 728/2026 renames
+   * its 2. to 4. Abschnitt, 723/2026 repeals its 7a. Abschnitt, and neither
+   * stood on the page. `half`: a § struck or new as a whole has taken its
+   * side of the line.
    */
-  // Declared, not narrowed from `null`: inside the loop TypeScript would take it for null throughout.
-  let division = null as { old: string[]; neu: string[]; marked: boolean; foreign: boolean; marks: LawDiffSegment[][] | null } | null
-  const close = () => {
-    if (open) done.push(open)
-    open = null
-  }
-  /** Where the open § has the middle of its „§ 4" */
+  let division: (ColourLine & { half?: true })[] = []
+  /** Where the last „§ 4" had its middle */
   let middle: number | null = null
+  /** The last lines of the open §, kept back as long as each may be a heading over the next one */
+  let tail: ColourLine[] = []
+  const add = (o: Open, line: ColourLine, title: boolean) => {
+    if (line.old) { o.old.push(line.old); if (title) o.titled.old++ }
+    if (line.neu) { o.neu.push(line.neu); if (title) o.titled.neu++ }
+    if ((line.old || line.neu) && o.marks) {
+      if (line.segments) o.marks.push(line.segments)
+      else o.marks = null
+    }
+    o.marked ||= line.marked
+    o.bad ||= line.unsure
+    o.foreign ||= line.foreign
+  }
+  /**
+   * What a § struck whole leaves of its headings stands over the next one
+   * only where the draft changes it: „B. Besondere Bestimmungen" over the
+   * struck § 38 stood as new over § 47 (Steiermark 94033248, Landes-
+   * Straßenverwaltungsgesetz).
+   */
+  const settle = () => {
+    if (!division.some((l) => l.half && l.marked)) division = division.filter((l) => !l.half)
+  }
+  const overNext = (line: ColourLine) => {
+    settle()
+    division.push(line)
+  }
+  /** Ends the open §. `at`: the middle of the next § or division, whose headings the §'s last lines may be. */
+  const close = (at: number | null = null) => {
+    const over = at === null ? 0 : headingsOver(tail, at)
+    const headings = tail.splice(tail.length - over)
+    if (open) {
+      for (const line of tail) add(open, line, false)
+      done.push(open)
+    }
+    open = null
+    tail = []
+    for (const line of headings) overNext(line)
+  }
   let dropped = 0
   for (const page of pages) {
     // No reading order: the page's would be ours. The § running into it,
@@ -169,7 +226,7 @@ export function colourFlow(pages: readonly FlowPage[], laws: readonly string[]):
           law = line.law
           justNamed = true
           articleTitle = null
-          division = null
+          division = []
           contents = false
           continue
         }
@@ -179,7 +236,7 @@ export function colourFlow(pages: readonly FlowPage[], laws: readonly string[]):
         const raw = line.raw
         if (CONTENTS_RE.test(raw)) {
           close()
-          division = null
+          division = []
           contents = true
           // The table of contents ends an Artikel's title: its entries are no title lines.
           if (articleTitle) law = lawOfArticle(articleTitle.join(' '), laws)
@@ -205,8 +262,8 @@ export function colourFlow(pages: readonly FlowPage[], laws: readonly string[]):
         if (contents && !para && !(centred && FLOW_ARTICLE_RE.test(raw))) continue
         contents = false
         if (para) {
-          close()
           middle = (line.x0 + line.x1) / 2
+          close(middle)
           let number = para[1]!
           let side: Open['side'] = 'both'
           let bad = line.unsure
@@ -233,30 +290,28 @@ export function colourFlow(pages: readonly FlowPage[], laws: readonly string[]):
           const opened: Open = { law, number, from, side, old: [], neu: [], marked: line.marked, bad, foreign: line.foreign, titled: { old: 0, neu: 0, done: false }, marks: [] }
           // The division's lines open the §'s marks where they go over it on both sides (`TguParagraph.marks`);
           // another draft's colour in them is in the § (`foreign`), as in its own lines.
-          if (division?.marked) {
-            opened.marks = side === 'both' && division.marks ? [...division.marks] : null
-            opened.foreign ||= division.foreign
-          }
-          if (division) {
+          if (side === 'both') settle()
+          if (division.some((l) => l.marked)) {
+            opened.marks = side === 'both' && !division.some((l) => l.half) ? division.reduce<LawDiffSegment[][] | null>(withLine, []) : null
+            opened.foreign ||= division.some((l) => l.foreign)
             for (const s of ['old', 'neu'] as const) {
-              if ((side !== 'both' && side !== s) || !division[s].length) continue
-              if (division.marked) opened.division = { ...opened.division, [s]: joinLines(division[s]) }
-              division[s] = []
+              const over = division.map((l) => l[s]).filter(Boolean)
+              if ((side === 'both' || side === s) && over.length) opened.division = { ...opened.division, [s]: joinLines(over) }
             }
-            if (!division.old.length && !division.neu.length) division = null
           }
+          division = side === 'both' ? [] : division.map((l) => ({ ...l, [side]: '', half: true as const })).filter((l) => l.old || l.neu)
           open = opened
           continue
         }
         const sideDivision = line.marked && (DIVISION_RE.test(line.old.trim()) || DIVISION_RE.test(line.neu.trim()))
         if (centred && (DIVISION_RE.test(raw) || sideDivision)) {
-          close()
-          division = { old: [...(division?.old ?? []), ...(line.old ? [line.old] : [])], neu: [...(division?.neu ?? []), ...(line.neu ? [line.neu] : [])], marked: !!division?.marked || line.marked, foreign: !!division?.foreign || line.foreign, marks: withLine(division ? division.marks : [], line) }
+          close((line.x0 + line.x1) / 2)
+          overNext(line)
           continue
         }
         if (ELIDED_RE.test(raw) || (centred && ANNEX_RE.test(raw))) {
-          close()
-          division = null
+          close(middle)
+          division = []
           // An Anlage the draft rewrites or repeals is named, as withheld —
           // the monitor does not read Anlagen (`because: 'annex'`, as
           // Oberösterreich's). Dropped until 21.11.2026: Tirol 730/2026's
@@ -267,7 +322,7 @@ export function colourFlow(pages: readonly FlowPage[], laws: readonly string[]):
         }
         if (centred && FLOW_ARTICLE_RE.test(raw)) {
           close()
-          division = null
+          division = []
           // „(Spitalgesetz)" / „LGBl.Nr. 54/2005, …" / „Artikel I": the law is itself set in Artikel, and the
           // package's stands over its name. Read as the package's, 17 §§ lost their law and were held against
           // the other one's (Vorarlberg 34213298, 30.12.2026).
@@ -278,23 +333,21 @@ export function colourFlow(pages: readonly FlowPage[], laws: readonly string[]):
         }
         if (!open) {
           // A division's name, under its designation — wider than the centre's indent where it is long (Tirol 728/2026).
-          if (division && division.old.length + division.neu.length < 12) {
-            division = { old: [...division.old, ...(line.old ? [line.old] : [])], neu: [...division.neu, ...(line.neu ? [line.neu] : [])], marked: division.marked || line.marked, foreign: division.foreign || line.foreign, marks: withLine(division.marks, line) }
-          } else division = null
+          if (division.length && division.length < DIVISION_LINES) overNext(line)
+          else division = []
           continue
         }
         const o: Open = open
         const title = !o.titled.done && isTitleLine(line, { left, right }, middle)
-        if (!title) o.titled.done = true
-        if (line.old) { o.old.push(line.old); if (title) o.titled.old++ }
-        if (line.neu) { o.neu.push(line.neu); if (title) o.titled.neu++ }
-        if ((line.old || line.neu) && o.marks) {
-          if (line.segments) o.marks.push(line.segments)
-          else o.marks = null
+        // Kept back until the line below says whose it is.
+        if (!title && o.titled.done && centred && mayBeHeading(line)) {
+          tail.push(line)
+          continue
         }
-        o.marked ||= line.marked
-        o.bad ||= line.unsure
-        o.foreign ||= line.foreign
+        for (const kept of tail) add(o, kept, false)
+        tail = []
+        if (!title) o.titled.done = true
+        add(o, line, title)
       }
     }
   }
