@@ -88,6 +88,16 @@ describe('versionPairFor', () => {
     }
   })
 
+  it('sets a version since repealed after the others of its day: its note no longer names what made it', () => {
+    // Asylgesetz 2005 § 12a (30.12.2026).
+    const before = version('2015-07-20', 'BGBl. I Nr. 70/2015', 'NOR40171171')
+    const replaced = version('2017-11-01', 'BGBl. I Nr. 84/2017', 'NOR40194513')
+    const repealed = { ...version('2017-11-01', null, 'NOR40198440'), kundmachungsorgan: 'BGBl. I Nr. 100/2005 aufgehoben durch BGBl. I Nr. 39/2026' }
+    for (const listed of [[before, replaced, repealed], [repealed, replaced, before]]) {
+      expect([...listed].sort(byEffect)).toEqual([before, replaced, repealed])
+    }
+  })
+
   it('keeps the plain case plain', () => {
     const plain = [version('1988-07-30', null), version('2024-10-10', 'BGBl. I Nr. 144/2024'), version('2026-10-17', 'BGBl. I Nr. 88/2026')]
     expect(day(versionPairFor(plain, 'BGBl. I Nr. 88/2026')!.before)).toBe('2024-10-10 BGBl. I Nr. 144/2024')

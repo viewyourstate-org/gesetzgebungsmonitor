@@ -114,10 +114,20 @@ export async function fetchAllVersions(gesetzesnummer: string): Promise<Map<stri
 export function byEffect(a: KonsParagraphRef, b: KonsParagraphRef): number {
   const day = String(a.inkrafttreten).localeCompare(String(b.inkrafttreten))
   if (day) return day
-  const [x, y] = [bgblOrder(amendedBy(a)), bgblOrder(amendedBy(b))]
-  // The Stammfassung first: NEHG 2022 § 25 took effect with it and two amendments on one day (01.10.2022).
-  if (!x || !y) return Number(x !== null) - Number(y !== null) || a.nor.localeCompare(b.nor)
+  const [x, y] = [placeInDay(a), placeInDay(b)]
   return x[0] - y[0] || x[1] - y[1] || a.nor.localeCompare(b.nor)
+}
+
+/**
+ * A version's place among those of its day. First the Stammfassung (NEHG 2022
+ * § 25 took effect with it and two amendments on 01.10.2022), then the
+ * amendments as issued, last a version since repealed: it was the one in
+ * force, and RIS names on it only the BGBl that repealed it (Asylgesetz 2005
+ * § 12a, 01.11.2017).
+ */
+function placeInDay(ref: KonsParagraphRef): readonly [number, number] {
+  if (/aufgehoben durch/.test(ref.kundmachungsorgan ?? '')) return [Number.MAX_SAFE_INTEGER, 0]
+  return bgblOrder(amendedBy(ref)) ?? [0, 0]
 }
 
 /**
@@ -165,7 +175,7 @@ export function versionPairFor(versions: readonly KonsParagraphRef[], bgblNumber
   return { before: versions[before] ?? null, after: versions[first]!, afters }
 }
 
-/** „BGBl. I Nr. 88/2026" → [2026, 88], its place in issue order; null for anything else (a Stammfassung names none). */
+/** „BGBl. I Nr. 88/2026" → [2026, 88], its place in issue order; null where none is named. */
 function bgblOrder(cite: string | null): [number, number] | null {
   const m = /Nr\.\s*(\d+)\/(\d{4})\b/.exec(cite ?? '')
   return m ? [Number(m[2]), Number(m[1])] : null
