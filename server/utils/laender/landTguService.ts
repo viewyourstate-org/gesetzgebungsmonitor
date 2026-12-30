@@ -909,11 +909,6 @@ export async function compareTgu(land: LandCode, detail: LandDraftDetail, draftP
     ...paragraphs.flatMap((p, i) => (verdicts[i] ? [] : [{ law: filedUnder(p.law ?? certainNeighbour(i)), ...idsOf(p), ...(why[i] ? { reason: why[i] } : {}) }])),
     ...doubled.map((d) => ({ ...d, reason: 'twice' as const })),
   ])
-  // Nothing to show: the §§ are named all the same, each with why — the
-  // page lists them under the sentence (`LandLawDiffSection`), as it does
-  // beside the §§ it shows.
-  if (!kept.length) return { value: unavailable(NONE_SHOWN, { fromDocument, toDocument, withheld, ...beside }), complete }
-
   const { from, to } = tguUnits(kept)
   // The changes as the document marks them, where it marks them in one text (`withDocumentMarks`, 03.12.2026).
   const compared = withHeadings(withDocumentMarks(diffLawUnits(from, to), kept), kept)
@@ -929,6 +924,10 @@ export async function compareTgu(land: LandCode, detail: LandDraftDetail, draftP
   const comparedLaws = [...new Set([...compared.map((u) => u.article), ...before.map((w) => w.law)])]
   const unprinted = guard.blocks?.length ? unprintedInstructed(instructedAccount(guard.blocks, comparedLaws, [...units.map((u) => ({ law: u.article, id: u.id, fromId: u.fromId })), ...before])) : []
   const listed = once([...before, ...unprinted])
+  // Nothing to show: the §§ are named all the same, each with why — the
+  // page lists them under the sentence (`LandLawDiffSection`), as it does
+  // beside the §§ it shows. Also where RIS confirmed none: what the draft
+  // changes and the document does not print is asked there as well.
   if (!units.length) return { value: unavailable(NONE_SHOWN, { fromDocument, toDocument, withheld: listed, ...beside }), complete }
   const s = summarizeDiff(units)
   /* The names the draft prints (26.10.2026). A group stays filed under the

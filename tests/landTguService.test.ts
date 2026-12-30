@@ -665,6 +665,16 @@ describe('compareTgu — the right column held against the draft\'s own text (12
     expect(r.withheld).toEqual([{ law: SBG_LAW, id: '§6', reason: 'draftDiffers' }])
   })
 
+  // The sentence promises „Welche Paragraphen die Novelle ändert … steht darunter"; asked was only where RIS confirmed at least one § (30.12.2026).
+  it('names what the draft changes and the document does not print also where RIS confirms no § at all', async () => {
+    rows(row('§ 6.', 'Pflichten § 6. (1) Ganz anders als das Gesetz es in seinem geltenden Wortlaut sagt.', NEW_6))
+    draft('1. § 6 Abs. 1 lautet:', `„${PAYLOAD_6}“`, '2. § 7 entfällt.')
+    const r = await compareTgu('sbg', sbg())
+    expect(r.value.available).toBe(false)
+    expect(r.value.withheld).toEqual([{ law: SBG_LAW, id: '§6' }, { law: SBG_LAW, id: '§7', reason: 'unprinted' }])
+    expect(r.complete).toBe(true)
+  })
+
   it('withholds a § for one number the draft writes otherwise, which the bag rule passed (20.11.2026)', async () => {
     draft('1. Im § 5 Abs. 1 wird nach dem Wort „stehen“ die Wortfolge „und gelten“ eingefügt.', '2. § 6 Abs. 1 lautet:', `„${PAYLOAD_6.replace('vierzehn', '14')}“`)
     rows(
