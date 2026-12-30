@@ -17,14 +17,21 @@
  * act — a citation error in the draft („Verordnung (EU) 2022/689" for
  * 2022/869), and such an act is not shown.
  *
- * SEVERAL DATES, NO LABEL. 50 of the 168 directives with a date carry more
- * than one (04.11.2026), and the Cellar does not say which is the general
- * deadline: for 2024/1275 it answers 2025-01-01 and 2026-05-29, and the
- * draft's Erläuterungen call the second the deadline „großteils". The page
- * therefore prints the LATEST as „Umsetzungsfrist" and the others as
- * „weitere Fristen für einzelne Bestimmungen" (rule D3).
+ * SEVERAL DATES, AND A NOTE ON EACH (rule D3). 50 of the 168 directives with
+ * a date carry more than one (04.11.2026). What a date is for stands on an
+ * OWL axiom beside it, `ann:comment_on_date` (read since 31.12.2026): for
+ * 2023/2225 „ADOPTION … ART 48.1" on 2025-11-20 and „APPLICATION … ART
+ * 48.1" on 2026-11-20 — the day by which the Member States adopt their
+ * law, and the day from which they apply it. Only the first is a
+ * deadline; until then the latest date was printed as „Umsetzungsfrist",
+ * which was the day of application for 22 of the 148 directives of the
+ * map. The general deadline is the latest date stated at the directive's
+ * general place, the others are „weitere Fristen für einzelne
+ * Bestimmungen" (`deadlineOf`). Not every date has such a word: for
+ * 2024/1275 both dates stand unlabelled at Art 35.1, and the draft's
+ * Erläuterungen call the second, the latest, the deadline „großteils".
  */
-import type { EuOjReference } from '../../../shared/types/eu'
+import type { EuOjReference, EuTransposition } from '../../../shared/types/eu'
 import { upstreamJson, type UpstreamPolicy } from '../upstream/fetch'
 
 export const CELLAR_SPARQL = 'https://publications.europa.eu/webapi/rdf/sparql'
@@ -34,8 +41,9 @@ export const CELLAR_SPARQL = 'https://publications.europa.eu/webapi/rdf/sparql'
  * raw answer per CELEX for a month, and an answer to the old query would be
  * read as an act without the new columns (the adoption day was null on
  * every page for an hour, 04.11.2026). 3: the German title (05.11.2026).
+ * 4: the note on each transposition date (31.12.2026).
  */
-export const CELLAR_QUERY_VERSION = 3
+export const CELLAR_QUERY_VERSION = 4
 
 /**
  * Only a CELEX of this shape is ever put into a query — sector 3, a
@@ -75,6 +83,9 @@ function languageUri(language: string): string {
   return `http://publications.europa.eu/resource/authority/language/${language}`
 }
 
+/** The note on the transposition date `?d` of the work `?w`, beside it as `?note`: one row per note, one date can have several. */
+export const DATE_NOTE_PATTERN = 'OPTIONAL { ?ax owl:annotatedSource ?w ; owl:annotatedProperty cdm:directive_date_transposition ; owl:annotatedTarget ?d ; ann:comment_on_date ?note }'
+
 /**
  * The SPARQL text for one CELEX, the title in `language` (German by
  * default; the default text is the one `CELLAR_QUERY_VERSION` names, so it
@@ -86,9 +97,10 @@ export function transpositionQuery(celex: string, language = 'DEU'): string {
   return [
     'PREFIX cdm: <http://publications.europa.eu/ontology/cdm#>',
     'PREFIX owl: <http://www.w3.org/2002/07/owl#>',
-    'SELECT ?d ?adopted ?inforce ?title WHERE {',
+    'PREFIX ann: <http://publications.europa.eu/ontology/annotation#>',
+    'SELECT ?d ?note ?adopted ?inforce ?title WHERE {',
     `  ?w owl:sameAs <http://publications.europa.eu/resource/celex/${celex}> .`,
-    '  OPTIONAL { ?w cdm:directive_date_transposition ?d }',
+    `  OPTIONAL { ?w cdm:directive_date_transposition ?d ${DATE_NOTE_PATTERN} }`,
     '  OPTIONAL { ?w cdm:work_date_document ?adopted }',
     '  OPTIONAL { ?w cdm:resource_legal_date_entry-into-force ?inforce }',
     // The expression's full title in the asked language — never
@@ -108,12 +120,20 @@ export function transpositionUrl(celex: string, language = 'DEU'): string {
   return `${CELLAR_SPARQL}?query=${encodeURIComponent(transpositionQuery(celex, language))}`
 }
 
+/** One transposition date and what the Cellar notes on it. */
+export interface TranspositionDate {
+  /** ISO. */
+  day: string
+  /** Its notes as code words, once each: „ADOPTION V ART 48.1" (`dateNote`). Empty where there is none. */
+  notes: string[]
+}
+
 /** What the Cellar says about one act. */
 export interface TranspositionDates {
   /** Whether EUR-Lex knows the act at all. */
   found: boolean
-  /** Every transposition date, ISO, ascending, once each. Empty for a regulation. */
-  dates: string[]
+  /** Every transposition date, ascending, once each. Empty for a regulation. */
+  dates: TranspositionDate[]
   /** The day the act was adopted (`work_date_document`), ISO — the left edge of the EU timeline. Null where the Cellar has none. */
   adopted: string | null
   /** The day it entered into force, ISO, the earliest where several are listed. */
@@ -149,6 +169,22 @@ export function cellarDay(v: string | null | undefined): string | null {
   return d && DAY_RE.test(d) && d !== NO_DAY ? d : null
 }
 
+/** A note without the authority addresses of its codes: „{ADOPTION|http://…/fd_361/ADOPTION} {V|…} {ART|…} 48.1" → „ADOPTION V ART 48.1". */
+export function dateNote(raw: string | null | undefined): string | null {
+  return raw?.replace(/\{([^|{}]*)\|[^{}]*\}/g, '$1').replace(/\s+/g, ' ').trim() || null
+}
+
+/** Rows of (date, note) as dates: ascending, once each, every note of a date with it. */
+export function transpositionDatesOf(rows: readonly { day: string | null; note: string | null }[]): TranspositionDate[] {
+  const notes = new Map<string, Set<string>>()
+  for (const { day, note } of rows) {
+    if (!day) continue
+    if (!notes.has(day)) notes.set(day, new Set())
+    if (note) notes.get(day)!.add(note)
+  }
+  return [...notes.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([day, n]) => ({ day, notes: [...n].sort() }))
+}
+
 /** The answer of `transpositionQuery`, read. A malformed one throws: it is no answer. */
 export function parseTranspositionAnswer(answer: SparqlAnswer): TranspositionDates {
   const bindings = answer?.results?.bindings
@@ -157,8 +193,9 @@ export function parseTranspositionAnswer(answer: SparqlAnswer): TranspositionDat
     .map((b) => cellarDay(b?.[key]?.value))
     .filter((d): d is string => d !== null))].sort()
   const title = bindings.map((b) => b?.title?.value?.trim() ?? '').find((t) => t.length > 0) ?? null
-  // The OPTIONALs multiply the rows; each column is read as its own set.
-  return { found: bindings.length > 0, dates: days('d'), adopted: days('adopted')[0] ?? null, inForce: days('inforce')[0] ?? null, title }
+  // The OPTIONALs multiply the rows; each column is read as its own set, the notes per date.
+  const dates = transpositionDatesOf(bindings.map((b) => ({ day: cellarDay(b?.d?.value), note: dateNote(b?.note?.value) })))
+  return { found: bindings.length > 0, dates, adopted: days('adopted')[0] ?? null, inForce: days('inforce')[0] ?? null, title }
 }
 
 /**
@@ -265,9 +302,49 @@ export function fetchOjAnswer(celex: string, policy: UpstreamPolicy = CELLAR_POL
   return upstreamJson<SparqlAnswer>(`${CELLAR_SPARQL}?query=${encodeURIComponent(ojQuery(celex, language))}`, policy)
 }
 
-/** The deadline the page prints and the others for the footnote (rule D3). */
-export function deadlineOf(dates: readonly string[]): { deadline: string; otherDates: string[] } | null {
+/**
+ * Whether a date is only the day from which the directive's rules apply: a
+ * note says APPLICATION and none says ADOPTION. „AU+TARD" (at the latest)
+ * beside it changes nothing.
+ */
+function isApplicationDay(d: TranspositionDate): boolean {
+  const says = (word: string) => d.notes.some((n) => n.split(' ').includes(word))
+  return says('APPLICATION') && !says('ADOPTION')
+}
+
+/** „ART 48.1", „ART 93.3a", „ART 12.3(a)", „ART 71.1 PT (a)", „ART 26", and what „ET" adds. */
+const PLACE_RE = /\b(?:ART|ET) (\d{1,3})(?:\.(\d{1,3})([a-z]?))?(?: ?(?:PT ?)?\(([a-z\d]+)\))?/g
+
+/**
+ * The most general place the notes of a date cite, as a key that sorts:
+ * article, paragraph, its letter, then the point — „71.1" before „71.1 PT
+ * (a)", „93.1" before „93.3a". Null where none is readable.
+ */
+function placeOf(d: TranspositionDate): string | null {
+  const keys = d.notes.flatMap((n) => [...n.matchAll(PLACE_RE)].map(([, art, par, letter, point]) =>
+    `${art!.padStart(3, '0')}.${(par ?? '').padStart(3, '0')}${letter || ' '}${point ?? ''}`))
+  return keys.sort()[0] ?? null
+}
+
+/**
+ * The deadline the page prints, the other deadlines, and the days of
+ * application (rule D3). A day of application is no deadline as long as
+ * another date is one. Of the deadlines the general one is the latest at the
+ * most general place cited: 2019/1158 sets 2022-08-02 at Art 20.1 and
+ * 2024-08-02 at Art 20.2. Where a date cites no place, or all cite one, it
+ * is the latest.
+ */
+export function deadlineOf(dates: readonly TranspositionDate[]): EuTransposition | null {
   if (!dates.length) return null
-  const sorted = [...new Set(dates)].sort()
-  return { deadline: sorted.at(-1)!, otherDates: sorted.slice(0, -1) }
+  const all = [...dates].sort((a, b) => (a.day < b.day ? -1 : 1))
+  const adopted = all.filter((d) => !isApplicationDay(d))
+  const due = adopted.length ? adopted : all
+  const places = due.map(placeOf)
+  const general = places.includes(null) ? null : [...places].sort()[0]!
+  const deadline = due.filter((_, i) => general === null || places[i] === general).at(-1)!.day
+  return {
+    deadline,
+    otherDates: due.map((d) => d.day).filter((d) => d !== deadline),
+    applicationDates: adopted.length ? all.filter(isApplicationDay).map((d) => d.day) : [],
+  }
 }

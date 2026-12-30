@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { dayOf, deadlineActs, euDotOf, euFactView, euLeadOf, euOtherDrafts, euTimeline, laneBarOf } from '../app/utils/euRecht'
-import type { EuActView, EuRechtResponse } from '../shared/types/eu'
+import type { EuActView, EuRechtResponse, EuTransposition } from '../shared/types/eu'
 
 /* The ProcedureCard's EU line as words: two dates, no verdict. */
 describe('euFactView — two dates, no verdict', () => {
@@ -11,7 +11,7 @@ describe('euFactView — two dates, no verdict', () => {
     eurLexUrl: 'https://eur-lex.europa.eu/eli/dir/2024/1069/oj/deu',
     isNew: true,
     base: false,
-    transposition: { deadline: '2026-05-07', otherDates: [] },
+    transposition: { deadline: '2026-05-07', otherDates: [], applicationDates: [] },
     adopted: '2024-04-11',
     title: null,
     ...over,
@@ -34,7 +34,7 @@ describe('euFactView — two dates, no verdict', () => {
     expect(v).toMatchObject({
       lead: 'Setzt EU-Recht um',
       attach: 'colon',
-      deadlines: [{ date: '07.05.2026', otherDates: [] }],
+      deadlines: [{ date: '07.05.2026', note: null }],
       start: '21.10.2026',
       sources: [{ what: 'Vorblatt', publisher: 'ris', terms: 'cc-by' }, { what: 'Gesetzestext', publisher: 'ris', terms: 'cc-by' }, { what: 'Fristen', publisher: 'eurlex', terms: 'cc0' }],
     })
@@ -57,12 +57,16 @@ describe('euFactView — two dates, no verdict', () => {
   })
 
   it('names the act beside its date where the sentence names several, and numbers only the further dates for the footnote', () => {
-    const one = euFactView(response({ acts: [act({ label: 'Richtlinie (EU) 2018/2001', base: true }), act({ label: 'Richtlinie (EU) 2024/1711', transposition: { deadline: '2026-07-17', otherDates: ['2025-01-17'] } })] }))!
-    expect(one.deadlines).toEqual([{ date: '17.07.2026', iso: '2026-07-17', otherDates: ['17.01.2025'], note: 1, label: 'Richtlinie (EU) 2024/1711', number: '2024/1711' }])
+    const one = euFactView(response({ acts: [act({ label: 'Richtlinie (EU) 2018/2001', base: true }), act({ label: 'Richtlinie (EU) 2024/1711', transposition: { deadline: '2026-07-17', otherDates: ['2025-01-17'], applicationDates: [] } })] }))!
+    expect(one.deadlines).toEqual([{ date: '17.07.2026', iso: '2026-07-17', note: 1, label: 'Richtlinie (EU) 2024/1711', number: '2024/1711' }])
     expect(one.notes).toEqual([{ number: 1, text: 'Weitere Fristen für einzelne Bestimmungen (2024/1711): 17.01.2025' }])
+    // Days of application are no deadlines: beside them in the same note, or alone (2025/872, 2023/2225).
+    const applied = (t: Partial<EuTransposition>) => euFactView(response({ acts: [act({ label: 'Richtlinie (EU) 2025/872', transposition: { deadline: '2025-12-31', otherDates: [], applicationDates: [], ...t } }), act({ label: 'Richtlinie (EU) 2018/2001', base: true })] }))!
+    expect(applied({ otherDates: ['2027-12-31'], applicationDates: ['2026-01-01', '2028-01-01'] }).notes).toEqual([{ number: 1, text: 'Weitere Fristen für einzelne Bestimmungen (2025/872): 31.12.2027. Anzuwenden ab 01.01.2026, 01.01.2028' }])
+    expect(applied({ applicationDates: ['2026-11-20'] }).notes).toEqual([{ number: 1, text: 'Anzuwenden ab 20.11.2026 (2025/872)' }])
     // One act: its date needs no number.
     expect(euFactView(response({}))!.deadlines[0]!.number).toBeNull()
-    const two = euFactView(response({ acts: [act({}), act({ label: 'Richtlinie 2009/43/EG', celex: '32009L0043', transposition: { deadline: '2011-06-30', otherDates: [] } })] }))!
+    const two = euFactView(response({ acts: [act({}), act({ label: 'Richtlinie 2009/43/EG', celex: '32009L0043', transposition: { deadline: '2011-06-30', otherDates: [], applicationDates: [] } })] }))!
     // The dated acts come first, in date order.
     expect(two.acts.map((a) => a.label)).toEqual(['Richtlinie 2009/43/EG', 'Richtlinie (EU) 2024/1069'])
     expect(two.deadlines.map((d) => [d.number, d.note])).toEqual([['2009/43', null], ['2024/1069', null]])
@@ -101,7 +105,7 @@ describe('euFactView — two dates, no verdict', () => {
 
   it('ends the track at the later of today and the deadline, and names the Kundmachung with its date where the procedure is over', () => {
     const ctx = { begutachtung: { start: '2026-10-22', end: '2026-11-05' }, stand: { date: '2026-11-04', label: 'Heute' } }
-    const ahead = euTimeline(euFactView(response({ acts: [act({ transposition: { deadline: '2026-12-11', otherDates: [] } })] })), ctx)!
+    const ahead = euTimeline(euFactView(response({ acts: [act({ transposition: { deadline: '2026-12-11', otherDates: [], applicationDates: [] } })] })), ctx)!
     expect(ahead.lanes[0]!.bar.ticks).toEqual([100])
     expect(ahead.deadlines[0]).toMatchObject({ at: 100, align: 'end' })
     // The band lies in the left half: its label starts with it.
@@ -119,9 +123,9 @@ describe('euFactView — two dates, no verdict', () => {
   it('shares one label between deadlines that would overlap, one line per day with its acts, and carries the footnote mark', () => {
     const ctx = { begutachtung: { start: '2025-07-07', end: '2025-08-15' }, stand: { date: '2025-12-17', label: 'Beschluss' } }
     const three = euFactView(response({ acts: [
-      act({ label: 'Richtlinie (EU) 2024/1711', celex: '32024L1711', transposition: { deadline: '2026-07-17', otherDates: ['2025-01-17'] } }),
-      act({ label: 'Richtlinie (EU) 2024/1788', celex: '32024L1788', transposition: { deadline: '2026-08-05', otherDates: [] } }),
-      act({ label: 'Richtlinie (EU) 2023/2413', celex: '32023L2413', transposition: { deadline: '2025-05-21', otherDates: [] } }),
+      act({ label: 'Richtlinie (EU) 2024/1711', celex: '32024L1711', transposition: { deadline: '2026-07-17', otherDates: ['2025-01-17'], applicationDates: [] } }),
+      act({ label: 'Richtlinie (EU) 2024/1788', celex: '32024L1788', transposition: { deadline: '2026-08-05', otherDates: [], applicationDates: [] } }),
+      act({ label: 'Richtlinie (EU) 2023/2413', celex: '32023L2413', transposition: { deadline: '2025-05-21', otherDates: [], applicationDates: [] } }),
     ] }))!
     const t = euTimeline(three, ctx)!
     expect(t.deadlines.map((m) => m.lines)).toEqual([
@@ -142,11 +146,11 @@ describe('euFactView — two dates, no verdict', () => {
     // Oberösterreich 2026-16120: four deadlines from 2012 to 2026, the last three one label, the Begutachtung at the very end.
     const ctx = { begutachtung: { start: '2026-05-20', end: '2026-06-18' }, stand: { date: '2026-07-10', label: 'Landesgesetzblatt' } }
     const fact = euFactView(response({ acts: [
-      act({ label: 'Richtlinie 2010/41/EU', celex: '32010L0041', transposition: { deadline: '2012-08-05', otherDates: [] } }),
-      act({ label: 'Richtlinie (EU) 2022/2041', celex: '32022L2041', transposition: { deadline: '2024-11-15', otherDates: [] } }),
-      act({ label: 'Richtlinie (EU) 2023/970', celex: '32023L0970', transposition: { deadline: '2026-06-07', otherDates: [] } }),
-      act({ label: 'Richtlinie (EU) 2024/1499', celex: '32024L1499', transposition: { deadline: '2026-06-19', otherDates: [] } }),
-      act({ label: 'Richtlinie (EU) 2024/1500', celex: '32024L1500', transposition: { deadline: '2026-06-19', otherDates: [] } }),
+      act({ label: 'Richtlinie 2010/41/EU', celex: '32010L0041', transposition: { deadline: '2012-08-05', otherDates: [], applicationDates: [] } }),
+      act({ label: 'Richtlinie (EU) 2022/2041', celex: '32022L2041', transposition: { deadline: '2024-11-15', otherDates: [], applicationDates: [] } }),
+      act({ label: 'Richtlinie (EU) 2023/970', celex: '32023L0970', transposition: { deadline: '2026-06-07', otherDates: [], applicationDates: [] } }),
+      act({ label: 'Richtlinie (EU) 2024/1499', celex: '32024L1499', transposition: { deadline: '2026-06-19', otherDates: [], applicationDates: [] } }),
+      act({ label: 'Richtlinie (EU) 2024/1500', celex: '32024L1500', transposition: { deadline: '2026-06-19', otherDates: [], applicationDates: [] } }),
     ] }))!
     const t = euTimeline(fact, ctx)!
     const cluster = t.deadlines.find((m) => m.lines[0] === 'Umsetzungsfristen')!
@@ -163,7 +167,7 @@ describe('euFactView — two dates, no verdict', () => {
   it('never lets two deadline labels meet: aligned away, else one label, at either width (58/ME, eight directives)', () => {
     const ctx = { begutachtung: { start: '2025-10-10', end: '2025-11-07' }, stand: { date: '2026-02-27', label: 'Bundesgesetzblatt' } }
     const due: [string, string][] = [['2019/633', '2021-11-01'], ['2022/2041', '2024-11-15'], ['2022/2381', '2024-12-28'], ['2023/2413', '2025-05-21'], ['2024/1203', '2026-05-21'], ['2023/970', '2026-06-07'], ['2024/1760', '2029-07-26']]
-    const fact = euFactView(response({ acts: due.map(([n, d]) => act({ label: `Richtlinie (EU) ${n}`, celex: n, transposition: { deadline: d, otherDates: [] } })) }))!
+    const fact = euFactView(response({ acts: due.map(([n, d]) => act({ label: `Richtlinie (EU) ${n}`, celex: n, transposition: { deadline: d, otherDates: [], applicationDates: [] } })) }))!
     const t = euTimeline(fact, ctx)!
     for (const [marks, charPct] of [[t.deadlines, 1.1], [t.narrowDeadlines!, 2.1]] as const) {
       const spans = marks.map((m) => {
@@ -215,7 +219,7 @@ describe('euFactView — two dates, no verdict', () => {
     expect(euTimeline(euFactView(response({ acts: [act({ isNew: false })] })), ctx)).toBeNull()
     expect(euTimeline(euFactView(response({ marker: null })), ctx)).toBeNull()
     expect(euTimeline(euFactView(response({})), { begutachtung: { start: '2026-05-07', end: null }, stand: { date: '2026-05-07', label: 'Heute' } })).toBeNull()
-    const two = response({ acts: [act({}), act({ label: 'Richtlinie (EU) 2024/1711', celex: '32024L1711', adopted: '2024-06-13', transposition: { deadline: '2026-07-17', otherDates: [] } })] })
+    const two = response({ acts: [act({}), act({ label: 'Richtlinie (EU) 2024/1711', celex: '32024L1711', adopted: '2024-06-13', transposition: { deadline: '2026-07-17', otherDates: [], applicationDates: [] } })] })
     expect(euFactView(two)!.adoptedNote).toBeNull()
     expect(euFactView(response({ acts: [act({ adopted: null })] }))!.adoptedNote).toBeNull()
   })

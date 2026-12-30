@@ -1,0 +1,174 @@
+{
+ "head": {
+  "link": [],
+  "vars": [
+   "d",
+   "note",
+   "adopted",
+   "inforce",
+   "title"
+  ]
+ },
+ "results": {
+  "distinct": false,
+  "ordered": true,
+  "bindings": [
+   {
+    "d": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2027-12-31"
+    },
+    "note": {
+     "type": "literal",
+     "value": "{ADOPTION|http://publications.europa.eu/resource/authority/fd_361/ADOPTION} {V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 2.3"
+    },
+    "adopted": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2025-04-14"
+    },
+    "inforce": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2025-05-07"
+    },
+    "title": {
+     "type": "literal",
+     "xml:lang": "de",
+     "value": "Richtlinie (EU) 2025/872 des Rates vom 14. April 2025 zur Änderung der Richtlinie 2011/16/EU über die Zusammenarbeit der Verwaltungsbehörden im Bereich der Besteuerung"
+    }
+   },
+   {
+    "d": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2026-01-01"
+    },
+    "note": {
+     "type": "literal",
+     "value": "{APPLICATION|http://publications.europa.eu/resource/authority/fd_361/APPLICATION} {V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 2.1 {ET|http://publications.europa.eu/resource/authority/fd_361/ET} 2.2"
+    },
+    "adopted": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2025-04-14"
+    },
+    "inforce": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2025-05-07"
+    },
+    "title": {
+     "type": "literal",
+     "xml:lang": "de",
+     "value": "Richtlinie (EU) 2025/872 des Rates vom 14. April 2025 zur Änderung der Richtlinie 2011/16/EU über die Zusammenarbeit der Verwaltungsbehörden im Bereich der Besteuerung"
+    }
+   },
+   {
+    "d": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2028-01-01"
+    },
+    "note": {
+     "type": "literal",
+     "value": "{APPLICATION|http://publications.europa.eu/resource/authority/fd_361/APPLICATION} {V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 2.3"
+    },
+    "adopted": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2025-04-14"
+    },
+    "inforce": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2025-05-07"
+    },
+    "title": {
+     "type": "literal",
+     "xml:lang": "de",
+     "value": "Richtlinie (EU) 2025/872 des Rates vom 14. April 2025 zur Änderung der Richtlinie 2011/16/EU über die Zusammenarbeit der Verwaltungsbehörden im Bereich der Besteuerung"
+    }
+   },
+   {
+    "d": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2025-12-31"
+    },
+    "note": {
+     "type": "literal",
+     "value": "{ADOPTION|http://publications.europa.eu/resource/authority/fd_361/ADOPTION} {AU+TARD|http://publications.europa.eu/resource/authority/fd_361/AU%2BTARD} {V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 2.1"
+    },
+    "adopted": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2025-04-14"
+    },
+    "inforce": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2025-05-07"
+    },
+    "title": {
+     "type": "literal",
+     "xml:lang": "de",
+     "value": "Richtlinie (EU) 2025/872 des Rates vom 14. April 2025 zur Änderung der Richtlinie 2011/16/EU über die Zusammenarbeit der Verwaltungsbehörden im Bereich der Besteuerung"
+    }
+   },
+   {
+    "d": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "1001-01-01"
+    },
+    "note": {
+     "type": "literal",
+     "value": "{APPLICATION|http://publications.europa.eu/resource/authority/fd_361/APPLICATION} {V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 2.2"
+    },
+    "adopted": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2025-04-14"
+    },
+    "inforce": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2025-05-07"
+    },
+    "title": {
+     "type": "literal",
+     "xml:lang": "de",
+     "value": "Richtlinie (EU) 2025/872 des Rates vom 14. April 2025 zur Änderung der Richtlinie 2011/16/EU über die Zusammenarbeit der Verwaltungsbehörden im Bereich der Besteuerung"
+    }
+   },
+   {
+    "d": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "1001-01-01"
+    },
+    "note": {
+     "type": "literal",
+     "value": "{ADOPTION|http://publications.europa.eu/resource/authority/fd_361/ADOPTION} {V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 2.2"
+    },
+    "adopted": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2025-04-14"
+    },
+    "inforce": {
+     "type": "literal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#date",
+     "value": "2025-05-07"
+    },
+    "title": {
+     "type": "literal",
+     "xml:lang": "de",
+     "value": "Richtlinie (EU) 2025/872 des Rates vom 14. April 2025 zur Änderung der Richtlinie 2011/16/EU über die Zusammenarbeit der Verwaltungsbehörden im Bereich der Besteuerung"
+    }
+   }
+  ]
+ }
+}

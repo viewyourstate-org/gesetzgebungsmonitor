@@ -42,6 +42,7 @@ import { EU_EVENTS, EU_PROCEDURE_TYPES, type EuEventRole } from '#shared/utils/e
 import { EU_PORTAL_STAGE_DE } from '#shared/utils/euPortal'
 import { formatDateDe } from '#shared/utils/format'
 import { gapDe } from '#shared/utils/gaps'
+import { EU_FURTHER_DATES_DE } from './euRecht'
 import { lined, stationLines, type RailFacts, type RailLine } from './rail'
 
 /**
@@ -287,7 +288,6 @@ const DE = {
     effective: (past: boolean) => (past ? 'Wirksam' : 'Noch nicht wirksam'),
     published: 'Im Amtsblatt veröffentlicht',
   },
-  furtherDates: 'Weitere Fristen für einzelne Bestimmungen',
   /**
    * The Commission's portal „Ihre Meinung zählt". The stage names are the
    * portal's own German words (`EU_PORTAL_STAGE_DE`), as „Rückmeldungen"
@@ -778,8 +778,9 @@ function effectFacts(r: EuActResponse, today: string): EuSectionFact[] {
     return t
       ? [
           fact('frist', DE.fact.deadline, [formatDateDe(t.deadline)]),
-          // Rule D3: the latest date is the deadline, the earlier ones are named beside it.
-          ...(t.otherDates.length ? [fact('weitere-fristen', DE.furtherDates, t.otherDates.map((d) => formatDateDe(d)))] : []),
+          // Rule D3: the directive's other deadlines and its days of application, each named for what it is.
+          ...(t.otherDates.length ? [fact('weitere-fristen', EU_FURTHER_DATES_DE.deadlines, t.otherDates.map((d) => formatDateDe(d)))] : []),
+          ...(t.applicationDates.length ? [fact('anzuwenden', EU_FURTHER_DATES_DE.application, t.applicationDates.map((d) => formatDateDe(d)))] : []),
         ]
       : []
   }

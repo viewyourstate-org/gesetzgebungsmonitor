@@ -709,14 +709,14 @@ function deadlineActs(r: Row): { acts: EuAct[]; source: 'gesetz' | 'erl' | null 
   return { acts: [], source: null }
 }
 
-/** Per directive the page's deadline (D3: the latest Cellar date). */
+/** Per directive the page's deadline (D3) and its first date. */
 function directiveDeadlines(acts: EuAct[]): { celex: string; deadline: string; first: string }[] {
   return acts
     .filter((a) => a.kind === 'richtlinie')
     .map((a) => {
       const dates = answers.get(a.celex)?.dates ?? []
       const d = deadlineOf(dates)
-      return d ? { celex: a.celex, deadline: d.deadline, first: dates[0]! } : null
+      return d ? { celex: a.celex, deadline: d.deadline, first: dates[0]!.day } : null
     })
     .filter((x): x is NonNullable<typeof x> => x !== null)
 }

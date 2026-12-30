@@ -201,7 +201,7 @@ const CONSULTATION: EuConsultation = { state: 'gefunden', reference: 'COM(2026)7
 const euActs = (): RailFacts[][] => {
   const act = (kind: 'richtlinie' | 'verordnung', over: Partial<EuActHead> = {}) => ({
     celex: '32024L1069', kind, label: 'Rechtsakt', eurLexUrl: 'https://example.org', path: '/eu/x', adopted: '2024-04-11', title: null,
-    transposition: kind === 'richtlinie' ? { deadline: '2026-05-07', otherDates: [] } : null, ...over,
+    transposition: kind === 'richtlinie' ? { deadline: '2026-05-07', otherDates: [], applicationDates: [] } : null, ...over,
   } as EuActHead)
   const view = (over: Partial<EuActResponse>) => euRailView({
     gp: 'XXVIII', window: { from: '2024-10-24', to: null }, builtAt: '2026-11-15T20:00:00Z', act: act('richtlinie'), implementing: [], restating: [], landsWithout: [],

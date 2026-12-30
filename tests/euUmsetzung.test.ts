@@ -7,10 +7,11 @@ import type { EuActSummary } from '../shared/types/eu'
 import { euUmsetzungWindow } from '../shared/utils/eu'
 
 /* Directives a country has to transpose (step 7): the Cellar's answers of
- * 15.11.2026, cut to five directives (tests/fixtures/eu-umsetzung). */
+ * 15.11.2026, that of the directives of 31.12.2026, cut to a handful of
+ * directives (tests/fixtures/eu-umsetzung). */
 
 const fixture = (name: string): SparqlAnswer => JSON.parse(readFileSync(new URL(`./fixtures/eu-umsetzung/${name}.json`, import.meta.url), 'utf8'))
-const directives = () => parseDirectives(fixture('richtlinien'))
+const directives = () => parseDirectives(fixture('richtlinien'), { from: '2024-12-31', to: '2028-12-31' })
 const one = (celex: string) => directives().find((d) => d.celex === celex)!
 
 describe('the directives of the window', () => {
@@ -22,11 +23,23 @@ describe('the directives of the window', () => {
     expect(one('32024L1069').title).toMatch(/^Richtlinie \(EU\) 2024\/1069 /)
   })
 
-  it('prints the latest date as the deadline and keeps the earlier ones (rule D3)', () => {
-    expect(one('32025L0516')).toMatchObject({ deadline: '2035-01-01', otherDates: ['2025-04-14', '2026-12-31', '2027-01-01', '2028-06-30', '2028-07-01', '2029-06-30', '2029-07-01', '2030-01-01', '2030-06-30', '2030-07-01'] })
-    // In the list for a date in the window, with the latest date as its deadline, also beyond the window.
-    expect(one('32024L1760')).toMatchObject({ deadline: '2029-07-26', otherDates: ['2028-07-26'] })
-    expect(directivesQuery('2024-11-15', '2028-11-15')).toMatch(/\?in >= "2024-11-15"[^]*directive_date_transposition \?d \./)
+  it('prints the general deadline, the others and the days of application beside it (rule D3)', () => {
+    expect(one('32025L0516')).toMatchObject({
+      deadline: '2026-12-31',
+      otherDates: ['2028-06-30', '2029-06-30', '2030-06-30'],
+      applicationDates: ['2025-04-14', '2027-01-01', '2028-07-01', '2029-07-01', '2030-01-01', '2030-07-01', '2035-01-01'],
+    })
+    expect(one('32024L1760')).toMatchObject({ deadline: '2028-07-26', otherDates: [], applicationDates: ['2029-07-26'] })
+    expect(directivesQuery('2024-12-31', '2028-12-31')).toMatch(/\?in >= "2024-12-31"[^]*directive_date_transposition \?d \.[^]*ann:comment_on_date \?note/)
+  })
+
+  it('leaves out a directive with only a day of application in the window', () => {
+    // 28.06.2025 and 28.06.2027 are days of application, the deadline was 28.06.2022.
+    expect(one('32019L0882')).toBeUndefined()
+    const wide = parseDirectives(fixture('richtlinien'), { from: '2022-01-01', to: '2028-12-31' }).find((d) => d.celex === '32019L0882')
+    expect(wide).toMatchObject({ deadline: '2022-06-28', applicationDates: ['2025-06-28', '2027-06-28'] })
+    // A further deadline in the window keeps it: 2025/516 has one on 30.06.2028.
+    expect(parseDirectives(fixture('richtlinien'), { from: '2028-01-01', to: '2028-12-31' }).map((d) => d.celex)).toEqual(['32025L0516', '32024L1760'])
   })
 
   it('names the form the Cellar gives a directive', () => {
@@ -34,7 +47,7 @@ describe('the directives of the window', () => {
   })
 
   it('throws on what is no answer', () => {
-    expect(() => parseDirectives({} as SparqlAnswer)).toThrow()
+    expect(() => parseDirectives({} as SparqlAnswer, { from: '2024-12-31', to: '2028-12-31' })).toThrow()
     expect(() => parseMeasureCounts({ results: {} })).toThrow()
     expect(() => parseActMeasures({} as SparqlAnswer)).toThrow()
   })
@@ -122,14 +135,14 @@ describe('the list', () => {
   })
 
   it('heads the page of a directive no draft names from the Cellar\'s record', () => {
-    const head = directiveHeadOf('32024L1069', { found: true, dates: ['2026-05-07'], adopted: '2024-04-11', inForce: '2024-05-06', title: one('32024L1069').title })
+    const head = directiveHeadOf('32024L1069', { found: true, dates: [{ day: '2026-05-07', notes: [] }], adopted: '2024-04-11', inForce: '2024-05-06', title: one('32024L1069').title })
     expect(head).toMatchObject({
       kind: 'richtlinie',
       label: 'Richtlinie (EU) 2024/1069',
       path: '/eu/richtlinien/2024/1069',
       eurLexUrl: 'https://eur-lex.europa.eu/eli/dir/2024/1069/oj/deu',
       adopted: '2024-04-11',
-      transposition: { deadline: '2026-05-07', otherDates: [] },
+      transposition: { deadline: '2026-05-07', otherDates: [], applicationDates: [] },
     })
     // Not for an act the Cellar does not know, and not for a regulation.
     expect(directiveHeadOf('32024L9999', { found: false, dates: [], adopted: null, inForce: null, title: null })).toBeNull()

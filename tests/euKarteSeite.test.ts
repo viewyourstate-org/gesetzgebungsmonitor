@@ -54,7 +54,7 @@ describe('euActPageView', () => {
       path: '/eu/richtlinien/2024/1069',
       adopted: '2024-04-11',
       title: null,
-      transposition: { deadline: '2026-05-07', otherDates: [] },
+      transposition: { deadline: '2026-05-07', otherDates: [], applicationDates: [] },
     },
     implementing: [draft({})],
     restating: [],
@@ -78,11 +78,14 @@ describe('euActPageView', () => {
     expect(v.chart!.deadlines).toMatchObject([{ lines: ['Umsetzungsfrist', '07.05.2026'] }])
     expect(v.footnote).toBeNull()
     expect(v.chart!.footnote).toBeNull()
-    const further = euActPageView(response({ act: { ...response({}).act, transposition: { deadline: '2026-05-29', otherDates: ['2025-01-01'] } } }))
+    const further = euActPageView(response({ act: { ...response({}).act, transposition: { deadline: '2026-05-29', otherDates: ['2025-01-01'], applicationDates: [] } } }))
     expect(further.head).toEqual(['beschlossen am 11.04.2024'])
     expect(further.chart!.deadlines[0]!.lines[1]).toBe('29.05.2026¹')
     expect(further.chart!.footnote).toBe('¹ Weitere Fristen für einzelne Bestimmungen: 01.01.2025')
     expect(further.footnote).toBeNull()
+    const applied = euActPageView(response({ act: { ...response({}).act, transposition: { deadline: '2025-11-20', otherDates: [], applicationDates: ['2026-11-20'] } } }))
+    expect(applied.chart!.deadlines[0]!.lines[1]).toBe('20.11.2025¹')
+    expect(applied.chart!.footnote).toBe('¹ Anzuwenden ab 20.11.2026')
     const reg = euActPageView(response({ act: { ...response({}).act, kind: 'verordnung', label: 'Verordnung (EU) 2023/1114', transposition: null, adopted: null } }))
     // A regulation is carried out, not transposed: the drafts' heading, the empty sentence and the description say so.
     expect(reg.implementingHeading).toBe('Entwürfe, die sie durchführen')
@@ -98,7 +101,7 @@ describe('euActPageView', () => {
 
   it('keeps the head to the adoption also where there is no chart: the card and the section „Umsetzung" carry the deadline', () => {
     const cold = euActPageView(response({
-      act: { ...response({}).act, transposition: { deadline: '2026-05-29', otherDates: ['2025-01-01'] } },
+      act: { ...response({}).act, transposition: { deadline: '2026-05-29', otherDates: ['2025-01-01'], applicationDates: [] } },
       implementing: [draft({ stand: null })],
     }))
     expect(cold.chart).toBeNull()
@@ -300,7 +303,7 @@ describe('euActsRows', () => {
       incomplete: [],
       restatingOnly: [],
       acts: [
-        { celex: '32024L1069', kind: 'richtlinie', label: 'Richtlinie (EU) 2024/1069', eurLexUrl: 'x', path: '/eu/richtlinien/2024/1069', adopted: null, title: 'Richtlinie (EU) 2024/1069 des Europäischen Parlaments und des Rates vom 11.\u00a0April 2024 über den Schutz von Personen, die sich öffentlich beteiligen (Text von Bedeutung für den EWR)', transposition: { deadline: '2026-05-07', otherDates: [] }, counts: { bund: 1, laender: 3 }, lands: ['ooe', 'sbg', 'w'] },
+        { celex: '32024L1069', kind: 'richtlinie', label: 'Richtlinie (EU) 2024/1069', eurLexUrl: 'x', path: '/eu/richtlinien/2024/1069', adopted: null, title: 'Richtlinie (EU) 2024/1069 des Europäischen Parlaments und des Rates vom 11.\u00a0April 2024 über den Schutz von Personen, die sich öffentlich beteiligen (Text von Bedeutung für den EWR)', transposition: { deadline: '2026-05-07', otherDates: [], applicationDates: [] }, counts: { bund: 1, laender: 3 }, lands: ['ooe', 'sbg', 'w'] },
         { celex: '32023R1114', kind: 'verordnung', label: 'Verordnung (EU) 2023/1114', eurLexUrl: 'y', path: '/eu/verordnungen/2023/1114', adopted: null, title: null, transposition: null, counts: { bund: 2, laender: 0 }, lands: [] },
       ],
     }
@@ -312,7 +315,7 @@ describe('euActsRows', () => {
 })
 
 describe('the overview\'s tabs and orders', () => {
-  const act = (celex: string, deadline: string | null, label = celex, drafts = 0) => ({ celex, label, transposition: deadline ? { deadline, otherDates: [] } : null, counts: { bund: drafts, laender: 0 } })
+  const act = (celex: string, deadline: string | null, label = celex, drafts = 0) => ({ celex, label, transposition: deadline ? { deadline, otherDates: [], applicationDates: [] } : null, counts: { bund: drafts, laender: 0 } })
 
   it('sorts a deadline today under „Frist läuft", a passed one under „Abgelaufen", none under „Ohne Frist"', () => {
     expect(deadlineTabOf(act('a', '2026-11-06'), '2026-11-06')).toBe('laufend')
@@ -368,7 +371,7 @@ describe('the overview\'s tabs and orders', () => {
 
 describe('the fold of acts drafts only restate', () => {
   const restating = [
-    { celex: '32009L0043', kind: 'richtlinie', label: 'Richtlinie 2009/43/EG', eurLexUrl: 'x', path: '/eu/richtlinien/2009/43', adopted: null, title: null, transposition: { deadline: '2011-06-30', otherDates: [] }, counts: { bund: 3, laender: 1 }, lands: ['sbg'] },
+    { celex: '32009L0043', kind: 'richtlinie', label: 'Richtlinie 2009/43/EG', eurLexUrl: 'x', path: '/eu/richtlinien/2009/43', adopted: null, title: null, transposition: { deadline: '2011-06-30', otherDates: [], applicationDates: [] }, counts: { bund: 3, laender: 1 }, lands: ['sbg'] },
     { celex: '32016R0679', kind: 'verordnung', label: 'Verordnung (EU) 2016/679', eurLexUrl: 'y', path: '/eu/verordnungen/2016/679', adopted: null, title: null, transposition: null, counts: { bund: 1, laender: 0 }, lands: [] },
     { celex: '32014L0024', kind: 'richtlinie', label: 'Richtlinie 2014/24/EU', eurLexUrl: 'z', path: '/eu/richtlinien/2014/24', adopted: null, title: null, transposition: null, counts: { bund: 0, laender: 2 }, lands: ['bgld', 'ktn'] },
   ] satisfies EuActsResponse['restatingOnly']
@@ -388,7 +391,7 @@ describe('the fold of acts drafts only restate', () => {
   })
 
   it('orders by the map\'s tabs in a row: running nearest first, passed most recent first, none last', () => {
-    const at = (celex: string, deadline: string | null) => ({ ...restating[0]!, celex, label: celex, transposition: deadline ? { deadline, otherDates: [] } : null })
+    const at = (celex: string, deadline: string | null) => ({ ...restating[0]!, celex, label: celex, transposition: deadline ? { deadline, otherDates: [], applicationDates: [] } : null })
     const acts = [at('ohne', null), at('alt', '2011-06-30'), at('spaet', '2028-01-01'), at('neu', '2026-01-01'), at('bald', '2026-11-23')] as EuActsResponse['restatingOnly']
     expect(euRestatingRows({ restatingOnly: acts }, '2026-11-16').map((r) => r.key)).toEqual(['bald', 'spaet', 'neu', 'alt', 'ohne'])
   })

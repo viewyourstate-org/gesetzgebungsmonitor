@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { AmendedLawsResponse, BundesrechtFinding, EuRechtResponse, VorblattResponse } from '../shared/types'
 import { entwurfFrameCredits, entwurfFrameView, NEW_LAW_DE, newLawText } from '../app/utils/entwurfFrame'
 
-const act = { kind: 'richtlinie' as const, label: 'Richtlinie (EU) 2024/1069', celex: '32024L1069', eurLexUrl: 'https://eur-lex.europa.eu', isNew: true, base: false, transposition: { deadline: '2026-05-07', otherDates: [] }, adopted: null, title: null }
+const act = { kind: 'richtlinie' as const, label: 'Richtlinie (EU) 2024/1069', celex: '32024L1069', eurLexUrl: 'https://eur-lex.europa.eu', isNew: true, base: false, transposition: { deadline: '2026-05-07', otherDates: [], applicationDates: [] }, adopted: null, title: null }
 const eu = (acts = [act]): EuRechtResponse => ({ available: true, unavailableReason: null, marker: 'umsetzung', markerSource: 'vorblatt', vorblattSentence: null, acts, actsSource: 'gesetzestext', begutachtungStart: '2026-01-01', sources: [{ label: 'Erläuterungen', url: 'https://land/erl.pdf' }] })
 const finding = (over: Partial<BundesrechtFinding>): BundesrechtFinding => ({ kind: 'grundsatzgesetz', name: null, bgbl: null, partial: false, path: null, kundmachung: null, risUrl: null, ...over })
 const laws = { createsNewLaw: false, laws: [{ title: 'ASVG' }], asOf: '2026-01-01' } as unknown as AmendedLawsResponse

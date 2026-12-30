@@ -27,4 +27,4 @@
  *
  * PURE MODULE — no imports at all.
  */
-export const EU_READER_VERSION = 17
+export const EU_READER_VERSION = 18

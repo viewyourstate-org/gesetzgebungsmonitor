@@ -1,5 +1,5 @@
 <!--
-  How the list of directives with a transposition date near today on
+  How the list of directives with a transposition deadline near today on
   /eu is read — the „Methode" under it. A `<dl>` in the caller's
   `prose-flow`, each term the answer itself (docs/decisions/ui.md, „A method
   text is the credit line in full sentences").
@@ -14,7 +14,9 @@
         Richtlinie die Daten, bis zu denen die Mitgliedstaaten sie umzusetzen
         haben. Gelistet ist jede Richtlinie, bei der ein solches Datum in den
         zwei Jahren vor oder nach dem heutigen Tag liegt. Nennt EUR-Lex
-        mehrere Daten, steht das späteste als Umsetzungsfrist.
+        mehrere Fristen, steht die allgemeine als Umsetzungsfrist, im Zweifel
+        die späteste. Ein Tag, ab dem die neuen Regeln nur anzuwenden sind,
+        zählt nicht als Frist.
       </dd>
     </div>
     <div>

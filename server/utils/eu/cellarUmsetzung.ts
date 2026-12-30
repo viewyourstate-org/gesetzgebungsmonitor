@@ -7,13 +7,16 @@
  * no Nitro globals, relative imports only.
  *
  * THE POPULATION COMES FROM THE CELLAR, NOT FROM DRAFTS: every directive
- * with a transposition date inside the window, whether or not anybody in
- * the country works on it. Measured on 15.11.2026 for the four years
+ * with a transposition deadline inside the window, whether or not anybody
+ * in the country works on it. Measured on 15.11.2026 for the four years
  * around that day (15.11.2024 – 15.11.2028): 124 directives — 96 of
  * Parliament and Council or the Council, 21 delegated, 7 implementing —
  * 72 with the latest date passed, 52 with it that day or to come. A
- * directive is in the list for ANY date in the window; its deadline is its
- * latest date, which for 13 lies beyond the window.
+ * directive is in the list for ANY deadline in the window; the one it is
+ * listed under can lie beyond it (`deadlineOf`). On 31.12.2026 128
+ * directives had a date in the window, five of them only a day of
+ * application (32019L0882: 28.06.2025 and 28.06.2027, the deadline
+ * 28.06.2022).
  *
  * THREE SMALL QUERIES, EACH AS IT WAS RUN on 15.11.2026, each answered in
  * under a second: the directives of the window with their dates, titles
@@ -40,10 +43,10 @@
  */
 import type { EuDirectiveForm, EuDirectiveToTranspose, EuNationalMeasure } from '../../../shared/types/eu'
 import { upstreamJson, type UpstreamPolicy } from '../upstream/fetch'
-import { cellarDay, CELLAR_LANGUAGE_RE, CELLAR_POLICY, CELLAR_SPARQL, deadlineOf, type SparqlAnswer } from './cellar'
+import { cellarDay, CELLAR_LANGUAGE_RE, CELLAR_POLICY, CELLAR_SPARQL, DATE_NOTE_PATTERN, dateNote, deadlineOf, transpositionDatesOf, type SparqlAnswer } from './cellar'
 
-/** Bumped whenever one of the three queries asks for something else. */
-export const UMSETZUNG_QUERY_VERSION = 1
+/** Bumped whenever one of the three queries asks for something else. 2: the note on each date (31.12.2026). */
+export const UMSETZUNG_QUERY_VERSION = 2
 
 /** One directive can have well over a hundred measures (139 for 32023L2413, 145 kB): above the Cellar client's ordinary ceiling. */
 export const UMSETZUNG_POLICY: UpstreamPolicy = { ...CELLAR_POLICY, maxBytes: 2 * 1024 * 1024 }
@@ -55,6 +58,8 @@ export const DIRECTIVE_CELEX_RE = /^3\d{4}L\d{4}$/
 export const CELLAR_COUNTRY_RE = /^[A-Z]{3}$/
 
 const PREFIXES = `PREFIX cdm: <http://publications.europa.eu/ontology/cdm#>
+PREFIX owl: <http://www.w3.org/2002/07/owl#>
+PREFIX ann: <http://publications.europa.eu/ontology/annotation#>
 PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>`
 
 function assertWindow(from: string, to: string): void {
@@ -64,17 +69,18 @@ function assertWindow(from: string, to: string): void {
 const windowPattern = (from: string, to: string, v = 'd') => ` ?w cdm:directive_date_transposition ?${v} . FILTER(?${v} >= "${from}"^^xsd:date && ?${v} <= "${to}"^^xsd:date)
  ?w cdm:resource_legal_id_celex ?celex . FILTER(REGEX(STR(?celex),"^3[0-9]{4}L[0-9]{4}$"))`
 
-/** Every directive with a transposition date in the window, with ALL its dates, its title (in `language`) and type: one row per (directive, date). */
+/** Every directive with a transposition date in the window, with ALL its dates, their notes, its title (in `language`) and type: one row per (directive, date, note). */
 export function directivesQuery(from: string, to: string, language = 'DEU'): string {
   assertWindow(from, to)
   if (!CELLAR_LANGUAGE_RE.test(language)) throw new Error(`Keine Cellar-Sprache: ${language}`)
   // `?in` in the window picks the directive; `?d` is every date it has, so
-  // the deadline is the latest one also where that lies beyond the window
-  // (32024L1760: 26.07.2028 in the window, 26.07.2029 the latest).
+  // the deadline is the directive's own also where it lies outside the
+  // window (32024L1654: 10.07.2027 in it, the deadline 10.07.2029).
   return `${PREFIXES}
-SELECT DISTINCT ?celex ?d ?title ?type WHERE {
+SELECT DISTINCT ?celex ?d ?note ?title ?type WHERE {
 ${windowPattern(from, to, 'in')}
  ?w cdm:directive_date_transposition ?d .
+ ${DATE_NOTE_PATTERN}
  OPTIONAL { ?e cdm:expression_belongs_to_work ?w ; cdm:expression_uses_language <http://publications.europa.eu/resource/authority/language/${language}> ; cdm:expression_title ?title }
  OPTIONAL { ?w cdm:work_has_resource-type ?type } }`
 }
@@ -144,25 +150,29 @@ export function publicMeasureUrl(raw: string | null): string | null {
 }
 
 /**
- * The directives of the window, ascending by deadline and then by CELEX —
- * the order of the dates, never of what was notified (rule D6).
+ * The directives with a deadline in the window, ascending by deadline and
+ * then by CELEX — the order of the dates, never of what was notified (rule
+ * D6). The query answers for any date in the window; a directive with
+ * nothing but a day of application in it has no deadline there and is left
+ * out (`deadlineOf`), one with a further deadline in it stays.
  */
-export function parseDirectives(answer: SparqlAnswer): EuDirectiveToTranspose[] {
-  const dates = new Map<string, string[]>()
+export function parseDirectives(answer: SparqlAnswer, window: { from: string; to: string }): EuDirectiveToTranspose[] {
+  const dates = new Map<string, { day: string; note: string | null }[]>()
   const title = new Map<string, string>()
   const form = new Map<string, EuDirectiveForm>()
   for (const row of rowsOf(answer)) {
     const celex = text(row, 'celex')
     const d = day(row, 'd')
     if (!celex || !DIRECTIVE_CELEX_RE.test(celex) || !d) continue
-    dates.set(celex, [...(dates.get(celex) ?? []), d])
+    dates.set(celex, [...(dates.get(celex) ?? []), { day: d, note: dateNote(text(row, 'note')) }])
     const t = text(row, 'title')
     if (t && !title.has(celex)) title.set(celex, t)
     const f = FORMS[text(row, 'type')?.split('/').pop() ?? '']
     if (f && !form.has(celex)) form.set(celex, f)
   }
   return [...dates.entries()]
-    .map(([celex, ds]) => ({ celex, title: title.get(celex) ?? null, form: form.get(celex) ?? null, ...deadlineOf(ds)! }))
+    .map(([celex, ds]) => ({ celex, title: title.get(celex) ?? null, form: form.get(celex) ?? null, ...deadlineOf(transpositionDatesOf(ds))! }))
+    .filter((d) => [d.deadline, ...d.otherDates].some((day) => day >= window.from && day <= window.to))
     .sort((a, b) => cmp(a.deadline, b.deadline) || cmp(a.celex, b.celex))
 }
 

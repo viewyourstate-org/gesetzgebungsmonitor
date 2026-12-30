@@ -213,7 +213,8 @@ export const readLandEuRecht = defineCachedFunction(
     // -7 (31.12.2026): „Der Entwurf berührt keine unionsrechtlichen Normen" is a no (`vorblatt.ts`).
     // -8 (31.12.2026): what the Novelle after this one implements is not this draft's (`umsetzungshinweis.ts`).
     // -9 (31.12.2026): EU regulations that overlaid the law before are not what a draft flanks (`umsetzungshinweis.ts`).
-    name: 'land-eu-recht-9',
+    // -10 (31.12.2026): a day of application is no Umsetzungsfrist (`deadlineOf`).
+    name: 'land-eu-recht-10',
     base: DERIVED_CACHE,
     getKey: landDraftCacheKey,
     maxAge: DERIVED_ANALYSIS_TTL_S,

@@ -24,6 +24,16 @@ import type { RisConsultation } from './ris'
  */
 export type EuMarker = 'umsetzung' | 'flankierend-vo' | 'flankierend-rl' | 'ueber-umsetzung'
 
+/** Until when a directive has to be transposed, and from when its rules apply, as the Cellar dates it (rule D3, `deadlineOf`). All ISO. */
+export interface EuTransposition {
+  /** The general deadline: „Umsetzungsfrist". */
+  deadline: string
+  /** The other deadlines, ascending: „Weitere Fristen für einzelne Bestimmungen". */
+  otherDates: string[]
+  /** The days from which rules apply, ascending: „Anzuwenden ab". No deadlines. */
+  applicationDates: string[]
+}
+
 /** One EU act the draft's law text (or title) names. */
 export interface EuActView {
   kind: 'richtlinie' | 'verordnung' | 'beschluss' | 'rahmenbeschluss'
@@ -48,12 +58,11 @@ export interface EuActView {
    */
   base: boolean
   /**
-   * For a directive with transposition dates in EUR-Lex: the latest as the
-   * deadline, the others as the footnote's „weitere Fristen für einzelne
-   * Bestimmungen" (rule D3). Null for regulations and decisions, for
-   * directives without a date, and where the Cellar did not answer.
+   * For a directive with transposition dates in EUR-Lex. Null for
+   * regulations and decisions, for directives without a date, and where the
+   * Cellar did not answer.
    */
-  transposition: { deadline: string; otherDates: string[] } | null
+  transposition: EuTransposition | null
   /** The day the act was adopted, ISO, from the Cellar — where the EU timeline begins. Null where unknown. */
   adopted: string | null
   /**
@@ -188,8 +197,8 @@ export interface EuActHead {
   adopted: string | null
   /** The act's official German title as EUR-Lex gives it; null where the Cellar did not answer or has none (`EuActView.title`). */
   title: string | null
-  /** Directives only: the latest Cellar date as the deadline, the others as the footnote (rule D3). */
-  transposition: { deadline: string; otherDates: string[] } | null
+  /** Directives only. */
+  transposition: EuTransposition | null
 }
 
 /**
@@ -427,17 +436,13 @@ export interface EuNationalMeasure {
 /** The Cellar's form of a directive: of Parliament and Council or the Council, delegated, or implementing. */
 export type EuDirectiveForm = 'richtlinie' | 'delegierte-richtlinie' | 'durchfuehrungsrichtlinie'
 
-/** One directive with a transposition date in the window, as the Cellar has it. */
-export interface EuDirectiveToTranspose {
+/** One directive with a transposition deadline in the window, as the Cellar has it. */
+export interface EuDirectiveToTranspose extends EuTransposition {
   celex: string
   /** The official title in the language asked for; null where the Cellar has none. */
   title: string | null
   /** Null where the Cellar's type is none of the three. */
   form: EuDirectiveForm | null
-  /** The latest transposition date (rule D3). */
-  deadline: string
-  /** The earlier transposition dates, ascending. */
-  otherDates: string[]
 }
 
 /**
@@ -461,7 +466,7 @@ export interface EuUmsetzungRow extends EuDirectiveToTranspose {
 export interface EuUmsetzungResponse {
   /** The country whose notifications are counted, as the Cellar names it: „AUT". */
   country: string
-  /** The days the list covers: a directive is in it where a transposition date lies between them. */
+  /** The days the list covers: a directive is in it where one of its deadlines lies between them. */
   window: { from: string; to: string }
   /** Null where the Cellar did not answer: the page says so, and shows no empty list. */
   rows: EuUmsetzungRow[] | null

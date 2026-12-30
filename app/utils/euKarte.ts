@@ -24,7 +24,7 @@ import { PUBLISHER_NAME_DE, eurLexSource, parliamentProcedureSource, risSource, 
 import { type EntryPath, pathOfEuAct } from './entryPath'
 import { viewOfRow, type EntryState, type EntryView } from './entryView'
 import { countCell, draftsWhoseDe, type EuCountCell } from './euCountCell'
-import { SUPERSCRIPT, dateRangeDe, dayOf, edgeAlign, laneBarOf, type EuChartView } from './euRecht'
+import { SUPERSCRIPT, dateRangeDe, dayOf, edgeAlign, euFurtherDatesDe, laneBarOf, type EuChartView } from './euRecht'
 
 /**
  * The paging of the overview's five lists (windows, initiatives,
@@ -330,7 +330,7 @@ export interface EuActPageView {
   eurLexUrl: string
   /** „beschlossen am 11.04.2024", „Umsetzungsfrist bis 07.05.2026¹" — one line, joined by „ · ". */
   head: string[]
-  /** „¹ Weitere Fristen für einzelne Bestimmungen: 01.01.2025" — rule D3's footnote, under the head; null without further dates or where the chart carries it. */
+  /** „¹ Weitere Fristen für einzelne Bestimmungen: 01.01.2025" — rule D3's footnote (`euFurtherDatesDe`), under the head; null without further dates or where the chart carries it. */
   footnote: string | null
   /** The implementing drafts as the lists render them (`viewOfRow`): one anatomy on every list of drafts. */
   entries: EntryView[]
@@ -438,10 +438,9 @@ function barred(d: EuActDraft): d is EuActDraft & { stand: EuStand } {
 export function euActPageView(r: EuActResponse): EuActPageView {
   const act = r.act
   const t = act.transposition
-  const note = t?.otherDates.length ? SUPERSCRIPT[1]! : ''
-  const footnote = t?.otherDates.length
-    ? `${SUPERSCRIPT[1]} Weitere Fristen für einzelne Bestimmungen: ${t.otherDates.map(formatDateDe).join(', ')}`
-    : null
+  const further = t ? euFurtherDatesDe(t) : null
+  const note = further ? SUPERSCRIPT[1]! : ''
+  const footnote = further ? `${SUPERSCRIPT[1]} ${further}` : null
 
   const drawn = r.implementing.filter(barred)
   const days = [

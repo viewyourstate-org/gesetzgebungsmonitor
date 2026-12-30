@@ -1,6 +1,6 @@
 /**
  * GET /api/eu-recht/umsetzung → EuUmsetzungResponse: the directives the
- * Member State has to transpose — every directive with a transposition date
+ * Member State has to transpose — every directive with a transposition deadline
  * within two years of today, whether or not anybody works on it — by
  * deadline, each with two observations: the drafts the monitor found and
  * the number of measures the country notified to the Commission (rule D6:

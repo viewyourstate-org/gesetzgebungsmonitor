@@ -16,7 +16,7 @@ const DIRECTIVE: EuActHead = {
   path: '/eu/richtlinien/2024/1069',
   adopted: '2024-04-11',
   title: null,
-  transposition: { deadline: '2026-05-07', otherDates: [] },
+  transposition: { deadline: '2026-05-07', otherDates: [], applicationDates: [] },
 }
 
 const REGULATION: EuActHead = {
@@ -186,9 +186,12 @@ describe('euRailView', () => {
     for (const s of [status({}), status({}, '2026-05-07')]) expect(s).not.toMatch(/abgelaufen|überfällig|verspätet|nicht umgesetzt|Tage|\d/i)
   })
 
-  it('names the earlier transposition dates beside the deadline (rule D3)', () => {
-    const v = euRailView(response({ act: { ...DIRECTIVE, transposition: { deadline: '2026-05-29', otherDates: ['2025-01-01', '2025-06-01'] } } }), TODAY)
+  it('names the other deadlines and the days of application beside the deadline (rule D3)', () => {
+    const v = euRailView(response({ act: { ...DIRECTIVE, transposition: { deadline: '2026-05-29', otherDates: ['2025-01-01', '2025-06-01'], applicationDates: [] } } }), TODAY)
     expect(frame(v, 'wirkung')).toEqual(['Umsetzungsfrist: 29.05.2026', 'Weitere Fristen für einzelne Bestimmungen: 01.01.2025, 01.06.2025'])
+    // 2025/872: the days of application apart, never among the deadlines.
+    const applied = euRailView(response({ act: { ...DIRECTIVE, transposition: { deadline: '2025-12-31', otherDates: ['2027-12-31'], applicationDates: ['2026-01-01', '2028-01-01'] } } }), TODAY)
+    expect(frame(applied, 'wirkung')).toEqual(['Umsetzungsfrist: 31.12.2025', 'Weitere Fristen für einzelne Bestimmungen: 31.12.2027', 'Anzuwenden ab: 01.01.2026, 01.01.2028'])
   })
 
   describe('the station „Konsultation", from the Commission\'s portal', () => {
@@ -571,7 +574,7 @@ describe('euRailView', () => {
     const cases: EuActResponse[] = [
       response({ implementing: [draft] }),
       response({ act: REGULATION, rail: rail({ inForce: '2024-08-01', applies: '2026-08-02', partialApplication: ['2025-02-02'] }) }),
-      response({ act: { ...DIRECTIVE, transposition: { deadline: '2020-01-01', otherDates: [] } } }),
+      response({ act: { ...DIRECTIVE, transposition: { deadline: '2020-01-01', otherDates: [], applicationDates: [] } } }),
       response({ rail: rail({ adoptedBy: 'rat' }) }),
       response({ act: REGULATION, rail: rail({ adoptedBy: 'kommission', procedure: null }) }),
       response({ rail: null, oj: null }),

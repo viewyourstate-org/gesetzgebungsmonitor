@@ -1,0 +1,84 @@
+{
+ "32023L2225": [
+  ["2026-11-20", "{APPLICATION|http://publications.europa.eu/resource/authority/fd_361/APPLICATION} {V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 48.1"],
+  ["2025-11-20", "{ADOPTION|http://publications.europa.eu/resource/authority/fd_361/ADOPTION} {V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 48.1"]
+ ],
+ "32024L0825": [
+  ["2026-03-27", "{ADOPTION|http://publications.europa.eu/resource/authority/fd_361/ADOPTION} {V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 4.1"],
+  ["2026-09-27", "{APPLICATION|http://publications.europa.eu/resource/authority/fd_361/APPLICATION} {V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 4.1"]
+ ],
+ "32023L2673": [
+  ["2025-12-19", "{AU+TARD|http://publications.europa.eu/resource/authority/fd_361/AU%2BTARD} {ADOPTION|http://publications.europa.eu/resource/authority/fd_361/ADOPTION} {V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 2.1"],
+  ["2026-06-19", "{APPLICATION|http://publications.europa.eu/resource/authority/fd_361/APPLICATION} {V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 2.1"]
+ ],
+ "32024L1619": [
+  ["2027-01-11", "{APPLICATION|http://publications.europa.eu/resource/authority/fd_361/APPLICATION} {V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 2.1"],
+  ["2026-01-10", "{ADOPTION|http://publications.europa.eu/resource/authority/fd_361/ADOPTION} {V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 2.1"],
+  ["2026-07-11", "{APPLICATION|http://publications.europa.eu/resource/authority/fd_361/APPLICATION} {V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 2.1"],
+  ["2026-01-11", "{APPLICATION|http://publications.europa.eu/resource/authority/fd_361/APPLICATION} {V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 2.1"]
+ ],
+ "32019L1158": [
+  ["2022-08-02", "{ADOPTION|http://publications.europa.eu/resource/authority/fd_361/ADOPTION} {V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 20.1"],
+  ["2024-08-02", "{ADOPTION|http://publications.europa.eu/resource/authority/fd_361/ADOPTION} {V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 20.2"]
+ ],
+ "32023L2668": [
+  ["2029-12-21", "{V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 2.2"],
+  ["2025-12-21", "{V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 2.1"]
+ ],
+ "32019L0882": [
+  ["2025-06-28", "{APPLICATION|http://publications.europa.eu/resource/authority/fd_361/APPLICATION} {V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 31.2"],
+  ["2027-06-28", "{APPLICATION|http://publications.europa.eu/resource/authority/fd_361/APPLICATION} {AU+TARD|http://publications.europa.eu/resource/authority/fd_361/AU%2BTARD} {V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 31.3"],
+  ["2022-06-28", "{ADOPTION|http://publications.europa.eu/resource/authority/fd_361/ADOPTION} {V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 31.1"]
+ ],
+ "32020L2184": [
+  ["2026-01-12", "{V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 25.1"],
+  ["2023-01-12", "{V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 24.1"]
+ ],
+ "32014L0065": [
+  ["2023-03-23", "{V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 93.3a"],
+  ["2018-01-03", "{APPLICATION|http://publications.europa.eu/resource/authority/fd_361/APPLICATION} {V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 93.1 AND 32016L1034"],
+  ["2016-07-03", "{ADOPTION|http://publications.europa.eu/resource/authority/fd_361/ADOPTION} {V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 93.1 AND 32016L1034"],
+  ["2023-03-23", "{ADOPTION|http://publications.europa.eu/resource/authority/fd_361/ADOPTION} {V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 93.3a"],
+  ["2023-03-23", "{APPLICATION|http://publications.europa.eu/resource/authority/fd_361/APPLICATION} {V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 93.3a"]
+ ],
+ "32024L0927": [
+  ["2026-04-16", "{APPLICATION|http://publications.europa.eu/resource/authority/fd_361/APPLICATION} {V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 3.1"],
+  ["2026-04-16", "{ADOPTION|http://publications.europa.eu/resource/authority/fd_361/ADOPTION} {V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 3.1"],
+  ["2027-04-16", "{APPLICATION|http://publications.europa.eu/resource/authority/fd_361/APPLICATION} {V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 3.1"]
+ ],
+ "32024L1275": [
+  ["2026-05-29", "{V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 35.1"],
+  ["2025-01-01", "{V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 35.1"]
+ ],
+ "32023L1791": [
+  ["2025-10-11", "{V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 36.1"],
+  ["2024-12-31", "{V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 36.1"],
+  ["2024-02-01", "{V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 36.1"],
+  ["2024-05-15", "{V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 36.1"],
+  ["2024-01-11", "{V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 36.1"]
+ ],
+ "32023L2413": [
+  ["2024-07-01", "{V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 5.1"],
+  ["2025-05-21", "{V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 5.1"]
+ ],
+ "32019L0944": [
+  ["2020-12-31", "{V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 71.1"],
+  ["2019-12-31", "{V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 71.1 PT (a)"],
+  ["2020-10-25", "{V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 71.1 PT (b)"]
+ ],
+ "32023L2864": [
+  ["2026-01-10", "{V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 17.1"],
+  ["2025-07-10", "{V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 17.2"]
+ ],
+ "32024L1711": [
+  ["2026-07-17", "{V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 3.1"],
+  ["2025-01-17", "{V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 3.1"]
+ ],
+ "32025L2205": [
+  ["2027-11-26", "{ADOPTION|http://publications.europa.eu/resource/authority/fd_361/ADOPTION} {V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 29.2"],
+  ["2028-11-26", "{APPLICATION|http://publications.europa.eu/resource/authority/fd_361/APPLICATION} {V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 29.3"],
+  ["2027-11-26", "{APPLICATION|http://publications.europa.eu/resource/authority/fd_361/APPLICATION} {V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 29.2"],
+  ["2029-11-26", "{APPLICATION|http://publications.europa.eu/resource/authority/fd_361/APPLICATION} {V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 29.1"],
+  ["2028-11-26", "{ADOPTION|http://publications.europa.eu/resource/authority/fd_361/ADOPTION} {V|http://publications.europa.eu/resource/authority/fd_361/V} {ART|http://publications.europa.eu/resource/authority/fd_361/ART} 29.1 {ET|http://publications.europa.eu/resource/authority/fd_361/ET} 29.3"]
+ ]
+}

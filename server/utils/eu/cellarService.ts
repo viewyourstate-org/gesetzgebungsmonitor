@@ -165,7 +165,7 @@ const fetchDirectivesAnswerCached = defineCachedFunction(
 /** The directives of the window by deadline, or null where the Cellar did not answer. */
 export async function directivesToTranspose(from: string, to: string): Promise<EuDirectiveToTranspose[] | null> {
   try {
-    return parseDirectives(await fetchDirectivesAnswerCached(from, to))
+    return parseDirectives(await fetchDirectivesAnswerCached(from, to), { from, to })
   } catch {
     return null
   }

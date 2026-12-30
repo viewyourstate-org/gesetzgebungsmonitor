@@ -6,14 +6,14 @@
  * 21.10.2026" — and the arithmetic is left to the reader: no „verspätet",
  * no count of days, no colour, and no tense either, since „bis" and „ab"
  * say which way each date points. Whether a ministry was late is a
- * judgement that needs more than two dates — a directive's general deadline
- * is not labelled in EUR-Lex, a draft may be the second step of a
- * transposition — and the site's frame is Nachverfolgung, not a blame counter.
+ * judgement that needs more than two dates — a directive can have several
+ * deadlines, a draft may be the second step of a transposition — and the
+ * site's frame is Nachverfolgung, not a blame counter.
  *
  * Pure: the component (`DraftEuFact.vue`) renders what this returns, and
  * the tests read it without a page.
  */
-import type { EuActView, EuMarker, EuRechtResponse, EuRelatedAct } from '#shared/types'
+import type { EuActView, EuMarker, EuRechtResponse, EuRelatedAct, EuTransposition } from '#shared/types'
 import { formatDateDe } from '#shared/utils/format'
 import { eurLexSource, risSource, type SourceEntry } from '#shared/utils/provenance'
 
@@ -54,16 +54,34 @@ const NAMED_IN: Record<NonNullable<EuRechtResponse['actsSource']>, string> = {
   erlaeuterungen: 'In den Erläuterungen',
 }
 
+/** What stands beside a directive's „Umsetzungsfrist" (rule D3): its other deadlines, and the days from which its rules apply. */
+export const EU_FURTHER_DATES_DE = {
+  deadlines: 'Weitere Fristen für einzelne Bestimmungen',
+  application: 'Anzuwenden ab',
+} as const
+
+/**
+ * Those dates as a footnote, without its full stop: „Weitere Fristen für
+ * einzelne Bestimmungen (2025/872): 31.12.2027. Anzuwenden ab 01.01.2026,
+ * 01.01.2028", or either alone; null without either. `number` says whose
+ * dates they are where the fact names several acts.
+ */
+export function euFurtherDatesDe(t: Pick<EuTransposition, 'otherDates' | 'applicationDates'>, number: string | null = null): string | null {
+  const days = (list: string[]) => list.map(formatDateDe).join(', ')
+  const whose = number ? ` (${number})` : ''
+  const deadlines = t.otherDates.length ? `${EU_FURTHER_DATES_DE.deadlines}${whose}: ${days(t.otherDates)}` : null
+  const application = t.applicationDates.length ? `${EU_FURTHER_DATES_DE.application} ${days(t.applicationDates)}${deadlines ? '' : whose}` : null
+  return [deadlines, application].filter(Boolean).join('. ') || null
+}
+
 /** One act's deadline as the row states it. */
 export interface EuDeadlineView {
   date: string
   /** The same day, ISO — for placing it on the track. */
   iso: string
-  /** The act's other transposition dates, formatted, for the footnote. */
-  otherDates: string[]
   /**
-   * The footnote's number, for a directive with further partial deadlines
-   * only. Until 06.11.2026 every day had one where there were several, the
+   * The footnote's number, for a directive with further dates
+   * (`euFurtherDatesDe`) only. Until 06.11.2026 every day had one where there were several, the
    * same number at the act in the sentence, to join a date to its act (a
    * Land draft with four directives: „no clue why there are so many and
    * for what"); the act's `number` beside its date does that now, without
@@ -75,7 +93,7 @@ export interface EuDeadlineView {
   number: string | null
 }
 
-/** One footnote under the fact — only the further partial deadlines of a directive; its number and its text, without the full stop. */
+/** One footnote under the fact — only the further dates of a directive (`euFurtherDatesDe`); its number and its text, without the full stop. */
 export interface EuNoteView {
   number: number
   text: string
@@ -137,19 +155,19 @@ export function euFactView(r: EuRechtResponse | null | undefined): EuFactView | 
   const due = deadlineActs(acts)
   // The act's number beside its date where the sentence names several acts; a footnote only for further dates.
   const numbered = acts.length > 1
-  let footnotes = 0
-  const deadlines = due.map((a): EuDeadlineView => ({
-    date: formatDateDe(a.transposition!.deadline),
-    iso: a.transposition!.deadline,
-    otherDates: a.transposition!.otherDates.map(formatDateDe),
-    note: a.transposition!.otherDates.length ? ++footnotes : null,
-    label: a.label,
-    number: numbered ? numberOf(a.label) : null,
-  }))
-  const notes: EuNoteView[] = deadlines.filter((d) => d.note).map((d) => ({
-    number: d.note!,
-    text: `Weitere Fristen für einzelne Bestimmungen${d.number ? ` (${d.number})` : ''}: ${d.otherDates.join(', ')}`,
-  }))
+  const notes: EuNoteView[] = []
+  const deadlines = due.map((a): EuDeadlineView => {
+    const number = numbered ? numberOf(a.label) : null
+    const text = euFurtherDatesDe(a.transposition!, number)
+    if (text) notes.push({ number: notes.length + 1, text })
+    return {
+      date: formatDateDe(a.transposition!.deadline),
+      iso: a.transposition!.deadline,
+      note: text ? notes.length : null,
+      label: a.label,
+      number,
+    }
+  })
   const dated = new Set(due.map((a) => a.celex))
   const listed = [...due, ...acts.filter((a) => !dated.has(a.celex))]
   const read = r.markerSource === 'erlaeuterungen'

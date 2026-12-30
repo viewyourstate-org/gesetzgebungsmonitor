@@ -944,9 +944,15 @@ SELECT ?d WHERE {
 | one empty binding `{}` | the act exists and names no date (every regulation) |
 | no binding | EUR-Lex knows no such act: usually a wrong citation („2022/689" for 2022/869) |
 
-- **Several dates come without a label:** 50 of 168 directives with a date
-  (04.11.2026). 2024/1275 answers 2025-01-01 and 2026-05-29, and the Cellar does
-  not say which one is the general deadline.
+- **Several dates:** 50 of 168 directives with a date (04.11.2026). What a date
+  is for stands on an OWL axiom beside it (31.12.2026): `owl:annotatedSource`
+  the act, `owl:annotatedProperty` `cdm:directive_date_transposition`,
+  `owl:annotatedTarget` the date, `ann:comment_on_date` the note. 2023/2225 has
+  „{ADOPTION|…} {V|…} {ART|…} 48.1" on 2025-11-20 and „{APPLICATION|…} … 48.1" on
+  2026-11-20: the deadline and the day from which its rules apply. One date can
+  carry several notes, one row each; `ann:type_of_date` is always empty. Not
+  every note has the word: 2024/1275 answers 2025-01-01 and 2026-05-29, both only
+  „{V|…} {ART|…} 35.1". The rule is `deadlineOf` in `server/utils/eu/cellar.ts`.
 - **Further fields of an act:** `work_date_document` (adopted),
   `resource_legal_date_entry-into-force`, and the title in German
   (`expression_title`; only some acts have `expression_title_short`). The full

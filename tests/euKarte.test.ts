@@ -59,7 +59,7 @@ function act(celex: string, over: Partial<EuActView> = {}): EuActView {
     eurLexUrl: `https://eur-lex.europa.eu/eli/dir/${celex.slice(1, 5)}/${Number(celex.slice(6))}/oj/deu`,
     isNew: true,
     base: false,
-    transposition: { deadline: '2026-05-07', otherDates: [] },
+    transposition: { deadline: '2026-05-07', otherDates: [], applicationDates: [] },
     adopted: '2024-04-11',
     title: null,
     ...over,
@@ -274,7 +274,7 @@ describe('the stand', () => {
 describe('assembling the map', () => {
   const L1069 = act('32024L1069')
   const store = storeWith({
-    [meKey('XXVIII', 147)]: fact('umsetzung', [L1069, act('32018L2001', { isNew: true, base: true, transposition: { deadline: '2021-06-30', otherDates: [] } })]),
+    [meKey('XXVIII', 147)]: fact('umsetzung', [L1069, act('32018L2001', { isNew: true, base: true, transposition: { deadline: '2021-06-30', otherDates: [], applicationDates: [] } })]),
     [meKey('XXVIII', 81)]: fact('umsetzung', [act('32024L1069', { isNew: false })]),
     [meKey('XXVIII', 90)]: fact(null),
     [meKey('XXVIII', 91)]: fact(null, [], false),
@@ -420,7 +420,7 @@ describe('assembling the map', () => {
     const restated = assembleEuMap(inputs({
       store: storeWith({
         [meKey('XXVIII', 81)]: fact('umsetzung', [act('32009L0043', { isNew: false, transposition: null })]),
-        [landKey('sbg', '1')]: fact('umsetzung', [act('32009L0043', { isNew: false, transposition: null }), act('32011L0093', { isNew: false, transposition: { deadline: '2013-12-18', otherDates: [] } })]),
+        [landKey('sbg', '1')]: fact('umsetzung', [act('32009L0043', { isNew: false, transposition: null }), act('32011L0093', { isNew: false, transposition: { deadline: '2013-12-18', otherDates: [], applicationDates: [] } })]),
         [landKey('ktn', '2')]: fact('umsetzung', [act('32009L0043', { isNew: false, transposition: null })]),
       }),
       me: [meDraft({ inr: 81, title: 'Novelle' })],

@@ -5,7 +5,7 @@ import { baseActCelexes, baseActsOf, celexOf, eliOf, parseEuActCitations, readEu
 import { classifyVorblatt, classifyVorblattSentence, hasTextLayer, isVorblattDocument } from '../server/utils/eu/vorblatt'
 import { isHintParagraph, readBundLaw, readExplanationsEuSignal, readUmsetzungshinweis, type LawTextBlock } from '../server/utils/eu/umsetzungshinweis'
 import { euActSubject, euActTitle } from '../shared/utils/eu'
-import { CELEX_RE, deadlineOf, ojQuery, parseOjAnswer, parseTranspositionAnswer, transpositionQuery, transpositionUrl, type SparqlAnswer } from '../server/utils/eu/cellar'
+import { CELEX_RE, dateNote, deadlineOf, ojQuery, parseOjAnswer, parseTranspositionAnswer, transpositionDatesOf, transpositionQuery, transpositionUrl, type SparqlAnswer } from '../server/utils/eu/cellar'
 import { combineVerdicts, decideEuMarker, lawTextMarker, newLawHint } from '../server/utils/eu/euMarker'
 import { lawBlocksFromPdfPages } from '../server/utils/laender/draftPdfLaw'
 
@@ -582,10 +582,55 @@ describe('the Cellar', () => {
     }
   })
 
-  it('reads several transposition dates, sorted, and takes the latest as the deadline (2024/1275)', () => {
+  it('reads several transposition dates, sorted, and without a note takes the latest as the deadline (2024/1275)', () => {
     const r = parseTranspositionAnswer(cellar('32024L1275'))
-    expect(r).toEqual({ found: true, dates: ['2025-01-01', '2026-05-29'], adopted: null, inForce: null, title: null })
-    expect(deadlineOf(r.dates)).toEqual({ deadline: '2026-05-29', otherDates: ['2025-01-01'] })
+    expect(r).toEqual({ found: true, dates: [{ day: '2025-01-01', notes: [] }, { day: '2026-05-29', notes: [] }], adopted: null, inForce: null, title: null })
+    expect(deadlineOf(r.dates)).toEqual({ deadline: '2026-05-29', otherDates: ['2025-01-01'], applicationDates: [] })
+  })
+
+  it('reads what each date is for from its note: the deadlines and the days of application (2025/872, 31.12.2026)', () => {
+    const r = parseTranspositionAnswer(cellar('32025L0872'))
+    // The placeholder 1001-01-01 carries two notes of its own and is no date all the same.
+    expect(r.dates).toEqual([
+      { day: '2025-12-31', notes: ['ADOPTION AU+TARD V ART 2.1'] },
+      { day: '2026-01-01', notes: ['APPLICATION V ART 2.1 ET 2.2'] },
+      { day: '2027-12-31', notes: ['ADOPTION V ART 2.3'] },
+      { day: '2028-01-01', notes: ['APPLICATION V ART 2.3'] },
+    ])
+    expect(deadlineOf(r.dates)).toEqual({ deadline: '2025-12-31', otherDates: ['2027-12-31'], applicationDates: ['2026-01-01', '2028-01-01'] })
+    expect(transpositionQuery('32025L0872')).toMatch(/owl:annotatedProperty cdm:directive_date_transposition ; owl:annotatedTarget \?d ; ann:comment_on_date \?note/)
+  })
+
+  it('takes the latest deadline at the directive\'s general place, never a day of application (rule D3)', () => {
+    const rows = JSON.parse(readFileSync(new URL('./fixtures/eu/cellar-fristen.json', import.meta.url), 'utf8')) as Record<string, [string, string][]>
+    const read = (celex: string) => {
+      const d = deadlineOf(transpositionDatesOf(rows[celex]!.map(([day, note]) => ({ day, note: dateNote(note) }))))!
+      return [d.deadline, d.otherDates, d.applicationDates]
+    }
+    // Adopted by one day, applied from a later one.
+    expect(read('32023L2225')).toEqual(['2025-11-20', [], ['2026-11-20']])
+    expect(read('32024L0825')).toEqual(['2026-03-27', [], ['2026-09-27']])
+    expect(read('32023L2673')).toEqual(['2025-12-19', [], ['2026-06-19']])
+    expect(read('32024L1619')).toEqual(['2026-01-10', [], ['2026-01-11', '2026-07-11', '2027-01-11']])
+    expect(read('32019L0882')).toEqual(['2022-06-28', [], ['2025-06-28', '2027-06-28']])
+    // Two notes on one date, one of them ADOPTION: a deadline.
+    expect(read('32024L0927')).toEqual(['2026-04-16', [], ['2027-04-16']])
+    // Two deadlines: the general place's, not the latest (Art 20.1 and 20.2, 93.1 and 93.3a, 29.1 and 29.2).
+    expect(read('32019L1158')).toEqual(['2022-08-02', ['2024-08-02'], []])
+    expect(read('32023L2668')).toEqual(['2025-12-21', ['2029-12-21'], []])
+    expect(read('32020L2184')).toEqual(['2023-01-12', ['2026-01-12'], []])
+    expect(read('32014L0065')).toEqual(['2016-07-03', ['2023-03-23'], ['2018-01-03']])
+    expect(read('32025L2205')).toEqual(['2028-11-26', ['2027-11-26'], ['2029-11-26']])
+    // The general place can be the later date: Art 17.1 beside 17.2, Art 71.1 beside its points (a) and (b).
+    expect(read('32023L2864')).toEqual(['2026-01-10', ['2025-07-10'], []])
+    expect(read('32019L0944')).toEqual(['2020-12-31', ['2019-12-31', '2020-10-25'], []])
+    // All at one place, no word: the latest.
+    expect(read('32024L1275')).toEqual(['2026-05-29', ['2025-01-01'], []])
+    expect(read('32023L1791')).toEqual(['2025-10-11', ['2024-01-11', '2024-02-01', '2024-05-15', '2024-12-31'], []])
+    expect(read('32023L2413')).toEqual(['2025-05-21', ['2024-07-01'], []])
+    expect(read('32024L1711')).toEqual(['2026-07-17', ['2025-01-17'], []])
+    // Nothing but days of application: one of them has to stand, or the directive had no date at all.
+    expect(deadlineOf([{ day: '2027-01-01', notes: ['APPLICATION V ART 2.1'] }])).toEqual({ deadline: '2027-01-01', otherDates: [], applicationDates: [] })
   })
 
   it('reads the adoption and entry-into-force days beside the deadlines, once each across the multiplied rows', () => {
@@ -593,17 +638,17 @@ describe('the Cellar', () => {
       { d: { value: '2025-01-01' }, adopted: { value: '2024-04-24' }, inforce: { value: '2024-05-28' } },
       { d: { value: '2026-05-29' }, adopted: { value: '2024-04-24' }, inforce: { value: '2024-05-28' } },
     ] } }
-    expect(parseTranspositionAnswer(answer)).toEqual({ found: true, dates: ['2025-01-01', '2026-05-29'], adopted: '2024-04-24', inForce: '2024-05-28', title: null })
+    expect(parseTranspositionAnswer(answer)).toEqual({ found: true, dates: [{ day: '2025-01-01', notes: [] }, { day: '2026-05-29', notes: [] }], adopted: '2024-04-24', inForce: '2024-05-28', title: null })
     // The Cellar's placeholder for a day it does not have (32025L0872, 32023R1542, 31.12.2026).
     const open = parseTranspositionAnswer({ results: { bindings: [{ d: { value: '1001-01-01' }, inforce: { value: '1001-01-01' } }, { d: { value: '2025-12-31' }, inforce: { value: '2025-05-07' } }] } })
-    expect([open.dates, open.inForce]).toEqual([['2025-12-31'], '2025-05-07'])
+    expect([open.dates.map((d) => d.day), open.inForce]).toEqual([['2025-12-31'], '2025-05-07'])
     expect(parseTranspositionAnswer({ results: { bindings: [{ adopted: { value: '2022-05-30' } }] } })).toEqual({ found: true, dates: [], adopted: '2022-05-30', inForce: null, title: null })
     expect(transpositionQuery('32024L1069')).toContain('cdm:work_date_document ?adopted')
   })
 
   it('asks for the German expression\'s full title, and reads the first one there is, trimmed', () => {
     const q = transpositionQuery('32024L1069')
-    expect(q).toContain('SELECT ?d ?adopted ?inforce ?title WHERE')
+    expect(q).toContain('SELECT ?d ?note ?adopted ?inforce ?title WHERE')
     expect(q).toContain('?e cdm:expression_belongs_to_work ?w')
     expect(q).toContain('?e cdm:expression_uses_language <http://publications.europa.eu/resource/authority/language/DEU>')
     expect(q).toContain('?e cdm:expression_title ?title')
@@ -613,7 +658,7 @@ describe('the Cellar', () => {
       { d: { value: '2026-05-07' }, adopted: { value: '2024-04-11' }, title: { value: '  ' } },
       { d: { value: '2026-05-07' }, adopted: { value: '2024-04-11' }, title: { value: ` ${title}\n` } },
     ] } }
-    expect(parseTranspositionAnswer(answer)).toEqual({ found: true, dates: ['2026-05-07'], adopted: '2024-04-11', inForce: null, title })
+    expect(parseTranspositionAnswer(answer)).toEqual({ found: true, dates: [{ day: '2026-05-07', notes: [] }], adopted: '2024-04-11', inForce: null, title })
   })
 
   it('tells a regulation without a date from an act EUR-Lex does not know', () => {
@@ -625,7 +670,7 @@ describe('the Cellar', () => {
 
   it('deduplicates, and refuses a malformed answer rather than reading it as „no date"', () => {
     const dup = { results: { bindings: [{ d: { value: '2026-05-29' } }, { d: { value: '2025-01-01' } }, { d: { value: '2026-05-29' } }] } }
-    expect(parseTranspositionAnswer(dup).dates).toEqual(['2025-01-01', '2026-05-29'])
+    expect(parseTranspositionAnswer(dup).dates.map((d) => d.day)).toEqual(['2025-01-01', '2026-05-29'])
     expect(() => parseTranspositionAnswer({} as SparqlAnswer)).toThrow()
   })
 })

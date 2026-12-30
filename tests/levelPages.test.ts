@@ -137,6 +137,7 @@ const directive = (celex: string, deadline: string, form: EuUmsetzungRow['form']
   form,
   deadline,
   otherDates: [],
+  applicationDates: [],
   label: `Richtlinie ${celex}`,
   path: `/eu/richtlinien/2024/${celex}`,
   drafts: { bund: 0, laender: 0 },
