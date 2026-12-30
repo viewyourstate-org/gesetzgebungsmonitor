@@ -209,10 +209,11 @@ describe('documents requested and reached, per Land', () => {
       { land: 'sbg', reach: 'keine Textgegenüberstellung', complete: true },
       { land: 'sbg', reach: 'kein Detail im Cache', complete: true },
       { land: 'sbg', reach: 'Lesen fehlgeschlagen', complete: false },
+      { land: 'sbg', reach: 'leere Datei', complete: false },
     ])
     expect(r).toEqual({
-      ooe: { requested: 3, answered: 2, incomplete: 1, noDetail: 0, noTgu: 0, pdfMissing: 1, failed: 0 },
-      sbg: { requested: 3, answered: 0, incomplete: 0, noDetail: 1, noTgu: 1, pdfMissing: 0, failed: 1 },
+      ooe: { requested: 3, answered: 2, incomplete: 1, noDetail: 0, noTgu: 0, pdfMissing: 1, empty: 0, failed: 0 },
+      sbg: { requested: 4, answered: 0, incomplete: 0, noDetail: 1, noTgu: 1, pdfMissing: 0, empty: 1, failed: 1 },
     })
   })
 })

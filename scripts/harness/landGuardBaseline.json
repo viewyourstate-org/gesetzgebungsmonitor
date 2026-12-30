@@ -1,5 +1,5 @@
 {
- "at": "2026-12-23T14:37:44.572Z",
+ "at": "2026-12-30T15:08:21.536Z",
  "documents": {
   "ktn-104907-2025-32": {
    "land": "ktn",
@@ -936,6 +936,90 @@
     "draftDiffers · Oö. Umweltschutzgesetz 1996 · §45"
    ]
   },
+  "ooe-2026-16125": {
+   "land": "ooe",
+   "state": "keine Textgegenüberstellung",
+   "available": false,
+   "shown": 0,
+   "withheld": []
+  },
+  "ooe-2026-16126": {
+   "land": "ooe",
+   "state": "beantwortet",
+   "available": true,
+   "shown": 15,
+   "withheld": []
+  },
+  "ooe-2026-16127": {
+   "land": "ooe",
+   "state": "keine Textgegenüberstellung",
+   "available": false,
+   "shown": 0,
+   "withheld": []
+  },
+  "ooe-2026-16128": {
+   "land": "ooe",
+   "state": "beantwortet",
+   "available": true,
+   "shown": 13,
+   "withheld": []
+  },
+  "ooe-v536648": {
+   "land": "ooe",
+   "state": "keine Textgegenüberstellung",
+   "available": false,
+   "shown": 0,
+   "withheld": []
+  },
+  "ooe-v536654": {
+   "land": "ooe",
+   "state": "keine Textgegenüberstellung",
+   "available": false,
+   "shown": 0,
+   "withheld": []
+  },
+  "ooe-v536712": {
+   "land": "ooe",
+   "state": "keine Textgegenüberstellung",
+   "available": false,
+   "shown": 0,
+   "withheld": []
+  },
+  "ooe-v537603": {
+   "land": "ooe",
+   "state": "keine Textgegenüberstellung",
+   "available": false,
+   "shown": 0,
+   "withheld": []
+  },
+  "ooe-v539545": {
+   "land": "ooe",
+   "state": "keine Textgegenüberstellung",
+   "available": false,
+   "shown": 0,
+   "withheld": []
+  },
+  "ooe-v540373": {
+   "land": "ooe",
+   "state": "keine Textgegenüberstellung",
+   "available": false,
+   "shown": 0,
+   "withheld": []
+  },
+  "ooe-v540475": {
+   "land": "ooe",
+   "state": "keine Textgegenüberstellung",
+   "available": false,
+   "shown": 0,
+   "withheld": []
+  },
+  "ooe-v543184": {
+   "land": "ooe",
+   "state": "keine Textgegenüberstellung",
+   "available": false,
+   "shown": 0,
+   "withheld": []
+  },
   "ooe-v544478": {
    "land": "ooe",
    "state": "keine Textgegenüberstellung",
@@ -950,7 +1034,77 @@
    "shown": 0,
    "withheld": []
   },
+  "ooe-v544490": {
+   "land": "ooe",
+   "state": "keine Textgegenüberstellung",
+   "available": false,
+   "shown": 0,
+   "withheld": []
+  },
+  "ooe-v545756": {
+   "land": "ooe",
+   "state": "keine Textgegenüberstellung",
+   "available": false,
+   "shown": 0,
+   "withheld": []
+  },
+  "ooe-v546184": {
+   "land": "ooe",
+   "state": "keine Textgegenüberstellung",
+   "available": false,
+   "shown": 0,
+   "withheld": []
+  },
+  "ooe-v546495": {
+   "land": "ooe",
+   "state": "keine Textgegenüberstellung",
+   "available": false,
+   "shown": 0,
+   "withheld": []
+  },
+  "ooe-v547301": {
+   "land": "ooe",
+   "state": "keine Textgegenüberstellung",
+   "available": false,
+   "shown": 0,
+   "withheld": []
+  },
+  "ooe-v548877": {
+   "land": "ooe",
+   "state": "keine Textgegenüberstellung",
+   "available": false,
+   "shown": 0,
+   "withheld": []
+  },
   "ooe-v552070": {
+   "land": "ooe",
+   "state": "keine Textgegenüberstellung",
+   "available": false,
+   "shown": 0,
+   "withheld": []
+  },
+  "ooe-v554563": {
+   "land": "ooe",
+   "state": "keine Textgegenüberstellung",
+   "available": false,
+   "shown": 0,
+   "withheld": []
+  },
+  "ooe-v556992": {
+   "land": "ooe",
+   "state": "keine Textgegenüberstellung",
+   "available": false,
+   "shown": 0,
+   "withheld": []
+  },
+  "ooe-v558459": {
+   "land": "ooe",
+   "state": "keine Textgegenüberstellung",
+   "available": false,
+   "shown": 0,
+   "withheld": []
+  },
+  "ooe-v558939": {
    "land": "ooe",
    "state": "keine Textgegenüberstellung",
    "available": false,
@@ -972,6 +1126,20 @@
    "withheld": []
   },
   "ooe-v560728": {
+   "land": "ooe",
+   "state": "keine Textgegenüberstellung",
+   "available": false,
+   "shown": 0,
+   "withheld": []
+  },
+  "ooe-v562861": {
+   "land": "ooe",
+   "state": "keine Textgegenüberstellung",
+   "available": false,
+   "shown": 0,
+   "withheld": []
+  },
+  "ooe-v563024": {
    "land": "ooe",
    "state": "keine Textgegenüberstellung",
    "available": false,
@@ -2429,6 +2597,90 @@
    "shown": 0,
    "withheld": []
   },
+  "sbg-35661": {
+   "land": "sbg",
+   "state": "keine Textgegenüberstellung",
+   "available": false,
+   "shown": 0,
+   "withheld": []
+  },
+  "sbg-35693": {
+   "land": "sbg",
+   "state": "keine Textgegenüberstellung",
+   "available": false,
+   "shown": 0,
+   "withheld": []
+  },
+  "sbg-35694": {
+   "land": "sbg",
+   "state": "keine Textgegenüberstellung",
+   "available": false,
+   "shown": 0,
+   "withheld": []
+  },
+  "sbg-35701": {
+   "land": "sbg",
+   "state": "keine Textgegenüberstellung",
+   "available": false,
+   "shown": 0,
+   "withheld": []
+  },
+  "sbg-35707": {
+   "land": "sbg",
+   "state": "keine Textgegenüberstellung",
+   "available": false,
+   "shown": 0,
+   "withheld": []
+  },
+  "sbg-35743": {
+   "land": "sbg",
+   "state": "keine Textgegenüberstellung",
+   "available": false,
+   "shown": 0,
+   "withheld": []
+  },
+  "sbg-35760": {
+   "land": "sbg",
+   "state": "keine Textgegenüberstellung",
+   "available": false,
+   "shown": 0,
+   "withheld": []
+  },
+  "sbg-35788": {
+   "land": "sbg",
+   "state": "keine Textgegenüberstellung",
+   "available": false,
+   "shown": 0,
+   "withheld": []
+  },
+  "sbg-35835": {
+   "land": "sbg",
+   "state": "keine Textgegenüberstellung",
+   "available": false,
+   "shown": 0,
+   "withheld": []
+  },
+  "sbg-35863": {
+   "land": "sbg",
+   "state": "keine Textgegenüberstellung",
+   "available": false,
+   "shown": 0,
+   "withheld": []
+  },
+  "sbg-35864": {
+   "land": "sbg",
+   "state": "keine Textgegenüberstellung",
+   "available": false,
+   "shown": 0,
+   "withheld": []
+  },
+  "sbg-35890": {
+   "land": "sbg",
+   "state": "beantwortet",
+   "available": true,
+   "shown": 5,
+   "withheld": []
+  },
   "stmk-05773587-b493-44d2-af2e-68e9768d077c": {
    "land": "stmk",
    "state": "beantwortet",
@@ -2913,6 +3165,13 @@
     "leftCheck · Steiermärkisches Kultur- und Sportförderungsabgabegesetz · §5",
     "unsure · Steiermärkisches Kultur- und Sportförderungsabgabegesetz · §6a"
    ]
+  },
+  "stmk-3af476c7-8884-4cfc-b907-3d6bf4af694b": {
+   "land": "stmk",
+   "state": "keine Textgegenüberstellung",
+   "available": false,
+   "shown": 0,
+   "withheld": []
   },
   "stmk-41497f29-6621-46c1-a75c-43ca65dfcc56": {
    "land": "stmk",
@@ -3649,6 +3908,280 @@
    "shown": 0,
    "withheld": []
   },
+  "vbg-29394620": {
+   "land": "vbg",
+   "state": "beantwortet",
+   "available": true,
+   "shown": 23,
+   "withheld": []
+  },
+  "vbg-29530362": {
+   "land": "vbg",
+   "state": "beantwortet",
+   "available": true,
+   "shown": 8,
+   "withheld": [
+    "draftDiffers · Gesetz über die Organisation zur Vollziehung des Land- und Forstarbeitsrechtes und der land- und forstwirtschaftlichen Berufsausbildung (LFOG) · §9 → §10",
+    "unsure · Gesetz über die Organisation zur Vollziehung des Land- und Forstarbeitsrechtes und der land- und forstwirtschaftlichen Berufsausbildung (LFOG) · §1"
+   ]
+  },
+  "vbg-29871549": {
+   "land": "vbg",
+   "state": "Fehler",
+   "available": false,
+   "shown": 0,
+   "withheld": []
+  },
+  "vbg-30112569": {
+   "land": "vbg",
+   "state": "beantwortet",
+   "available": true,
+   "shown": 198,
+   "withheld": [
+    "draftDiffers · Archivgesetz · §2",
+    "draftDiffers · Gesetz über landesspezifische Regelungen zum Datenschutz (L-DSG) · §10",
+    "foreign · Raumplanungsgesetz · §10a",
+    "foreign · Raumplanungsgesetz · §10e",
+    "foreign · Raumplanungsgesetz · §65",
+    "leftCheck · Gemeindeangestelltengesetz 2005 · §119",
+    "leftCheck · Kulturförderungsgesetz · §11",
+    "leftCheck · Landesbedienstetengesetz 2000 · §82",
+    "unsure · Gemeindeangestelltengesetz 2005 · §18",
+    "unsure · Gesetz über landesspezifische Regelungen zum Datenschutz (L-DSG) · §5",
+    "unsure · Landesbedienstetengesetz 2000 · §22"
+   ]
+  },
+  "vbg-30114739": {
+   "land": "vbg",
+   "state": "beantwortet",
+   "available": false,
+   "shown": 0,
+   "withheld": []
+  },
+  "vbg-30294872": {
+   "land": "vbg",
+   "state": "beantwortet",
+   "available": true,
+   "shown": 9,
+   "withheld": []
+  },
+  "vbg-30616540": {
+   "land": "vbg",
+   "state": "beantwortet",
+   "available": true,
+   "shown": 12,
+   "withheld": []
+  },
+  "vbg-30657487": {
+   "land": "vbg",
+   "state": "beantwortet",
+   "available": true,
+   "shown": 20,
+   "withheld": []
+  },
+  "vbg-31179981": {
+   "land": "vbg",
+   "state": "beantwortet",
+   "available": true,
+   "shown": 17,
+   "withheld": [
+    "leftCheck · Gesetz über Betreiberpflichten zum Schutz der Umwelt · §2",
+    "unsure · Allgemeines-Energiewende-Gesetz · §10",
+    "unsure · Allgemeines-Energiewende-Gesetz · §14",
+    "unsure · Allgemeines-Energiewende-Gesetz · §15",
+    "unsure · Allgemeines-Energiewende-Gesetz · §6",
+    "unsure · Allgemeines-Energiewende-Gesetz · §9",
+    "unsure · Baugesetz · §49d"
+   ]
+  },
+  "vbg-31525740": {
+   "land": "vbg",
+   "state": "beantwortet",
+   "available": true,
+   "shown": 8,
+   "withheld": [
+    "unprinted · Fischereigesetz · §33"
+   ]
+  },
+  "vbg-31525743": {
+   "land": "vbg",
+   "state": "beantwortet",
+   "available": true,
+   "shown": 16,
+   "withheld": [
+    "unprinted · Bodenseefischereigesetz · §16",
+    "unprinted · Bodenseefischereigesetz · §23",
+    "unsure · Bodenseefischereigesetz · §11",
+    "unsure · Bodenseefischereigesetz · §19b"
+   ]
+  },
+  "vbg-31651937": {
+   "land": "vbg",
+   "state": "beantwortet",
+   "available": true,
+   "shown": 10,
+   "withheld": [
+    "draftDiffers · Landeslehrpersonen-Diensthoheitsgesetz · §2"
+   ]
+  },
+  "vbg-33080071": {
+   "land": "vbg",
+   "state": "beantwortet",
+   "available": true,
+   "shown": 24,
+   "withheld": [
+    "unsure · Campingplatzgesetz · §23"
+   ]
+  },
+  "vbg-33341092": {
+   "land": "vbg",
+   "state": "beantwortet",
+   "available": true,
+   "shown": 5,
+   "withheld": []
+  },
+  "vbg-33418700": {
+   "land": "vbg",
+   "state": "beantwortet",
+   "available": false,
+   "shown": 0,
+   "withheld": []
+  },
+  "vbg-33667757": {
+   "land": "vbg",
+   "state": "beantwortet",
+   "available": true,
+   "shown": 60,
+   "withheld": [
+    "leftCheck · Baugesetz · §34",
+    "unsure · Allgemeines-Energiewende-Gesetz · §6",
+    "unsure · Baugesetz · §34l",
+    "unsure · Gesetz über Naturschutz und Landschaftsentwicklung · §56p"
+   ]
+  },
+  "vbg-33744167": {
+   "land": "vbg",
+   "state": "beantwortet",
+   "available": true,
+   "shown": 53,
+   "withheld": [
+    "unsure · Kinder- und Jugendhilfegesetz · §44"
+   ]
+  },
+  "vbg-33862546": {
+   "land": "vbg",
+   "state": "beantwortet",
+   "available": true,
+   "shown": 45,
+   "withheld": [
+    "leftCheck · Feuerpolizeiordnung · §1",
+    "leftCheck · Feuerpolizeiordnung · §20",
+    "leftCheck · Feuerpolizeiordnung · §33",
+    "leftCheck · Feuerpolizeiordnung · §34",
+    "leftCheck · Feuerpolizeiordnung · §38",
+    "leftCheck · Feuerpolizeiordnung · §45",
+    "leftCheck · Feuerpolizeiordnung · §47",
+    "leftCheck · Feuerpolizeiordnung · §50",
+    "leftCheck · Feuerpolizeiordnung · §6",
+    "unsure · Feuerpolizeiordnung · §17",
+    "unsure · Feuerpolizeiordnung · §21",
+    "unsure · Feuerpolizeiordnung · §37b",
+    "unsure · Feuerpolizeiordnung · §41"
+   ]
+  },
+  "vbg-34183601": {
+   "land": "vbg",
+   "state": "beantwortet",
+   "available": true,
+   "shown": 79,
+   "withheld": [
+    "draftDiffers · Elektrizitätswirtschaftsgesetz · §38 → §25",
+    "leftCheck · Elektrizitätswirtschaftsgesetz · §51",
+    "unsure · Elektrizitätswirtschaftsgesetz · §29",
+    "unsure · Elektrizitätswirtschaftsgesetz · §43",
+    "unsure · Elektrizitätswirtschaftsgesetz · §48",
+    "unsure · Elektrizitätswirtschaftsgesetz · §48c"
+   ]
+  },
+  "vbg-34195691": {
+   "land": "vbg",
+   "state": "beantwortet",
+   "available": true,
+   "shown": 18,
+   "withheld": [
+    "unsure · Gesetz über landesspezifische Regelungen zum Datenschutz (L-DSG) · §5"
+   ]
+  },
+  "vbg-34213298": {
+   "land": "vbg",
+   "state": "beantwortet",
+   "available": true,
+   "shown": 17,
+   "withheld": [
+    "leftCheck · Spitalgesetz · §103b",
+    "leftCheck · Spitalgesetz · §106",
+    "leftCheck · Spitalgesetz · §115",
+    "leftCheck · Spitalgesetz · §12",
+    "leftCheck · Spitalgesetz · §13",
+    "leftCheck · Spitalgesetz · §14",
+    "leftCheck · Spitalgesetz · §18a",
+    "leftCheck · Spitalgesetz · §32",
+    "leftCheck · Spitalgesetz · §32a",
+    "leftCheck · Spitalgesetz · §33",
+    "leftCheck · Spitalgesetz · §34",
+    "leftCheck · Spitalgesetz · §35",
+    "leftCheck · Spitalgesetz · §45",
+    "leftCheck · Spitalgesetz · §49",
+    "leftCheck · Spitalgesetz · §68",
+    "leftCheck · Spitalgesetz · §8b",
+    "unprinted · Spitalgesetz · Art. 1",
+    "unsure · Patienten- und Klientenschutzgesetz · §13",
+    "unsure · Patienten- und Klientenschutzgesetz · §14",
+    "unsure · Patienten- und Klientenschutzgesetz · §4",
+    "unsure · Patienten- und Klientenschutzgesetz · §5",
+    "unsure · Patienten- und Klientenschutzgesetz · §6",
+    "unsure · Patienten- und Klientenschutzgesetz · §7"
+   ]
+  },
+  "vbg-34289504": {
+   "land": "vbg",
+   "state": "beantwortet",
+   "available": true,
+   "shown": 103,
+   "withheld": [
+    "draftDiffers · Baugesetz · §26a",
+    "draftDiffers · Flurverfassungsgesetz · §16f",
+    "draftDiffers · Flurverfassungsgesetz · §16g",
+    "draftDiffers · Gesetz über Naturschutz und Landschaftsentwicklung · §14",
+    "draftDiffers · Gesetz über Naturschutz und Landschaftsentwicklung · §23",
+    "draftDiffers · Gesetz über Naturschutz und Landschaftsentwicklung · §33",
+    "draftDiffers · Gesetz über Naturschutz und Landschaftsentwicklung · §5",
+    "foreign · Gesetz über Naturschutz und Landschaftsentwicklung · §56b",
+    "foreign · Gesetz über Naturschutz und Landschaftsentwicklung · §56h",
+    "leftCheck · Servituten-Ablösungsgesetz · §43h",
+    "unprinted · Baugesetz · §65",
+    "unprinted · Bodenseefischereigesetz · §24",
+    "unprinted · Fischereigesetz · §34",
+    "unprinted · Flurverfassungsgesetz · §113",
+    "unprinted · Gesetz über Betreiberpflichten zum Schutz der Umwelt · §21",
+    "unprinted · Jagdgesetz · §72",
+    "unprinted · Servituten-Ablösungsgesetz · §49"
+   ]
+  },
+  "vbg-34320944": {
+   "land": "vbg",
+   "state": "beantwortet",
+   "available": true,
+   "shown": 28,
+   "withheld": []
+  },
+  "vbg-34320947": {
+   "land": "vbg",
+   "state": "beantwortet",
+   "available": true,
+   "shown": 22,
+   "withheld": []
+  },
   "vbg-34682067": {
    "land": "vbg",
    "state": "beantwortet",
@@ -3720,6 +4253,15 @@
     "unsure · Raumplanungsgesetz · §56"
    ]
   },
+  "vbg-35173450": {
+   "land": "vbg",
+   "state": "beantwortet",
+   "available": true,
+   "shown": 19,
+   "withheld": [
+    "draftDiffers · Grundverkehrsgesetz · §15a"
+   ]
+  },
   "w-2026003": {
    "land": "w",
    "state": "beantwortet",
@@ -3767,9 +4309,40 @@
    "land": "w",
    "state": "beantwortet",
    "available": true,
+   "shown": 2,
+   "withheld": []
+  },
+  "w-2026010": {
+   "land": "w",
+   "state": "beantwortet",
+   "available": false,
+   "shown": 0,
+   "withheld": [
+    "leftCheck · Wiener Tagesbetreuungsgesetz– WTBG · §1a"
+   ]
+  },
+  "w-2026011": {
+   "land": "w",
+   "state": "beantwortet",
+   "available": true,
+   "shown": 5,
+   "withheld": [
+    "draftDiffers · Wiener Kindergartengesetz · §2",
+    "draftDiffers · Wiener Kindergartengesetz · §2a"
+   ]
+  },
+  "w-2026012": {
+   "land": "w",
+   "state": "beantwortet",
+   "available": true,
    "shown": 1,
    "withheld": [
-    "draftDiffers · Wiener Reinhaltegesetz · §6"
+    "leftCheck · Wiener Tierhaltegesetz · §10a",
+    "leftCheck · Wiener Tierhaltegesetz · §10b",
+    "leftCheck · Wiener Tierhaltegesetz · §13",
+    "leftCheck · Wiener Tierhaltegesetz · §5",
+    "leftCheck · Wiener Tierhaltegesetz · §5a",
+    "leftCheck · Wiener Tierhaltegesetz · §8"
    ]
   }
  }

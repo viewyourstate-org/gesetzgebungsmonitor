@@ -42,6 +42,11 @@
  * Landesgesetzblatt's record and XML — goes through the harness fetch cache
  * (`HARNESS_CACHE`, default `.harness-cache`); with `--cached-only` a record
  * or XML not on disk is not asked for either, and its pair ends as „Fehler".
+ * A document whose own link answers 404 is the source's gap, not the run's
+ * (30.12.2026: three Beschlüsse the Burgenland Landtag's page links and does
+ * not hold): the pair is „nicht verfügbar", as the page says „Gerade nicht
+ * abrufbar". The address is kept with its day in `gone.json` beside the PDFs,
+ * and asked again by every run with network.
  *
  * THE INVARIANTS. Each counts what the page would show and must not:
  *  - `#dup`: a unit id the parser marked as a repeat — the page prints it
@@ -143,7 +148,7 @@ import { installFetchCache } from '../lib/harnessCache'
 import { harnessStamp, landListWindows } from '../lib/harnessRecord'
 import { argFlag, argPair } from '../lib/args'
 import { DERIVED_CACHE } from '../../server/utils/cache/base'
-import { UpstreamError } from '../../server/utils/upstream/fetch'
+import { UpstreamError, UpstreamHttpError } from '../../server/utils/upstream/fetch'
 import { landPdfBytes, pagesOfBytes, type PagesReader } from '../../server/utils/laender/texts/read'
 import { baselineMoves, landPairChecks, lgblNoneUnchanged, numbersOnly, pairsPerLand, recurringRuns, type PairState } from '../lib/landStationChecks'
 import { savedLandDetail } from '../lib/savedLandDetail'
@@ -211,6 +216,11 @@ const NULL_BASELINE = 'scripts/harness/landStationsNullBaseline.json'
 mkdirSync(OWN_DOCS, { recursive: true })
 
 // --- Bytes: cached wherever they are, else fetched at 1 request/s ---------
+/** The addresses that answered 404, each with the day. */
+const GONE = `${OWN_DOCS}/gone.json`
+const gone: Record<string, string> = existsSync(GONE) ? JSON.parse(readFileSync(GONE, 'utf8')) : {}
+class DocumentGone extends Error {}
+const failedState = (err: unknown): PairState => (err instanceof DocumentGone ? 'nicht verfügbar' : /nicht im Cache/.test(String(err)) ? 'fehlt' : 'Fehler')
 let lastFetch = 0
 const fetched: string[] = []
 const missing: string[] = []
@@ -220,13 +230,19 @@ async function bytesOf(url: string): Promise<Uint8Array> {
     if (existsSync(file)) return new Uint8Array(readFileSync(file))
   }
   if (cachedOnly) {
+    if (gone[url]) throw new DocumentGone(`404 am ${gone[url]}: ${url}`)
     missing.push(url)
     throw new Error(`nicht im Cache: ${url}`)
   }
   const wait = lastFetch + 1_000 - Date.now()
   if (wait > 0) await new Promise((r) => setTimeout(r, wait))
   lastFetch = Date.now()
-  const bytes = await landPdfBytes(url)
+  const bytes = await landPdfBytes(url).catch((err) => {
+    if (!(err instanceof UpstreamHttpError && err.status === 404)) throw err
+    gone[url] = new Date().toISOString().slice(0, 10)
+    writeFileSync(GONE, JSON.stringify(gone, null, 1))
+    throw new DocumentGone(`404 am ${gone[url]}: ${url}`)
+  })
   writeFileSync(`${OWN_DOCS}/${key}.pdf`, bytes)
   fetched.push(url)
   return bytes
@@ -429,7 +445,7 @@ for (const item of [...items, ...lawItems]) {
       line.breaches = checks.breaches.map(said)
       line.symmetry = back.available ? checks.symmetry.map(said) : [`rückwärts nicht verfügbar | ${back.unavailableReason ?? ''}`]
     } catch (err) {
-      line.state = /nicht im Cache/.test(String(err)) ? 'fehlt' : 'Fehler'
+      line.state = failedState(err)
       line.reason = String(err).slice(0, 200)
     }
   }
@@ -464,7 +480,7 @@ for (const item of [...items, ...lawItems]) {
         line.residues = residuesOf(value.units)
       }
     } catch (err) {
-      line.state = /nicht im Cache/.test(String(err)) ? 'fehlt' : 'Fehler'
+      line.state = failedState(err)
       line.reason = String(err).slice(0, 200)
     }
   }

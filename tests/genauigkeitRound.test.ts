@@ -449,6 +449,10 @@ describe('what the audit of 23.11.2026 found the builder let through', () => {
     const stations = round()
     stations['land-st/summary.json'].lands.w = { requested: 10, compared: 1, unavailable: 0, missing: 9, errored: 0 }
     expect(refusals(stations)).toEqual([expect.stringMatching(/land-st.*compared 1 of 10/)])
+    // Nor one whose drafts' answers were never fetched: it looks like a Land with nothing to compare (30.12.2026).
+    const unfetched = round()
+    unfetched['land-st/summary.json'].lands.stmk = { uncached: 30, requested: 0, compared: 0, unavailable: 0, missing: 0, errored: 0 }
+    expect(refusals(unfetched)).toEqual([expect.stringMatching(/land-st.*30 drafts of stmk have no answer/)])
     const guard = round()
     guard['land-guard/summary.json'].reach.w.pdfMissing = 3
     expect(refusals(guard)).toEqual([expect.stringMatching(/land-guard.*did not reach every document/)])

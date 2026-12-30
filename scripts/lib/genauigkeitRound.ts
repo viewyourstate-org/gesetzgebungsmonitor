@@ -159,7 +159,7 @@ type LandStationsRecord = Stamped & Omit<GenauigkeitRecord['laender']['stations'
   stale: number
   breaches?: number
   acceptedReader?: number
-  lands?: Record<string, { requested: number; compared: number; unavailable: number; missing: number; errored: number }>
+  lands?: Record<string, { uncached?: number; requested: number; compared: number; unavailable: number; missing: number; errored: number }>
   mutations?: { misses?: unknown[] }
   nullComparison?: { units: number; residues: number; substantive: number; came: number; went: number }
 }
@@ -388,6 +388,8 @@ export function buildGenauigkeitRecord(readRecord: RoundReader, options: RoundOp
   if (landStations.nullComparison?.came || landStations.nullComparison?.went) refusals.push('land-st/summary.json: the null comparison moved against its baseline')
   if (!landStations.lands) refusals.push('land-st/summary.json does not say what it compared per Land (no "lands")')
   for (const [land, c] of Object.entries(landStations.lands ?? {})) {
+    // Until 30.12.2026 a Land whose drafts' answers were not on disk passed as one with nothing to compare: Steiermark, 30 of 40.
+    if (c.uncached) refusals.push(`land-st/summary.json: ${c.uncached} drafts of ${land} have no answer in the cache: run harness:land-population`)
     if (c.missing || c.errored || c.compared + c.unavailable !== c.requested) refusals.push(`land-st/summary.json: ${land} compared ${c.compared} of ${c.requested} pairs (${c.unavailable} not readable, ${c.missing} missing, ${c.errored} failed)`)
   }
   if (landGuard.strict?.noWordCompared === undefined) refusals.push('land-guard/summary.json does not count the §§ held with no word compared (no "noWordCompared")')

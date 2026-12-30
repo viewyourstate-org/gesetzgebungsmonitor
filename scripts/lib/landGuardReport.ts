@@ -290,18 +290,19 @@ export function landRecord(answers: readonly RecordAnswer[]): LandRecord {
 /**
  * How far the harness got with one document of the population: its detail
  * not in the cache, no Textgegenüberstellung among its documents, a PDF
- * missing from the caches (`--cached-only`), a read that failed, or an
- * answer of `compareTgu`.
+ * missing from the caches (`--cached-only`), a file the Land serves with
+ * nothing in it (Vorarlberg 29871549, 30.12.2026: 0 bytes, and the page says
+ * „Gerade nicht abrufbar“), a read that failed, or an answer of `compareTgu`.
  */
-export type Reach = 'kein Detail im Cache' | 'keine Textgegenüberstellung' | 'PDF nicht im Cache' | 'Lesen fehlgeschlagen' | 'beantwortet'
+export type Reach = 'kein Detail im Cache' | 'keine Textgegenüberstellung' | 'PDF nicht im Cache' | 'leere Datei' | 'Lesen fehlgeschlagen' | 'beantwortet'
 
 /** Per Land: the documents requested, and where each one ended. `incomplete`: answered, but a read beneath it failed (`Gathered.complete`). */
-export interface LandReach { requested: number; answered: number; incomplete: number; noDetail: number; noTgu: number; pdfMissing: number; failed: number }
+export interface LandReach { requested: number; answered: number; incomplete: number; noDetail: number; noTgu: number; pdfMissing: number; empty: number; failed: number }
 
 export function reachByLand(documents: readonly { land: string; reach: Reach; complete: boolean }[]): Record<string, LandReach> {
   const out: Record<string, LandReach> = {}
   for (const d of documents) {
-    const r = (out[d.land] ??= { requested: 0, answered: 0, incomplete: 0, noDetail: 0, noTgu: 0, pdfMissing: 0, failed: 0 })
+    const r = (out[d.land] ??= { requested: 0, answered: 0, incomplete: 0, noDetail: 0, noTgu: 0, pdfMissing: 0, empty: 0, failed: 0 })
     r.requested++
     if (d.reach === 'beantwortet') {
       r.answered++
@@ -309,6 +310,7 @@ export function reachByLand(documents: readonly { land: string; reach: Reach; co
     } else if (d.reach === 'kein Detail im Cache') r.noDetail++
     else if (d.reach === 'keine Textgegenüberstellung') r.noTgu++
     else if (d.reach === 'PDF nicht im Cache') r.pdfMissing++
+    else if (d.reach === 'leere Datei') r.empty++
     else r.failed++
   }
   return out

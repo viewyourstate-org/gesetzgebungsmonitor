@@ -551,7 +551,7 @@ for (const item of items) {
     // Only where `compareTgu` gave no answer: a later step failing does not unmake it.
     baselineDocs[item.id] ??= baselineDocument(item.land, 'Fehler', null)
     // No answer: a PDF the caches lack (`--cached-only`), or a read that failed.
-    if (!answered) reached.push({ land: item.land, reach: missing.length > missingBefore ? 'PDF nicht im Cache' : 'Lesen fehlgeschlagen', complete: false })
+    if (!answered) reached.push({ land: item.land, reach: missing.length > missingBefore ? 'PDF nicht im Cache' : /its size is zero bytes/.test(String(err)) ? 'leere Datei' : 'Lesen fehlgeschlagen', complete: false })
   }
   process.stderr.write(`\r${drafts.length}/${items.length} ${item.id}            `)
 }
@@ -1037,9 +1037,9 @@ const reach = reachByLand(reached)
 lines.push('')
 lines.push('## Erreicht (je Land)')
 lines.push('')
-lines.push('| Land | angefragt | beantwortet | davon unvollständig | kein Detail im Cache | keine Textgegenüberstellung | PDF nicht im Cache | Lesen fehlgeschlagen |')
-lines.push('|---|---|---|---|---|---|---|---|')
-for (const [land, r] of Object.entries(reach)) lines.push(`| ${land} | ${r.requested} | ${r.answered} | ${r.incomplete} | ${r.noDetail} | ${r.noTgu} | ${r.pdfMissing} | ${r.failed} |`)
+lines.push('| Land | angefragt | beantwortet | davon unvollständig | kein Detail im Cache | keine Textgegenüberstellung | PDF nicht im Cache | leere Datei | Lesen fehlgeschlagen |')
+lines.push('|---|---|---|---|---|---|---|---|---|')
+for (const [land, r] of Object.entries(reach)) lines.push(`| ${land} | ${r.requested} | ${r.answered} | ${r.incomplete} | ${r.noDetail} | ${r.noTgu} | ${r.pdfMissing} | ${r.empty} | ${r.failed} |`)
 
 /* Kärnten in the record (20.11.2026): its comparison is on the site
    (`READ_TGU`), measured here through `compareTgu` alone — the draft rules

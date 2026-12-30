@@ -40,6 +40,8 @@
   "ooe-2026-16113 ausschuss→lgbl changed Artikel XV Änderung des Statuts für die Stadt Wels 1992 · Z1→Z1",
   "ooe-2026-16115 ausschuss→lgbl changed (redaktionell) Artikel I · Z16→Z16",
   "ooe-2026-16115 ausschuss→lgbl changed Artikel I · Z26→Z26",
+  "ooe-2026-16118 ausschuss→lgbl changed Artikel I · Z9→Z9",
+  "ooe-2026-16118 ausschuss→lgbl changed Artikel I · Z75→Z75",
   "ooe-2026-16119 ausschuss→lgbl changed Artikel I Änderung des Oö. Natur- und Landschaftsschutzgeset · Z25→Z25",
   "ooe-2026-16119 ausschuss→lgbl changed Artikel I Änderung des Oö. Natur- und Landschaftsschutzgeset · Z27→Z27",
   "ooe-2026-16120 ausschuss→lgbl changed (redaktionell) Artikel I Änderung des Oö. Agrarrecht-Organisationsgesetzes · Z5→Z5",
@@ -82,6 +84,8 @@
   "ooe-2026-16119 ausschuss→lgbl changed Artikel I Änderung des Oö. Natur- und Landschaftsschutzgeset · Z25→Z25": "Quellen verschieden (Ausschussbericht und Landesgesetzblatt im Rohtext gelesen): „im Weg\" → „im Wege\".",
   "ooe-2026-16119 ausschuss→lgbl changed Artikel I Änderung des Oö. Natur- und Landschaftsschutzgeset · Z27→Z27": "Quellen verschieden (Ausschussbericht und Landesgesetzblatt im Rohtext gelesen): „Abs. 3 Z 2 oder 4\" → „Abs. 3 Z 2 oder 5\", „Naturdenkmales\" → „Naturdenkmals\", „Grundstückes\" → „Grundstücks\".",
   "ooe-2026-16120 ausschuss→lgbl changed Artikel III Änderung des Oö. Gleichbehandlungsgesetzes 2021 · Z28→Z28": "Quellen verschieden (Ausschussbericht und Landesgesetzblatt im Rohtext gelesen): „im Weg\" → „im Wege\".",
-  "ooe-2026-16120 ausschuss→lgbl changed Artikel IV Änderung des Oö. Lehrpersonen-Diensthoheitsgesetz · Z9→Z9": "Quellen verschieden (Ausschussbericht und Landesgesetzblatt im Rohtext gelesen): ein Beistrich nach „AVG\"."
+  "ooe-2026-16120 ausschuss→lgbl changed Artikel IV Änderung des Oö. Lehrpersonen-Diensthoheitsgesetz · Z9→Z9": "Quellen verschieden (Ausschussbericht und Landesgesetzblatt im Rohtext gelesen): ein Beistrich nach „AVG\".",
+  "ooe-2026-16118 ausschuss→lgbl changed Artikel I · Z9→Z9": "Vom Leser nicht aufgefangen, offen und nicht angenommen: die Anweisung ersetzt im Inhaltsverzeichnis eine Überschrift des 4. Teils durch eine andere. Überschriften lassen beide Leser weg; der PDF-Leser lässt auch die Zeilen „durch den Eintrag“ und „ersetzt.“ weg, die danach kommen (draftPdfLaw.ts, inDivisionTitle; Ausschussbericht und Landesgesetzblatt im Rohtext gelesen, 30.12.2026).",
+  "ooe-2026-16118 ausschuss→lgbl changed Artikel I · Z75→Z75": "Quellen verschieden (Ausschussbericht und Landesgesetzblatt im Rohtext gelesen, 30.12.2026): im Ausschussbericht steht nach dem schließenden Anführungszeichen von „entsprochen wird;“ noch ein Punkt, im Landesgesetzblatt keiner."
  }
 }

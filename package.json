@@ -24,6 +24,7 @@
     "harness:memory": "bash scripts/harness/memory/run.sh",
     "harness:memory:visitors": "bash scripts/harness/memory/visitors.sh",
     "harness:memory:bots": "bash scripts/harness/memory/bots.sh",
+    "harness:land-population": "vite-node -c vitest.config.ts scripts/harness/landPopulation.ts --",
     "harness:land-guard": "vite-node -c vitest.config.ts scripts/harness/landGuard.ts --",
     "harness:stmk-chain": "vite-node -c vitest.config.ts scripts/harness/stmkChain.ts --",
     "harness:sbg-vorlage": "vite-node -c vitest.config.ts scripts/harness/sbgVorlageShare.ts --",
