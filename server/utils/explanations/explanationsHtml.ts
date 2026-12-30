@@ -22,7 +22,7 @@
  * „Zu Z 4 (§ 54c Abs. 1a und 1b):" has to mean the same Paragraph on both
  * sides, or the Begründung hangs on the wrong §.
  */
-import { headedPart, headingAddress, ARTICLE_HEADING_RE, isAddressHeading, isCitation, isCitedArticle, splitHeading, ziffernOf, type ExplanationsDocument, type ExplanationsPart } from './risExplanations'
+import { headedPart, headingAddress, ADDRESS_WORD_RE, ARTICLE_HEADING_RE, isAddressHeading, isCitation, isCitedArticle, splitHeading, ziffernOf, type ExplanationsDocument, type ExplanationsPart } from './risExplanations'
 import { articleNumberKey, leadingArticleKey } from '../text/designation'
 import { normalizeText } from '../lawtext/normalize'
 import type { TextBlock } from '../lawtext/lawUnits'
@@ -155,8 +155,8 @@ function ownArticleKeys(heading: string): string[] {
  * so these lines were text of the passage before them: 58/ME XXVIII's Z 102
  * and 137 had no Begründung, and the page called it absent. Only a Ziffer
  * list the grammar reads (`ziffernOf`: numbers, ranges, „und") opens a
- * passage this way; „Zu den §§ …", „Zu den Abs. …" and „Zu den Änderungen
- * des …" stay what they were — a § or an Absatz heading under a § passage
+ * passage this way (for §§: `zuDenParagraphen`); „Zu den Abs. …" and „Zu den
+ * Änderungen des …" stay what they were — an Absatz heading under a § passage
  * belongs to it, and the rest is prose. Which change a passage explains is
  * then decided as for every Ziffer heading: by its number, held to the §§
  * (`fitsParagraphs`, `misnumbered`).
@@ -166,6 +166,26 @@ function zuDenZiffern(text: string): string | null {
   if (!m) return null
   const line = `Zu ${text.slice(m[0].length)}`
   return ziffernOf(line).length ? line : null
+}
+
+/**
+ * „Zu den §§ 26 bis 31 UbG:", „Zu den § 1 und 2:" — the same over several §§,
+ * read as „Zu §§ 26 bis 31 UbG:" (30.12.2026), or null.
+ *
+ * Until then they stayed text: the Begründung of §§ 1 and 2 stood nowhere and
+ * the page said the ressort gave none (221/ME XXVII), and that of §§ 8 to 10
+ * was compared as § 7's (32/ME XXVIII). A line that says anything but an
+ * address and a law's name before its colon or its dash is a sentence: „Zu den
+ * §§ 78 Abs. 1 Z 2 und 249 Abs. 1 Z 2 siehe die Erläuterungen oben …" (58/ME).
+ */
+function zuDenParagraphen(text: string): string | null {
+  const m = /^Zu\s+den\s+§+\s*/i.exec(text)
+  if (!m) return null
+  const line = `Zu §§ ${text.slice(m[0].length)}`
+  let flat = line
+  for (let i = 0; i < 2; i++) flat = flat.replace(/\([^()]*\)/g, ' ')
+  const address = flat.split(/:|\s[-–]\s/)[0]!.trim().split(/\s+/)
+  return address.every((word) => /^[§\dA-ZÄÖÜ]/.test(word) || ADDRESS_WORD_RE.test(word) || word === 'allgemein') ? line : null
 }
 
 /** „Zu Art. X1 (Änderung des …):" — an Artikel heading whatever its number, with the law in brackets. */
@@ -319,8 +339,8 @@ export function parseExplanationBlocks(blocks: readonly TextBlock[], options: Ex
     }
 
     // „Zu den Z 22 und 102 (…):" is read as „Zu Z 22 und 102 (…):", and
-    // printed as the ressort typed it (`zuDenZiffern`).
-    const plural = zuDenZiffern(text)
+    // printed as the ressort typed it (`zuDenZiffern`, `zuDenParagraphen`).
+    const plural = zuDenZiffern(text) ?? zuDenParagraphen(text)
     const line = plural ?? text
     if (isAddressHeading(line)) {
       // „Zu Z 5 (Aggregierung): Durch die Wortfolge …" — the reasoning on
@@ -353,7 +373,7 @@ export function parseExplanationBlocks(blocks: readonly TextBlock[], options: Ex
         section = sectionOf(line)
         law = lawOf(line)
       }
-      current = { heading: plural ? address.replace(/^Zu\s+/i, (zu) => `${zu}den `) : address, paragraphs, text: prose ? [prose] : [], article, ziffern, section, law }
+      current = { heading: plural ? text.slice(0, text.length - (plural.length - address.length)) : address, paragraphs, text: prose ? [prose] : [], article, ziffern, section, law }
       special.push(current)
       inSpecial = true
       continue

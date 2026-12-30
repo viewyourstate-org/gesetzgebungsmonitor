@@ -837,7 +837,7 @@ function sameScope(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
 }
 
 /** „Zu § 6 Abs. 4:", „Zu Abs. 4a:", „Zu lit. b:", a definition's „Zu Z 4: Diese …" — a heading below a Ziffer's. */
-const SUB_HEADING_RE = /^zu\s+(?:§|abs\b|lit\b|z\s*\d)/i
+const SUB_HEADING_RE = /^zu\s+(?:den\s+)?(?:§|abs\b|lit\b|z\s*\d)/i
 
 /**
  * A passage and the sub-passages the ressort set under it.

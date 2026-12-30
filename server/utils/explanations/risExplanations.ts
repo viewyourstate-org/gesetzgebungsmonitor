@@ -472,7 +472,9 @@ function rangeBetween(from: string, to: string): string[] | null {
  * Nitro auto-imports every export of server/utils, and the build warned of
  * the clash on every run.
  */
-export function headingAddress(heading: string): { paragraphs: string[]; items: string[] } {
+export function headingAddress(printed: string): { paragraphs: string[]; items: string[] } {
+  // „Zu den § 1 und 2:" says several with one sign (221/ME XXVII).
+  const heading = printed.replace(/\b(zu\s+den\s+)§(?!§)/gi, '$1§§')
   const paragraphs = [...heading.matchAll(PARA_RE)].map((m) => `§ ${m[1]!.toLowerCase()}`)
   for (const m of heading.matchAll(PARA_RANGE_RE)) {
     for (const n of rangeBetween(m[1]!.toLowerCase(), m[2]!.toLowerCase()) ?? []) paragraphs.push(`§ ${n}`)
@@ -498,7 +500,7 @@ export function headingAddress(heading: string): { paragraphs: string[]; items: 
 const TITLE_MAX_WORDS = 7
 const SENTENCE_END_RE = /[.!?;:]["'»)\]]*$/
 /** The words an address is made of — what may stand in „Zu § 6 Abs. 4 und 5 erster Satz". */
-export const ADDRESS_WORD_RE = /^(?:zu|abs\.?|lit\.?|satz|z|und|sowie|bis|bzw\.?|sublit\.?|erster|zweiter|dritter|vierter|letzter|[a-z])[,;]?$/i
+export const ADDRESS_WORD_RE = /^(?:zu|den|abs\.?|lit\.?|satz|z|und|sowie|bis|bzw\.?|sublit\.?|erster|zweiter|dritter|vierter|letzter|[a-z])[,;]?$/i
 
 /** Whether a word belongs to an address: a §, a number, a bracket, or one of `ADDRESS_WORD_RE`. */
 function isAddressWord(word: string): boolean {

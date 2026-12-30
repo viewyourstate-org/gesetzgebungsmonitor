@@ -377,8 +377,8 @@ describe('compareReasoning — die Begründung an der Ziffer (01.10.2026)', () =
   // 2/ME XXVIII: two passages name „Z 6", only one of them the § Z 6 amends.
   it('lässt bei zwei Passagen zur selben Ziffer den § entscheiden', () => {
     const units = [z('Z6', 'Z6', 'In § 17 wird die Wendung "a" durch "b" ersetzt.')]
-    const before = erl('Zu Z 6 und 7 (§§ 17 und 18):', 'Zu den §§ 17 und 18.')
-    const after = erl('Zu Z 6 und 7 (§§ 17 und 18):', 'Zu den §§ 17 und 18.', 'Zu Z 5 und 6 (§ 23a):', 'Etwas ganz anderes zu § 23a.')
+    const before = erl('Zu Z 6 und 7 (§§ 17 und 18):', 'Das betrifft §§ 17 und 18.')
+    const after = erl('Zu Z 6 und 7 (§§ 17 und 18):', 'Das betrifft §§ 17 und 18.', 'Zu Z 5 und 6 (§ 23a):', 'Etwas ganz anderes zu § 23a.')
 
     const out = compareReasoning(units, before, after)
 
@@ -1079,9 +1079,33 @@ describe('parseExplanationsHtml — „Zu den Z …" als Überschrift', () => {
     ])
   })
 
-  it('lässt „Zu den §§ …", „Zu den Abs. …" und Prosa, was sie waren', () => {
+  it('lässt „Zu den Abs. …" und Prosa, was sie waren', () => {
     const doc = erl('Zu § 6:', 'Allgemeines.', 'Zu den Abs. 1 und 2:', 'Die Absätze.', 'Zu den Änderungen im Zusammenhang mit der Pension:', 'Text.')
     expect(doc.special.map((p) => p.heading)).toEqual(['Zu § 6:'])
+  })
+
+  it('liest „Zu den §§ …" als Überschrift dieser §§, nicht als Text des § davor (32 und 58/ME XXVIII, 221/ME XXVII)', () => {
+    const doc = erl('Zu § 7 (Haushalte):', 'Zum siebenten.', 'Zu den §§ 8 bis 10 (Nachweis):', 'Der Nachweis.', 'Zu den § 11 und 12 UbG:', 'Eine Mehrzahl mit einem Zeichen.', 'Zu den §§ 53 und 222: Der Link kann angeführt werden.', 'Zu den §§ 78 Abs. 1 Z 2 und 249 Abs. 1 Z 2 siehe die Erläuterungen oben zu den §§ 36 und 37.')
+    expect(doc.special.map((p) => [p.heading, p.paragraphs, p.text])).toEqual([
+      ['Zu § 7 (Haushalte):', ['§ 7'], ['Zum siebenten.']],
+      ['Zu den §§ 8 bis 10 (Nachweis):', ['§ 8', '§ 9', '§ 10'], ['Der Nachweis.']],
+      ['Zu den § 11 und 12 UbG:', ['§ 11', '§ 12'], ['Eine Mehrzahl mit einem Zeichen.']],
+      ['Zu den §§ 53 und 222:', ['§ 53', '§ 222'], ['Der Link kann angeführt werden.', 'Zu den §§ 78 Abs. 1 Z 2 und 249 Abs. 1 Z 2 siehe die Erläuterungen oben zu den §§ 36 und 37.']],
+    ])
+
+    // §§ 1 and 2 of a new law: „keine Begründung" on both sides, though both documents give one.
+    const units = [unit('Gesetz', '§1', 'Dieses Bundesgesetz dient dem Schutz von Büchern.', 'changed', { to: null as never }), unit('Gesetz', '§2', 'Dieses Bundesgesetz gilt für den Verlag.', 'changed', { to: null as never })]
+    const out = compareReasoning(units, erl('Zu den § 1 und 2:', 'Der Schutz.', 'Zu § 3:', 'Begriffe.'), erl('Zu den §§ 1 und 2:', 'Der Schutz der Bücher.', 'Zu § 3:', 'Begriffe.'))
+    expect(units.map((u) => out.entries[out.units[`Gesetz|${u.id}|changed`]!]?.changed)).toEqual([true, true])
+    expect(out.gaps).toEqual({})
+  })
+
+  it('nimmt sie als Unterpassage einer Ziffer nur, wo die Ziffer ihre §§ nennt (322/ME XXVII)', () => {
+    const units = [z('Z7', 'Z7', 'Nach § 341 werden folgende §§ 342 und 343 samt Überschriften eingefügt: …')]
+    const doc = (own: string, other: string) => erl('Zu Z 7 (§§ 342 und 343):', 'Zu den §§ 342 und 343 allgemein:', own, 'Zu den §§ 350 und 351:', other)
+    const changed = (before: ReturnType<typeof erl>, after: ReturnType<typeof erl>) => Object.values(compareReasoning(units, before, after).entries)[0]!.changed
+    expect(changed(doc('Das Verfahren.', 'Anderes.'), doc('Das elektronische Verfahren.', 'Anderes.'))).toBe(true)
+    expect(changed(doc('Das Verfahren.', 'Anderes.'), doc('Das Verfahren.', 'Ganz anderes.'))).toBe(false)
   })
 
   it('gibt der Ziffer die Passage, die bisher Text der vorigen war (58/ME XXVIII Z 102)', () => {

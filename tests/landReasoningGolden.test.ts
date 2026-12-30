@@ -53,11 +53,10 @@ describe('Salzburg\'s Fördertransparenzgesetz, draft 32441 against its Vorlage'
       ['§2', '§2', 'unchanged', 'geändert'],
       ['§3', '§3', 'unchanged', 'geändert'],
       ['§4', '§4', 'unchanged', 'unverändert'],
-      // „Zu den §§ 5, 6 und 7 (…):" opens no entry — the Land's reader knows „Zu den Z", not „Zu den §§" —,
-      // so its text stands in § 4's on both sides, and §§ 5 to 7 have no passage; no line at a § whose text did not change.
-      ['§5', '§5', 'unchanged', '–'],
-      ['§6', '§6', 'unchanged', '–'],
-      ['§7', '§7', 'unchanged', '–'],
+      // One passage for the three, „Zu den §§ 5, 6 und 7 (…):".
+      ['§5', '§5', 'unchanged', 'unverändert'],
+      ['§6', '§6', 'unchanged', 'unverändert'],
+      ['§7', '§7', 'unchanged', 'unverändert'],
       ['§8', '§8', 'unchanged', 'geändert'],
       ['§9', '§9', 'changed', 'geändert'],
       ['§10', '§10', 'unchanged', 'geändert'],
@@ -67,7 +66,7 @@ describe('Salzburg\'s Fördertransparenzgesetz, draft 32441 against its Vorlage'
       // The Vorlage's motion („Die Landesregierung stellt sohin den Antrag, …") is no part of the last §'s Begründung.
       ['§14', '§14', 'changed', 'unverändert'],
     ])
-    expect(r.stats).toEqual({ compared: 11, changed: 6, editorial: 0, uncompared: 0 })
+    expect(r.stats).toEqual({ compared: 12, changed: 6, editorial: 0, uncompared: 0 })
     expect(r.gaps).toEqual({})
   })
 })
