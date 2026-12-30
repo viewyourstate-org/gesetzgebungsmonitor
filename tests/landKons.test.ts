@@ -60,6 +60,13 @@ describe('lawInForce — a law by the name its draft gives it', () => {
     expect([...(await lawInForce('ktn', 'Kärntner Landesverfassung', '2020-06-01')).keys()]).toEqual(['Art. 19', 'Art. 20a'])
   })
 
+  it('finds the §§ of a law RIS files under its Artikel, but none whose number two of them use (Vorarlberg\'s Spitalgesetz, 30.12.2026)', async () => {
+    risJson.mockResolvedValue(answer(hit('Spitalgesetz', '0'), hit('Spitalgesetz', 'Art. 1 § 8b'), hit('Spitalgesetz', 'Art. 1 § 12'), hit('Spitalgesetz', 'Art. 1 § 1'), hit('Spitalgesetz', 'Art. 2 § 1'), hit('Spitalgesetz', 'Art. 2')) as never)
+    const law = await lawInForce('vbg', 'Spitalgesetz', '2026-08-05')
+    expect([...law.keys()].sort()).toEqual(['0', '12', '8b', 'Art. 2'])
+    expect(law.get('8b')).toContain('Art. 1 § 8b.xml')
+  })
+
   it('lets a failed search throw, never answer „no such law"', async () => {
     risJson.mockRejectedValue(new Error('RIS timed out'))
     await expect(lawInForce('ktn', 'Kärntner Jagdgesetz 2000', '2024-11-01')).rejects.toMatchObject({ message: 'RIS timed out' })

@@ -20,7 +20,8 @@ const MAX_PAGES = 20
  * A unit's key as the readers number it: „§ 5" → „5"; an article, „Art. 19"
  * → „Art. 19" (26.10.2026: a Landesverfassung's articles were not keyed at
  * all, so not one could be checked). Only an article that is the whole
- * designation: a § inside one, „Art. 2 § 3", is not the article.
+ * designation: a § inside one, „Art. 2 § 3", is not the article
+ * (`paraInArticle`).
  */
 function unitKey(designation: string): string | undefined {
   const s = designation.trim()
@@ -29,6 +30,17 @@ function unitKey(designation: string): string | undefined {
   const article = /^Art(?:ikel|\.)?\s*(\d+[a-z]*)$/.exec(s)?.[1]
   return article ? `Art. ${article}` : undefined
 }
+
+/**
+ * The § of a law whose §§ RIS files under the Artikel it was enacted by,
+ * „Art. 1 § 8b": 148 of the 150 documents of Vorarlberg's Spitalgesetz, and
+ * three more laws of Niederösterreich and Wien (30.12.2026, 48,075 cached
+ * records of Landesrecht). The law's own text and its drafts say „§ 8b".
+ * Until then none of them was found, and the page said of 16 §§ of a draft
+ * that their text in force is not the one in RIS.
+ */
+const paraInArticle = (designation: string): string | undefined =>
+  /^Art(?:ikel|\.)?\s*(?:\d+[a-z]*|[IVXL]+)\s+§\s*(\d+[a-z]*)$/.exec(designation.trim())?.[1]
 
 /**
  * Where each § of a law stands in RIS on `date`: „§ 5" → its XML document.
@@ -57,6 +69,8 @@ async function lawInForceAs(land: LandCode, shortTitle: string, date: string): P
   const want = shortTitleKey(shortTitle)
   /** Each short title the search returned for this law, with its §§. */
   const byTitle = new Map<string, Map<string, string>>()
+  /** The §§ filed under an Artikel (`paraInArticle`). */
+  const underArticles: { title: string; para: string; xml: string }[] = []
   const fetchPage = (page: number) => {
     const params = new URLSearchParams({
       Applikation: 'LrKons',
@@ -81,15 +95,24 @@ async function lawInForceAs(land: LandCode, shortTitle: string, date: string): P
       const meta = ref?.Data?.Metadaten?.Landesrecht
       const title = String(meta?.Kurztitel ?? '').replace(/\s+/g, ' ').trim()
       if (title !== shortTitle && shortTitleKey(title) !== want) continue
-      const para = unitKey(String(meta?.LrKons?.ArtikelParagraphAnlage ?? ''))
+      const designation = String(meta?.LrKons?.ArtikelParagraphAnlage ?? '')
+      const inArticle = paraInArticle(designation)
+      const para = unitKey(designation) ?? inArticle
       if (!para) continue
       const urls = asArray<any>(asArray<any>(ref?.Data?.Dokumentliste?.ContentReference)[0]?.Urls?.ContentUrl)
       const xml = urls.map((u) => String(u?.Url ?? '')).find((u) => u.endsWith('.xml'))
       if (!xml) continue
       if (!byTitle.has(title)) byTitle.set(title, new Map())
-      byTitle.get(title)!.set(para, xml)
+      if (inArticle) underArticles.push({ title, para, xml })
+      else byTitle.get(title)!.set(para, xml)
     }
     /* eslint-enable @typescript-eslint/no-explicit-any */
+  }
+  // A number that two Artikel of the law use, or a § of its own beside them, does not say which § is meant.
+  const taken = new Set([...byTitle].flatMap(([title, paras]) => [...paras.keys()].map((para) => `${title}|${para}`)))
+  for (const { title, para, xml } of underArticles) {
+    if (taken.has(`${title}|${para}`) || underArticles.filter((o) => o.title === title && o.para === para).length > 1) continue
+    byTitle.get(title)!.set(para, xml)
   }
   const exact = byTitle.get(shortTitle)
   if (exact) return exact
@@ -122,7 +145,8 @@ export async function paragraphByPhrase(land: LandCode, phrase: string, number: 
   const found = Number(body?.OgdDocumentResults?.Hits?.['#text'] ?? 0)
   const hits = refs.flatMap((ref) => {
     const meta = ref?.Data?.Metadaten?.Landesrecht
-    const para = unitKey(String(meta?.LrKons?.ArtikelParagraphAnlage ?? ''))
+    const designation = String(meta?.LrKons?.ArtikelParagraphAnlage ?? '')
+    const para = unitKey(designation) ?? paraInArticle(designation)
     const urls = asArray<any>(asArray<any>(ref?.Data?.Dokumentliste?.ContentReference)[0]?.Urls?.ContentUrl)
     const xml = urls.map((u) => String(u?.Url ?? '')).find((u) => u.endsWith('.xml'))
     return para === number && xml ? [{ url: xml, law: String(meta?.Kurztitel ?? '').replace(/\s+/g, ' ').trim() }] : []
