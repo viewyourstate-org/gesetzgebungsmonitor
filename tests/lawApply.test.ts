@@ -2390,6 +2390,27 @@ describe('a range below the § whose last unit is new (28.09.2026)', () => {
   })
 })
 
+describe('an appended unit whose number lies below the last one (30.12.2026)', () => {
+  const numbered = (ids: string[]): StandingLaw => {
+    const l: StandingLaw = { paragraphs: [para('33', 'Inkrafttreten', ids.map((id) => `Text ${id}.`))] }
+    ids.forEach((id, i) => Object.assign(l.paragraphs[0]!.children[i]!, { id, marker: `(${id})` }))
+    return l
+  }
+  const ids = (l: StandingLaw) => l.paragraphs[0]!.children.map((c) => c.id)
+
+  it('stands where its number belongs, as RIS files it', () => {
+    // BPGG § 33 (BGBl. I Nr. 109/2024): Abs. 7 „angefügt", Abs. 8 in force already.
+    const { law: out, results } = run(numbered(['1', '2', '4']), instr('Dem § 33 wird folgender Abs. 3 angefügt:', ['(3) Neu.']))
+    expect(results[0]!.reason).toBeNull()
+    expect(ids(out)).toEqual(['1', '2', '3', '4'])
+  })
+
+  it('goes to the end where its number names no single place', () => {
+    const { law: out } = run(numbered(['1', '4', '2']), instr('Dem § 33 wird folgender Abs. 1a angefügt:', ['(1a) Neu.']))
+    expect(ids(out)).toEqual(['1', '4', '2', '1a'])
+  })
+})
+
 describe('a quoted word joined at the end of its unit (28.09.2026)', () => {
   const l = (): StandingLaw => ({ paragraphs: [para('5', 'S', [{ text: 'Verboten ist,', ziffern: ['zu täuschen,', 'zu schaden'] }])] })
 

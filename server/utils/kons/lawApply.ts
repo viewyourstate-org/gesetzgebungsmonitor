@@ -2630,6 +2630,13 @@ function applyOne(law: StandingLaw, instruction: Instruction, renamed: Renaming[
       if (notAnnounced) return notAnnounced
       const nodes = payload.map((p) => ({ ...p, level }))
       for (const n of nodes) if (n.id && childById(host, level, n.id)) return `${n.marker} existiert bereits`
+      // „Dem § 33 wird folgender Abs. 7 angefügt" in a § that already has an
+      // Abs. 8: RIS files the new one by its number, in all five such lines of
+      // 250 Novellen (BPGG § 33, BAO § 323, RPG § 29, Tilgungsgesetz § 9,
+      // FMABG § 28; 30.12.2026). Where the number names no single place it goes
+      // to the end, and the guard sees the order (`reihenfolge`).
+      const [own, last] = [nodes[0]!, host.children.filter((c) => c.level === level).at(-1)].map((n) => n && designationOrder(n.id))
+      if (own && last && compareOrder(own, last) < 0 && placeByNumber(host, level, nodes) === null) return null
       // The end of the enumeration, not the end of the node. Where the Absatz
       // closes with a Schlussteil ("Die Anzeige hat schriftlich zu
       // erfolgen."), a plain push put the new Ziffer *behind* that clause and
