@@ -280,8 +280,7 @@ export interface ExplanationsParseOptions {
   /**
    * The reading for the page, where a passage's reasoning is shown under its
    * §: a heading over a group of Artikel ends the passage before it
-   * (`isArticleGroupHeading`), so does the heading of a division
-   * (`DIVISION_HEADING_RE`), and a heading typed onto the end of a paragraph
+   * (`isArticleGroupHeading`), and a heading typed onto the end of a paragraph
    * is taken off it (`withGluedAddressApart`). Off for the reasoning
    * comparison, which reads such a heading inside the passage on purpose
    * (`reasoningDiff.test.ts`, „Zu den Art. 8 bis 10").
@@ -327,6 +326,8 @@ function isArticleGroupHeading(text: string): boolean {
  * § 14 of the law on foreign diplomas (108 d.B. XXVI), the Bund's competence
  * for the social laws under §§ 9 and 10 of the KMU-Förderungsgesetz (1744 d.B.
  * XXVII). Five of the 109 Vorlagen without a Begutachtung show such a § (30.12.2026).
+ * In the comparison too: nine Begründungen counted as changed only because the
+ * Vorlage grouped its laws otherwise, or the next division's preface moved.
  */
 const DIVISION = String.raw`\d+[a-z]?\.\s+(?:(?:Unter)?abschnitt|Hauptstück|Teil|Kapitel)`
 const DIVISION_HEADING_RE = new RegExp(String.raw`^Zum\s+${DIVISION}(?:\s+des\s+${DIVISION}(?:e?s)?)*\s*(?:\((?:[^()]|\([^()]*\))*\)?)?\s*:?$`, 'i')
@@ -398,7 +399,7 @@ export function parseExplanationBlocks(blocks: readonly TextBlock[], options: Ex
 
     // A division ends the passage before it too, but not the Artikel: a new
     // law has its own Teile.
-    if (options.atParagraph && inSpecial && DIVISION_HEADING_RE.test(text)) {
+    if (inSpecial && DIVISION_HEADING_RE.test(text)) {
       current = { heading: text, paragraphs: [], text: [], article: mark, ziffern: [], section, law }
       special.push(current)
       continue

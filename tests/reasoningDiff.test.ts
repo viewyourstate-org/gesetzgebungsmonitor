@@ -1314,6 +1314,14 @@ describe('compareReasoning — die Zeile auch außerhalb des Ziffer-Joins (19.11
     expect([changed('Z1'), changed('Z2'), changed('Z28')]).toEqual([false, false, true])
   })
 
+  it('rechnet die Einleitung des nächsten Hauptstücks nicht zur Begründung davor (3/ME XXVI, 65 d.B. § 19 WEviG)', () => {
+    const units = [z('Z1', 'Z1', 'In § 19 wird "a" durch "b" ersetzt.')]
+    const before = erl('Zu Z 1 (§ 19):', 'Inkrafttreten.')
+    const after = erl('Zu Z 1 (§ 19):', 'Inkrafttreten.', 'Zum 8. Hauptstück (Justiz)', 'Allgemeines', 'Die Datenschutz-Grundverordnung tritt am 25. Mai 2018 in Geltung.')
+
+    expect(Object.values(compareReasoning(units, before, after).entries).map((e) => e.changed)).toEqual([false])
+  })
+
   it('behauptet kein Fehlen, wo die Überschrift nur eine nackte Zahl nennt (297/ME XXVII §§ 19, 25; 220/ME XXVII Z 118)', () => {
     const units = [
       para('§18', '§18', 'Die Gesellschaft hat …'),
