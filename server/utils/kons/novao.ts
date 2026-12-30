@@ -966,7 +966,7 @@ function unitsBehindTheParagraph(t: string): string | null {
 const PAYLOAD_MARKER = /\bfolgende[rnms]?\b|\bnachstehende[rnms]?\b|\bals\s+neue[rnms]?\b|\beine?\s+neue[rnms]?\s+(?=Abs|Z\b|Ziffer|lit|§|Satz|Sätze)/i
 
 export function splitPayloadScope(head: string): { scope: string; payload: string } {
-  const m = PAYLOAD_MARKER.exec(head)
+  const m = PAYLOAD_MARKER.exec(blankQuotes(head))
   return m ? { scope: head.slice(0, m.index), payload: head.slice(m.index) } : { scope: head, payload: '' }
 }
 
@@ -2565,17 +2565,18 @@ const PUNCT_NAMED_RE = /\b(?:de[rn]|das|die|einen?|eine)\s+(Punkt|Strichpunkt|Be
  */
 function punctReplacement(head: string, operands: readonly QuoteMark[], line = head): { from: string; to: string; wordBound: boolean } | null {
   const only = operands.length === 1 ? operands[0]! : null
-  const cut = /\bdurch\b/i.exec(head)
+  const masked = blankQuotes(head)
+  const cut = /\bdurch\b/i.exec(masked)
   if (!only || !cut || only.at >= head.length) return null
   const named = (part: string): string | null => {
     const m = PUNCT_NAMED_RE.exec(part)
     return m ? PUNCT_WORD[m[1]!.toLowerCase()]! : null
   }
   if (only.at < cut.index) {
-    const to = named(head.slice(cut.index))
+    const to = named(masked.slice(cut.index))
     return to ? { from: only.text, to, wordBound: wordOperand(line, only.ord) } : null
   }
-  const from = named(head.slice(0, cut.index))
+  const from = named(masked.slice(0, cut.index))
   return from ? { from, to: only.text, wordBound: false } : null
 }
 
@@ -2589,7 +2590,7 @@ function punctReplacement(head: string, operands: readonly QuoteMark[], line = h
 function everyOccurrence(head: string, targets: readonly NovaoAddress[]): boolean {
   if (targets.some((t) => t.level === 'document')) return true
   const single = targets.length === 1 && targets[0]!.siblings.length === 0
-  return single && JEWEILS_RE.test(head)
+  return single && JEWEILS_RE.test(maskQuotes(head))
 }
 
 const JEWEILS_RE = /\bjeweils\b|\bjedes Mal\b/i
@@ -3107,6 +3108,9 @@ const SCHEDULE_WORD_RE = /(?<![\p{L}])An(?:lage|h[aä]ng)/u
 const BRACKETED_SIGN_RE = /\([^()]*§[^()]*\)/g
 const NUMBERED_SENTENCE_RE = /(?<![\p{N}])\d{1,2}\.\s*(?=(?:Halb)?S(?:atz|ätze)\b)/gu
 
+/** A sentence named by its text, behind or before which another one goes. */
+const AFTER_QUOTED_SENTENCE_RE = /\b((?:nach|vor)\s+(?:dem|den)\s+(?:Satz|Halbsatz|Sätzen|Halbsätzen))\s*"/i
+
 /**
  * **What a clause names is used by its reading, or the clause is refused**
  * (13.12.2026; one check since 14.12.2026). A reading that passes part of a
@@ -3170,6 +3174,12 @@ function unaccounted(parsed: ParsedInstruction, took: Took): string | null {
       if (!took.marks.has(m.index + m[0].lastIndexOf(m[1]!)) && !written.has(PUNCT_WORD[m[1]!.toLowerCase()] ?? '')) return `„${m[1]}" von keiner Operation getragen`
     }
   }
+  // „In § 3 Abs. 4 wird nach dem Satz ‚Auf den Urkunden …' folgender Satz
+  // eingefügt:" names its place by a text of the standing law, which the
+  // address has no room for: read without it, the sentence went to the end of
+  // the Absatz (GebG § 3, 30.12.2026).
+  const quotedPlace = parsed.ops.every((op) => op.kind === 'insertAfter') ? AFTER_QUOTED_SENTENCE_RE.exec(masked) : null
+  if (quotedPlace) return `Stelle „${quotedPlace[1]} …" nicht gelesen`
   if (!parsed.ops.some((op) => op.kind === 'toc')) {
     const { scope } = splitPayloadScope(head)
     const maskedScope = maskQuotes(scope)
@@ -3192,6 +3202,9 @@ function unaccounted(parsed: ParsedInstruction, took: Took): string | null {
 function readClause(raw: string, inherited: NovaoAddress | null | undefined, whole: string, took: Took): ParsedInstruction {
   const line = readText(raw).replace(NUMBER_PREFIX, '')
   const head = instructionHead(line)
+  // The instruction's own words: „nach dem Zitat ‚§ 16' die Wortfolge ‚…, an
+  // Stelle der …' eingefügt" was carried out as a replacement (30.12.2026).
+  const said = maskQuotes(head)
   const quotes = quotedParts(line)
   const ok = (op: NovaoOp): ParsedInstruction => ({ ops: [op], reason: null, line })
   const fail = (reason: string): ParsedInstruction => ({ ops: [], reason, line })
@@ -3202,16 +3215,16 @@ function readClause(raw: string, inherited: NovaoAddress | null | undefined, who
   const takeMark = (m: RegExpExecArray): void => void took.marks.add(m.index + m[0].indexOf(m[1]!))
 
   if (isTocClause(head)) return ok({ kind: 'toc' })
-  if (NAMED_BY_DESIGNATION_RE.test(maskQuotes(head))) return fail('Einheit über ihre Bezeichnung benannt („mit der Bezeichnung …")')
-  const dotted = dottedZiffer(maskQuotes(head))
+  if (NAMED_BY_DESIGNATION_RE.test(said)) return fail('Einheit über ihre Bezeichnung benannt („mit der Bezeichnung …")')
+  const dotted = dottedZiffer(said)
   if (dotted) return fail(`${SUB_UNIT_REFUSAL}: ${dotted}`)
-  const slashed = slashedSchedule(maskQuotes(head))
+  const slashed = slashedSchedule(said)
   if (slashed) return fail(`Anlage mit Schrägstrich in der Nummer: ${slashed}`)
-  const ofSchedule = paragraphOfSchedule(maskQuotes(head))
+  const ofSchedule = paragraphOfSchedule(said)
   if (ofSchedule) return fail(`Paragraph einer Anlage nicht gelesen: ${ofSchedule}`)
-  const owner = unclearScheduleOwner(maskQuotes(head))
+  const owner = unclearScheduleOwner(said)
   if (owner) return fail(`Bezug einer Anlage nicht gelesen: ${owner}`)
-  const between = BETWEEN_QUOTED_RE.exec(maskQuotes(head))
+  const between = BETWEEN_QUOTED_RE.exec(said)
   if (between) return fail(`Stelle „${between[1]} …" nicht gelesen`)
 
   const { scope, payload } = splitPayloadScope(head)
@@ -3221,12 +3234,12 @@ function readClause(raw: string, inherited: NovaoAddress | null | undefined, who
   // announcement, and read as an address it gave „Z 5" out of „folgende
   // Z 5" (see `appendHost`) or refused „folgender Satz" as a sentence word it
   // could not place (7 draft lines, 27.09.2026).
-  const payloadOnly = scope.replace(/\b(?:danach|dann|sodann|ferner|weiters)\b/gi, '').trim() === '' && payload !== '' && !!inherited && APPEND_VERB_RE.test(head)
+  const payloadOnly = scope.replace(/\b(?:danach|dann|sodann|ferner|weiters)\b/gi, '').trim() === '' && payload !== '' && !!inherited && APPEND_VERB_RE.test(said)
   // Two sentences named as one place are two places — for a text operation,
   // and only one that reaches the phrase branch below with all its places
   // (`sentencePairPlaces`). The punctuation form reads one target, a
   // renumbering or a container none of this.
-  const textOp = (PHRASE_RE.test(head) || SATZ_REPLACED_RE.test(head)) && !PUNCT_REPLACE_RE.test(head) && !/\berh(?:äl|al)t(?:en)?\b|wie folgt geändert/i.test(head)
+  const textOp = (PHRASE_RE.test(said) || SATZ_REPLACED_RE.test(said)) && !PUNCT_REPLACE_RE.test(said) && !/\berh(?:äl|al)t(?:en)?\b|wie folgt geändert/i.test(said)
   // A locator that only repeats where the deleted unit stands is no place of
   // its own (`DELETION_LOCATOR_RE`).
   const locator = DELETION_LOCATOR_RE.exec(maskQuotes(scope || head))
@@ -3234,24 +3247,24 @@ function readClause(raw: string, inherited: NovaoAddress | null | undefined, who
   // The new name of „als Abs. 9 bezeichnet" is no place either (`NAMED_AS_RE`)
   // — and only at the end of its clause: the renumbering is the whole of
   // what it reads, so a clause that goes on after it must not end here.
-  const namedMatch = NAMED_AS_RE.exec(maskQuotes(head))
-  const namedAs = namedMatch && /^[\s.;]*$/.test(maskQuotes(head).slice(namedMatch.index + namedMatch[0].length)) ? namedMatch : null
+  const namedMatch = NAMED_AS_RE.exec(said)
+  const namedAs = namedMatch && /^[\s.;]*$/.test(said.slice(namedMatch.index + namedMatch[0].length)) ? namedMatch : null
   // Nor is the new § of „Der bisherige § 14 wird zu § 22." (`PARA_RENAMED_RE`).
-  const paraRenamed = namedAs || quotes.length > 0 ? null : PARA_RENAMED_RE.exec(head)
+  const paraRenamed = namedAs || quotes.length > 0 ? null : PARA_RENAMED_RE.exec(said)
   // „… und wird nach § 17 eingereiht" names where the renumbered § goes,
   // not a second § the line acts on (`EINGEREIHT_RE`); read into the
   // address it made every such line „2 Ziele für eine Umbenennung".
   const filed = EINGEREIHT_RE.exec(maskQuotes(scope || head))
   const addressBase = filed ? (scope || head).slice(0, filed.index) + (scope || head).slice(filed.index + filed[0].length) : scope || head
   const addressText = redundantLocator ? addressBase.replace(locator[0], `${locator[1]} `) : namedAs ? addressBase.replace(namedAs[0], 'bezeichnet') : paraRenamed ? addressBase.replace(paraRenamed[0], '') : addressBase
-  const targets = spreadSentence(head, payloadOnly ? [inherited!] : (parseAddressList(addressText, inherited) ?? (textOp ? sentencePairPlaces(addressText, inherited) : SENTENCE_RUN_VERB_RE.test(maskQuotes(head)) && !SENTENCE_RUN_OTHER_VERB_RE.test(maskQuotes(head)) ? sentenceRunPlaces(addressText, inherited) : null)))
+  const targets = spreadSentence(head, payloadOnly ? [inherited!] : (parseAddressList(addressText, inherited) ?? (textOp ? sentencePairPlaces(addressText, inherited) : SENTENCE_RUN_VERB_RE.test(said) && !SENTENCE_RUN_OTHER_VERB_RE.test(said) ? sentenceRunPlaces(addressText, inherited) : null)))
   // „Es werden folgende §§ 56a, 56b, 56c, 56d, 56e samt Überschrift
   // eingefügt", „Es wird folgender § 51a samt Überschrift eingefügt"
   // (125/ME XXVIII, GSpG; 20.11.2026): new §§ and no place at all. Each one
   // is wholly its payload, so its number places it among the law's §§, as
   // behind a division heading (`numberedSlot`) — the first new § is the
   // address, so a standing one of that number is loaded and collides.
-  const unanchored = (!targets || targets.length === 0) && /\beingefügt\b/i.test(head) && !/\b(?:nach|vor)\b/i.test(maskQuotes(scope || head)) ? NEW_PARAS_RE.exec(maskQuotes(head)) : null
+  const unanchored = (!targets || targets.length === 0) && /\beingefügt\b/i.test(said) && !/\b(?:nach|vor)\b/i.test(maskQuotes(scope || head)) ? NEW_PARAS_RE.exec(said) : null
   const newIds = unanchored ? paragraphNumbers(unanchored[1]!) : null
   const newAnchor = newIds?.length ? parseAddress(`§ ${newIds[0]}`, inherited) : null
   if (newIds?.length && newAnchor && newAnchor.level === 'para') return ok({ kind: 'insertAfter', anchor: newAnchor, child: 'para', childIds: newIds, where: 'number' })
@@ -3266,7 +3279,7 @@ function readClause(raw: string, inherited: NovaoAddress | null | undefined, who
   }
   const target = targets[0]!
 
-  if (/wird wie folgt geändert|werden wie folgt geändert|wird wie folgt geändert/i.test(head)) return ok({ kind: 'container', target })
+  if (/wird wie folgt geändert|werden wie folgt geändert|wird wie folgt geändert/i.test(said)) return ok({ kind: 'container', target })
 
   // „Der bisherige § 14 wird zu § 22." (`PARA_RENAMED_RE`): one renumbering
   // per § named, in order — the applier carries a line's renumberings out at
@@ -3309,7 +3322,7 @@ function readClause(raw: string, inherited: NovaoAddress | null | undefined, who
   // level — the whole Paragraph text becomes Abs. 1. That is a different
   // operation with a different danger, and it is read by its own branch
   // below rather than running as a renumbering of the Paragraph.
-  const drawnIn = absatzDrawnIn(head, quotes, targets)
+  const drawnIn = absatzDrawnIn(said, quotes, targets)
   if (drawnIn) return drawnIn.reason ? fail(drawnIn.reason) : ok(drawnIn.op!)
   if (namedAs) {
     const level = DESIGNATOR_LEVEL[namedAs[1]!.toLowerCase()]!
@@ -3317,7 +3330,7 @@ function readClause(raw: string, inherited: NovaoAddress | null | undefined, who
     if (targets.length !== 1 || target.siblings.length > 0 || target.level !== level || target.satz !== null || quotes.length > 0) return fail('Umbenennung „als … bezeichnet" — Ziel nicht eindeutig')
     return ok({ kind: 'renumber', target, to: level === 'abs' ? `(${id})` : level === 'z' ? `${id}.` : `${id})`, toLast: null })
   }
-  if (/erh(?:äl|al)t(?:en)?\s+(?:[^"]{0,60}?\s+)?die\s+\w*bezeichnung(?:en)?\b/i.test(head) && (/erh(?:äl|al)t(?:en)?\s+die\s+\w*bezeichnung/i.test(head) || target.level !== 'para')) {
+  if (/erh(?:äl|al)t(?:en)?\s+(?:[^"]{0,60}?\s+)?die\s+\w*bezeichnung(?:en)?\b/i.test(said) && (/erh(?:äl|al)t(?:en)?\s+die\s+\w*bezeichnung/i.test(said) || target.level !== 'para')) {
     const to = quotes[0]
     if (!to) return fail('Umbenennung ohne neue Bezeichnung')
     if (targets.length > 1) return fail(`${targets.length} Ziele für eine Umbenennung`)
@@ -3358,14 +3371,14 @@ function readClause(raw: string, inherited: NovaoAddress | null | undefined, who
   // Phrase operations are scoped *inside* a unit, so they must be tested
   // before the unit verbs: "In § 5 Abs. 1 entfällt die Wortfolge X" is a
   // phrase deletion, not the deletion of Abs. 1.
-  const punct = PUNCT_REPLACE_RE.exec(head)
+  const punct = PUNCT_REPLACE_RE.exec(said)
   if (punct) {
     // „der Punkt am Ende …", or a mark whose line appends a sentence behind
     // it: the mark the unit ends on. Asked for as a unique occurrence, a
     // Punkt was refused in every sentence that carries an abbreviation — RAO
     // § 49 Abs. 1a „zweiter Satz wird der Punkt durch einen Strichpunkt ersetzt
     // und folgender Halbsatz angefügt" has „31. Dezember" in it (27.09.2026).
-    const atEnd = /\bam\s+Ende\b/i.test(maskQuotes(head)) || APPENDS_SENTENCE_RE.test(maskQuotes(whole))
+    const atEnd = /\bam\s+Ende\b/i.test(said) || APPENDS_SENTENCE_RE.test(maskQuotes(whole))
     return ok({
       kind: 'replacePhrase',
       target,
@@ -3382,7 +3395,7 @@ function readClause(raw: string, inherited: NovaoAddress | null | undefined, who
     })
   }
 
-  if (PHRASE_RE.test(head) || SATZ_REPLACED_RE.test(head)) {
+  if (PHRASE_RE.test(said) || SATZ_REPLACED_RE.test(said)) {
     // "In § 22 samt Überschrift, § 23 Abs. 1a … wird das Wort X durch Y
     // ersetzt": the heading is a second place, not a second reading of the
     // same one. It becomes its own op, so the phrase must be found in each
@@ -3396,8 +3409,8 @@ function readClause(raw: string, inherited: NovaoAddress | null | undefined, who
     // Bundesministers". A literal substitution wrote "der Bundesminister"
     // into the Bundesstraßen-Mautgesetz (BGBl. I Nr. 83/2025, 2026-09-09).
     // Not a text operation; refused.
-    if (/grammatikalisch (?:richtigen|korrekten) Form/i.test(head)) return fail('Ersetzung in der grammatikalisch richtigen Form — nicht mechanisch')
-    if (/\bersetzt\b|\ban (?:die )?Stelle\b/i.test(head)) {
+    if (/grammatikalisch (?:richtigen|korrekten) Form/i.test(said)) return fail('Ersetzung in der grammatikalisch richtigen Form — nicht mechanisch')
+    if (/\bersetzt\b|\ban (?:die )?Stelle\b/i.test(said)) {
       // One operand quoted and one named in words, because a single character
       // carries no quotation of its own: "wird das Wort „oder" durch einen
       // Punkt ersetzt", "wird der Punkt durch das Wort „ und" ersetzt".
@@ -3415,7 +3428,7 @@ function readClause(raw: string, inherited: NovaoAddress | null | undefined, who
           // „der Punkt am Ende der Z 4 durch das Wort ‚oder'": the mark named
           // in words is the one the unit ends on, as in the form with both
           // marks named (`atEnd` above).
-          ops: places.map((t) => ({ kind: 'replacePhrase' as const, target: t, from: mixed.from, to: mixed.to, ...(/^[.;,:]$/.test(mixed.from) && /\bam\s+Ende\b/i.test(maskQuotes(head)) ? { atEnd: true } : !/^[.;,:]$/.test(mixed.from) && END_WORD_RE.test(maskQuotes(head)) ? { endWord: true as const } : {}), ...(beside ? { beside } : {}), everywhere: everyOccurrence(head, targets), eachUnit, wordBound: mixed.wordBound })),
+          ops: places.map((t) => ({ kind: 'replacePhrase' as const, target: t, from: mixed.from, to: mixed.to, ...(/^[.;,:]$/.test(mixed.from) && /\bam\s+Ende\b/i.test(said) ? { atEnd: true } : !/^[.;,:]$/.test(mixed.from) && END_WORD_RE.test(said) ? { endWord: true as const } : {}), ...(beside ? { beside } : {}), everywhere: everyOccurrence(head, targets), eachUnit, wordBound: mixed.wordBound })),
           reason: null,
           line,
         }
@@ -3426,7 +3439,7 @@ function readClause(raw: string, inherited: NovaoAddress | null | undefined, who
       // publish a text that is half-amended — so either every pair is read,
       // or the instruction is refused.
       if (operands.length > 2) {
-        const pairs = (head.match(/\bdurch\b/gi) ?? []).length
+        const pairs = (said.match(/\bdurch\b/gi) ?? []).length
         if (operands.length % 2 !== 0 || pairs !== operands.length / 2) return fail(`${operands.length} Operanden, Paarbildung unklar`)
         const everywhere = everyOccurrence(head, targets)
         const many: NovaoOp[] = []
@@ -3440,30 +3453,30 @@ function readClause(raw: string, inherited: NovaoAddress | null | undefined, who
       // Paired with each other they made one replacement that neither half
       // says, and it ran as soon as the line around it stopped being refused
       // (Fremdenpolizeigesetz 2005 § 81, 26.09.2026).
-      if ((maskQuotes(head).match(/\bdurch\b/gi) ?? []).length > 1) return fail('2 Operanden unter zwei „durch" — Paarbildung unklar')
+      if ((said.match(/\bdurch\b/gi) ?? []).length > 1) return fail('2 Operanden unter zwei „durch" — Paarbildung unklar')
       // Both German forms name the old text first — "wird A durch B ersetzt"
       // and "tritt an die Stelle der Wortfolge A die Wortfolge B". Only when
       // the new text is fronted ("Die Wortfolge B tritt an die Stelle von A")
       // does the order flip, and the position of the verb says which it is.
-      const verb = /an (?:die )?Stelle/i.exec(line)
+      const verb = /an (?:die )?Stelle/i.exec(blankQuotes(line))
       const reversed = verb !== null && verb.index > operands[0]!.at
       const from = reversed ? operands[1]! : operands[0]!
       const to = reversed ? operands[0]! : operands[1]!
       const everywhere = everyOccurrence(head, targets)
       take(from.ord, to.ord)
-      const endWord = !reversed && END_WORD_RE.test(maskQuotes(head)) && (head.match(/"/g)?.length ?? 0) === 4 ? { endWord: true as const } : {}
+      const endWord = !reversed && END_WORD_RE.test(said) && (head.match(/"/g)?.length ?? 0) === 4 ? { endWord: true as const } : {}
       return { ops: places.map((t) => ({ kind: 'replacePhrase' as const, target: t, from: from.text, to: to.text, everywhere, eachUnit, wordBound: wordOperand(line, from.ord), ...(beside && !everywhere ? { beside } : {}), ...endWord })), reason: null, line }
     }
-    if (/\beingefügt\b|\bergänzt\b|\bangefügt\b|\bvorangestellt\b|\beinzufügen\b|\bgesetzt\b/i.test(head)) {
+    if (/\beingefügt\b|\bergänzt\b|\bangefügt\b|\bvorangestellt\b|\beinzufügen\b|\bgesetzt\b/i.test(said)) {
       // The side is the one in front of the anchor's quotation: „nach dem
       // Wort ‚Vorhaben' vor dem Beistrich die Wortfolge ‚…' eingefügt" stands
       // behind the word (30.12.2026).
-      const before = (besideAnchor(line)?.where ?? (BEFORE_ANCHOR_RE.test(head) ? 'before' : 'after')) === 'before' || /vorangestellt/i.test(head)
+      const before = (besideAnchor(line)?.where ?? (BEFORE_ANCHOR_RE.test(said) ? 'before' : 'after')) === 'before' || /vorangestellt/i.test(said)
       // „vor dem Punkt am Ende der Halbsatz ‚ , sofern …' eingefügt": the
       // anchor is a mark named in words, and „am Ende" says which of the
       // unit's marks it is — Zahnärztegesetz § 22 Abs. 2 carries six full
       // stops, so asking for a unique one would refuse (27.09.2026).
-      const endMark = END_MARK_RE.exec(maskQuotes(head)) ?? END_MARK_REV_RE.exec(maskQuotes(head))
+      const endMark = END_MARK_RE.exec(said) ?? END_MARK_REV_RE.exec(said)
       if (endMark && quotes.length === 1) {
         take(0)
         const where = endMark[1]!.toLowerCase() === 'vor' ? 'before' : 'after'
@@ -3477,8 +3490,8 @@ function readClause(raw: string, inherited: NovaoAddress | null | undefined, who
       // behind a full stop, „am Ende der Z 13 vor dem Beistrich …" names an
       // anchor of its own, and whether „eingefügt" means in front of the
       // closing mark or behind it is not in the words.
-      const masked = maskQuotes(head)
-      if (quotes.length === 1 && !endMark && /\bam\s+Ende\b/i.test(masked) && /\b(?:der|den)\s+Halbsatz\s*""/i.test(masked) && /\bangefügt\b/i.test(head) && !/\b(?:vor|nach)\s+(?:dem|der|den)\b/i.test(masked)) {
+      const masked = said
+      if (quotes.length === 1 && !endMark && /\bam\s+Ende\b/i.test(masked) && /\b(?:der|den)\s+Halbsatz\s*""/i.test(masked) && /\bangefügt\b/i.test(said) && !/\b(?:vor|nach)\s+(?:dem|der|den)\b/i.test(masked)) {
         take(0)
         return { ops: places.map((t) => ({ kind: 'insertPhrase' as const, target: t, anchor: '', where: 'after' as const, text: quotes[0]!, eachUnit, wordBound: false, atEnd: true })), reason: null, line }
       }
@@ -3492,9 +3505,9 @@ function readClause(raw: string, inherited: NovaoAddress | null | undefined, who
       // with a mark („der Ausdruck ‚, oder'"): behind a standing one it
       // would double it (27.09.2026).
       if (quotes.length === 1 && !endMark && (/\b(?:das\s+Wort|die\s+Wortfolge|der\s+Ausdruck)\s*""/i.test(masked) || /\bfolgende\s+Wortfolge\s+angefügt\s*:\s*""\W*$/i.test(maskQuotes(line))) && !/\b(?:vor|nach)\s+(?:dem|der|den)\b/i.test(masked)) {
-        const appended = /\bangefügt\b/i.test(head)
+        const appended = /\bangefügt\b/i.test(said)
         const bareEnd = !appended || !/^\s*[\p{L}\d]/u.test(quotes[0]!)
-        if (appended || (/\beingefügt\b/i.test(head) && /\bam\s+Ende\b/i.test(masked))) {
+        if (appended || (/\beingefügt\b/i.test(said) && /\bam\s+Ende\b/i.test(masked))) {
           take(0)
           return { ops: places.map((t) => ({ kind: 'insertPhrase' as const, target: t, anchor: '', where: 'after' as const, text: quotes[0]!, eachUnit, wordBound: false, atEnd: true, ...(bareEnd ? { bareEnd: true } : {}) })), reason: null, line }
         }
@@ -3510,7 +3523,7 @@ function readClause(raw: string, inherited: NovaoAddress | null | undefined, who
       // unit's only one — `locateInUnits` refuses a second. Not the Punkt: an
       // abbreviation carries one too.
       const markAnchor = /\b(nach|vor)\s+(?:dem|der)\s+(Strichpunkt|Beistrich|Doppelpunkt)\b/i.exec(masked)
-      if (quotes.length === 1 && !endMark && markAnchor && /\beingefügt\b/i.test(head)) {
+      if (quotes.length === 1 && !endMark && markAnchor && /\beingefügt\b/i.test(said)) {
         take(0)
         return { ops: places.map((t) => ({ kind: 'insertPhrase' as const, target: t, anchor: PUNCT_WORD[markAnchor[2]!.toLowerCase()]!, where: (markAnchor[1]!.toLowerCase() === 'vor' ? 'before' : 'after') as 'before' | 'after', text: quotes[0]!, eachUnit, wordBound: false })), reason: null, line }
       }
@@ -3543,7 +3556,7 @@ function readClause(raw: string, inherited: NovaoAddress | null | undefined, who
         return { ops: places.flatMap((t) => series.map((i) => ({ kind: 'insertPhrase' as const, target: t, anchor: i.anchor, where: i.where, text: i.text, eachUnit, wordBound: i.wordBound }))), reason: null, line }
       }
       if (quotes.length > 2) return fail(`${quotes.length} Operanden für eine Einfügung`)
-      if (!before && !AFTER_ANCHOR_RE.test(head)) return fail('Einfügung ohne erkennbaren Anker')
+      if (!before && !AFTER_ANCHOR_RE.test(said)) return fail('Einfügung ohne erkennbaren Anker')
       // "wird nach dem Wort X ein Beistrich gesetzt und danach die Wortfolge Y
       // eingefügt": two insertions in one clause, and the first one carries
       // no quotation marks. Reading only the quoted pair dropped the comma
@@ -3556,14 +3569,14 @@ function readClause(raw: string, inherited: NovaoAddress | null | undefined, who
       // „und das Wort ‚…'", „sowie der Verweis auf ‚…'", „und danach die
       // Wortfolge ‚…'" as well as „und die Wortfolge" (30.12.2026): 80 lines
       // lost their comma to the article.
-      const punctFirst = PUNCT_FIRST_RE.exec(maskQuotes(head))
+      const punctFirst = PUNCT_FIRST_RE.exec(said)
       if (punctFirst && before) return fail('Satzzeichen vor dem Anker gesetzt und Text eingefügt — Reihenfolge nicht eindeutig')
       take(0, 1)
       if (punctFirst) takeMark(punctFirst)
       const text = punctFirst ? `${PUNCT_WORD[punctFirst[1]!.toLowerCase()]} ${quotes[1]!.trimStart()}` : quotes[1]!
       return { ops: places.map((t) => ({ kind: 'insertPhrase' as const, target: t, anchor: quotes[0]!, where: (before ? 'before' : 'after') as 'before' | 'after', text, eachUnit, wordBound: wordOperand(line, 0) })), reason: null, line }
     }
-    if (/\bentfäll[te]\b|\bentfallen\b|\bgestrichen\b|\baufgehoben\b|\bentfernt\b/i.test(head)) {
+    if (/\bentfäll[te]\b|\bentfallen\b|\bgestrichen\b|\baufgehoben\b|\bentfernt\b/i.test(said)) {
       // A deletion's operands are read by their ROLE, not by position: an
       // anchor names where the text stands ("entfällt nach dem Zitat „49
       // Abs. 1" das Zitat „ , 2""), every other quotation is a text that goes.
@@ -3579,7 +3592,7 @@ function readClause(raw: string, inherited: NovaoAddress | null | undefined, who
       // reported as carried out (Energie-Control-Gesetz § 29, 32/ME XXVIII).
       // Brackets named any other way are refused, not guessed.
       const bracketsAround = (q: QuoteMark): boolean => BRACKETS_AROUND_RE.test(line.slice(0, q.at))
-      if (/\bKlammern?\b/i.test(maskQuotes(head)) && !objects.some(bracketsAround)) return fail('Klammern genannt, aber nicht „um das Wort …" — Stelle nicht abgebildet')
+      if (/\bKlammern?\b/i.test(said) && !objects.some(bracketsAround)) return fail('Klammern genannt, aber nicht „um das Wort …" — Stelle nicht abgebildet')
       take(...objects.map((q) => q.ord))
       // The mark beside it, joined to the text (`MARK_BEFORE_TEXT_RE`).
       const withMark = objects.map((q) => {
@@ -3595,12 +3608,12 @@ function readClause(raw: string, inherited: NovaoAddress | null | undefined, who
       return {
         ops: places.flatMap((t) => objects.map((q, i) => (bracketsAround(q)
           ? { kind: 'replacePhrase' as const, target: t, from: `(${q.text.trim()})`, to: q.text.trim(), everywhere: false, eachUnit, wordBound: false }
-          : { kind: 'deletePhrase' as const, target: t, text: withMark[i]!, eachUnit, wordBound: wordOperand(line, q.ord), ...(objects.length === 1 && END_WORD_RE.test(maskQuotes(head)) ? { endWord: true as const } : {}) }))),
+          : { kind: 'deletePhrase' as const, target: t, text: withMark[i]!, eachUnit, wordBound: wordOperand(line, q.ord), ...(objects.length === 1 && END_WORD_RE.test(said) ? { endWord: true as const } : {}) }))),
         reason: null,
         line,
       }
     }
-    if (/\blaute[nt]\b/i.test(head)) return fail('Wortfolge lautet — Teiltext-Ersetzung, nicht abgesichert')
+    if (/\blaute[nt]\b/i.test(said)) return fail('Wortfolge lautet — Teiltext-Ersetzung, nicht abgesichert')
     return fail('Wortfolge genannt, aber kein bekanntes Verb')
   }
 
@@ -3612,32 +3625,32 @@ function readClause(raw: string, inherited: NovaoAddress | null | undefined, who
   // 25.10.2026). The heading of a GROUP above the § („Zwischenüberschrift",
   // „Abschnittsbezeichnung vor § 22") is no unit of the standing text and is
   // refused — Bundesabgabenordnung § 48a lost its text the same way.
-  const headingAbove = HEADING_ABOVE_RE.exec(maskQuotes(head))
-  if (headingAbove && /\blaute[nt]\b|\bersetzt\b/i.test(head)) {
-    if (/(?<!Paragra(?:ph|f)en)(?<=\p{L})überschrift/iu.test(maskQuotes(head).replace(headingAbove[0], ' '))) return fail('Überschrift einer Gliederungseinheit über dem Paragraphen — keine Einheit des geltenden Texts')
+  const headingAbove = HEADING_ABOVE_RE.exec(said)
+  if (headingAbove && /\blaute[nt]\b|\bersetzt\b/i.test(said)) {
+    if (/(?<!Paragra(?:ph|f)en)(?<=\p{L})überschrift/iu.test(said.replace(headingAbove[0], ' '))) return fail('Überschrift einer Gliederungseinheit über dem Paragraphen — keine Einheit des geltenden Texts')
     if (headingAbove[1]) return fail('Überschrift einer Gliederungseinheit über dem Paragraphen — keine Einheit des geltenden Texts')
     if (targets.length !== 1 || target.level !== 'para' || target.siblings.length > 0) return fail('Überschrift vor mehreren Einheiten — Ziel nicht eindeutig')
     return ok({ kind: 'replaceHeading', target: { ...target, heading: true } })
   }
 
-  if (((target.heading && OWN_HEADING_RE.test(maskQuotes(head))) || HEADING_TARGET_RE.test(head)) && /\blaute[nt]\b|erhäl?t folgende Überschrift/i.test(head)) {
+  if (((target.heading && OWN_HEADING_RE.test(said)) || HEADING_TARGET_RE.test(said)) && /\blaute[nt]\b|erhäl?t folgende Überschrift/i.test(said)) {
     return ok({ kind: 'replaceHeading', target: { ...target, heading: true } })
   }
 
-  const withHeading = /samt Überschrift/i.test(head)
+  const withHeading = /samt Überschrift/i.test(said)
 
   // "In § 33 Abs. 1 entfällt die Absatzbezeichnung „(1)“": the *number* goes,
   // the text stays — the § simply has one unnumbered Absatz from then on.
   // Read as a unit deletion this removed the Absatz (Tierschutzgesetz,
   // BGBl. I Nr. 124/2024, 2026-09-09). A renumbering to the empty designation.
-  if (/\w*bezeichnung\b/i.test(head) && /\bentfäll[te]\b|\bentfallen\b/i.test(head)) {
+  if (/\w*bezeichnung\b/i.test(said) && /\bentfäll[te]\b|\bentfallen\b/i.test(said)) {
     // „In Art. II § 8 entfällt die Absatzbezeichnung ‚(1)'" names the Absatz
     // by its quote alone, the address stops at the § (Lebensmittel-
     // bewirtschaftungsgesetz 1997, BGBl. I Nr. 11/2026). Refused as a §-level
     // target, the line left „(1)" standing over a § of one Absatz. Read as
     // the Absatz the quote names — only in exactly this shape: one §, one
     // Absatz designation, nothing else in the clause.
-    const absatz = PARA_ABSATZ_DROPPED_RE.test(maskQuotes(head)) && quotes.length === 1 ? /^\((\d+[a-z]*)\)$/.exec(quotes[0]!.replace(/\s/g, '')) : null
+    const absatz = PARA_ABSATZ_DROPPED_RE.test(said) && quotes.length === 1 ? /^\((\d+[a-z]*)\)$/.exec(quotes[0]!.replace(/\s/g, '')) : null
     if (absatz && targets.length === 1 && target.level === 'para' && target.siblings.length === 0 && !target.heading && target.para?.startsWith('§')) {
       return ok({ kind: 'renumber', target: { ...target, abs: absatz[1]!, level: 'abs' }, to: '', toLast: null })
     }
@@ -3654,7 +3667,7 @@ function readClause(raw: string, inherited: NovaoAddress | null | undefined, who
     return ok({ kind: 'renumber', target, to: '', toLast: null })
   }
 
-  if (/\bentfäll[te]\b|\bentfallen\b|\baufgehoben\b|\bgestrichen\b/i.test(head)) {
+  if (/\bentfäll[te]\b|\bentfallen\b|\baufgehoben\b|\bgestrichen\b/i.test(said)) {
     // A unit deletion removes a whole Absatz, Ziffer or Paragraph, and it
     // names no text while doing so. A quotation in the clause therefore says
     // this was a *text* deletion whose noun the phrase branch above has no
@@ -3681,14 +3694,14 @@ function readClause(raw: string, inherited: NovaoAddress | null | undefined, who
   // than a bare `ersetzt`, because a compound like "… durch einen Beistrich
   // ersetzt und danach folgender Satz angefügt" also carries both words and
   // is an append. Worth 15 of the corpus's refusals (2026-09-09).
-  const replacedByPayload = payload !== '' && /\bdurch\s+(?:die|den|das|der)?\s*folgende/i.test(head) && /\bersetzt\b/i.test(head)
+  const replacedByPayload = payload !== '' && /\bdurch\s+(?:die|den|das|der)?\s*folgende/i.test(said) && /\bersetzt\b/i.test(said)
 
-  if (/\blaute[nt]\b|\berhäl?t folgende Fassung\b|\berhalten folgende Fassung\b/i.test(head) || replacedByPayload) {
+  if (/\blaute[nt]\b|\berhäl?t folgende Fassung\b|\berhalten folgende Fassung\b/i.test(said) || replacedByPayload) {
     // Several §§ with one quoted block: which text belongs to which § is not
     // decidable from the instruction alone.
     // Unless „jeweils" makes it one sentence text for each of them: „In § 5
     // Abs. 1 und § 7 Abs. 2 lautet jeweils der letzte Satz:" (`spreadSentence`).
-    if (targets.length > 1 && !(targets.every(sentenceLevel) && JEWEILS_RE.test(maskQuotes(head)))) return fail(`${targets.length} Ziele für eine Neufassung`)
+    if (targets.length > 1 && !(targets.every(sentenceLevel) && JEWEILS_RE.test(said))) return fail(`${targets.length} Ziele für eine Neufassung`)
     // „In § 5 Abs. 1 und 2 lautet jeweils der letzte Satz:" — the same
     // sentence text in each unit; a unit run over siblings stays one op,
     // because the payload is a block per unit (`lawApply`, `spliceRun`).
@@ -3700,7 +3713,7 @@ function readClause(raw: string, inherited: NovaoAddress | null | undefined, who
     return ok({ kind: 'replace', target, withHeading, run: replacedByPayload })
   }
 
-  if (/\beingefügt\b|\beingereiht\b/i.test(head)) {
+  if (/\beingefügt\b|\beingereiht\b/i.test(said)) {
     const before = /\bvor\b/i.test(scope) && !/\bnach\b/i.test(scope)
     if (!/\bnach\b|\bvor\b/i.test(scope)) {
       // „In § 49c wird folgender Abs. 6 eingefügt", „Dem § 21g wird folgender
@@ -3717,7 +3730,7 @@ function readClause(raw: string, inherited: NovaoAddress | null | undefined, who
       // of the first. One unit, no sentence in the address, one sentence of
       // new text (`oneSentence`).
       const nth = new RegExp(`^folgender\\s+(${RUN_ORDINAL})r\\s+Satz\\b`, 'i').exec(payload)
-      const atStart = /\bzu\s+Beginn\b/i.test(maskQuotes(head)) && /^folgender\s+Satz\b/i.test(payload)
+      const atStart = /\bzu\s+Beginn\b/i.test(said) && /^folgender\s+Satz\b/i.test(payload)
       if ((nth || atStart) && targets.length === 1 && target.siblings.length === 0 && !target.satz && !target.halbsatz && !target.heading && target.level !== 'document') {
         const n = nth ? ORDINAL_INDEX[nth[1]!.toLowerCase()]! : 0
         const anchor = { ...target, satz: n === 0 ? 'erster' : ORDINAL_BY_INDEX[n - 1]!, satzCount: 1 }
@@ -3725,7 +3738,7 @@ function readClause(raw: string, inherited: NovaoAddress | null | undefined, who
       }
       const child = childLevel(payload || whole)
       const ids = childIds(payload, child)
-      if ((child === 'abs' || child === 'z' || child === 'lit') && ids.length > 0 && targets.length === 1 && target.siblings.length === 0 && !target.satz && !target.halbsatz && !target.heading && /^folgende[rn]?\s/i.test(payload) && !/\ban\s*(?:die\s+)?stelle\b|\banstelle\b|\bzu\s+Beginn\b|\bam\s+Ende\b/i.test(maskQuotes(head))) {
+      if ((child === 'abs' || child === 'z' || child === 'lit') && ids.length > 0 && targets.length === 1 && target.siblings.length === 0 && !target.satz && !target.halbsatz && !target.heading && /^folgende[rn]?\s/i.test(payload) && !/\ban\s*(?:die\s+)?stelle\b|\banstelle\b|\bzu\s+Beginn\b|\bam\s+Ende\b/i.test(said)) {
         return ok({ kind: 'insertAfter', anchor: target, child, childIds: ids, where: 'number' })
       }
       return fail('Einfügung ohne Anker')
@@ -3734,12 +3747,12 @@ function readClause(raw: string, inherited: NovaoAddress | null | undefined, who
     return ok({ kind: 'insertAfter', anchor: target, child, childIds: childIds(payload, child), where: before ? 'before' : 'after' })
   }
 
-  if (APPEND_VERB_RE.test(head)) {
+  if (APPEND_VERB_RE.test(said)) {
     // „In § 8 Abs. 1 werden an Stelle des dritten Satzes folgende Sätze
     // angefügt" (66E50E3D): a replacement in the words of an append. Read as
     // the append, the old third sentence stayed and the new ones followed it.
     // Refused: which of the two the ressort meant the words do not settle.
-    if (/\ban\s+(?:die\s+)?Stelle\b|\banstelle\b/i.test(maskQuotes(head))) return fail('„An Stelle" … angefügt — Ersetzung oder Anfügung nicht entscheidbar')
+    if (/\ban\s+(?:die\s+)?Stelle\b|\banstelle\b/i.test(said)) return fail('„An Stelle" … angefügt — Ersetzung oder Anfügung nicht entscheidbar')
     const child = childLevel(payload || whole)
     // „In § 35 wird vor Abs. 2 folgender Abs. 1h angefügt": the place word
     // says where the unit goes, whatever the verb says (`placedBefore`).

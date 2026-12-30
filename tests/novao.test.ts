@@ -2520,3 +2520,29 @@ describe('a later place behind the verb (30.12.2026)', () => {
     expect(parseInstruction('In § 5 wird das Wort "A" in Abs. 1 und in Abs. 2 durch das Wort "B" ersetzt.')).toMatchObject({ ops: [], reason: 'keine auflösbare Adresse' })
   })
 })
+
+describe('the words an instruction quotes are no wording of its own (30.12.2026)', () => {
+  // „jeweils" stood in the new text and ran the replacement over every place.
+  it('takes no „jeweils" out of a quotation', () => {
+    expect(op('In § 6 Abs. 1 Z 6 wird die Wortfolge "UGB" durch die Wort- und Zeichenfolge "Unternehmensgesetzbuch - UGB, dRGBl. S 219/1897, in der jeweils geltenden Fassung" ersetzt.')).toMatchObject({ kind: 'replacePhrase', everywhere: false })
+    expect(op('In § 6 Abs. 1 Z 6 wird jeweils die Wortfolge "UGB" durch die Wortfolge "Unternehmensgesetzbuch" ersetzt.')).toMatchObject({ kind: 'replacePhrase', everywhere: true })
+  })
+
+  // The Bgld. replacement was carried out in § 62 and once more in § 83a.
+  it('takes no address out of a quotation', () => {
+    const parsed = parseInstruction('Im § 62 Abs. 1 wird die Wortfolge "und den vorgesehenen Standort zu enthalten. Anzuschließen sind:" durch die Wortfolge ", den vorgesehenen Standort und unter Berücksichtigung des § 83a folgende Unterlagen zu enthalten:" ersetzt.')
+    expect(parsed.reason).toBeNull()
+    expect(parsed.ops.map((o) => ('target' in o ? addressKey(o.target) : o.kind))).toEqual(['§ 62 Abs. 1'])
+  })
+
+  it('takes no „an Stelle" and no „durch" out of a quotation', () => {
+    const parsed = parseInstruction('In § 35 Abs. 2 wird das Zitat "§§ 64 und 65" durch das Zitat "§§ 64 Abs. 1 bis 5" ersetzt und wird nach dem Wort "gelten" die Wortfolge "mit der Maßgabe, dass an die Stelle der Sicherheitsbehörden die zuständigen Behörden treten" eingefügt.')
+    expect(parsed.reason).toBeNull()
+    expect(parsed.ops).toMatchObject([{ kind: 'replacePhrase', from: '§§ 64 und 65', to: '§§ 64 Abs. 1 bis 5' }, { kind: 'insertPhrase', where: 'after', anchor: 'gelten' }])
+  })
+
+  // The new sentence went to the end of the Absatz.
+  it('refuses a sentence placed behind one it names by its text', () => {
+    expect(parseInstruction('In § 12 Abs. 1 wird nach dem Satz "Die Bezirksverwaltungsbehörde ist die katasterführende Stelle." folgender Satz eingefügt:')).toMatchObject({ ops: [], reason: 'Stelle „nach dem Satz …" nicht gelesen' })
+  })
+})
