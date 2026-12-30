@@ -102,7 +102,8 @@ const openShown = computed(() => openRows.value.slice(0, LEVEL_PREVIEW_ROWS).map
  * once the Länder answered; and the Länder that could not be read — one
  * the answer does not name counts as unreadable, never as none open; none
  * while the answer is on its way or failed as a whole. The choice in the
- * page's head names each of them; here they decide the box's own words. */
+ * page's head names those that failed; here all of them decide the box's
+ * own words. */
 const count = computed(() => data.value?.count ?? null)
 const openTotal = computed(() => laenderOpenTotal(state.value, count.value?.open ?? 0))
 const unreadable = computed(() => (state.value === 'ready' ? count.value?.unread ?? [] : []))

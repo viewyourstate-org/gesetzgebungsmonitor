@@ -3,7 +3,8 @@
  * the list. The address is the list's own query, read as the page reads it
  * (`listAddressOf`, with the 404s and the 400), the rows
  * come from the same nine answers (`listDataFor`), and the channel carries
- * the page's gap sentences (`listNotesOf`).
+ * the page's gap sentences, and over several Länder why one is never read
+ * (`gaps` in `listNotesOf`).
  *
  * - 503: the half that carries the page failed (the page then shows its
  *   failure and no row), or every source the list asked failed and there

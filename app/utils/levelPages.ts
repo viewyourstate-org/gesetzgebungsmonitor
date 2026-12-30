@@ -1492,8 +1492,9 @@ export function unreadLaenderDe(unread: readonly UnreadLandSource[]): string[] {
 }
 
 /**
- * The Länder's box without rows, every Land answered or named as
- * unreadable under the choice „Land": none open, in words true for what
+ * The Länder's box without rows, every Land answered, named under the
+ * choice „Land" where it failed, or left out of the line above by name where
+ * its drafts are not read: none open, in words true for what
  * was read. A Land whose list names a running entry without the
  * Landtag's number (`uncounted`, 23.12.2026) has one open, though no row:
  * it is left out of the words as an unread Land is.
@@ -1567,7 +1568,7 @@ export function laenderEnactedLineDe(gp: string | null, searched: boolean): stri
 
 /**
  * The Länder's newest laws without rows, every Land followed that far
- * answered or named as unreadable in the box's head: none promulgated in the
+ * answered, or named in the box's head or the sentence above it: none promulgated in the
  * window, by gazette. Null where none of them could be read (the box then
  * shows the failure).
  */

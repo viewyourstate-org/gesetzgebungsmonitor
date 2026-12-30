@@ -14,7 +14,7 @@
  * kinds only a value ticked), then what the list writes back (`coherent`),
  * applied until nothing is left. The list's gap sentences likewise
  * (`listNotesOf`): the feed says the words and lead words the page
- * shows (the oracle's `gaps`).
+ * shows (the oracle's `headGaps`), and over several Länder one thing more.
  */
 import { readFileSync } from 'node:fs'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -28,9 +28,11 @@ import { impliedKindsIn, listFiltersOfQuery } from '../shared/utils/draftList/pa
 import { type ListRequestSet, listRequestsOf } from '../shared/utils/draftList/requests'
 import { type ListAnswer, type ListRowsData, listRowsOf } from '../shared/utils/draftList/rows'
 import { listNotesOf } from '../shared/utils/draftList/listNotes'
+import type { ListGap } from '../shared/utils/draftList/notes'
 import { draftCountLineDe } from '../shared/utils/draftList/countLine'
 import { LAND_ANTRAEGE_CLOSED } from '../shared/utils/landAntraege'
 import { answerOf, caseOf, type DataState } from './helpers/draftListFixtures'
+import { leadWordsTwice } from './helpers/gapRules'
 
 /* The oracle's fake server answers for all nine Länder, so here every Land's
  * drafts are read; what the list says of one whose drafts are not is held in
@@ -126,6 +128,15 @@ describe('listRowsOf — the feed\'s path gives the page\'s rows', () => {
   })
 })
 
+/** What the feed says of the two Landtage whose motions are never read, alone or merged with another gap of its lead word. */
+const NEVER_READ = {
+  what: 'Initiativanträge in den Landtagen Kärnten und Tirol',
+  why: ' Kärntens Sitzungslisten führen Anträge ohne Nummer und ohne ihren weiteren Weg. Tirols Landtag lässt seine Landtagsevidenz nicht von Programmen lesen.',
+}
+/** A sentence of the feed without it; empty where it said nothing else. */
+const withoutNeverRead = (text: string) =>
+  text === `Nicht im Monitor: ${NEVER_READ.what}.${NEVER_READ.why}` ? '' : text.replace(`; ${NEVER_READ.what}`, '').replace(`${NEVER_READ.what}; `, '').replace(NEVER_READ.why, '')
+
 describe('listNotesOf — the feed\'s path says the page\'s gap sentences', () => {
   beforeAll(() => {
     vi.useFakeTimers({ toFake: ['Date'] })
@@ -138,6 +149,17 @@ describe('listNotesOf — the feed\'s path says the page\'s gap sentences', () =
     const { list, data, query } = caseOf(id)
     const { notes } = feedRows(list, data, query)
     expect(JSON.parse(JSON.stringify(notes.headGaps))).toEqual(frozen[id]!.said.headGaps ?? [])
+    // What the feed says beyond the page: over several Länder, why a Landtag's motions are never read. Each lead word once there too.
+    const texts = (gaps: readonly ListGap[]) => gaps.map((g) => g.text)
+    expect(leadWordsTwice(notes.gaps)).toEqual([])
+    expect(texts(notes.gaps).map(withoutNeverRead).filter(Boolean)).toEqual(texts(notes.headGaps))
+    if (LISTS[list]!.laender.length < 2) expect(notes.gaps).toEqual(notes.headGaps)
+  })
+
+  it('has the feed alone say over all nine Länder why a Landtag\'s motions are never read', () => {
+    const { notes } = feedRows('laender', 'ok', {})
+    expect(notes.gaps.map((g) => g.text)).toContain(`Nicht im Monitor: ${NEVER_READ.what}.${NEVER_READ.why}`)
+    expect(notes.headGaps.map((g) => g.text).join()).not.toContain(NEVER_READ.what)
   })
 
   /* 23.12.2026: Tirol's list named a running draft without its Landtag

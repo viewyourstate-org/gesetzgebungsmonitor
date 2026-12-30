@@ -408,7 +408,7 @@ const {
   applyingLaender,
   facetAnswers,
   facetSources,
-  headGaps: listGaps,
+  headGaps,
   chainUnlinkedPeriod,
   availableGps,
   countLabel,
@@ -701,7 +701,7 @@ const titlesOnly = computed(() => (!bund.value && qDebounced.value.length >= FUL
   : []))
 /* Every gap sentence of the list, under the count line: one place, so each
  * lead word stands once (25.12.2026, `docs/decisions/ui.md`). */
-const headGaps = computed(() => mergeListGaps([...listGaps.value, ...titlesOnly.value]))
+const shownGaps = computed(() => mergeListGaps([...headGaps.value, ...titlesOnly.value]))
 /** Whether the full text quotes a passage anywhere on the page, its own rows or the list's: then its credit line stands. */
 const fullTextQuotes = computed(() => [...hitByKey.value.values()].some((h) => h.snippet !== null))
 
@@ -1134,7 +1134,7 @@ const leadColumn = computed(() =>
              nothing had become of them) or „Verordnungen" with a station
              they cannot reach (the combination itself is empty; the tabs no
              longer offer it, so only an old link lands here). -->
-        <template v-for="g in headGaps" :key="g.id">
+        <template v-for="g in shownGaps" :key="g.id">
           <LaenderFailedNote
             v-if="g.id === 'laenderFailed'"
             :laender="applyingLaender"

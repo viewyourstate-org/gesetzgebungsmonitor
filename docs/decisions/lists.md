@@ -103,6 +103,14 @@ and the search answer. How a list loads and words its notes:
   same chips in the same place. A link keeps the reader's filters and leaves
   the span behind, which belongs to the calendar it was chosen on
   (`SPAN_CLEARED`). The price: no choice of several Länder.
+- **What is never read of a Land is explained above its own list, not above a
+  list of several** (maintainer; `headGaps`, `landsNamedHere`): Kärnten's
+  drafts, Tirol's Gesetzesentwürfe, the Landtage whose motions are not read.
+  Over all nine, those reasons took a dozen lines of a phone before the first
+  row. There the lede or the sentence above the box names the exceptions, and
+  the chip carries no number. A feed, a calendar, the search and the
+  homepage's tile have no such line and keep the sentences. A Land that failed
+  just now is named everywhere.
 
 ## „Art", „Entwurf" and „Eingebracht von"
 

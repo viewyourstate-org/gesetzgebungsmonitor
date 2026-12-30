@@ -2,8 +2,8 @@
  * What a list of drafts says about what it cannot show, for a filter state
  * and its answers (22.12.2026; moved out of `useDraftList` and
  * `DraftListView`, step 4b of the filtered feed). One pure function beside
- * `listRowsOf`, so the feed carries the sentences the page shows, each with
- * its lead word: `gaps`, in the page's order. The states the page reads
+ * `listRowsOf`, so page and feed say the same sentences, each with its lead
+ * word and in one order: `headGaps` the page's, `gaps` the feed's. The states the page reads
  * beside them (a failed half, the Länder not read, the EU map missing) ride
  * along.
  *
@@ -13,7 +13,8 @@
  * phone above every list of all nine. That list's lede names the exceptions
  * in a few words (`laenderListedDe`, `LAND_ANTRAEGE_READ`), so `headGaps`,
  * what the page draws, leaves these sentences out over several Länder. A
- * feed and a calendar have no lede: `gaps` carries them still.
+ * feed and a calendar have no lede: `gaps` carries them still. Nor has the
+ * search, whose `unreadGaps` name such a Land too.
  *
  * Not here: the full text's limits (`useFullTextSearch` decides where it
  * runs) and the wording while a request is asked again („… werden noch

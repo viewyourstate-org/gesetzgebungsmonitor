@@ -189,7 +189,7 @@ export function homeBundStatus(ministerial: HalfState, ris: HalfState, ministeri
  * The Länder's tile: „25 Entwürfe in Begutachtung", the number of „Alle 25
  * offenen Entwürfe" on `/laender` (`laenderOpenCountOf`,
  * `laenderOpenTotal`). With none open, the notes name the Länder that could
- * not be read, as the page does under its choice „Land", and the running
+ * not be read, and why, since nothing beside the tile does, and the running
  * entries a Land's list names without the Landtag's number, which the total
  * leaves out (23.12.2026). No Land read at all and none open: a failure, as
  * the page's box says it.
