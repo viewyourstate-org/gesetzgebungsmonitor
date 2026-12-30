@@ -200,6 +200,11 @@ export function sameRisStammnorm(ris: BgblCitation, cited: BgblCitation): boolea
   const r = organParts(ris.organ)
   const c = organParts(cited.organ)
   if (r.series !== c.series) return false
+  // The Reichsgesetzblatt of 1849–1918 had no Teile either: „RGBl. I Nr.
+  // 70/1873" (GenRÄG 2027) is the Genossenschaftsgesetz, RGBl. Nr. 70/1873,
+  // and every § of the draft stood as „law unknown". The German one is
+  // „dRGBl." and keeps its Teil (30.12.2026).
+  if (c.series === 'rgbl') return true
   if (c.series !== 'bgbl') return r.teil === c.teil
   const year = Number(/\/(\d{4})$/.exec(cited.nummer)?.[1])
   if (!Number.isFinite(year)) return r.teil === c.teil

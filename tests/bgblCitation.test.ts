@@ -124,6 +124,12 @@ describe('sameRisStammnorm — the draft\'s Teil set by the year (03.10.2026)', 
     expect(sameRisStammnorm(c('BGBl. II Nr.', '104/2006'), c('BGBl. Nr.', '104/2006'))).toBe(false)
     expect(sameRisStammnorm(c('BGBl. III Nr.', '84/2001'), c('BGBl. I Nr.', '84/2001'))).toBe(false)
   })
+  it('drops a Teil the draft wrote for the Reichsgesetzblatt, which had none (Genossenschaftsgesetz, 189908EB)', () => {
+    expect(sameRisStammnorm(c('RGBl. Nr.', '70/1873'), c('RGBl. I Nr.', '70/1873'))).toBe(true)
+    // The German one had Teile, and RIS writes them.
+    expect(sameRisStammnorm(c('dRGBl. I S', '807/1938'), c('dRGBl. II S', '807/1938'))).toBe(false)
+    expect(sameRisStammnorm(c('dRGBl. I S', '807/1938'), c('RGBl. I S', '807/1938'))).toBe(false)
+  })
   it('keeps every other organ exact', () => {
     expect(sameRisStammnorm(c('dRGBl. S', '219/1897'), c('dRGBl. S.', '219/1897'))).toBe(true)
     expect(sameRisStammnorm(c('BGBl. I Nr.', '10/2013'), c('BGBl. I Nr.', '10/2012'))).toBe(false)
