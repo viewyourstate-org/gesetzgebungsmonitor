@@ -156,6 +156,25 @@ describe('draftArticles', () => {
   // "(Verfassungsbestimmung)" stands where the law's name would and is not
   // one: neither the title an annex heading is matched against, nor the key
   // (20.11.2026; the key kept it until then, as `segmentUnits` did).
+  // 310 d.B. XXVIII goes from „Änderung des Normverbrauchsabgabegesetzes"
+  // straight to its first instruction; 04AE704E prints a note under its
+  // „Änderung des Universitätsgesetzes 2002" and changes nothing there.
+  it('reads an Artikel without a clause as amending where its title says so and an instruction follows', () => {
+    const [enacts, noted, amends] = draftArticles([
+      { kind: 'article', text: 'Artikel 1' },
+      { kind: 'section', text: 'Bundesgesetz über die Änderung der Ordnung' },
+      { kind: 'abs', text: '(1) Es gilt.' },
+      { kind: 'article', text: 'Artikel 2' },
+      { kind: 'section', text: 'Änderung des Universitätsgesetzes 2002' },
+      { kind: 'other', text: '(Dazu wurde bereits ein Begutachtungsverfahren durchgeführt.)' },
+      { kind: 'article', text: 'Artikel 3' },
+      { kind: 'section', text: 'Änderung des Normverbrauchsabgabegesetzes' },
+      { kind: 'novao', text: '1. In § 1 Z 3 lit. a wird der Verweis „§ 12" durch den Verweis „§ 12 Abs. 1" ersetzt.' },
+    ])
+    expect([enacts!.amends, noted!.amends, amends!.amends]).toEqual([false, false, true])
+    expect(amends).toMatchObject({ title: 'Änderung des Normverbrauchsabgabegesetzes', bgbl: null, clause: null })
+  })
+
   it('does not read a qualifier as the law’s name', () => {
     const xml = doc(
       `<ueberschrift typ="g1">Artikel 1</ueberschrift><ueberschrift typ="g2">(Verfassungsbestimmung)</ueberschrift>` +

@@ -96,6 +96,16 @@ function isTaggedClause(text: string): boolean {
   return isAmendmentClause(text) && (stammnormOf(text) !== null || clauseNameOf(text) !== null)
 }
 
+/**
+ * „Artikel 6 / Änderung des Normverbrauchsabgabegesetzes / 1. In § 1 Z 2 wird
+ * …" (310 d.B. XXVIII): an Artikel that goes from its title straight to its
+ * first instruction, the clause left out — 18 Artikel in 16 of the 4.471
+ * drafts RIS holds. Read as one that enacts a law, its §§ stood under „der Entwurf
+ * schafft neues Recht". It amends the law its title names; which
+ * Bundesgesetzblatt that is, the draft does not say (`bgbl` stays null).
+ */
+const AMENDING_TITLE_RE = /^Änderung(?:en)?\s+(?:des|der)\s/
+
 /** A qualifier printed where the law's name would be, and not a name. */
 const QUALIFIER_RE = /^\((?:Verfassungs|Grundsatz)bestimmung(?:en)?\)$/i
 
@@ -298,6 +308,7 @@ export function draftArticles(blocks: readonly TextBlock[]): DraftArticle[] {
         current.clause = clauseNameOf(b.text)
         continue
       }
+      if (!seenNovao && current.number !== null && AMENDING_TITLE_RE.test(current.title ?? '')) current.amends = true
       seenNovao = true
       continue
     }
