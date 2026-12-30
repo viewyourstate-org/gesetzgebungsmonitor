@@ -67,6 +67,20 @@ const RESTATING_RE = /\b(?:lautet|lauten|neu\s+gefasst)\b|\bdurch\s+(?:folgende|
  */
 const INSTALLS_UNIT_RE = /\bfolgende[rns]?\s+(?:Abs\.|Absatz|Absätze|Z\b|Ziffer|Ziffern|lit\.|Litera|Literae|§|§§|Paragraph|Paragraphen|Anlage|Anlagen|Anhang|Unterabsatz|Artikel)/
 
+/**
+ * The Anlagen an instruction installs: „folgender Anhang VII", „durch folgende
+ * Anhänge VIII und IX". The grammar reads „folgende Anlage 3" and neither a
+ * Roman numeral nor a second Anlage there; the Bundesvergabegesetz 2018's new
+ * Anhang VII was held against the one line that renumbers the old one, and
+ * its whole text was in no instruction (RIS A47AAFCB, 30.12.2026).
+ */
+const INSTALLED_SCHEDULES_RE = /\bfolgende[rns]?\s+(Anlagen?|Anhang|Anhänge)\s+((?:\d+[a-z]?|[IVXL]+)(?:(?:\s*,\s*|\s+und\s+)(?:\d+[a-z]?|[IVXL]+))*)(?![\p{L}\d])/gu
+
+function installedSchedules(instruction: string): string[] {
+  return [...instruction.matchAll(INSTALLED_SCHEDULES_RE)].flatMap((m) =>
+    m[2]!.split(/\s*,\s*|\s+und\s+/).map((n) => `${m[1]!.startsWith('Anl') ? 'Anlage' : 'Anhang'} ${n}`))
+}
+
 function addsOnly(instructions: readonly TextBlock[]): boolean {
   return instructions.some((b) => ADDING_RE.test(b.text)) && !instructions.some((b) => RESTATING_RE.test(b.text) || INSTALLS_UNIT_RE.test(b.text))
 }
@@ -127,7 +141,7 @@ export function draftUnits(blocks: readonly TextBlock[]): DraftUnit[] {
     let reason: string | null = null
     for (const [i, block] of instructions.entries()) {
       const found = addressedUnits(block.text, i === 0 ? null : inherited)
-      for (const para of found.paras) paras.add(para)
+      for (const para of [...found.paras, ...installedSchedules(block.text)]) paras.add(para)
       aliases.push(...found.aliases)
       // The first line is the unit's own instruction, so its refusal is the
       // one worth reporting; a litera that fails under a container that

@@ -12,6 +12,12 @@ describe('what is not comparable', () => {
     expect(comparableTokens('(1) bis (3) … Der Rest bleibt.')).toEqual(['der', 'rest', 'bleibt'])
   })
 
+  // Anlage I of the InvFG: „1. bis 1.12. …" left five „bis" the law in force does not hold (RIS 7438027B).
+  it('discounts an elision that counts in decimals', () => {
+    expect(comparableTokens('1. bis 1.12. … 1.13. Modalitäten der Rücknahme')).toEqual(['modalitäten', 'der', 'rücknahme'])
+    expect(comparableTokens('1.1. bis 1.3. [...]')).toEqual([])
+  })
+
   it("discounts the row's own designation but not a citation", () => {
     expect(comparableTokens('§ 217. Die Behörde entscheidet.')).toEqual(['die', 'behörde', 'entscheidet'])
     // A citation does not end in a period, so its number is law text and stays.
@@ -64,6 +70,17 @@ describe('designationKey', () => {
     expect(designationKey('Artikel 3')).toBe(designationKey('Art. 3'))
     // A Gliederungssymbol that dropped its sign is still a §.
     expect(designationKey('5.')).toBe(designationKey('§ 5'))
+  })
+
+  // The BVergG's „Anhang XVIII" is RIS's „Anl. 18", the VerssG's „Artikel I" its „Art. 1".
+  it('reads a Roman numeral as the number RIS files it under', () => {
+    expect(designationKey('Anhang XVIII')).toBe(designationKey('Anl. 18'))
+    expect(designationKey('Anlage II')).toBe('Anl 2')
+    expect(designationKey('Artikel I')).toBe(designationKey('Art. 1'))
+    expect(designationKey('Artikel IV.')).toBe('Art 4')
+    // A numeral that is none, and a word that begins like one.
+    expect(designationKey('Anhang IVX')).toBeNull()
+    expect(designationKey('Anlage Verzeichnis')).toBeNull()
   })
 
   it('keeps § 5 and § 5a apart', () => {

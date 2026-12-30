@@ -64,6 +64,18 @@ describe('addressedUnits', () => {
 })
 
 describe('draftUnits', () => {
+  // BVergG 2018 (RIS A47AAFCB): the new Anhang VII was in no instruction, so
+  // its whole text read as „nicht im Entwurf".
+  it('names the Anlage an instruction installs, numbered in Roman or one of several', () => {
+    const units = draftUnits([
+      clause('Das Bundesvergabegesetz 2018, BGBl. I Nr. 65/2018, wird wie folgt geändert:'),
+      instruction('1. Nach Anhang VI wird folgender Anhang VII eingefügt:'),
+      instruction('2. Anhang VIII wird durch folgende Anhänge VIII und IX ersetzt:'),
+      instruction('3. In Anhang XVIII Z 6 wird das Wort "alt" durch das Wort "neu" ersetzt.'),
+    ])
+    expect(units.map((u) => u.paras)).toEqual([['Anhang VI', 'Anhang VII'], ['Anhang VIII', 'Anhang IX'], ['Anhang XVIII']])
+  })
+
   it('files each instruction under the law of its Artikel', () => {
     // The law key is `LawUnit.article` — the same string `DraftArticle.key`
     // carries, which is how the annex's rows are attributed.

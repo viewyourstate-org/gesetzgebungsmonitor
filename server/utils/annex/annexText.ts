@@ -5,6 +5,7 @@
  * every other module of `annex/`; the gate itself is `annex/verdict.ts`.
  */
 
+import { romanToInt } from '../../../shared/utils/gp'
 import { compareKey } from '../lawtext/normalize'
 
 /**
@@ -28,8 +29,8 @@ import { compareKey } from '../lawtext/normalize'
  * premise was that RIS files them outside the §. It does not — they are
  * inside every § document, and callers pass them in from `node.context`.
  */
-/** A chain of designations joined by "bis"/"und", closed by three dots. */
-const ELISION_RE = /(?:§+\s*|Art(?:\.|ikel)\s*)?\(?\d+[a-z]*\)?\.?(?:\s*(?:bis|und|,)\s*(?:§+\s*)?\(?\d+[a-z]*\)?\.?)*\s*(?:\.\.\.|…)/g
+/** A chain of designations joined by "bis"/"und", closed by three dots; an Anlage counts in decimals („1.1. bis 1.3. …", „1. bis 1.12. […]"). */
+const ELISION_RE = /(?:§+\s*|Art(?:\.|ikel)\s*)?\(?\d+(?:\.\d+)*[a-z]*\)?\.?(?:\s*(?:bis|und|,)\s*(?:§+\s*)?\(?\d+(?:\.\d+)*[a-z]*\)?\.?)*\s*\[?(?:\.\.\.|…)/g
 /**
  * "§ 217." — the designation form, which ends in a period; a citation does
  * not. „§. 517." too, the ZPO's and the JN's (20.11.2026), and „Artikel 23d."
@@ -140,6 +141,8 @@ export function annexParagraphKey(law: string | null, para: string): string {
  * key collides afterwards.
  */
 const DESIGNATION_PART_RE = /(§|Art|Anl|Anh)[a-zäöüß.]*\s*(\d+(?:\.\d+)?[a-z]*\d*(?:\/[\da-z]+(?:\.\d+)*)?)/gi
+/** „Artikel I", „Anlage II", „Anhang IV" as the law prints them; RIS's label is „Art. 1", „Anl. 2" (none of its labels carries a Roman numeral, 30.12.2026). */
+const ROMAN_DESIGNATION_RE = /^\s*(Art|Anl|Anh)[a-zäöüß.]*\s+([IVXL]+)(?![\p{L}\d])/u
 /** A Gliederungssymbol that dropped its sign: "5.", "12a". */
 const BARE_NUMERAL_RE = /^\s*(\d+(?:\.\d+)?[a-z]*\d*)\s*\.?\s*$/i
 /**
@@ -199,6 +202,9 @@ const CITATION_JOINER_RE = /\bzu\b/i
  * Null for a text carrying no designation at all.
  */
 export function designationKey(text: string): string | null {
+  const roman = ROMAN_DESIGNATION_RE.exec(text)
+  const value = roman && romanToInt(roman[2]!)
+  if (value) return `${roman[1] === 'Art' ? 'Art' : 'Anl'} ${value}`
   const parts: string[] = []
   let end = 0
   for (const m of text.matchAll(DESIGNATION_PART_RE)) {
