@@ -332,6 +332,17 @@ describe('the Vorblatt', () => {
 })
 
 describe('readUmsetzungshinweis', () => {
+  it('takes no other state\'s law for a hint (BEGUT_69B6B86A, 31.12.2026)', () => {
+    const r = readUmsetzungshinweis([
+      '6. eine Beschreibung der Verfahren, wenn in den nationalen Rechtsvorschriften des Aufnahmemitgliedstaats zur Umsetzung der Richtlinie (EU) 2015/849 festgelegt ist, dass Kreditdienstleister Verpflichtete sind;',
+      '§ 32. Mit dem Bundesgesetz BGBl. I Nr. XX/XXX wird die Richtlinie (EU) 2021/2167 über Kreditdienstleister und Kreditkäufer umgesetzt.',
+      '7. Bestimmungen der Mitgliedstaaten zur Umsetzung der Richtlinie 2014/17/EU.',
+    ].join('\n'))
+    expect(r.acts.map((a) => a.celex)).toEqual(['32021L2167'])
+    // The draft's own noun form still speaks (BEGUT_A93F21DF).
+    expect(readUmsetzungshinweis('§ 1. Dieses Bundesgesetz regelt zur Umsetzung der Richtlinie (EU) 2023/2225 über Verbraucherkreditverträge den Schutz der Verbraucher.').acts.map((a) => a.celex)).toEqual(['32023L2225'])
+  })
+
   it('reads the Umsetzungshinweis of 147/ME', () => {
     const r = readUmsetzungshinweis(law['147/ME Anti-SLAPP']!)
     expect(r.signal).toBe('umsetzung')
