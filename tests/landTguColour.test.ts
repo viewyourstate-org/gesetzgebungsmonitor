@@ -405,6 +405,18 @@ describe('colourTguReading: the Steiermark’s form', () => {
     expect(colourTguReading([p], ['Baugesetz', 'Raumordnungsgesetz']).paragraphs.map((q) => [q.law, q.number])).toEqual([['Raumordnungsgesetz', '4']])
   })
 
+  it('tells two laws’ § 6 apart where the package’s Artikel name laws the reader does not know (17-0ddf78fe)', () => {
+    const { paragraphs } = colourTguReading([page(
+      line(277, 760, 'Artikel 1'), line(200, 748, 'Steiermärkisches Schulzeitgesetz 1999'),
+      line(CENTRE, 720, '§ 6'), ...body(705), line(LEFT, 660, ins('Verordnungen sind kundzumachen.')),
+      line(277, 600, 'Artikel 2'), line(200, 588, 'Steiermärkisches Berufsschulgesetz 1979'),
+      line(CENTRE, 560, '§ 6'), ...body(545), line(LEFT, 500, ins('Eine Klasse hat höchstens 30 Schüler.')),
+    )], ['Gesetz A', 'Gesetz B'])
+    expect(paragraphs.map((p) => [p.law, p.number, p.unread ?? false, p.neu.at(-1)])).toEqual([
+      [null, '6', false, 'Verordnungen sind kundzumachen.'], [null, '6', false, 'Eine Klasse hat höchstens 30 Schüler.'],
+    ])
+  })
+
   it('reads „[§§ 6 bis 13 unverändert]" and „§§ 29 bis 30 unverändert" as left out: they close the § above and are no §', () => {
     const p = page(
       line(CENTRE, 700, '§ 5'),

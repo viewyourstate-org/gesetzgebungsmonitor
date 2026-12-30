@@ -111,6 +111,8 @@ export function lawOfArticle(title: string, laws: readonly string[]): string | n
 
 interface Open {
   law: string | null
+  /** How many Artikel of a package stand above it: what tells two laws' §§ apart where no law is named */
+  article: number
   number: string
   /** The number a renumbered § has in force („§ 72 74" → number „74", from „72"); null where it keeps its own */
   from: string | null
@@ -143,6 +145,7 @@ export function colourFlow(pages: readonly FlowPage[], laws: readonly string[]):
   /** The Anlagen the draft changes, each once (`because: 'annex'`) */
   const annexes: TguParagraph[] = []
   let law: string | null = laws.length === 1 ? laws[0]! : null
+  let article = 0
   let open: Open | null = null
   /** The line above named the law: an Artikel heading right under it is the law's own */
   let justNamed = false
@@ -210,7 +213,7 @@ export function colourFlow(pages: readonly FlowPage[], laws: readonly string[]):
       if (open) open.bad = true
       for (const heading of page.headings) {
         close()
-        open = { law, number: PARA_RE.exec(heading)![1]!, from: null, side: 'both', old: [], neu: [], marked: false, bad: true, foreign: false, titled: { old: 0, neu: 0, done: true }, marks: null }
+        open = { law, article, number: PARA_RE.exec(heading)![1]!, from: null, side: 'both', old: [], neu: [], marked: false, bad: true, foreign: false, titled: { old: 0, neu: 0, done: true }, marks: null }
       }
       continue
     }
@@ -287,7 +290,7 @@ export function colourFlow(pages: readonly FlowPage[], laws: readonly string[]):
               bad = true
             }
           }
-          const opened: Open = { law, number, from, side, old: [], neu: [], marked: line.marked, bad, foreign: line.foreign, titled: { old: 0, neu: 0, done: false }, marks: [] }
+          const opened: Open = { law, article, number, from, side, old: [], neu: [], marked: line.marked, bad, foreign: line.foreign, titled: { old: 0, neu: 0, done: false }, marks: [] }
           // The division's lines open the §'s marks where they go over it on both sides (`TguParagraph.marks`);
           // another draft's colour in them is in the § (`foreign`), as in its own lines.
           if (side === 'both') settle()
@@ -328,6 +331,7 @@ export function colourFlow(pages: readonly FlowPage[], laws: readonly string[]):
           // the other one's (Vorarlberg 34213298, 30.12.2026).
           if (ownArticle) continue
           law = null
+          article++
           articleTitle = []
           continue
         }
@@ -371,7 +375,9 @@ function pairTwins(entries: readonly Open[]): TguParagraph[] {
   const byKey = new Map<string, Open[]>()
   // A renumbered § is a group of its own: the new § that takes its old
   // number (Tirol 723/2026: § 72 new, the old § 72 now § 74) is another provision.
-  const keyOf = (e: Open) => tguParagraphKey({ law: e.law, number: e.number, from: e.from ?? undefined })
+  // Under Artikel whose law the reader does not know, the same number is another law's §: Steiermark 17-0ddf78fe
+  // prints three laws' § 6, and the page named one as withheld and said of another that the document lacks it.
+  const keyOf = (e: Open) => `${e.law === null ? e.article : ''}|${tguParagraphKey({ law: e.law, number: e.number, from: e.from ?? undefined })}`
   for (const e of entries) byKey.set(keyOf(e), [...(byKey.get(keyOf(e)) ?? []), e])
   const out: TguParagraph[] = []
   for (const group of byKey.values()) {
@@ -404,8 +410,5 @@ function pairTwins(entries: readonly Open[]): TguParagraph[] {
     }
     out.push({ law: p.law, number: p.number, ...(p.from ? { from: p.from } : {}), ...headedLines(p, p.titled), changed: p.marked || !!p.division, ...(p.division ? { division: p.division } : {}), ...(p.marks ? { marks: p.marks } : {}) })
   }
-  // A placeholder under a number a § read in full also carries is dropped:
-  // the page would name „§ 72" as withheld beside „§ 72" shown.
-  const shown = new Set(out.filter((p) => p.old.length || p.neu.length).map(tguParagraphKey))
-  return out.filter((p) => p.old.length || p.neu.length || !shown.has(tguParagraphKey(p)))
+  return out
 }
