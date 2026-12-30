@@ -852,11 +852,19 @@ const ARTICLE_ALONE_RE = /^(Artikel\s+(?:\d+[a-z]?|[IVXL]+)\.?)$/
  * years a draft of 2026 gives the Versorgungssicherungsgesetz (RIS 9E5072AC),
  * the scope the EGVG changes (0E198F25), were in no row. `below` are the
  * column's next lines.
+ *
+ * A draft with no Artikel of its own has none to mistake it for, so there the
+ * provision's heading may stand between: „Artikel 2 / Änderung der
+ * Zuständigkeitsverteilung / (1) …" of the Vereinbarung on the
+ * Wohnbauförderung (RIS 1DDC3EAD, December 2026), whose annex was refused
+ * whole for being „in Artikel gegliedert, der Entwurf nicht".
  */
-function articleOverAbsatz(text: string, below: readonly string[]): RegExpExecArray | null {
+function articleOverAbsatz(text: string, below: readonly string[], undivided: boolean): RegExpExecArray | null {
   const marker = ARTICLE_ALONE_RE.exec(text.trim())
-  const next = below[0]?.trim() === '(Verfassungsbestimmung)' ? below[1] : below[0]
-  return marker && next !== undefined && /^\(1\)/.test(next.trim()) ? marker : null
+  const at = marker ? below.findIndex((line) => /^\(1\)/.test(line.trim())) : -1
+  const between = below.slice(0, at).map((line) => line.trim())
+  const fits = at === 0 || (at === 1 && between[0] === '(Verfassungsbestimmung)') || (at > 0 && undivided && between.every((line) => !SENTENCE_END.test(line) && !BODY_LINE_RE.test(line) && !ARTICLE_ALONE_RE.test(line) && markerOf(line) === null))
+  return fits ? marker : null
 }
 
 /**
@@ -1988,7 +1996,7 @@ function moveSharedHeadings<T extends ColumnLine>(left: T[], right: T[], content
  * inserts a § there, the § above shows a change no Anweisung makes, and the
  * page says „nicht gefunden".
  */
-function unitsOfColumn(lines: readonly ColumnLine[], contents: ContentsLines, layout: AnnexLayout = {}, options: { join: boolean } = { join: true }): { units: ColumnUnit[]; contents: number } {
+function unitsOfColumn(lines: readonly ColumnLine[], contents: ContentsLines, layout: AnnexLayout = {}, options: { join: boolean; undivided: boolean } = { join: true, undivided: false }): { units: ColumnUnit[]; contents: number } {
   type Unit = { gld: string | null; context: string | null; parts: ColumnLine[]; opener: ColumnLine | null; cut?: true; repealed?: true }
   const units: Unit[] = []
   let current: Unit = { gld: null, context: null, parts: [], opener: null }
@@ -2039,7 +2047,7 @@ function unitsOfColumn(lines: readonly ColumnLine[], contents: ContentsLines, la
     const restated = markerOf(line.text) ? null : restatedParagraph(line, current.parts)
     // The instruction is no text of either §: not the end of the one above, not the heading of this one.
     if (restated) current.parts.pop()
-    const marker = restated ?? markerOf(line.text) ?? undottedParagraph(line, current.parts) ?? articleOverAbsatz(line.text, nextTexts(lines, i, (l) => l.text))
+    const marker = restated ?? markerOf(line.text) ?? undottedParagraph(line, current.parts) ?? articleOverAbsatz(line.text, nextTexts(lines, i, (l) => l.text), options.undivided)
     // „… eines ausländischen Kreditinstituts gemäß" over „§ 19b.", „… die
     // in" over „Anlage C festgelegten …": a citation the line above runs on
     // into, wrapped to the head of a line. Read as a marker it opened a
@@ -2376,10 +2384,13 @@ type Role =
   | { role: 'title'; at: number }
   | { role: 'heading' }
 
-/** The next two texts a column prints below line `i`. */
+/** Does the draft print no Artikel of its own (`articleOverAbsatz`)? */
+const isUndivided = (articles: readonly DraftArticle[]): boolean => articles.length > 0 && articles.every((a) => a.numeral === null)
+
+/** The next texts a column prints below line `i`: the most lines a heading runs to, and the one below it. */
 function nextTexts<T>(lines: readonly T[], i: number, textOf: (line: T) => string): string[] {
   const texts: string[] = []
-  for (let j = i + 1; j < lines.length && texts.length < 2; j++) if (textOf(lines[j]!).trim()) texts.push(textOf(lines[j]!))
+  for (let j = i + 1; j < lines.length && texts.length < 5; j++) if (textOf(lines[j]!).trim()) texts.push(textOf(lines[j]!))
   return texts
 }
 
@@ -2394,14 +2405,21 @@ function nextTexts<T>(lines: readonly T[], i: number, textOf: (line: T) => strin
 function candidateLines(lines: readonly AnnexLine[], edges: ColumnEdges, articles: readonly DraftArticle[], lawNames: readonly string[] = []): { candidates: BoundaryCandidate[]; roles: Map<number, Role> } {
   const candidates: BoundaryCandidate[] = []
   const roles = new Map<number, Role>()
+  const undivided = isUndivided(articles)
+  /** The „(1)" of an Artikel that is a provision: what stands before it is the provision's heading, no law's title. */
+  let provisionBody = -1
 
   for (const [i, line] of lines.entries()) {
-    if (roles.has(i)) continue
+    if (roles.has(i) || i < provisionBody) continue
     // „Textgegenüberstellung –" and „Wehrgesetz 2001" set as two runs, one on each side of the gutter.
     const across = line.spanning ?? (/^Textgegenüberstellung\s*[–-]$/.test(line.left) && line.right ? `${line.left} ${line.right}` : null)
     const text = across ?? headingText(line, edges)
     if (text === null) continue
-    if (!line.spanning && articleOverAbsatz(text, nextTexts(lines, i, line.left ? (l) => l.left : (l) => l.right))) continue
+    const side = (l: AnnexLine) => (line.left ? l.left : l.right)
+    if (!line.spanning && articleOverAbsatz(text, nextTexts(lines, i, side), undivided)) {
+      provisionBody = lines.findIndex((l, j) => j > i && /^\(1\)/.test(side(l).trim()))
+      continue
+    }
     // A law's bare name across both columns, or the same in each, where the
     // document heads its laws so (`AnnexLayout`) — titled as the draft names
     // it, which is what `resolveBoundaries` holds it against.
@@ -2882,7 +2900,7 @@ export function parseAnnexPdf(pages: readonly AnnexPage[], articles: readonly Dr
     const toc = contentsInBoth(leftLines, rightLines)
     moveSharedHeadings(leftLines, rightLines, toc)
     // Two prints of a § are joined only where they are one law's (`unitsOfColumn`).
-    const join = { join: law !== null || resolution.refusal === null }
+    const join = { join: law !== null || resolution.refusal === null, undivided: isUndivided(articles) }
     const leftRead = unitsOfColumn(leftLines, toc.left, layout, join)
     const rightRead = unitsOfColumn(rightLines, toc.right, layout, join)
     const left = leftRead.units

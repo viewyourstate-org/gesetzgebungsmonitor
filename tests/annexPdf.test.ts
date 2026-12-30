@@ -1226,6 +1226,31 @@ describe('what looks like a provision but is not', () => {
     expect(parsed.rows.find((r) => r.gld === 'Artikel I')!.proposed).toBe('Artikel I (Verfassungsbestimmung) (1) Das gilt bis 31. Dezember 2036.')
   })
 
+  // The Vereinbarung on the Wohnbauförderung (RIS 1DDC3EAD, December 2026)
+  // changes one agreement made of Artikel, each with its heading. The annex
+  // was refused whole, „in Artikel gegliedert, der Entwurf nicht".
+  it('opens an Artikel over its heading where the draft has no Artikel of its own', () => {
+    const lines = [page([
+      { y: 760, left: 'Artikel 2', right: 'Artikel 2' },
+      { y: 746, left: 'Änderung der Zuständigkeitsverteilung', right: 'Änderung der Zuständigkeitsverteilung' },
+      { y: 732, left: '(1) Der Bund überträgt.', right: '(1) Der Bund überträgt.' },
+      { y: 718, left: '(2) Es gilt § 49.', right: '(2) Es gilt § 49 mit einer Frist von 20 Jahren.' },
+      { y: 690, right: 'Artikel 12' },
+      { y: 676, right: 'Inkrafttreten und sonstige Bestimmungen der' },
+      { y: 662, right: 'Änderungsvereinbarung' },
+      { y: 648, right: '(1) Art. 2 tritt in Kraft.' },
+    ])]
+    const parsed = parseAnnexPdf([headerPage(), ...lines], ONE_LAW)
+    expect(parsed.refusal).toBeNull()
+    expect(parsed.rows.map((r) => [r.gld, r.change, r.proposed])).toEqual([
+      ['Artikel 2', 'changed', 'Artikel 2 Änderung der Zuständigkeitsverteilung (1) Der Bund überträgt. (2) Es gilt § 49 mit einer Frist von 20 Jahren.'],
+      ['Artikel 12', 'inserted', 'Artikel 12 Inkrafttreten und sonstige Bestimmungen der Änderungsvereinbarung (1) Art. 2 tritt in Kraft.'],
+    ])
+    // In a package the same lines are the draft's own Artikel and its law's title.
+    const pkg = draft({ n: '1', title: 'Änderung des Einen Gesetzes' }, { n: '2', title: 'Änderung der Zuständigkeitsverteilung' })
+    expect(parseAnnexPdf([headerPage(), ...lines], pkg).rows.some((r) => r.gld === 'Artikel 2')).toBe(false)
+  })
+
   // The Wehrdienstreformgesetz's annex (RIS 05224132) heads each of its five
   // laws „Textgegenüberstellung – <Name>", the first one set as two runs, one
   // on each side of the gutter; 529 d.B. XXVIII heads its last with the bare
