@@ -3086,6 +3086,10 @@ function unaccounted(parsed: ParsedInstruction, took: Took): string | null {
   for (const m of masked.matchAll(MARK_SET_RE)) {
     if (!took.marks.has(m.index + m[0].indexOf(m[1]!))) return `„${m[1]} gesetzt" von keiner Operation getragen`
   }
+  // „durch den Ausdruck ‚ „Bundesverwaltungsabgabenverordnung …' ersetzt": a
+  // quotation inside the quotation closes it at once, and the replacement
+  // struck the old text and set nothing (30.12.2026).
+  if (parsed.ops.some((op) => (op.kind === 'replacePhrase' && (!op.from.trim() || !op.to.trim())) || ((op.kind === 'deletePhrase' || op.kind === 'insertPhrase') && !op.text.trim()))) return 'Anführung ohne Text — Zitat im Zitat nicht lesbar'
   if (!parsed.ops.some((op) => op.kind === 'toc')) {
     const written = new Set(parsed.ops.flatMap((op) => (op.kind === 'replacePhrase' ? [op.from, op.to] : op.kind === 'insertPhrase' ? [op.anchor, op.text] : op.kind === 'deletePhrase' ? [op.text] : [])).map((t) => t.trim()))
     for (const m of masked.matchAll(MARK_OBJECT_RE)) {

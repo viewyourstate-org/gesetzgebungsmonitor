@@ -2378,3 +2378,12 @@ describe('a mark named in words beside a quoted text (30.12.2026)', () => {
     expect(phrases('In § 5 Abs. 2 wird vor dem Wort "Vorhaben" die Wortfolge "geplante" eingefügt.')).toEqual(['Vorhaben before +geplante'])
   })
 })
+
+describe('a quotation inside a quotation (30.12.2026)', () => {
+  it('refuses a clause whose operand it left without text', () => {
+    // The replacement struck the old text and set nothing.
+    for (const line of ['In § 4 Abs. 3 wird der Ausdruck "Bundesverwaltungsabgabenverordnung 1983 (BVwAbgV), BGBl. Nr. 24," durch den Ausdruck " "Bundesverwaltungsabgabenverordnung 1983 - BVwAbgV, BGBl. Nr. 24/1983," ersetzt.', 'In § 87a Abs. 2 entfällt die Wortfolge "im "Amtsblatt zur Wiener Zeitung"".']) {
+      expect(parseInstruction(line), line).toMatchObject({ ops: [], reason: expect.stringMatching(/^Anführung ohne Text/) })
+    }
+  })
+})
