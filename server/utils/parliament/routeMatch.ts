@@ -12,8 +12,9 @@
  *    Nr. 108/2026.
  *
  * WHAT IS JUDGED, as the script: a motion against every draft whose
- * Begutachtung began before the motion arrived; „belegt" from STRONG_SHARE
- * on, with a passage of SHARED_PASSAGE words both share word for word,
+ * Begutachtung had begun by the day the motion arrived, that day included
+ * (192/ME XXVII and 2458/A, one text, both of 27.04.2022); „belegt" from
+ * STRONG_SHARE on, with a passage of SHARED_PASSAGE words both share word for word,
  * carries the route, and the best-scoring draft that is „belegt" wins;
  * where none is, the motion is named as carrying a part of a consulted
  * text only, from FLOOR_SHARE on. A text
@@ -125,14 +126,14 @@ export interface Candidate { draft: RouteDraft; draftShare: number; motionShare:
 /**
  * The drafts a motion is judged against, best first: every draft of at
  * least MIN_JUDGED_SHINGLES (`judged`, filtered by the caller) whose
- * Begutachtung began before the motion arrived and that reaches
+ * Begutachtung had begun by the day the motion arrived and that reaches
  * FLOOR_SHARE. The script that writes the closed periods' table judges
  * with this and `carriedDrafts` too (`meAntragJoin.ts`).
  */
 export function candidatesOf(m: RouteMotion, judged: readonly RouteDraft[]): Candidate[] {
   const out: Candidate[] = []
   for (const d of judged) {
-    if (!(d.start < m.einlangen)) continue
+    if (d.start > m.einlangen) continue
     // The share of the shorter text found in the longer (`containment`).
     const { aInB: motionShare, bInA: draftShare } = sharesOf(m.shingles, d.shingles)
     const score = Math.max(motionShare, draftShare)

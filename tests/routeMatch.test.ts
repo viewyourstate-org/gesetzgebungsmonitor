@@ -153,8 +153,12 @@ describe('the motion routes (routeMatch)', () => {
     expect(matchRoutes([draft(1, words(0, 400))], [motion(2, words(0, 40))]).paths).toEqual({})
     expect(matchRoutes([draft(1, words(0, 400))], [motion(2, `${words(0, 50)} ${words(9000, 400)}`)])).toEqual({ paths: {}, partial: { initiativantrag: [], ausschussantrag: [] } })
   })
-  it('holds a motion only against drafts whose Begutachtung began before it arrived', () => {
+  it('holds a motion only against drafts whose Begutachtung had begun when it arrived', () => {
     expect(matchRoutes([draft(1, words(0, 400), { start: '2026-11-01' })], [motion(2, words(0, 400))]).paths).toEqual({})
+  })
+  it('counts the first day in: 192/ME XXVII and 2458/A, one text, came on one day', () => {
+    const { paths } = matchRoutes([draft(192, words(0, 400), { start: '2022-04-27', deadline: '2022-05-08' })], [motion(2458, words(0, 400), { einlangen: '2022-04-27' })])
+    expect(paths[192]).toMatchObject({ motion: { inr: 2458 }, draftShare: 1, duringFrist: true })
   })
   it('marks a motion filed while the Frist ran', () => {
     expect(matchRoutes([draft(1, words(0, 400))], [motion(2, words(0, 400), { einlangen: '2026-08-01' })]).paths[1]!.duringFrist).toBe(true)

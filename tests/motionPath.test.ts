@@ -247,12 +247,12 @@ describe('soleCarriedDraft — the Anträge whose page leads to their draft\'s',
       return d ? [`${m}/A→${d.inr}/ME`] : []
     })
   }
-  it('are these 36 of the measured table', () => {
+  it('are these 38 of the measured table', () => {
     expect(sole('XXVI')).toEqual(['387/A→68/ME', '871/A→138/ME', '887/A→136/ME', '907/A→140/ME', '910/A→130/ME', '984/A→147/ME', '985/A→135/ME'])
     expect(sole('XXVII')).toEqual([
-      '1065/A→69/ME', '1289/A→87/ME', '2173/A→164/ME', '2224/A→173/ME', '2653/A→208/ME', '2654/A→206/ME', '2655/A→204/ME', '2656/A→205/ME',
+      '1065/A→69/ME', '1289/A→87/ME', '2173/A→164/ME', '2224/A→173/ME', '2458/A→192/ME', '2653/A→208/ME', '2654/A→206/ME', '2655/A→204/ME', '2656/A→205/ME',
       '2893/A→214/ME', '3087/A→210/ME', '3292/A→233/ME', '3293/A→228/ME', '3865/A→298/ME', '3868/A→301/ME', '3975/A→311/ME', '4095/A→343/ME',
-      '4113/A→334/ME', '4114/A→324/ME', '4117/A→315/ME', '4118/A→320/ME', '4119/A→321/ME', '4124/A→319/ME', '4132/A→342/ME',
+      '4100/A→347/ME', '4113/A→334/ME', '4114/A→324/ME', '4117/A→315/ME', '4118/A→320/ME', '4119/A→321/ME', '4124/A→319/ME', '4132/A→342/ME',
     ])
     expect(sole('XXVIII')).toEqual(['460/A→42/ME', '763/A→91/ME', '764/A→90/ME', '917/A→106/ME', '952/A→105/ME', '1162/A→123/ME'])
   })
