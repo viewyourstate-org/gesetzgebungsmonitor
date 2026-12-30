@@ -339,6 +339,19 @@ describe('annexStrictChecks: what the right column strikes, the draft strikes (2
     expect(check(blocks, current.replace('vier', 'sechs').replace('nicht gebunden', 'gebunden'), current)).toMatchObject({ state: 'differs', struckNotInDraft: ['nicht'] })
   })
 
+  it('takes one struck word for a piece of a quoted wording only where a word beside it is the wording\'s too (30.12.2026)', () => {
+    // Fault injection: the „nicht" of a wording replaced in Abs. 3 accounted for one lost from Abs. 1.
+    const current = '(1) Die Behörde ist an Weisungen nicht gebunden. (3) Die Frist beträgt vier Wochen und ist nicht erstreckbar.'
+    const blocks = blocksWith('1. In § 5 Abs. 3 wird die Wortfolge „ist nicht erstreckbar“ durch die Wortfolge „kann erstreckt werden“ ersetzt.')
+    const sound = current.replace('ist nicht erstreckbar', 'kann erstreckt werden')
+    expect(check(blocks, sound, current).state).toBe('holds')
+    expect(check(blocks, sound.replace('nicht gebunden', 'gebunden'), current)).toMatchObject({ state: 'differs', struckNotInDraft: ['nicht'] })
+    // The wording does not stand whole in the column, and the struck word follows one of its own: still a piece of it.
+    const leader = '(1) Der Leiter der internen Revision hat. (2) Die Frist beträgt vier Wochen.'
+    const replaced = blocksWith('1. In § 5 Abs. 1 wird die Wortfolge „Der Leiter der internen Revision hat die Anforderungen zu erfüllen“ durch die Wortfolge „Der Leiter der internen Revision“ ersetzt.')
+    expect(check(replaced, leader.replace(' hat.', '.'), leader)).toMatchObject({ state: 'holds', struck: { named: 1 } })
+  })
+
   it('judges the struck text of the reading the check holds: the twin a flipped reading keeps is no struck text', () => {
     // Staatsanwaltschaftsgesetz § 8b (22.11.2026): the diff strikes „kann die" before the old wording and shows it new after the
     // inserted one; read with „kann die" kept, every new word is the draft's, and the struck „kann die" is that reading's kept twin.

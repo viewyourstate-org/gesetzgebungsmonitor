@@ -2574,9 +2574,11 @@ function struckAccount(
   // …and a struck stretch that stands in such a wording, though the wording does not stand whole in the column: „Der Leiter der
   // internen Revision [hat.]" where the draft replaces „Der Leiter der internen Revision hat die Anforderungen … zu erfüllen.".
   // A piece of a law-wide wording only with the word beside it on one side the wording's too (22.11.2026): not any stretch that
-  // spells a piece of it („und" of „Bundesminister für Arbeit und Soziales"). Measured and not built: the place of a piece of a
-  // §'s own wording — refused where the column prints another unit there, it moved 11 §§ more to „nicht bestätigt", where the
-  // column prints the unit's designation in a row the check does not see or in a form it does not read.
+  // spells a piece of it („und" of „Bundesminister für Arbeit und Soziales"). A single word asks it of the §'s own wordings too
+  // (30.12.2026: the „nicht" of a wording replaced in one Absatz accounted for one lost from another). Measured and not
+  // built: the place of a piece of a §'s own wording — refused where the column prints another unit there, it moved 11 §§
+  // more to „nicht bestätigt", where the column prints the unit's designation in a row the check does not see or in a form
+  // it does not read.
   const runsLeft = (): number[][] => {
     const runs: number[][] = []
     left.forEach((l) => {
@@ -2592,7 +2594,7 @@ function struckAccount(
     const k = leftOf.get(run[0]!)!
     // A piece, not the whole wording: that one counts only where its line names it (above).
     if (seq.length >= n.tokens.length) return false
-    if (!n.law) return contains(n.tokens, seq)
+    if (!n.law && seq.length > 1) return contains(n.tokens, seq)
     return placesOf(n.tokens, seq).some((o) => (o > 0 && words[k - 1] === n.tokens[o - 1]) || (o + seq.length < n.tokens.length && words[k + seq.length] === n.tokens[o + seq.length]))
   }
   for (const run of runsLeft()) if (named.some((n) => piece(run, n))) for (const q of run) mark(q, 'named')
