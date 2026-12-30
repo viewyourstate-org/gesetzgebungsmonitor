@@ -15,8 +15,8 @@
         haben. Gelistet ist jede Richtlinie, bei der ein solches Datum in den
         zwei Jahren vor oder nach dem heutigen Tag liegt. Nennt EUR-Lex
         mehrere Fristen, steht die allgemeine als Umsetzungsfrist, im Zweifel
-        die späteste. Ein Tag, ab dem die neuen Regeln nur anzuwenden sind,
-        zählt nicht als Frist.
+        die späteste. Der Tag, ab dem die neuen Regeln anzuwenden sind, zählt
+        nicht als Frist.
       </dd>
     </div>
     <div>

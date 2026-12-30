@@ -51,16 +51,13 @@
       <dt>Die Umsetzungsfrist kommt aus EUR-Lex</dt>
       <dd>
         EUR-Lex ist die Rechtsdatenbank der Europäischen Union. Für manche
-        Richtlinien nennt es mehrere Daten. Ein Tag, ab dem die neuen Regeln
-        nur anzuwenden sind, ist keine Umsetzungsfrist; er steht in der
-        Fußnote unter „Anzuwenden ab“. Hat eine Richtlinie mehrere Fristen,
-        nennen wir jene als Umsetzungsfrist, die EUR-Lex bei der
-        allgemeinsten Bestimmung führt, im Zweifel die späteste, und die
-        übrigen in der Fußnote als Fristen für einzelne Bestimmungen.
-        Setzt ein Entwurf mehrere Richtlinien um, trägt jedes Datum auf dem
-        Zeitstrahl eine Hochzahl, und dieselbe Hochzahl steht im Satz bei
-        seiner Richtlinie. Verordnungen gelten unmittelbar und haben keine
-        Umsetzungsfrist. Woher die Daten stammen und unter welchen
+        Richtlinien nennt es mehrere Daten. Als Umsetzungsfrist steht die
+        allgemeine Frist, im Zweifel die späteste. Fristen für einzelne
+        Bestimmungen stehen in der Fußnote, ebenso der Tag, ab dem die neuen
+        Regeln anzuwenden sind: Er ist keine Umsetzungsfrist.
+        Setzt ein Entwurf mehrere Rechtsakte um, steht neben jeder Frist die
+        Nummer ihrer Richtlinie. Verordnungen gelten unmittelbar und haben
+        keine Umsetzungsfrist. Woher die Daten stammen und unter welchen
         Bedingungen, steht
         <NuxtLink to="/quellen#eurlex" class="link-inline">unter Quellen und Lizenzen</NuxtLink>.
       </dd>
