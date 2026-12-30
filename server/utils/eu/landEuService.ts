@@ -210,7 +210,8 @@ export const readLandEuRecht = defineCachedFunction(
     // -4 (26.12.2026): „verordnet:" on a line of its own opens the law text too (`draftPdfLaw.ts`).
     // -5 (31.12.2026): a statement names acts only from its implementing sentences (`statementActs`).
     // -6 (31.12.2026): Burgenland's EU section ends at its next heading (`vorblatt.ts`).
-    name: 'land-eu-recht-6',
+    // -7 (31.12.2026): „Der Entwurf berührt keine unionsrechtlichen Normen" is a no (`vorblatt.ts`).
+    name: 'land-eu-recht-7',
     base: DERIVED_CACHE,
     getKey: landDraftCacheKey,
     maxAge: DERIVED_ANALYSIS_TTL_S,

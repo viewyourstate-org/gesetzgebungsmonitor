@@ -316,7 +316,12 @@ describe('the Vorblatt', () => {
       'Unionsrechtliche Berührungspunkte liegen nicht vor.',
       'Dieser Verordnungsentwurf steht mit keinen zwingenden unionsrechtlichen Vorschriften im Widerspruch.',
       'Durch den vorliegenden Verordnungsentwurf werden keine Rechtsvorschriften der Europäischen Union berührt.',
+      // The verb first (31.12.2026): bgld-072ceec1, bgld-a3e2ba3f.
+      'Der Entwurf berührt keine unionsrechtlichen Normen.',
+      'Das gegenständliche Vorhaben berührt unionsrechtliche Regelungen nicht.',
     ]) expect(classifyVorblattSentence(no), no).toBe('frei-nein')
+    // sbg-33420 names the part that does touch it: no plain no.
+    expect(classifyVorblattSentence('Die Bestimmungen des Gesetzesvorschlags berühren mit Ausnahme der Bestimmungen über die Anerkennung von Berufsqualifikationen (§ 31) kein Unionsrecht.')).toBe('freitext')
   })
 
   it('finds no section without the heading, and no text layer in a scan', () => {

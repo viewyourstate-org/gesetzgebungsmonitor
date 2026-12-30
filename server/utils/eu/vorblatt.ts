@@ -157,9 +157,14 @@ const FREE_DURCHFUEHRUNG = /\b(?:wird|werden)\s[\s\S]*?\b(?:Verordnung(?:en)?|Du
  * Unionsrecht steht dem Vorhaben nicht entgegen", „stehen mit … im
  * Einklang", „Unionsrechtliche Berührungspunkte liegen nicht vor", „steht
  * mit keinen zwingenden unionsrechtlichen Vorschriften im Widerspruch",
- * „werden keine Rechtsvorschriften der Europäischen Union berührt".
+ * „werden keine Rechtsvorschriften der Europäischen Union berührt" — and
+ * with the verb first (31.12.2026): „Der Entwurf berührt keine
+ * unionsrechtlichen Normen" (bgld-072ceec1…), whose page said „Setzt
+ * EU-Recht um" from the prose behind that no. Only where the negation
+ * follows at once: „berühren mit Ausnahme der Bestimmungen über … kein
+ * Unionsrecht" (sbg-33420) is no plain no.
  */
-const FREE_NO = /nicht\s+(?:tangiert|betroffen|berührt)|keine\s+Auswirkungen\s+auf\s+Rechtsvorschriften|im\s+Einklang\b|nicht\s+in\s+den\s+Anwendungsbereich|\b(?:nicht|keine[nm]?)\b[^.;]{0,120}?\bentgegen\b|Berührungspunkte\s+(?:liegen|bestehen)\s+nicht|keine\s+(?:unionsrechtlichen\s+)?Berührungspunkte|\b(?:nicht|keine[nm]?)\b[^.;]{0,120}?\bim\s+Widerspruch\b|\bkeine\s+(?:[\wäöüß-]+\s+){0,2}?(?:Rechtsvorschriften|Vorschriften|Regelungen)\b[^.;]{0,80}?\b(?:berührt|betroffen|tangiert)\b/i
+const FREE_NO = /nicht\s+(?:tangiert|betroffen|berührt)|keine\s+Auswirkungen\s+auf\s+Rechtsvorschriften|im\s+Einklang\b|nicht\s+in\s+den\s+Anwendungsbereich|\b(?:nicht|keine[nm]?)\b[^.;]{0,120}?\bentgegen\b|Berührungspunkte\s+(?:liegen|bestehen)\s+nicht|keine\s+(?:unionsrechtlichen\s+)?Berührungspunkte|\b(?:nicht|keine[nm]?)\b[^.;]{0,120}?\bim\s+Widerspruch\b|\bkeine\s+(?:[\wäöüß-]+\s+){0,2}?(?:Rechtsvorschriften|Vorschriften|Regelungen)\b[^.;]{0,80}?\b(?:berührt|betroffen|tangiert)\b|\bberühr(?:t|en)\s+(?:kein(?:e[nm]?)?\s+(?:[\wäöüß-]+\s+){0,2}?(?:Rechtsvorschriften|Vorschriften|Regelungen|Bestimmungen|Normen|Unionsrecht)|(?:[\wäöüß-]+\s+){1,2}nicht(?!\s+nur))\b/i
 
 /**
  * A section's sentences. A period ends one only before a capital and not
