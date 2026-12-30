@@ -59,7 +59,7 @@
  * Landesgesetzblatt is the one dated by its day (`lgblOfBeschluss`).
  *
  * WHAT IS READ (`stmkLandtagIndexOf`): every period's search for
- * Begutachtungen and for Vorlagen, whole, the answer of every Begutachtung
+ * Begutachtungen, for Vorlagen and for Beschlüsse, whole, the answer of every Begutachtung
  * (its Geschäftszahl) and of every Vorlage whose title names a law
  * (`isLawVorlageRow`) — the rule needs every Begutachtung of an Akt, and
  * the rows carry no Geschäftszahl. Once: some 900 requests for the five
@@ -227,6 +227,8 @@ export interface StmkVorlage {
   lawText: string | null
   /** The Beilage of its Erläuterungen („Erläuterungen", „Vorblatt und Erläuterungen"), by its label; null where it has none. */
   explanations: string | null
+  /** Its Landtag's Beschlüsse were read and none stands under its EZ (`stmkLandtagIndexOf`): what the Landtag passed was not this Vorlage. */
+  undecided?: true
 }
 
 /** A Vorlage's answer (`GET …/documents/<uuid>`), held to answer for its own UUID. */
@@ -471,7 +473,14 @@ export async function stmkLandtagIndexOf(
       rows[type] = got[0] ?? []
     }
     for (const row of rows.BEGUTACHTUNGSVERFAHREN!) await each('document', () => reads.entwurf(period, row.ref), entwuerfe)
-    for (const row of rows.REGIERUNGSVORLAGE!.filter(isLawVorlageRow)) await each('document', () => reads.vorlage(period, row.ref), vorlagen)
+    // The search for Beschlüsse not read, or without one in a new Landtag: no Vorlage is said to be undecided.
+    const decided = await reads.rows(period, 'BESCHLUSS').then((b) => new Set(b.map((r) => r.ez)), () => null)
+    for (const row of rows.REGIERUNGSVORLAGE!.filter(isLawVorlageRow)) {
+      await each('document', async () => {
+        const v = await reads.vorlage(period, row.ref)
+        return decided && v.ez !== null && !decided.has(v.ez) ? { ...v, undecided: true as const } : v
+      }, vorlagen)
+    }
   }
   return { entwuerfe, vorlagen, missing }
 }
@@ -755,12 +764,16 @@ export function stmkStageOn<D extends LandConsultation>(draft: D, chain: Pick<St
 /**
  * Whether a Landesgesetzblatt the title search found is another Vorlage's
  * law, not `own`'s (30.12.2026): it was kundgemacht before `own` was filed;
- * or it is not titled as `own` is (`stmkTitleCheck`), and either a later
- * Landtag passed it or another Vorlage of the same Landtag bears its title.
+ * or it is not titled as `own` is (`stmkTitleCheck`), and a later Landtag
+ * passed it, this one passed nothing under `own`'s EZ (`undecided`), or
+ * another Vorlage of the same Landtag bears its title.
  * The search asks only for the draft's words, and a law that amends twenty
  * others holds those of every amendment of one of them: the 12.
  * Grundverkehrsgesetz-Novelle, whose Vorlage EZ 2033/1 the Landtag never
- * passed, stood there as LGBl. Nr. 63/2018, the law of EZ 2498/1.
+ * passed, stood there as LGBl. Nr. 63/2018, the law of EZ 2498/1. A law
+ * moved by an Antrag bears no Vorlage's title: the amendment of the
+ * Landes-Verfassungsgesetz 2010, EZ 2604/1, never passed, stood there as LGBl.
+ * Nr. 70/2019, the Parteienförderungs-Verfassungsgesetz's.
  *
  * A later Landtag alone says nothing: the Geodateninfrastrukturgesetz of
  * 2010 was filed again after the election and passed under its title
@@ -773,6 +786,7 @@ export function stmkIsAnothersLaw(law: LgblEntry, own: StmkVorlage, vorlagen: re
   const words = lgblWords(law.titel)
   const isTitled = (v: StmkVorlage) => titleCheckOf(stmkTitleWords(v.title), words) === 'gleich'
   if (isTitled(own)) return false
+  if (own.undecided) return true
   const passed = decidedAt(law) ?? law.datum
   const lastDay = landPeriodWindow('stmk', Number(own.period))?.to
   return Boolean(lastDay && passed > lastDay) ||

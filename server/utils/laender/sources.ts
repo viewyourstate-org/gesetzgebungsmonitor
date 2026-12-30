@@ -1560,6 +1560,9 @@ function stmkSkipRead(err: unknown, read: StmkIndexRead): boolean {
   return true
 }
 
+/** How long an index built without the Landesgesetzblatt is kept: as long as a list that lacks a Land (`recent.ts`). */
+const STMK_INCOMPLETE_INDEX_MS = 5 * 60 * 1000
+
 /**
  * Every Begutachtung's Geschäftszahl and every law's Vorlage, with every
  * Begutachtung's Vorlage worked out once (`stmkVorlageFinds`) — what the
@@ -1569,20 +1572,24 @@ function stmkSkipRead(err: unknown, read: StmkIndexRead): boolean {
  * a fill a block or a restart breaks off goes on at the next call. A single document PALLAST
  * does not serve is left out (`stmkSkipsRead`). No page waits for it
  * (`STMK_CHAIN_BUDGET_MS`); the lists start it too (`all`). Warm, a
- * rebuild every six hours asks for the current period's two searches and
+ * rebuild every six hours asks for the current period's three searches and
  * whatever is new; the archive's asks for nothing.
  */
-const stmkLandtagIndex = defineCachedFunction(
-  async (name: StmkIndexName): Promise<StmkLandtagMatch> => {
+const builtStmkLandtagIndex = defineCachedFunction(
+  async (name: StmkIndexName): Promise<Gathered<StmkLandtagMatch>> => {
     const { entwuerfe, vorlagen } = await stmkLandtagIndexOf(STMK_LANDTAG_READS, STMK_INDEX_PERIODS[name], stmkSkipRead)
     const finds = stmkVorlageFinds({ entwuerfe, vorlagen })
-    // Without RIS's answer the Vorlagen stand, and the next rebuild finds their laws.
-    const lgbl = await fetchDraftLgblIndex('stmk').catch(() => [])
-    return { entwuerfe, vorlagen, finds, laws: stmkLawsByVorlage({ finds, vorlagen }, lgbl, lawDecidedAt, todayIso()) }
+    // Without RIS's answer the Vorlagen stand, for minutes: their rows say that no law was found.
+    const lgbl = await fetchDraftLgblIndex('stmk').catch(() => null)
+    return {
+      value: { entwuerfe, vorlagen, finds, laws: stmkLawsByVorlage({ finds, vorlagen }, lgbl ?? [], lawDecidedAt, todayIso()) },
+      complete: lgbl !== null,
+    }
   },
   // -2 since 30.12.2026: `laws`.
-  { name: 'land-stmk-landtag-index-2', base: DERIVED_CACHE, getKey: (name: StmkIndexName) => name, ...staleWithin(STMK_TTL_S, DAY_STALE_S) },
+  { name: 'land-stmk-landtag-index-2', base: DERIVED_CACHE, getKey: (name: StmkIndexName) => name, ...staleWithin(STMK_TTL_S, DAY_STALE_S, keepIncompleteFor(STMK_INCOMPLETE_INDEX_MS)) },
 )
+const stmkLandtagIndex = async (name: StmkIndexName): Promise<StmkLandtagMatch> => (await builtStmkLandtagIndex(name)).value
 
 /** A period's Beschlüsse: a closed period's from disk, the current's through the cache. */
 const stmkBeschlussRows = (period: StmkPeriod) => (period.key

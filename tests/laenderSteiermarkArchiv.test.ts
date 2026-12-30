@@ -173,7 +173,7 @@ const ANSWERS: Record<string, (...args: never[]) => Promise<unknown> | undefined
   'land-stmk-search': async () => [{ uuid: RUNNING, type: { value: 'BEGUTACHTUNGSVERFAHREN' }, subject: 'Entwurf eines Gesetzes' }],
   'land-stmk-listed-detail': async () => ({ uuid: RUNNING, type: { value: 'BEGUTACHTUNGSVERFAHREN' }, subject: 'Entwurf eines Gesetzes', tsSubmit: '30.10.2026 11:17:48', datEvaluation: '11.12.2026 23:59:59', attachments: [] }),
   'land-stmk-past-period': (key: string) => (key === '17' ? Promise.resolve([draft(`17-${UUID}`, '2016-03-01')]) : key === '18' ? Promise.resolve([]) : early(key)),
-  'land-stmk-landtag-index-2': (name: string) => index(name),
+  'land-stmk-landtag-index-2': async (name: string) => ({ value: await index(name), complete: true }),
   'land-stmk-detail': () => detail(),
 }
 /** The running list is kept on disk (`keepStmkRunning`): never in this checkout's own data. */

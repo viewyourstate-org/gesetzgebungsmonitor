@@ -96,7 +96,7 @@ const ANSWERS: Record<string, () => Promise<unknown>> = {
   'land-stmk-search': async () => SEARCH,
   'land-stmk-listed-detail': async () => DETAIL,
   'land-stmk-past-period': async () => [],
-  'land-stmk-landtag-index-2': () => landtagIndex(),
+  'land-stmk-landtag-index-2': async () => ({ value: await landtagIndex(), complete: true }),
 }
 vi.stubGlobal('defineCachedFunction', <A extends unknown[], T>(fn: (...args: A) => Promise<T>, opts: { name: string }) =>
   (...args: A): Promise<T> => (ANSWERS[opts.name] ? ANSWERS[opts.name]!() as Promise<T> : fn(...args)))

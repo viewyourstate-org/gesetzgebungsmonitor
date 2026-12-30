@@ -789,6 +789,16 @@ describe('a find of the title search that is another Vorlage\'s law', () => {
     expect(another(lgbl('165/2013', '2013-12-20', `Gesetz vom 17. Oktober 2013, ${gleich}`), rv('16', 2274, '2013-10-21', `Gesetz, ${gleich}`))).toBe(false)
   })
 
+  it('drops a law on another matter where the Landtag passed nothing under the Vorlage\'s EZ', () => {
+    const lvg = rv('17', 2604, '2018-08-09', 'Landesverfassungsgesetz, mit dem das Landes-Verfassungsgesetz 2010 geändert wird')
+    // Moved by an Antrag (EZ 3566), so no Vorlage bears its title; „verfassungsgesetz" is the one word the search has.
+    const lgbl70 = lgbl('70/2019', '2019-09-20', 'Landesverfassungsgesetz vom 17. September 2019, mit dem das Steiermärkische Parteienförderungs-Verfassungsgesetz geändert wird')
+    expect(another(lgbl70, { ...lvg, undecided: true })).toBe(true)
+    expect(another(lgbl70, lvg)).toBe(false)
+    // Its own title still holds: the Beschluss of a Vorlage filed again stands under the other EZ.
+    expect(another(lgbl('1/2019', '2019-01-09', 'Landesverfassungsgesetz vom 11. Dezember 2018, mit dem das Landes-Verfassungsgesetz 2010 geändert wird'), { ...lvg, undecided: true })).toBe(false)
+  })
+
   it('gives the row the Vorlage\'s stage instead, and says that the search found none', () => {
     const others = [gvg, rv('17', 2498, '2018-06-07', `Gesetz, mit dem ${omnibus}`)]
     const row: LandConsultation = { ...stkbbgRow(), id: 'stmk-17-x', stage: { station: 'bgbl', label: 'Kundgemacht', detail: 'LGBl. Nr. 63/2018', date: '2018-07-09', via: 'suche' } }
@@ -860,9 +870,13 @@ describe('the index without a document PALLAST does not serve (17.12.2026)', () 
   const xviii = STMK_PERIODS.find((p) => p.key === '18')!
   const url = 'https://pallast2.stmk.gv.at/pallast-18-p/api/pub/materials/documents/x'
   /** A period of two Begutachtungen and one law Vorlage; `fail` throws for the document or the search it names. */
-  const reads = (fail: { ref?: string; search?: boolean; err: unknown }): StmkLandtagReads => ({
+  const reads = (fail: { ref?: string; search?: boolean; err: unknown; beschluesse?: number[] }): StmkLandtagReads => ({
     rows: async (_period, type) => {
       if (fail.search && type === 'REGIERUNGSVORLAGE') throw fail.err
+      if (type === 'BESCHLUSS') {
+        if (!fail.beschluesse) throw fail.err
+        return fail.beschluesse.map((ez) => ({ ref: `b${ez}`, ez, oz: 4, title: 'Gesetz' }))
+      }
       return type === 'BEGUTACHTUNGSVERFAHREN'
         ? [{ ref: 'a', ez: null, oz: null, title: 'A' }, { ref: 'b', ez: null, oz: null, title: 'B' }]
         : [{ ref: 'v', ez: 1, oz: 1, title: 'Gesetz über V' }]
@@ -882,6 +896,13 @@ describe('the index without a document PALLAST does not serve (17.12.2026)', () 
       expect(index.vorlagen).toHaveLength(1)
       expect(index.missing).toBe(1)
     }
+  })
+
+  it('marks a Vorlage under whose EZ the Landtag passed nothing, where its Beschlüsse were read', async () => {
+    const undecided = async (beschluesse?: number[]) => (await stmkLandtagIndexOf(reads({ err: new Error('down'), beschluesse }), [xviii])).vorlagen.map((v) => v.undecided)
+    expect(await undecided([1409])).toEqual([true])
+    expect(await undecided([1409, vorlage363().ez!])).toEqual([undefined])
+    expect(await undecided()).toEqual([undefined])
   })
 
   it('fails as a whole for a block, an outage, an error page or a failed search', async () => {
