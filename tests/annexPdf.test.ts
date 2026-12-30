@@ -1294,6 +1294,17 @@ describe('what looks like a provision but is not', () => {
     expect(rows[0]!.proposed).toContain('(2) Die FMA hat die Einstufung jährlich zu überprüfen.')
   })
 
+  // Maschinen-Sicherheitsverordnung (RIS A9CF1633).
+  it('opens a schedule whose designation is set in capitals', () => {
+    const rows = parse([page([
+      { y: 714, left: '§ 22. (1) bis (3) ...', right: '§ 22. (1) bis (3) ...' },
+      { y: 700, left: 'ANHANG II', right: 'ANHANG II' },
+      { y: 686, left: 'Erklärungen der Benannten Stelle', right: 'Erklärungen der notifizierten Stelle' },
+    ])])
+    expect(rows.map((r) => r.gld)).toEqual(['§ 22.', 'Anhang II'])
+    expect(rows[1]!.current).toContain('ANHANG II')
+  })
+
   // Trinkwasserverordnung (RIS 7921ED1D): „… Pestizide (siehe" over „Anhang I
   // Teil B Anmerkung 13) ist nur zulässig, …" ended Anhang II in the middle
   // of a lit. h, and an Absatz the draft adds below it was in no row.

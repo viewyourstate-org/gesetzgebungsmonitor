@@ -1489,6 +1489,12 @@ interface ColumnLine {
  */
 const SCHEDULE_ALONE_RE = /^((?:Anlage|Anhang)(?:\s+[A-Z])?)$/
 /**
+ * „ANHANG II": a schedule set in capitals, which `markerOf` reads as „Anhang II".
+ * Those of the Maschinen-Sicherheitsverordnung (RIS A9CF1633) all stood as
+ * text of its § 22 before that.
+ */
+const SCHEDULE_IN_CAPITALS_RE = /^(?:ANLAGE|ANHANG)\b/
+/**
  * RIS's own lines over a schedule of a printed law: „Anlagen" over each
  * designation (Seeschifffahrts-Verordnung, RIS 4D9E1224; Schiffstechnikverordnung)
  * and the note „Beachte für folgende Bestimmung". They go with the schedule below.
@@ -1508,7 +1514,8 @@ const OVER_A_SCHEDULE_RE = /^(?:Anlagen|Anhänge|Beachte für folgende Bestimmun
  * 3.25, führen:", the second line of a Ziffer of § 3.20, opened a § 3.22 of
  * its own (RIS 707EA278).
  */
-function markerOf(text: string): RegExpExecArray | null {
+function markerOf(line: string): RegExpExecArray | null {
+  const text = line.replace(SCHEDULE_IN_CAPITALS_RE, (word) => word[0] + word.slice(1).toLowerCase())
   const marker = UNIT_RE.exec(text) ?? SCHEDULE_ALONE_RE.exec(text.trim())
   if (marker === null) return null
   const paragraph = marker[1]!.startsWith('§')
