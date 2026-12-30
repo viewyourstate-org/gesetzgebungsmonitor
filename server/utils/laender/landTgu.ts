@@ -1124,6 +1124,12 @@ export function withMarkedOmissions(text: string): string {
 
 /** A stretch shorter than this proves nothing either way. */
 const MIN_STRETCH_WORDS = 6
+/**
+ * From three words on, a shorter stretch must stand in RIS as it is printed
+ * (30.12.2026): „3. die Vorlage einer Verpflichtungserklärung," stood
+ * between two omissions of a § shown, and nothing had asked for it.
+ */
+const MIN_ASKED_WORDS = 3
 
 /**
  * Nothing but an omission: the mark, and the designations it stands for —
@@ -1195,8 +1201,16 @@ export function standsInRis(printed: string, risText: string, bare = false): boo
   const text = withoutLeaders(bare ? withMarkedOmissions(printed) : printed)
   const ris = withoutLeaders(risText)
   if (!elides(text)) return shareInRis(text, ris) >= STANDS_IN_RIS
-  const stretches = text.split(ELISION_RE).map((s) => s.replace(/^[\s.,;:)]+/, '').trim()).filter((s) => s.split(/\s+/).length >= MIN_STRETCH_WORDS)
-  return stretches.length > 0 && stretches.every((s) => shareInRis(s, ris) >= STANDS_IN_RIS)
+  const stretches = text.split(ELISION_RE).map((s) => s.replace(/^[\s.,;:)]+/, '').trim())
+  const long = (s: string) => s.split(/\s+/).length >= MIN_STRETCH_WORDS
+  const inForce = ` ${comparableWords(ris).join(' ')} `
+  // „(2) Der Versuch ist strafbar.": too short for a share, long enough to stand there as printed.
+  const stands = (s: string) => {
+    if (long(s)) return shareInRis(s, ris) >= STANDS_IN_RIS
+    const words = comparableWords(s)
+    return words.length < MIN_ASKED_WORDS || inForce.includes(` ${words.join(' ')} `)
+  }
+  return stretches.some(long) && stretches.every(stands)
 }
 
 /** One paired row of a two-column Textgegenüberstellung, as the federal reader returns it (`annex/annexPdf.ts`). */

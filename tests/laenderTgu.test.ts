@@ -632,6 +632,14 @@ describe('two-column Textgegenüberstellung (Wien)', () => {
     expect(standsInRis(printed.replace('60 Quadratmeter Bodenfläche. d)', '80 Quadratmeter Bodenfläche. d)'), inForce)).toBe(false)
   })
 
+  // Wien 2026010, § 8; Steiermark 94033248 (30.12.2026).
+  it('asks for a stretch of three to five words as it is printed, and for no lone mark', () => {
+    const inForce = 'Text § 8. (1) Wer eine Einrichtung ohne Bewilligung betreibt, ist mit Geldstrafe zu bestrafen. (2) Der Versuch ist strafbar. (3) Der Verfall kann ausgesprochen werden.'
+    const printed = '(1) Wer eine Einrichtung ohne Bewilligung betreibt, ist mit Geldstrafe zu bestrafen. … (2) Der Versuch ist strafbar. (3) … - - - …'
+    expect(standsInRis(printed, inForce)).toBe(true)
+    expect(standsInRis(printed.replace('ist strafbar', 'ist straflos'), inForce)).toBe(false)
+  })
+
   // Salzburg 32848, § 10 and Vorarlberg 33862546, § 34 (30.12.2026).
   it('takes a row of dots before a figure or for a name to fill in as no omission, and asks for the figure', () => {
     const inForce = 'Text § 10. Der Zuschlag beträgt a) für die erste minderjährige Person ........... 12 % b) für die zweite .......... 9 % c) für jede weitere minderjährige Person ..... 3 %;'
