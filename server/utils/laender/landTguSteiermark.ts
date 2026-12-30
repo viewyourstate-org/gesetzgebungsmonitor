@@ -29,7 +29,7 @@
  * 1,282 are withheld, half of them for want of RIS's text (29.12.2026).
  */
 import type { AnnexPage } from '../annex/annexPdf'
-import { isTitleLine, textEdges, TITLE_LINES, type ColumnRow } from './landTgu'
+import { DIVISION_NAME, isTitleLine, textEdges, TITLE_LINES, type ColumnRow } from './landTgu'
 
 /** The two columns' items of a page. */
 const columnsOf = (page: AnnexPage): AnnexPage['items'][] => [page.items.filter((i) => i.x < page.width / 2), page.items.filter((i) => i.x >= page.width / 2)]
@@ -134,12 +134,13 @@ function atDesignation(text: string): [above: string, rest: string] {
 }
 
 /** After an omission, the headings of divisions whose §§ are left out — up to the column's end, and with no Absatz of a § in it. */
-const DIVISIONS_AFTER_OMISSION_RE = /(?<=(?:…|\.\.\.)\]?)\s+(?:(?:\d+[a-z]?|[IVXL]+)\.\s*(?:Teil|TEIL|Hauptstück|HAUPTSTÜCK|Abschnitt|ABSCHNITT|Unterabschnitt)|(?:Teil|TEIL|Hauptstück|HAUPTSTÜCK|Abschnitt|ABSCHNITT|Unterabschnitt)\s+(?:\d+|[IVXL]+)[a-z]?)(?=\s)(?!.*\(\d).*$/su
+const DIVISIONS_AFTER_OMISSION_RE = new RegExp(String.raw`(?<=(?:…|\.\.\.)\]?)\s+(?:${DIVISION_NAME}|(?:Teil|TEIL|Hauptstück|HAUPTSTÜCK|Abschnitt|ABSCHNITT|Unterabschnitt)\s+(?:\d+|[IVXL]+)[a-z]?)(?=\s)(?!.*\(\d).*$`, 'su')
 
-/** Both columns without those headings, where they print the same ones. */
+/** Both columns without those headings, where they print the same ones — each may leave out more behind them („[…] […]" beside „[…]", 5b05a145, § 80b). */
 function withoutDivisionsAfter(old: string, proposed: string): [string, string] {
   const [a, b] = [old, proposed].map((t) => DIVISIONS_AFTER_OMISSION_RE.exec(t))
-  return a && b && a[0].replace(/\s+/g, ' ').trim() === b[0].replace(/\s+/g, ' ').trim() ? [old.slice(0, a.index), proposed.slice(0, b.index)] : [old, proposed]
+  const heading = (m: RegExpExecArray) => m[0].replace(/(?:\s*\[?(?:…|\.\.\.)\]?)+\s*$/, '').replace(/\s+/g, ' ').trim()
+  return a && b && heading(a) === heading(b) ? [old.slice(0, a.index), proposed.slice(0, b.index)] : [old, proposed]
 }
 
 /**

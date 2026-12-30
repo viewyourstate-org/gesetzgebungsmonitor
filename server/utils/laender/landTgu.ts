@@ -1216,16 +1216,23 @@ export interface ColumnRow {
 }
 
 /**
+ * A division's designation: „6. Teil", „3. ABSCHNITT" (Wien 2026007), and in
+ * words „Drittes Hauptstück" (the Steiermark's Gemeindeordnung and the Statut
+ * of Graz, 2eaf242e; 30.12.2026).
+ */
+export const DIVISION_NAME = String.raw`(?:(?:\d+[a-z]?|[IVXL]+)\.\s*|(?:Erst|Zweit|Dritt|Viert|Fünft|Sechst|Siebent|Siebt|Acht|Neunt|Zehnt)e[rs]\s+)(?:Teil|TEIL|Abschnitt|ABSCHNITT|Hauptstück|HAUPTSTÜCK|Unterabschnitt|UNTERABSCHNITT)`
+
+/**
  * A division heading the reader left at the end of the § before it —
  * „… darzulegen. 6. Teil Raumordnungs-Aufsicht" (Salzburg 33616, § 16a,
  * 23.10.2026): the next part's name, not the §'s text. Only after a
  * sentence's end and with no sentence after it, so a reference „… nach dem
  * 6. Teil." stays.
  */
-const TRAILING_DIVISION_RE = /(?<=[.;:])\s+(?:\d+|[IVXL]+)\.\s+(?:Teil|Abschnitt|Hauptstück|Unterabschnitt)\s+\p{Lu}[^.;:]*$/u
+const TRAILING_DIVISION_RE = new RegExp(String.raw`(?<=[.;:])\s+${DIVISION_NAME}(?:\s+\p{Lu}[^.;:]*)?$`, 'u')
 
 /** A division's designation inside a heading line: „6. Teil", „5. Abschnitt". */
-const DIVISION_MARK_RE = /(?:^|\s)(?:\d+[a-z]?|[IVXL]+)\.\s*(?:Teil|Abschnitt|Hauptstück|Unterabschnitt)\b/gu
+const DIVISION_MARK_RE = new RegExp(String.raw`(?:^|\s)${DIVISION_NAME}(?!\p{L})`, 'gu')
 
 /**
  * A § from the last division heading above it on.
@@ -1246,7 +1253,7 @@ function fromLastDivision(text: string): string {
 }
 
 /** A heading line that opens with a division's designation: „2. Abschnitt Voraussetzungen … Einsatz des Einkommens". */
-const OPENS_DIVISION_RE = new RegExp(`^(?:${DIVISION_MARK_RE.source}|(?:Erste|Zweite|Dritte|Vierte|Fünfte|Sechste|Siebente|Achte|Neunte|Zehnte)[rs]\\s+(?:Teil|Abschnitt|Hauptstück|Unterabschnitt)\\b)`, 'iu')
+const OPENS_DIVISION_RE = new RegExp(`^${DIVISION_NAME}(?!\\p{L})`, 'iu')
 
 /** What RIS's record prints over the § but the § itself, „Einsatz des Einkommens"; '' where it prints nothing. */
 function risTitle(risText: string): string {

@@ -74,6 +74,16 @@ describe('withoutOrientation', () => {
     expect([r!.current, r!.proposed]).toEqual(['§ 13. (1) Alt. (2) bis (15) ...', '§ 13. (1) Neu. (2) bis (15) ...'])
   })
 
+  // 2eaf242e, Statut of Graz, § 29; 5b05a145, § 80b (30.12.2026).
+  it('knows them in words, and where one column leaves out more behind them', () => {
+    const [words, more] = withoutOrientation([
+      pair('§ 29. (1) Alt. (2) und (3) ... Fünftes Hauptstück Wirkungskreis der Organe', '§ 29. (1) Neu. (2) und (3) ... Fünftes Hauptstück Wirkungskreis der Organe'),
+      pair('§ 80b. (1) Alt. […] III. HAUPTSTÜCK Strafbestimmungen […] […]', '§ 80b. (1) Neu. […] III. HAUPTSTÜCK Strafbestimmungen […]'),
+    ])
+    expect([words!.current, words!.proposed]).toEqual(['§ 29. (1) Alt. (2) und (3) ...', '§ 29. (1) Neu. (2) und (3) ...'])
+    expect([more!.current, more!.proposed]).toEqual(['§ 80b. (1) Alt. […]', '§ 80b. (1) Neu. […]'])
+  })
+
   it('keeps them where the columns differ, or an Absatz follows', () => {
     const differ = pair('§ 4. (1) Alt. … 3. Teil Raumordnung', '§ 4. (1) Neu. … 3. Teil Raumplanung')
     const goesOn = pair('§ 4. (1) … 3. Teil der Prüfung ist (2) Alt.', '§ 4. (1) … 3. Teil der Prüfung ist (2) Alt.')

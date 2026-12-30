@@ -682,6 +682,15 @@ describe('two-column Textgegenüberstellung (Wien)', () => {
     expect(paras[1]!.old).toEqual(['(1) Es gilt das nach dem 6. Teil.'])
   })
 
+  // Steiermark 2eaf242e (Statut of Graz, § 13m; Gemeindeordnung, § 33) and Wien 2026007, § 9 (30.12.2026).
+  it('knows the next division in words, in capitals and without its title', () => {
+    const last = (tail: string) => columnParagraphs([{ kind: 'pair', law: null, para: '§ 33.', current: `§ 33. (1) Die Entbindung obliegt der Landesregierung.${tail}`, proposed: '', changed: true }], ['Statut'])[0]!.old
+    for (const heading of [' Drittes Hauptstück Organe der Stadt', ' Sechster Teil Aufsicht', ' 3. ABSCHNITT', ' 3. ABSCHNITT Baulich-technische Mindeststandards']) {
+      expect(last(heading)).toEqual(['(1) Die Entbindung obliegt der Landesregierung.'])
+    }
+    expect(last(' Es gilt der 3. Abschnitt.')).toEqual(['(1) Die Entbindung obliegt der Landesregierung. Es gilt der 3. Abschnitt.'])
+  })
+
   // The federal reader hands a division heading to the § below it whole, also
   // the headings of divisions whose §§ the document leaves out (33616: the
   // 6. Teil over § 80). RIS prints over § 80 only what opens there.
