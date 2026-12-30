@@ -1,6 +1,6 @@
 {
   "date": "2026-12-30",
-  "commit": "08d0e39b",
+  "commit": "b5d02c7f",
   "gp": "XXVIII",
   "lesefassung": {
     "bench": {
@@ -243,7 +243,7 @@
     ]
   },
   "laender": {
-    "listFetchedAt": "2026-12-30T14:46:50.394Z",
+    "listFetchedAt": "2026-12-30T18:18:46.131Z",
     "tgu": {
       "withheldAll": 795,
       "left": [
@@ -281,8 +281,8 @@
       ]
     },
     "stations": {
-      "pairs": 576,
-      "compared": 570,
+      "pairs": 637,
+      "compared": 631,
       "hits": 0,
       "accepted": 56,
       "acceptedReader": 21,
@@ -307,10 +307,10 @@
         "residues": 45,
         "substantive": 35
       },
-      "withheld": 42,
-      "withheldPairs": 31,
-      "unread": 327,
-      "unreadPairs": 144
+      "withheld": 47,
+      "withheldPairs": 35,
+      "unread": 329,
+      "unreadPairs": 146
     }
   },
   "unheld": [
