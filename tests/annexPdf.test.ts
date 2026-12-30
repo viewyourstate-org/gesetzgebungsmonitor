@@ -1121,6 +1121,35 @@ describe('what looks like a provision but is not', () => {
     expect(rows[0]!.ambiguous).toBeUndefined()
   })
 
+  // The Chemikaliengesetz's annex (RIS 1174CDB5) leaves Ziffern out inside an
+  // Absatz and prints the § again to go on, § 25 after a range from § 24.
+  it('joins a § re-opened at a Ziffer of its last Absatz', () => {
+    const rows = parse([page([
+      { y: 714, left: '§ 7. (1) Behörde ist das Ministerium für Klimaschutz. (2) Es hat', right: '§ 7. (1) Behörde ist das Ministerium für Umwelt. (2) Es hat' },
+      { y: 700, left: 'die Aufgaben:', right: 'die Aufgaben:' },
+      { y: 686, left: '§ 7. (2) Z 1 bis (2) Z 8 …', right: '§ 7. (2) Z 1 bis (2) Z 8 …' },
+      { y: 672, left: '(3) Das Ministerium für Klimaschutz meldet.', right: '(3) Das Ministerium für Umwelt meldet.' },
+      { y: 640, left: '§ 24. (4) bis § 25. (2) …', right: '§ 24. (4) bis § 25. (2) …' },
+      { y: 626, left: '(3) Das Datenblatt ist zu übermitteln.', right: '(3) Das Datenblatt ist kostenlos zu übermitteln.' },
+      { y: 612, left: '§ 25. (4) … (5) Es gilt fünf Jahre.', right: '§ 25. (4) … (5) Es gilt zehn Jahre.' },
+      { y: 598, right: '§ 25. (5) … (6) Werbung ist verboten.' },
+    ])])
+    expect(rows.map((r) => [r.gld, r.ambiguous])).toEqual([['§ 7.', undefined], ['§ 25.', undefined]])
+    expect(rows[0]!.proposed).toBe('§ 7. (1) Behörde ist das Ministerium für Umwelt. (2) Es hat die Aufgaben: § 7. (2) Z 1 bis (2) Z 8 … (3) Das Ministerium für Umwelt meldet.')
+    expect(rows[1]!.proposed).toContain('(3) Das Datenblatt ist kostenlos zu übermitteln. § 25. (4) … (5) Es gilt zehn Jahre. § 25. (5) … (6) Werbung ist verboten.')
+  })
+
+  // The same annex: „§ 41b. (3) Z 1 bis § 42. (10) …" goes on with § 42 Abs. 11.
+  it('files what follows an omission into a later § from inside an Absatz under that §', () => {
+    const rows = parse([page([
+      { y: 700, left: '§ 41b. (3) Z 1 bis § 42. (10) … (11) Das Ministerium für Klimaschutz', right: '§ 41b. (3) Z 1 bis § 42. (10) … (11) Das Ministerium für Umwelt' },
+      { y: 686, left: 'hat Formblätter aufzulegen.', right: 'hat Formblätter aufzulegen.' },
+      { y: 660, left: '§ 46. (3) Z 3 bis § 50. Z 2 … 3. Die Prüfstelle', right: '§ 46. (3) Z 3 bis § 50. Z 2 … 3. Die Prüfstelle' },
+      { y: 646, left: 'meldet dem Ministerium für Klimaschutz.', right: 'meldet dem Ministerium für Umwelt.' },
+    ])])
+    expect(rows.map((r) => r.gld)).toEqual(['§ 42.', '§ 50.'])
+  })
+
   // AVG § 18a (RIS 68850B92): two variants of one new §, each opening at
   // „(1)". Neither continues the other, so neither may stand for the §.
   it('marks a § printed twice as a provision, not a continuation, as ambiguous', () => {

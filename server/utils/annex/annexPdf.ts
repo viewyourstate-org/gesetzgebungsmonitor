@@ -2208,27 +2208,36 @@ function repeats(longer: { gld: string | null; text: string }, shorter: { gld: s
 
 /** „(10) bis (11) …" right behind the designation — and through an omission „[…] (12)" — the first Absatz a print opens with. */
 const OPENING_ABSATZ_RE = /^\s*(?:(?:\[\s*)?(?:\.\.\.|…)(?:\s*\])?\s*)?\((\d+)[a-z]*\)/
+/** „(1) … (2) Biozidprodukte dürfen …": an Absatz left out before the first one printed. */
+const LEFT_OUT_FIRST_RE = /^\s*\(\d+[a-z]*\)\s*(?:\.\.\.|…)\s*(?=\(\d)/
 /** Every Absatz a print marks, „(3)", standing as a word of its own. */
 const ABSATZ_MARK_RE = /(?:^|\s)\((\d+)[a-z]*\)(?=\s|$)/g
+
+/** „§ 7. (2) Z 2 bis (2) Z 8 …", „§ 2. Z 3 bis Z 4 …": a print that re-opens its § inside an Absatz, or a § without one, at a Ziffer or litera. */
+const REOPENS_INSIDE_RE = /^\s*(?:\(\d+[a-z]*\)\s*)?(?:Z\s*\d|lit\.\s*[a-z])/
 
 /**
  * The prints of one § joined in printed order, where each after the first
  * re-opens the § at an Absatz past the last one printed before it — the
  * annex leaving the unchanged Absätze out between two changed ones (FPRG
- * 2021 § 3: „(9) …", then „(10) bis (11) … (12) Der Fiskalrat …"). Null
- * where any print does not, which leaves the § `ambiguous`.
+ * 2021 § 3: „(9) …", then „(10) bis (11) … (12) Der Fiskalrat …") — or at a
+ * Ziffer of that last Absatz, as the Chemikaliengesetz's annex (RIS 1174CDB5)
+ * goes on in §§ 5 and 7. Null where any print does not, which leaves the §
+ * `ambiguous`. What stands before the designation is not the §'s: „§ 24. (4)
+ * bis § 25. (2) …" prints no Abs. 4 of § 25.
  */
 function joinReopened<T extends { gld: string | null; text: string }>(prints: readonly T[]): T | null {
-  let last = Math.max(0, ...[...prints[0]!.text.matchAll(ABSATZ_MARK_RE)].map((m) => Number(m[1])))
-  const texts = [prints[0]!.text]
-  for (const print of prints.slice(1)) {
+  let last = 0
+  for (const [n, print] of prints.entries()) {
     const at = print.gld ? print.text.indexOf(print.gld) : -1
-    const opening = OPENING_ABSATZ_RE.exec(at < 0 ? print.text : print.text.slice(at + print.gld!.length))
-    if (!opening || Number(opening[1]) <= last) return null
-    last = Math.max(last, ...[...print.text.matchAll(ABSATZ_MARK_RE)].map((m) => Number(m[1])))
-    texts.push(print.text)
+    const body = at < 0 ? print.text : print.text.slice(at + print.gld!.length)
+    if (n > 0) {
+      const opening = Number(OPENING_ABSATZ_RE.exec(body.replace(LEFT_OUT_FIRST_RE, ''))?.[1] ?? 0)
+      if (opening <= last && !(opening === last && REOPENS_INSIDE_RE.test(body))) return null
+    }
+    last = Math.max(last, ...[...body.matchAll(ABSATZ_MARK_RE)].map((m) => Number(m[1])))
   }
-  return { ...prints[0]!, text: texts.join(' ') }
+  return { ...prints[0]!, text: prints.map((print) => print.text).join(' ') }
 }
 
 /** „§ 6.01a" whole (`PARAGRAPH_NUMBER`), or a roman numeral. */
@@ -2239,7 +2248,7 @@ const MARKER_NUMBER_RE = new RegExp(String.raw`(${PARAGRAPH_NUMBER}|[IVXL]+)`)
  * one, whose text then goes on — „(3) Über den Verbrauch …" is § 23a's
  * Abs. 3, and so is every change printed below it.
  */
-const RANGE_INTO_RE = /^(?:\[\s*(?:\.\.\.|…)\s*\]\s*|(?:\.\.\.|…)\s*)*§+\s*\S+(?:\s*\(\S+\))?\s+bis\s+§+\s*(\d[^\s(]*?)\.?\s*\(\S+\)/
+const RANGE_INTO_RE = /^(?:\[\s*(?:\.\.\.|…)\s*\]\s*|(?:\.\.\.|…)\s*)*§+\s*\S+(?:\s*\(\S+\))?(?:\s+Z\s*\S+|\s+lit\.\s*\S+)*\s+bis\s+§+\s*(\d[^\s(]*?)\.?\s*(?:\(\S+\)|Z\s*\d)/
 
 /**
  * The § a unit's rows belong to where its marker line leaves out a range that
