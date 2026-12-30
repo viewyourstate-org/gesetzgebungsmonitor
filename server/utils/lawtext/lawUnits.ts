@@ -16,6 +16,7 @@ import { parseRisXml } from './risXml'
 import { isQualifierLine, promulgationByArticle } from './draftArticles'
 import type { BgblCitation } from './bgblCitation'
 import type { LawTextPart } from '../../../shared/types/annex'
+import { PARAGRAPH_NUMBER } from '../../../shared/utils/paragraphNumber'
 
 export type BlockKind =
   | 'para_head' // 45UeberschrPara — the § heading line ("Anwendungsbereich")
@@ -685,6 +686,34 @@ function dropTocEntries(units: LawUnit[]): void {
   for (let i = units.length - 1; i >= 0; i--) if (isEntry(units[i]!)) units.splice(i, 1)
 }
 
+/** Every number a line names, „§ 26 a" read as „26a". */
+const numbersIn = (line: string): string[] =>
+  line.replace(/(\d) (?=[a-z](?!\p{L}))/gu, '$1').match(new RegExp(PARAGRAPH_NUMBER, 'g')) ?? []
+
+/**
+ * An instruction's lines with the number of each § it quotes, which the
+ * reader of the blocks keeps beside the text: „Nach § 7a werden folgende §§ 7b
+ * und 7c samt Überschriften eingefügt:" printed two §§ in one run, and nothing
+ * said where § 7c began (3/ME XXVI, 30.12.2026). Null for an instruction that
+ * quotes none, or one its own line names: „§ 10 Abs. 1 lautet:" prints „§ 10."
+ * before the Absatz in one text and not in the next, and says no more by it.
+ */
+function withDesignations(u: LawUnit): string[] | null {
+  if (u.blocks[0]?.kind !== 'novao') return null
+  const quoted = u.blocks.flatMap((b, i) => (i > 0 && b.gld ? [stripQuotes(b.gld)] : []))
+  if (!quoted.length) return null
+  if (quoted.length === 1) {
+    const number = numbersIn(quoted[0]!)[0]
+    if (!number || numbersIn(u.blocks[0].text).includes(number)) return null
+  }
+  return u.blocks.map((b, i) => {
+    if (i === 0 || !b.gld) return b.text
+    // Without the spaces a source sets into a number („§ 16 4."), as an id is.
+    const designation = normalizeText(stripQuotes(b.gld)).replace(/\s+/g, '').replace(/^(§+|Art(?:ikel|\.))/, '$1 ')
+    return b.text.replace(/^\s*("?)\s*/, `$1${designation} `)
+  })
+}
+
 /**
  * The units with every line their instructions quote (`LawUnit.quotedLines`)
  * at its place in the text, for the station comparison, which prints it.
@@ -698,9 +727,10 @@ function dropTocEntries(units: LawUnit[]): void {
  */
 export function withQuotedLines(units: readonly LawUnit[]): LawUnit[] {
   return units.map((u) => {
-    if (!u.quotedLines) return u
-    const lines = u.blocks.map((b) => b.text)
-    for (const line of u.quotedLines.toReversed()) lines.splice(line.after, 0, line.text)
+    const designated = withDesignations(u)
+    if (!u.quotedLines && !designated) return u
+    const lines = designated ?? u.blocks.map((b) => b.text)
+    for (const line of (u.quotedLines ?? []).toReversed()) lines.splice(line.after, 0, line.text)
     return { ...u, text: lines.join(' ') }
   })
 }

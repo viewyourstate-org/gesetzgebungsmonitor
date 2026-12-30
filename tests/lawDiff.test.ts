@@ -763,6 +763,26 @@ describe('an instruction shows every line it quotes (30.12.2026)', () => {
   })
 })
 
+describe('an instruction shows the number of each § it quotes (30.12.2026)', () => {
+  // 142/ME XXVII Z 27 re-enacts 41 §§ of the Schifffahrtsgesetz: the page
+  // printed them in one run, and nothing said where one § ended.
+  const unit = (line: string, ...payload: string[]) => parseLawUnits(
+    `<html><body><p class=11Titel>Bundesgesetz</p><p class=23SatznachNovao>Das X-Gesetz, BGBl. I Nr. 1/2000, wird wie folgt ge&auml;ndert:</p><p class=21NovAo1>1. ${line}</p>${payload.join('')}</body></html>`)[0]!
+  const para = (gld: string, t: string) => `<p class=51Abs>${t.startsWith('&bdquo;') ? '&bdquo;' : ''}<span class=991GldSymbol>${gld}</span> ${t.replace('&bdquo;', '')}</p>`
+
+  it('before its text, behind the quotation mark', () => {
+    expect(unit('Nach &sect; 228 werden folgende &sect;&sect; 229 und 230 eingef&uuml;gt:', para('&sect; 229.', '&bdquo;Eins.'), '<p class=45UeberschrPara>Strafe</p>', para('&sect; 23 0.', '(1) Zwei.&ldquo;')).text)
+      .toBe('Nach § 228 werden folgende §§ 229 und 230 eingefügt: "§ 229. Eins. Strafe § 230. (1) Zwei."')
+  })
+
+  it('for a single § its line does not name, and not for one it does', () => {
+    expect(unit('Nach &sect; 80 wird folgender 8. Abschnitt eingef&uuml;gt:', para('&sect; 81.', '&bdquo;(1) Wer &hellip;&ldquo;')).text).toMatch(/eingefügt: "§ 81\. \(1\) Wer/)
+    // One text prints „§ 10." before the Absatz, the next does not (10/ME XXVI).
+    expect(unit('&sect; 10 Abs. 1 lautet:', para('&sect; 10.', '&bdquo;(1) Neu.&ldquo;')).text).not.toContain('§ 10.')
+    expect(unit('Nach &sect; 26 wird folgender &sect; 26 a eingef&uuml;gt:', para('&sect; 26a.', '&bdquo;Neu.&ldquo;')).text).not.toContain('§ 26a.')
+  })
+})
+
 describe('an Artikel of a package that is a provision itself (30.12.2026)', () => {
   // It holds no § and no instruction: the comparison dropped it, or numbered
   // it by the Artikel its first words cite.
