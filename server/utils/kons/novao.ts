@@ -2430,6 +2430,8 @@ const FOLLOWING_HALBSATZ_GONE_RE = /^(?:der|die)\s+(?:nachfolgende|darauf\s*folg
  * standing text can check.
  */
 const FOLLOWING_UNITS_RE = /^(?:die|alle)\s+(?:nachfolgenden|darauf\s*folgenden|danach\s+folgenden)\s+(?:bisherigen\s+)?(Absätze|Ziffern|Litterae)\s+erhalten\s+die\s+(?:Absatz|Ziffern|Litera)bezeichnungen\s+"([^"]+)"\s+bis\s+"([^"]+)"\s*\.?$/i
+/** „sie lauten", „der lautet", „lautet samt Überschrift wie folgt": a verb with no unit of its own. */
+const THEY_READ_RE = /^(?:(?:welche[rs]?|diese[rs]?|sie|er|es|der|die|das)\s+)?laute[nt](?:\s+samt\s+Überschrift(?:en)?)?(?:\s+wie\s+folgt)?\s*[:.]*(?:\s*"[^"]*"?\s*\.?)?$/i
 const FOLLOWING_LEVEL: Record<string, 'abs' | 'z' | 'lit'> = { absätze: 'abs', ziffern: 'z', litterae: 'lit' }
 
 /** „Im Inhaltsverzeichnis …" — also as „Inhaltverzeichnis", which the Bankwesengesetz prints. */
@@ -4327,6 +4329,10 @@ export function parseInstruction(raw: string, inherited?: NovaoAddress | null): 
       reasons.push('Ersatz für eine gestrichene Einheit — nicht gelesen')
       continue
     }
+    // „Nach § 5 wird § 5a eingefügt und lautet samt Überschrift wie folgt:",
+    // „… angefügt; sie lauten:": the words of what the clause before inserts.
+    // Inherited, the clause replaced § 5 by it (30.12.2026).
+    if ((before?.kind === 'insertAfter' || before?.kind === 'append') && THEY_READ_RE.test(part.trim())) continue
     const following = FOLLOWING_UNITS_RE.exec(part.trim())
     if (following) {
       const level = FOLLOWING_LEVEL[following[1]!.toLowerCase()]!

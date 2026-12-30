@@ -2625,3 +2625,19 @@ describe('a replacement that restates a part of the unit (30.12.2026)', () => {
     ] as const) expect(parseInstruction(line).ops.map((o) => ('target' in o ? `${o.kind} ${addressKey(o.target)}` : o.kind)), line).toEqual([`replace ${key}`])
   })
 })
+
+describe('„sie lauten" behind an insertion (30.12.2026)', () => {
+  // „… und lautet samt Überschrift wie folgt" replaced the § the new one goes behind.
+  it('is what the new unit reads, no replacement of its own', () => {
+    for (const line of [
+      'Nach § 5 wird § 5a eingefügt und lautet samt Überschrift wie folgt:',
+      'Es wird nach § 4 ein neuer § 4a eingefügt, der lautet:',
+      'Dem § 30 werden die §§ 31 und 32 angefügt; sie lauten:',
+      'Dem § 5 wird ein neuer Absatz 3 angefügt, welcher lautet:',
+    ]) expect(parseInstruction(line).ops.map((o) => o.kind), line).toEqual([expect.stringMatching(/^(?:insertAfter|append)$/)])
+  })
+
+  it('still replaces the unit it names', () => {
+    expect(parseInstruction('Nach § 14 Abs. 6 Z 2 wird folgende Z 3 eingefügt und der Schlussteil lautet:').ops.map((o) => o.kind)).toEqual(['insertAfter', 'replace'])
+  })
+})
