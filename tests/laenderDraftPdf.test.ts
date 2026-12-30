@@ -1197,6 +1197,21 @@ describe('the whole law text of a draft, whatever its form (26.12.2026)', () => 
     ])
   })
 
+  it('reads a title that breaks off before a noun to its end where the § has no Absatz (Oberösterreich LGBl. Nr. 110/2020 § 1, Burgenland LGBl. Nr. 60/2019 § 45)', () => {
+    const at1 = (...lines: string[]) => read('Der Landtag hat beschlossen:', '§ 1', ...lines, '§ 2', 'Inkrafttreten', 'Dieses Gesetz tritt in Kraft.').map((u) => [u.heading, u.text])[0]
+    expect(at1('Sonderbestimmungen betreffend verpflichtend abzuhaltende Sitzungen von', 'Kollegialorganen', 'Wären Sitzungen von Kollegialorganen abzuhalten, können sie verschoben werden.')).toEqual([
+      'Sonderbestimmungen betreffend verpflichtend abzuhaltende Sitzungen von Kollegialorganen', 'Wären Sitzungen von Kollegialorganen abzuhalten, können sie verschoben werden.',
+    ])
+    // A line that itself runs on is text.
+    expect(at1('Anzeige an die', 'Landesregierung und Gemeinden im', 'Burgenland sind mitzuteilen.')![0]).toBe('Anzeige an die')
+  })
+
+  it('leaves the words over a list of definitions to the text, a colon behind them or not (Burgenland LGBl. Nr. 18/2017 § 2)', () => {
+    expect(read('Auf Grund des § 5 wird verordnet:', '§ 1', 'Geltungsbereich', 'Diese Verordnung gilt für Betriebe.', '§ 2', 'Begriffsbestimmungen', 'Im Sinne dieser Verordnung bedeuten', '(1) elektromagnetische Felder: statische elektrische Felder;').map((u) => [u.heading, u.text])[1]).toEqual([
+      'Begriffsbestimmungen', 'Im Sinne dieser Verordnung bedeuten (1) elektromagnetische Felder: statische elektrische Felder;',
+    ])
+  })
+
   describe('the signature is no law text', () => {
     const VERORDNUNG = ['Auf Grund des § 5 wird verordnet:', '§ 1', '(1) Text.', '§ 2', '(1) Diese Verordnung tritt mit dem der Kundmachung folgenden Tag in Kraft.']
     const LAST = '§2 (1) Diese Verordnung tritt mit dem der Kundmachung folgenden Tag in Kraft.'

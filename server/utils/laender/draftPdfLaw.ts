@@ -633,6 +633,8 @@ const isOverList = (next: string | undefined, place: TitlePlace): boolean => pla
 
 /** As many lines as a title takes at most. */
 const TITLE_LINES = 3
+/** The words over a list of definitions, with no colon behind them: „Im Sinne dieser Verordnung bedeuten" / „(1) …" (Burgenland LGBl. Nr. 18/2017, § 2). */
+const IN_THIS_LAW_RE = /^Im Sinne? dies(?:es|er)\s/
 
 /**
  * How many lines from here to the „(1)" are the title: between a „§ N" and
@@ -645,7 +647,7 @@ const TITLE_LINES = 3
 function titleLinesToAbsatz(law: readonly string[], from: number): number {
   const count = law.slice(from, from + TITLE_LINES + 1).findIndex((line) => FIRST_ABSATZ_RE.test(line))
   if (count < 0) return 0
-  const isText = (line: string) => /[.:]$/.test(line) || OPENS_RE.test(line)
+  const isText = (line: string) => /[.:]$/.test(line) || OPENS_RE.test(line) || IN_THIS_LAW_RE.test(line)
   return law.slice(from, from + count).some(isText) ? 0 : count
 }
 
@@ -662,12 +664,18 @@ function titleLinesToAbsatz(law: readonly string[], from: number): number {
  * 16087, §§ 24, 43 and 72 of its null comparison). Or it breaks off at a
  * comma, which ends no title: „… Vordrucke für Jagdkarten," / „Jagdgastkarten
  * und Jagderlaubnisscheine" (Burgenland LGBl. Nr. 34/2017, § 2; 27.12.2026).
+ *
+ * Where the § has no Absatz, its text opens with a capital under a line that
+ * ends the phrase short of the measure (31.12.2026): „… abzuhaltende
+ * Sitzungen von" / „Kollegialorganen" / „Wären Sitzungen …"
+ * (Oberösterreich LGBl. Nr. 110/2020, § 1).
  */
 function titleRunsOn(title: string, line: string, next: string | undefined): boolean {
   if (OPENS_RE.test(line) || BARE_PARAGRAPH_RE.test(line) || /[.;:,]$/.test(line) || line.length > 90) return false
   if (/^\(Verfassungsbestimmung\)$/.test(title)) return true
   if (title.endsWith(',')) return true
-  return (RUNS_ON_RE.test(title) || /\([^)]*$/.test(title)) && OPENS_RE.test(next ?? '')
+  if (!RUNS_ON_RE.test(title) && !/\([^)]*$/.test(title)) return false
+  return OPENS_RE.test(next ?? '') || (line.length < UNTITLED_MEASURE && !RUNS_ON_RE.test(line) && /^\p{Lu}/u.test(next ?? ''))
 }
 
 /**
