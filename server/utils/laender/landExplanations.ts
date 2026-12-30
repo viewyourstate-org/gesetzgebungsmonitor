@@ -17,6 +17,7 @@
  *    „Besonderer Teil" … „Zu Z 1 (§ 2 Abs. 8):", the Textgegenüberstellung
  *    after them; headings in bold, many without a number (`boldHeading`).
  */
+import { HYPHEN_STAYS_RE } from './landTguMarks'
 import { headLines } from './texts/pageHead'
 
 export interface ExplanationPassage {
@@ -182,7 +183,7 @@ function boldHeading(l: Line): boolean {
 
 /** A line appended to the text it continues: a word broken at its hyphen is joined whole („Sportfachvertre-" over „tung"), „Sport-" over „und Freizeit" keeps it. */
 export function joinWrapped(text: string, line: string): string {
-  return /\p{L}-$/u.test(text) && /^\p{Ll}/u.test(line) && !/^(?:und|oder|bzw\.|sowie)\b/.test(line) ? `${text.slice(0, -1)}${line}` : `${text} ${line}`
+  return /\p{L}-$/u.test(text) && /^\p{Ll}/u.test(line) && !HYPHEN_STAYS_RE.test(line) ? `${text.slice(0, -1)}${line}` : `${text} ${line}`
 }
 
 /** Lines into paragraphs: a line that ends a sentence well short of the measure ends its paragraph; a bullet or a heading opens one. */
@@ -218,7 +219,7 @@ function paragraphs(lines: readonly Line[]): ExplanationPassage[] {
       const next = lines[i + 1]
       const ends = l.bold && next?.bold ? /[.;,]$/ : /[.;:,]$/
       if (next && (!broken || next.bold) && next.text.length <= 60 && !ends.test(next.text) && /^\p{L}/u.test(next.text)) {
-        name = broken && /^\p{Ll}/u.test(next.text) && !/^(?:und|oder|bzw\.|sowie)\b/.test(next.text) ? `${line.slice(0, -1)}${next.text}` : `${line} ${next.text}`
+        name = broken && /^\p{Ll}/u.test(next.text) && !HYPHEN_STAYS_RE.test(next.text) ? `${line.slice(0, -1)}${next.text}` : `${line} ${next.text}`
         joined = i + 1
       } else {
         heading = false

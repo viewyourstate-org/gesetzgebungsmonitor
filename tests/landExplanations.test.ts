@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { headingParas, headingZiffern, parseLandExplanations } from '../server/utils/laender/landExplanations'
+import { headingParas, headingZiffern, joinWrapped, parseLandExplanations } from '../server/utils/laender/landExplanations'
 import { explainedParagraphs, readLandExplanations } from '../server/utils/laender/landExplanationsRead'
 import { draftExplanationsDocument } from '../server/utils/laender/texts/read'
 import type { LawUnit } from '../server/utils/lawtext/lawUnits'
@@ -382,5 +382,13 @@ describe('the draft\'s own Erläuterungen, never the Vorlage\'s (20.11.2026)', (
   it('keeps the sentence of the Land\'s documents where no Vorlage\'s are listed', async () => {
     const read = await readLandExplanations('ktn', { draft: { title: 'Kärntner Beispielgesetz', documents: [doc('Entwurf', 'entwurf')] } }, async () => new Uint8Array(), async () => ['Gesetz vom …, mit dem das Kärntner Beispielgesetz geändert wird', '1. § 1 lautet:'])
     expect(read.response.unavailableReason).toBe('Nicht lesbar: In den Dokumenten des Landes fand der Monitor keine Erläuterungen, die er lesen kann.')
+  })
+})
+
+describe('a hyphen at the line\'s end (31.12.2026)', () => {
+  it('stays before „bzw." as it does before „und"', () => {
+    expect(joinWrapped('Zuwendungen an Senioren-', 'bzw. Pflegeheime')).toBe('Zuwendungen an Senioren- bzw. Pflegeheime')
+    expect(joinWrapped('Zuwendungen an Senioren-', 'und Pflegeheime')).toBe('Zuwendungen an Senioren- und Pflegeheime')
+    expect(joinWrapped('die Sportfachvertre-', 'tung')).toBe('die Sportfachvertretung')
   })
 })

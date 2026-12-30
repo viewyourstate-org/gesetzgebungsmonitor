@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lineSegments, ownSegments, withOwnMarks, type MarkedChar } from '../server/utils/laender/landTguMarks'
+import { lineSegments, ownSegments, runsOn, withOwnMarks, type MarkedChar } from '../server/utils/laender/landTguMarks'
 import type { LawDiffUnit } from '../shared/types'
 
 /** A line from a pattern: [text, mark] runs, mark '' plain, 'u' underlined, 's' struck. */
@@ -114,5 +114,13 @@ describe('withOwnMarks', () => {
     const marks = [[{ type: 'equal' as const, text: 'a' }, { type: 'removed' as const, text: 'b' }, { type: 'inserted' as const, text: 'c' }]]
     const [out] = withOwnMarks([unit({ segments: [{ type: 'inserted', text: 'a c' }, { type: 'removed', text: 'a b' }] })], () => marks)
     expect(out!.segments).toEqual(marks[0])
+  })
+})
+
+describe('a word broken at the line\'s end (31.12.2026)', () => {
+  it('does not run on into „bzw."', () => {
+    expect(runsOn('Verwendungs-', 'bzw. Vertragsgruppen')).toBe(false)
+    expect(runsOn('Kinder-', 'und Jugendhilfe')).toBe(false)
+    expect(runsOn('Gemeinde-', 'bezügegesetzes')).toBe(true)
   })
 })

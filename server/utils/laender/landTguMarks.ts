@@ -102,6 +102,9 @@ export function lineSegments(chars: readonly MarkedChar[], old: string, neu: str
 
 interface Token { type: LawDiffSegment['type']; text: string }
 
+/** What keeps the hyphen of the line above and its space: „Kinder-" „und Jugendhilfe", „Landes-" „bzw. Bundesstraße" (no `\b` behind the full stop: it never matched there, 31.12.2026). */
+export const HYPHEN_STAYS_RE = /^(?:(?:und|oder|sowie)\b|bzw\.)/
+
 /**
  * Whether a line runs on in the word above it (`joinLines`). A word broken at
  * the line's end does — „Gemeinde-" „Bezügegesetzes" — unless the next line
@@ -112,7 +115,7 @@ interface Token { type: LawDiffSegment['type']; text: string }
  * begins the lower line with the full stop alone — „vorzulegen .". Not the
  * „..." of an omission, nor the colon of „1 : 500".
  */
-export const runsOn = (before: string, next: string) => (/\p{L}-$/u.test(before) && !/^(?:und|oder|bzw\.|sowie)\b/.test(next)) || /^(?:[.,;)](?!\.)|:(?!\s*\d))/.test(next)
+export const runsOn = (before: string, next: string) => (/\p{L}-$/u.test(before) && !HYPHEN_STAYS_RE.test(next)) || /^(?:[.,;)](?!\.)|:(?!\s*\d))/.test(next)
 const continues = (before: string | undefined, next: string | undefined) => !!before && !!next && runsOn(before, next)
 
 /**
