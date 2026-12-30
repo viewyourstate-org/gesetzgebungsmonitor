@@ -1048,9 +1048,11 @@ const ELISION_MARK = String.raw`(?:\[\s*)?(?:…|\.\.\.)[….]*(?:\s*\][….]*)?
  * Steiermark sets the mark in brackets as well, „(1) bis (5) […]" (23.12.2026).
  * Wien opens a § with the mark alone, „§ 1b … (2) Die Erziehungsberechtigten
  * haben …" (2026010, 30.12.2026): kept as a word of the text, it stood in
- * front of the first words RIS was asked for, and they were not found.
+ * front of the first words RIS was asked for, and they were not found. So
+ * does Steiermark behind a colon or another mark, „sind vorzusehen: ... - für
+ * je drei Gruppen" (41497f29, § 42), „a) … … j)" (18-2bfe7e, § 41).
  */
-const ELISION_RE = new RegExp(String.raw`(?:\(?[\p{L}\p{N}]+[.)]?\s+bis\s+|\(?[\p{L}\p{N}]+[.)]\s+und\s+)?\(?[\p{L}\p{N}]+[.)]?\s*${ELISION_MARK}|^\s*${ELISION_MARK}|${BARE_ELISION}`, 'gu')
+const ELISION_RE = new RegExp(String.raw`(?:\(?[\p{L}\p{N}]+[.)]?\s+bis\s+|\(?[\p{L}\p{N}]+[.)]\s+und\s+)?\(?[\p{L}\p{N}]+[.)]?\s*${ELISION_MARK}|(?:^|(?<=\s))\s*${ELISION_MARK}|${BARE_ELISION}`, 'gu')
 const BARE_ELISION_RE = new RegExp(BARE_ELISION, 'u')
 /**
  * Five full stops or more lead to a figure or stand for a name to fill in,
@@ -1179,14 +1181,16 @@ export function onlyListed(p: Pick<TguParagraph, 'old' | 'neu'>, bare = false): 
 /**
  * Does the text in force, as the document prints it, stand in RIS? Every
  * stretch between two elisions must (`shareInRis` ≥ `STANDS_IN_RIS`), and at
- * least one stretch must be long enough to say so. Without elisions — the
+ * least one stretch must be long enough to say so. The sentence's mark behind
+ * an elision, „LGBl. Nr. […], tritt § 23 … in Kraft", opens no stretch.
+ * Without elisions — the
  * Oberösterreich format — this is `shareInRis` on the whole.
  */
 export function standsInRis(printed: string, risText: string, bare = false): boolean {
   const text = withoutLeaders(bare ? withMarkedOmissions(printed) : printed)
   const ris = withoutLeaders(risText)
   if (!elides(text)) return shareInRis(text, ris) >= STANDS_IN_RIS
-  const stretches = text.split(ELISION_RE).map((s) => s.trim()).filter((s) => s.split(/\s+/).length >= MIN_STRETCH_WORDS)
+  const stretches = text.split(ELISION_RE).map((s) => s.replace(/^[\s.,;:)]+/, '').trim()).filter((s) => s.split(/\s+/).length >= MIN_STRETCH_WORDS)
   return stretches.length > 0 && stretches.every((s) => shareInRis(s, ris) >= STANDS_IN_RIS)
 }
 

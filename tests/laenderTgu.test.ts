@@ -605,6 +605,16 @@ describe('two-column Textgegenüberstellung (Wien)', () => {
     }
   })
 
+  // Steiermark 41497f29, § 42; 18-2bfe7e, § 41; 6bc02f1b, § 38 (30.12.2026).
+  it('reads an omission behind a colon or beside another, and opens no stretch with the comma after it', () => {
+    const inForce = 'Text § 42. (1) Für jede Gruppe eines Kindergartens sind vorzusehen: – ein Gruppenraum; – für je drei Gruppen ein Bewegungsraum mit 60 Quadratmeter Bodenfläche. (2) In der Fassung des Gesetzes LGBl. Nr. 53/2025, tritt § 23 Abs. 1 zweiter Satz mit 1. September 2025 in Kraft.'
+    const printed = '(1) Für jede Gruppe eines Kindergartens sind vorzusehen: ... für je drei Gruppen ein Bewegungsraum mit 60 Quadratmeter Bodenfläche. (2) In der Fassung des Gesetzes LGBl. Nr. […], tritt § 23 Abs. 1 zweiter Satz mit 1. September 2025 in Kraft.'
+    expect(standsInRis(printed, inForce)).toBe(true)
+    expect(standsInRis(printed.replace('je drei', 'je vier'), inForce)).toBe(false)
+    expect(standsInRis(printed.replace('1. September', '1. Oktober'), inForce)).toBe(false)
+    expect(standsInRis('(1) a) … … für je drei Gruppen ein Bewegungsraum mit 60 Quadratmeter Bodenfläche.', inForce)).toBe(true)
+  })
+
   // Salzburg 32848, § 10 and Vorarlberg 33862546, § 34 (30.12.2026).
   it('takes a row of dots before a figure or for a name to fill in as no omission, and asks for the figure', () => {
     const inForce = 'Text § 10. Der Zuschlag beträgt a) für die erste minderjährige Person ........... 12 % b) für die zweite .......... 9 % c) für jede weitere minderjährige Person ..... 3 %;'
