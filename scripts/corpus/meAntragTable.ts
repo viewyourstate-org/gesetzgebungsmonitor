@@ -123,7 +123,8 @@ for (const gp of gps) {
   // A motion that is some draft's route is no doubt, though it lost another draft.
   const routes = new Set([...byDraft.values()].map((v) => v.motion))
   partial.push(`  ${gp}: [${[...weak].filter((inr) => !routes.has(inr)).sort((a, b) => a - b).join(', ')}],`)
-  const rows = [...byDraft.values()].map((v) => v.row)
+  // By draft, so a rerun's diff shows only what changed: the join's order moves with every motion it reads.
+  const rows = [...byDraft].sort(([a], [b]) => Number(a) - Number(b)).map(([, v]) => v.row)
   blocks.push(`  ${gp}: {\n${rows.join('\n')}\n  },`)
   console.error(`${gp}: ${rows.length} Entwürfe ohne Regierungsvorlage mit belegtem Initiativantrag`)
 }
