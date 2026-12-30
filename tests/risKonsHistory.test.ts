@@ -76,6 +76,18 @@ describe('versionPairFor', () => {
     }
   })
 
+  it('sets the Stammfassung before the amendments of its own day, whatever order RIS lists them in', () => {
+    // NEHG 2022 § 25 (30.12.2026): the NOR numbers run against the BGBl's.
+    const nehg = [
+      version('2022-10-01', null, 'NOR40267868'),
+      version('2022-10-01', 'BGBl. I Nr. 93/2022', 'NOR40267867'),
+      version('2022-10-01', 'BGBl. I Nr. 60/2024', 'NOR40242286'),
+    ]
+    for (const order of [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]) {
+      expect(order.map((i) => nehg[i]!).sort(byEffect)).toEqual(nehg)
+    }
+  })
+
   it('keeps the plain case plain', () => {
     const plain = [version('1988-07-30', null), version('2024-10-10', 'BGBl. I Nr. 144/2024'), version('2026-10-17', 'BGBl. I Nr. 88/2026')]
     expect(day(versionPairFor(plain, 'BGBl. I Nr. 88/2026')!.before)).toBe('2024-10-10 BGBl. I Nr. 144/2024')

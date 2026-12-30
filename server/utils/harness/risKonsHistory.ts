@@ -114,10 +114,10 @@ export async function fetchAllVersions(gesetzesnummer: string): Promise<Map<stri
 export function byEffect(a: KonsParagraphRef, b: KonsParagraphRef): number {
   const day = String(a.inkrafttreten).localeCompare(String(b.inkrafttreten))
   if (day) return day
-  const [x, y] = [amendedBy(a), amendedBy(b)]
-  if (y !== null && publishedAfter(x, y)) return 1
-  if (x !== null && publishedAfter(y, x)) return -1
-  return a.nor.localeCompare(b.nor)
+  const [x, y] = [bgblOrder(amendedBy(a)), bgblOrder(amendedBy(b))]
+  // The Stammfassung first: NEHG 2022 § 25 took effect with it and two amendments on one day (01.10.2022).
+  if (!x || !y) return Number(x !== null) - Number(y !== null) || a.nor.localeCompare(b.nor)
+  return x[0] - y[0] || x[1] - y[1] || a.nor.localeCompare(b.nor)
 }
 
 /**
@@ -165,7 +165,7 @@ export function versionPairFor(versions: readonly KonsParagraphRef[], bgblNumber
   return { before: versions[before] ?? null, after: versions[first]!, afters }
 }
 
-/** „BGBl. I Nr. 88/2026" → [2026, 88]; null for anything else (a Stammfassung names none). */
+/** „BGBl. I Nr. 88/2026" → [2026, 88], its place in issue order; null for anything else (a Stammfassung names none). */
 function bgblOrder(cite: string | null): [number, number] | null {
   const m = /Nr\.\s*(\d+)\/(\d{4})\b/.exec(cite ?? '')
   return m ? [Number(m[2]), Number(m[1])] : null
