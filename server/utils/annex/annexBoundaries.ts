@@ -252,6 +252,12 @@ export function resolveBoundaries(candidates: readonly BoundaryCandidate[], arti
   }
   if (amending.length === 1) return { accepted, whole: amending[0]!, refusal: null }
   if (amending.length === 0) return { accepted, whole: articles.length === 1 ? articles[0]! : null, refusal: null }
+  // „Artikel 1 Änderung des Bundesgesetzes BGBl. I Nr. 82/2023 / Artikel 2
+  // Änderung des Gesundheitstelematikgesetzes 2012" (RIS 99C9F15D): the first
+  // changes a Novelle and has no § of its own to print, so an annex without a
+  // heading is the second's.
+  const laws = amending.filter((a) => !a.changesNovelle)
+  if (laws.length === 1) return { accepted, whole: laws[0]!, refusal: null }
   return {
     accepted,
     whole: null,

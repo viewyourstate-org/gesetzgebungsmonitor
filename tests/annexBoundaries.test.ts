@@ -73,6 +73,15 @@ describe('resolveBoundaries', () => {
 
   // One annex prints the draft's Artikel 3 and 4 the other way round. No rule
   // inside the annex can see that; the title can.
+  // RIS 99C9F15D: Artikel 1 changes a Novelle, which has no § to print.
+  it('gives an annex without headings to the one Artikel that changes a law, not a Novelle', () => {
+    const two = draft({ n: '1', title: 'Änderung des Bundesgesetzes BGBl. I Nr. 82/2023' }, { n: '2', title: 'Änderung des Gesundheitstelematikgesetzes 2012' })
+    expect(resolveBoundaries([], two).refusal).toContain('2 Gesetze')
+    const { whole, refusal } = resolveBoundaries([], [{ ...two[0]!, changesNovelle: true }, two[1]!])
+    expect(refusal).toBeNull()
+    expect(whole?.numeral).toBe('2')
+  })
+
   // RIS 7160382C: the annex prints the draft's Artikel 4 as its Artikel 3,
   // under the law's Langtitel. By number it was the Versicherungsvertragsgesetz.
   it('reads the Kurztitel a Langtitel closes with', () => {

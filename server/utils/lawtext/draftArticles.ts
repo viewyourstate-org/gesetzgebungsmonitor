@@ -106,6 +106,9 @@ function isTaggedClause(text: string): boolean {
  */
 const AMENDING_TITLE_RE = /^Änderung(?:en)?\s+(?:des|der)\s/
 
+/** „1. In Art. 2 Z 5 …", „Art. I Z 11d lautet:": an instruction whose place is an instruction. A law made of Artikel has an Absatz there. */
+const PLACE_IN_NOVELLE_RE = /^(?:\d+[a-z]*\.\s*)?(?:(?:In|Dem|Der|Nach)\s+)?Art(?:ikel|\.)\s*(?:\d+|[IVXL]+)\s+Z\s*\d/
+
 /** A qualifier printed where the law's name would be, and not a name. */
 const QUALIFIER_RE = /^\((?:Verfassungs|Grundsatz)bestimmung(?:en)?\)$/i
 
@@ -181,6 +184,12 @@ export interface DraftArticle {
    * where its wording is not that shape.
    */
   clause: ClauseName | null
+  /**
+   * The Artikel changes another Novelle, not a law: „In Art. 2 Z 5 entfällt …"
+   * addresses an instruction of BGBl. I Nr. 82/2023. The §§ it touches are
+   * those of the law that Novelle amends, so an annex prints none of its own.
+   */
+  changesNovelle?: true
 }
 
 export interface ClauseName {
@@ -309,6 +318,7 @@ export function draftArticles(blocks: readonly TextBlock[]): DraftArticle[] {
         continue
       }
       if (!seenNovao && current.number !== null && AMENDING_TITLE_RE.test(current.title ?? '')) current.amends = true
+      if (!seenNovao && PLACE_IN_NOVELLE_RE.test(b.text)) current.changesNovelle = true
       seenNovao = true
       continue
     }

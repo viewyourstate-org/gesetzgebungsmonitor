@@ -175,6 +175,21 @@ describe('draftArticles', () => {
     expect(amends).toMatchObject({ title: 'Änderung des Normverbrauchsabgabegesetzes', bgbl: null, clause: null })
   })
 
+  // RIS 99C9F15D changes two instructions of BGBl. I Nr. 82/2023 before it
+  // changes the GTelG 2012; the B-VG's „Art. 10 Abs. 1 Z 1" is law.
+  it('knows an Artikel that changes a Novelle by the place of its first instruction', () => {
+    const first = (instruction: string) => draftArticles([
+      { kind: 'article', text: 'Artikel 1' },
+      { kind: 'section', text: 'Änderung des Bundesgesetzes BGBl. I Nr. 82/2023' },
+      { kind: 'other', text: 'Das Bundesgesetz BGBl. I Nr. 82/2023 wird wie folgt geändert:' },
+      { kind: 'novao', text: instruction },
+    ])[0]!.changesNovelle
+    expect(first('1. In Art. 2 Z 5 entfällt die Wendung "und § 28 Abs. 2".')).toBe(true)
+    expect(first('Art. I Z 11d lautet:')).toBe(true)
+    expect(first('1. In Art. 10 Abs. 1 Z 1 entfällt das Wort "Bund".')).toBeUndefined()
+    expect(first('1. In § 2 Z 5 entfällt das Wort "Bund".')).toBeUndefined()
+  })
+
   it('does not read a qualifier as the law’s name', () => {
     const xml = doc(
       `<ueberschrift typ="g1">Artikel 1</ueberschrift><ueberschrift typ="g2">(Verfassungsbestimmung)</ueberschrift>` +
