@@ -1062,6 +1062,8 @@ describe('a § whose sign is lost, and a title over two lines', () => {
     expect(titled('Anwendung der §§ 134 bis 143 (Weitere besoldungsrechtliche Bestimmungen)')).toEqual(['(1) Text zwei.', 'Anwendung der §§ 134 bis 143 (Weitere besoldungsrechtliche Bestimmungen)'])
     // Behind a table of amounts (Salzburg LGBl. Nr. 6/2022, § 4).
     expect(titled('(2) Die Obergrenze beträgt: 2.400,1', 'Ermächtigung der Landesregierung zur Vornahme von Umschuldungen und vorzeitigen', 'Tilgungen')).toEqual(['(1) Text zwei. (2) Die Obergrenze beträgt: 2.400,1', 'Ermächtigung der Landesregierung zur Vornahme von Umschuldungen und vorzeitigen Tilgungen'])
+    // And behind one whose last cell is a dash (Salzburg 34442, § 2).
+    expect(titled('(2) Das Gehalt beträgt: 12 3935,1 - 5769,9 8329,2 -', 'Zulagen der Gemeindebeamtinnen und -beamten des Dienststandes', 'ab dem 1. Juli 2026')).toEqual(['(1) Text zwei. (2) Das Gehalt beträgt: 12 3935,1 - 5769,9 8329,2 -', 'Zulagen der Gemeindebeamtinnen und -beamten des Dienststandes ab dem 1. Juli 2026'])
     // Not the text above it, where no sentence ends, and not a page's foot.
     expect(titled('(2) Der Plan liegt auf (§ 13', 'Abs 5 AVG) und kann im Internet unter folgender Adresse eingesehen werden: salzburg.gv.at', 'Maßnahmen')[1]).toBe('Maßnahmen')
     expect(titled('J-EuropaschutzgebietsVO Entrische Kirche \\ 07.09.2006 10:16 \\ Verordnungen des Landes', 'Schutzbestimmungen')[1]).toBe('Schutzbestimmungen')

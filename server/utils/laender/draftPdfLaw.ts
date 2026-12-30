@@ -531,8 +531,8 @@ const TITLE_MEASURE = 110
 const NO_TITLE_RE = /^\p{Lu}\.\s|\s[/\\]\s/u
 const canBeTitleLine = (line: string): boolean =>
   line.length <= TITLE_MEASURE && !/[.;:]$/.test(line) && !AMOUNTS_RE.test(line) && !OPENS_RE.test(line) && !isDivision(line) && !NO_TITLE_RE.test(line)
-/** The end of a sentence, or of a table of amounts. */
-const TEXT_END_RE = /(?:[.;:€%]|\d,\d+)$/
+/** The end of a sentence, or of a table of amounts, whose last cell can be a dash: „12 3935,1 - 5769,9 8329,2 -". */
+const TEXT_END_RE = /(?:[.;:€%]|\d,\d+|[\d-]\s-)$/
 
 /** Whether a line of a title reads as wrapped onto the next: broken at a hyphen, a comma or a word in lower case, filling the measure, or the next going on in lower case or with a bracket. */
 const readsOn = (line: string, next: string): boolean =>
