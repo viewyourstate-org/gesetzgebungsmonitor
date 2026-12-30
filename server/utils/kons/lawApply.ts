@@ -3179,13 +3179,13 @@ function followingUnits(law: StandingLaw, target: NovaoAddress): LawNode[] | str
 }
 
 /** „3a" → [3, "a"], „c" → [0, "c"]: a designation in the order a law counts it, or null. */
-function designationOrder(id: string): [number, string] | null {
+export function designationOrder(id: string): [number, string] | null {
   const numbered = /^(\d+)([a-z]*)$/.exec(id)
   if (numbered) return [Number(numbered[1]), numbered[2]!]
   return /^[a-z]{1,2}$/.test(id) ? [0, id] : null
 }
 
-function compareOrder(a: readonly [number, string], b: readonly [number, string]): number {
+export function compareOrder(a: readonly [number, string], b: readonly [number, string]): number {
   return a[0] - b[0] || a[1].length - b[1].length || (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0)
 }
 

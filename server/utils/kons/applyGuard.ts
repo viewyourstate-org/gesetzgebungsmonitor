@@ -25,14 +25,15 @@
  * check is the ressort's own Textgegenüberstellung (`kons/tguOracle.ts`), where a
  * draft carries one. Together they decide what a gate may show as text.
  *
- * No signal: a gap in the Ziffern and Literae of a §. Of 612 shown §§ it would
- * have withdrawn 3 (by order) or 38 (by gap), all of them correct, and caught
- * nothing (21.11.2026).
+ * No signal: a gap in the Ziffern and Literae of a §, or an order that is
+ * wrong as such. Of 612 shown §§ they would have withdrawn 38 and 3, all of
+ * them correct, and caught nothing (21.11.2026). An order the ENGINE broke is
+ * one (`descents`, 30.12.2026).
  */
 import { diffTokens } from '../diff/wordDiff'
 import { lawTextNodes, plainText, type LawNode } from '../lawtext/konsTree'
 import type { ApplyResult, Instruction, StandingLaw } from './lawApply'
-import { addressedHalbsatz, addressedHalbsatzHost, addressedSentence, isLoneLine, phraseOccurrences, resolveTarget } from './lawApply'
+import { addressedHalbsatz, addressedHalbsatzHost, addressedSentence, compareOrder, designationOrder, isLoneLine, phraseOccurrences, resolveTarget } from './lawApply'
 import { punctuationTokens } from '../text/punctuationTokens'
 
 export type GuardFlag =
@@ -44,6 +45,8 @@ export type GuardFlag =
   | 'fuge'
   /** A node's text begins with what looks like an Absatz/Ziffer/Litera marker */
   | 'marker'
+  /** A unit stands behind one its number comes before, and neither the standing nor the new text had it so */
+  | 'reihenfolge'
   /** Words changed that no operand of any instruction contains */
   | 'unerklärt'
   /** The diff was too long to check — never a pass */
@@ -88,6 +91,33 @@ const ABBREV_PAIR = /^[bdisuvz]\.\s+(?:B|a|o|h|d|S|zw)\.(?=\s|$)/
 /** A node's text opens with what looks like an Absatz/Ziffer/Litera marker. */
 function startsWithMarker(text: string): boolean {
   return MARKER_START.test(text) && !ABBREV_PAIR.test(text)
+}
+
+/**
+ * How often a unit in these texts follows a sibling its number comes before.
+ *
+ * No other signal sees a unit at a wrong place: no word is missing or too
+ * many, and the annex prints a new unit alone, between two „…", so it
+ * confirms it anywhere (NLAV § 4 read 1, 5, 2, 3, 4). Of 8.634 Anweisungen of
+ * the current drafts rewritten to name the place beside, 109 were shown
+ * without this, 18 with it (30.12.2026). Counted against what the standing
+ * and the new text already carry, because a law may stand out of order
+ * (KommAustria-G § 35 reads (1h) before (1g)) and a list inside a Litera
+ * („aa)" before „b)") is kept as its siblings.
+ */
+function descents(nodes: readonly LawNode[]): number {
+  let count = 0
+  for (const level of ['abs', 'z', 'lit'] as const) {
+    const ids = nodes.filter((n) => n.level === level).map((n) => n.id)
+    for (let i = 1; i < ids.length; i++) if (precedes(ids[i]!, ids[i - 1]!)) count++
+  }
+  return nodes.reduce((sum, n) => sum + descents(n.children), count)
+}
+
+/** Whether a law counts `a` before `b` by either way it counts letters: „2z", „2za" and „2b", „2ba", „2c". */
+function precedes(a: string, b: string): boolean {
+  const [x, y] = [designationOrder(a), designationOrder(b)]
+  return !!x && !!y && compareOrder(x, y) < 0 && (x[0] !== y[0] || x[1] < y[1])
 }
 
 function multisetMinus(a: readonly string[], b: readonly string[]): string[] {
@@ -282,6 +312,10 @@ export function guardParagraph(
   // Leak: a marker left inside a node's text — the payload parser missed a level.
   const leaks = (n: LawNode): number => lawTextNodes(n).filter((x) => startsWithMarker(x.text)).length
   if (leaks(after) > (beforeTree ? leaks(beforeTree) : 0)) flags.add('marker')
+
+  // Order: a unit the engine put where its number does not belong.
+  const carried = touching.reduce((n, t) => n + descents(t.instruction.payload), 0)
+  if (descents([after]) > (beforeTree ? descents([beforeTree]) : 0) + carried) flags.add('reihenfolge')
 
   // Unexplained: words the engine changed that no operand names. Past the
   // matrix's ceiling too (`beyondCeiling`, 20.11.2026): a long § whose

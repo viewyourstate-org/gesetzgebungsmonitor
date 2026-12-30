@@ -46,6 +46,45 @@ describe('guardParagraph', () => {
     expect(r.plausible).toBe(false)
   })
 
+  describe('a unit where its number does not belong (30.12.2026)', () => {
+    const list = (): StandingLaw => ({ paragraphs: [para('6', 'Flächen', [{ text: 'Flächen sind:', ziffern: ['Wald;', 'Moor;', 'Wiese.'] }])] })
+
+    it('flags a new Ziffer the standing order did not leave there', () => {
+      // NLAV § 4 (04891AF5): the new Z 5 stood between Z 1 and Z 2, no word
+      // was missing or too many, and the annex, which prints it alone, confirmed.
+      const ops = instr('In § 6 Abs. 1 wird nach Z 3 folgende Z 4 eingefügt:', ['4. Heide;'])
+      expect(guard(list(), ops).flags).toEqual([])
+      const misplaced = guard(list(), ops, (after) => {
+        const z = after.children[0]!.children
+        z.splice(1, 0, z.pop()!)
+      })
+      expect(misplaced.flags).toEqual(['reihenfolge'])
+      expect(misplaced.plausible).toBe(false)
+    })
+
+    it('flags a new Absatz appended behind a higher one', () => {
+      const l: StandingLaw = { paragraphs: [para('6', 'Inkrafttreten', ['A.', 'B.', 'C.'])] }
+      l.paragraphs[0]!.children.reverse()
+      expect(guard(l, instr('Dem § 6 wird folgender Abs. 1a angefügt:', ['(1a) D.'])).flags).toEqual([])
+      l.paragraphs[0]!.children.reverse()
+      expect(guard(l, instr('In § 6 wird nach Abs. 3 folgender Abs. 1a eingefügt:', ['(1a) D.'])).flags).toEqual(['reihenfolge'])
+    })
+
+    it('leaves an order the standing text or the new text itself carries', () => {
+      const l = list()
+      const z = l.paragraphs[0]!.children[0]!.children
+      z.push(z.shift()!)
+      expect(guard(l, instr('In § 6 Abs. 1 Z 2 wird das Wort "Moor" durch das Wort "Sumpf" ersetzt.')).flags).toEqual([])
+      expect(guard(list(), instr('§ 6 Abs. 1 lautet:', ['(1) Flächen sind:', '1. Wald;', '3. Wiese;', '2. Moor.'])).flags).toEqual([])
+    })
+
+    it('reads „2ba" between „2b" and „2c", as it reads „z" in front of „za"', () => {
+      const l: StandingLaw = { paragraphs: [para('6', 'S', ['A.', 'B.', 'C.'])] }
+      ;['2a', '2b', '2c'].forEach((id, i) => Object.assign(l.paragraphs[0]!.children[i]!, { id, marker: `(${id})` }))
+      expect(guard(l, instr('In § 6 wird nach Abs. 2b folgender Abs. 2ba eingefügt:', ['(2ba) D.'])).flags).toEqual([])
+    })
+  })
+
   it('flags a text that changed far more than the operands weigh', () => {
     // The failure this catches: a sentence replacement that hit a fragment
     // and kept the rest — the § grew by hundreds of characters while the
