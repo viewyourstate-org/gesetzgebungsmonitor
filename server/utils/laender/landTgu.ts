@@ -1217,6 +1217,50 @@ function fromLastDivision(text: string): string {
   return marks.length > 1 ? text.slice(marks.at(-1)!.index).trim() : text
 }
 
+/** A heading line that opens with a division's designation: „2. Abschnitt Voraussetzungen … Einsatz des Einkommens". */
+const OPENS_DIVISION_RE = new RegExp(`^(?:${DIVISION_MARK_RE.source}|(?:Erste|Zweite|Dritte|Vierte|Fünfte|Sechste|Siebente|Achte|Neunte|Zehnte)[rs]\\s+(?:Teil|Abschnitt|Hauptstück|Unterabschnitt)\\b)`, 'iu')
+
+/** What RIS's record prints over the § but the § itself, „Einsatz des Einkommens"; '' where it prints nothing. */
+function risTitle(risText: string): string {
+  const text = /<ueberschrift typ="titel"[^>]*>\s*Text\s*<\/ueberschrift>([\s\S]*?)(?:<ueberschrift typ="titel"|$)/.exec(risText)?.[1] ?? ''
+  return [...text.matchAll(/<ueberschrift\b[^>]*>([\s\S]*?)<\/ueberschrift>|<absatz\b[^>]*\bhalign="c"[^>]*>\s*<b>([^<]*)<\/b>\s*<\/absatz>/g)]
+    .map((m) => (m[1] ?? m[2]!).replace(/<[^>]+>/g, ' ').trim())
+    .filter((t) => !/^(?:§|Art(?:ikel|\.))\s*\d/.test(t))
+    .join(' ')
+}
+
+/**
+ * A § without the heading of the division it opens (30.12.2026).
+ *
+ * The document prints „2. Abschnitt Voraussetzungen für Leistungen der
+ * Sozialunterstützung" over § 6 „Einsatz des Einkommens"; RIS's record of
+ * § 6 opens with the § title. With the division in front, the first words
+ * stood nowhere in RIS, and the § was withheld as „nicht wortgleich": 47 of
+ * the 81 §§ of Salzburg that RIS refused. Where the division ends and the
+ * title begins the line does not say; RIS's title does. Null, and the § is
+ * asked as it is printed, where the line opens with no division, does not
+ * end with RIS's title, or where the new text stands under another heading:
+ * then the draft changes the division, and leaving it out would hide that.
+ */
+export function withoutDivision(p: TguParagraph, risText: string): TguParagraph | null {
+  const [head, ...rest] = p.old
+  if (!head || !OPENS_DIVISION_RE.test(head)) return null
+  const letters = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
+  /** The line after the words that spell `start`; null where it begins otherwise. */
+  const after = (line: string, start: string): string | null => {
+    const words = line.split(/\s+/)
+    for (let n = 1; n <= words.length; n++) if (letters(words.slice(0, n).join('')) === start) return words.slice(n).join(' ')
+    return null
+  }
+  const title = letters(risTitle(risText))
+  if (!letters(head).endsWith(title)) return null
+  const division = letters(head).slice(0, letters(head).length - title.length)
+  const old = after(head, division)
+  const neu = p.neu.length ? after(p.neu[0]!, division) : ''
+  if (!division || old === null || neu === null) return null
+  return { ...p, old: [old, ...rest].filter(Boolean), neu: [neu, ...p.neu.slice(1)].filter(Boolean) }
+}
+
 /** „Anlage 2", „Anhang I", „Artikel 16", „Art. 5": a row the federal reader opened on something other than a §. */
 const OTHER_PARA_RE = /^(?:(?:Anlage|Anhang)\s+[\dIVXL]+[a-z]?|Art(?:ikel|\.)\s*(\d+[a-z]*))\.?$/
 /**

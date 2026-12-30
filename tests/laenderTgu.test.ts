@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { draftNameOf, isDraftTgu, kaerntenDated, readableLawName, tirolDated, wienTguStart } from '../server/utils/laender/landTguService'
 import { parseAnnexPdf, type AnnexItem, type AnnexPage } from '../server/utils/annex/annexPdf'
-import { amendedLawOf, amendedLawsOf, bareLawName, columnParagraphs, comparableWords, cutShort, risLawText, withMarkedOmissions, draftDeletes, joinLines, mergeParagraphs, onlyElided, onlyListed, packageArticles, renamedTo, renumberingsOf, replacementsOf, searchPhrase, shareInRis, STANDS_IN_RIS, standsInRis, strikesOmitted, tguLines, tguParagraphs, tguUnits, withHeadings, withRenumberings, type Renumbering, type TguLine, type TguPage, type TguParagraph } from '../server/utils/laender/landTgu'
+import { amendedLawOf, amendedLawsOf, bareLawName, columnParagraphs, comparableWords, cutShort, risLawText, withMarkedOmissions, draftDeletes, joinLines, mergeParagraphs, onlyElided, onlyListed, packageArticles, renamedTo, renumberingsOf, replacementsOf, searchPhrase, shareInRis, STANDS_IN_RIS, standsInRis, strikesOmitted, tguLines, tguParagraphs, tguUnits, withHeadings, withoutDivision, withRenumberings, type Renumbering, type TguLine, type TguPage, type TguParagraph } from '../server/utils/laender/landTgu'
 import { diffLawUnits } from '../server/utils/diff/lawDiff'
 import type { LawDiffSegment } from '../shared/types'
 
@@ -532,6 +532,30 @@ describe('shareInRis', () => {
     const body = 'Zur sachgemäßen Ausübung der Fischerei, des Fischens, zur Abwehr von Fischereischäden und im Rahmen notwendiger wiederkehrender Fischbestandsuntersuchungen nach ART 5 und 8 oder eines Maßnahmenprogramms der Wasserrahmenrichtlinie sind der Bewirtschafter eines Fischwassers, dessen Mitarbeiter, die Fischereiausübungsberechtigten, die Fischereischutzorgane sowie die von der Behörde beauftragten Sachverständigen berechtigt, Grundstücke zu betreten und zu benützen, soweit dies unbedingt erforderlich ist.'
     // Taken out of RIS's text alone, the article's two words cost the § its place in the law (0,97).
     expect(shareInRis(`Benutzung von Grundstücken ${body.replace('ART', 'Art')}`, `<nutzdaten>Benutzung von Grundstücken § 13 ${body.replace('ART', 'Art.')}</nutzdaten>`)).toBeGreaterThanOrEqual(STANDS_IN_RIS)
+  })
+})
+
+describe('withoutDivision — the heading of a division over its first § (Salzburg 31780, 30.12.2026)', () => {
+  const ris = (title: string) => `<ueberschrift typ="titel" halign="j">Text</ueberschrift>${title}<ueberschrift typ="para" ct="text" halign="c">§ 6</ueberschrift><absatz typ="abs" ct="text" halign="j">(1) Das Einkommen ist zu berücksichtigen.</absatz><ueberschrift typ="titel" halign="j">Im RIS seit</ueberschrift>`
+  const TITLE = '<ueberschrift typ="para" ct="text" halign="c">Einsatz des<br />Einkommens</ueberschrift>'
+  const DIVISION = '2. Abschnitt Voraussetzungen für Leistungen'
+  const p = (old: string[], neu: string[]): TguParagraph => ({ law: null, number: '6', old, neu, changed: true })
+  const text = '(1) Das Einkommen ist zu berücksichtigen.'
+
+  it('takes it off both columns, where RIS says the § title begins — a title the draft changes stays changed', () => {
+    expect(withoutDivision(p([`${DIVISION} Einsatz des Einkommens`, text], [`${DIVISION} Einsatz der Mittel`, text]), ris(TITLE))).toMatchObject({ old: ['Einsatz des Einkommens', text], neu: ['Einsatz der Mittel', text] })
+  })
+
+  it('leaves no heading where the § has none, and takes it off a § that is repealed', () => {
+    expect(withoutDivision(p([DIVISION, text], [DIVISION, text]), ris(''))).toMatchObject({ old: [text], neu: [text] })
+    expect(withoutDivision(p(['Drittes Hauptstück Organe', text], []), ris(''))).toMatchObject({ old: [text], neu: [] })
+  })
+
+  it('takes nothing off where the draft changes the division, the title is not RIS\'s, or no division stands there', () => {
+    expect(withoutDivision(p([`${DIVISION} Einsatz des Einkommens`, text], ['2. Abschnitt Bedingungen Einsatz des Einkommens', text]), ris(TITLE))).toBeNull()
+    expect(withoutDivision(p([`${DIVISION} Einsatz des Vermögens`, text], [`${DIVISION} Einsatz des Vermögens`, text]), ris(TITLE))).toBeNull()
+    expect(withoutDivision(p(['zu gewähren. Einsatz des Einkommens', text], ['zu gewähren. Einsatz des Einkommens', text]), ris(TITLE))).toBeNull()
+    expect(withoutDivision(p(['Einsatz des Einkommens', text], ['Einsatz des Einkommens', text]), ris(TITLE))).toBeNull()
   })
 })
 

@@ -41,7 +41,7 @@ import { safeExternalUrl } from '#shared/utils/safeExternalUrl'
 import { formatDateDe } from '#shared/utils/format'
 import { diffLawUnits, summarizeDiff } from '../diff/lawDiff'
 import { lawInForce, paragraphByPhrase, paragraphText } from './landKons'
-import { amendedLawsOf, bareLawName, columnParagraphs, cutShort, draftDeletes, joinLines, mergeParagraphs, onlyElided, onlyListed, packageArticles, paraId, renamedTo, renumberingsOf, replacementsOf, tguParagraphKey, searchPhrase, standsInRis, strikesOmitted, tguLines, tguParagraphs, tguUnits, withDocumentMarks, withHeadings, withRenumberings, type ColumnRow, type TguParagraph, type TguReading } from './landTgu'
+import { amendedLawsOf, bareLawName, columnParagraphs, cutShort, draftDeletes, joinLines, mergeParagraphs, onlyElided, onlyListed, packageArticles, paraId, renamedTo, renumberingsOf, replacementsOf, tguParagraphKey, searchPhrase, standsInRis, strikesOmitted, tguLines, tguParagraphs, tguUnits, withDocumentMarks, withHeadings, withoutDivision, withRenumberings, type ColumnRow, type TguParagraph, type TguReading } from './landTgu'
 import { withoutStampRuns } from './texts/signatureStamp'
 import { draftSource, isMailTitle, landPdfBytes, pagesOfBytes, type PagesReader } from './texts/read'
 import { lawBlocksFromPdfPages } from './draftPdfLaw'
@@ -613,7 +613,9 @@ export async function compareTgu(land: LandCode, detail: LandDraftDetail, draftP
   if (!read) return whole(unavailable(gapDe('outOfScope', 'Textgegenüberstellungen in der Form dieses Landes. Die des Entwurfs steht unter den Dokumenten.')))
   const got = await read(detail, draftPagesOf, bytesOf)
   if (typeof got === 'string') return whole(unavailable(got))
-  const { paragraphs, fromDocument, date } = got
+  const { fromDocument, date } = got
+  // A copy: a § that RIS confirms without its division's heading goes on without it (`confirm`).
+  const paragraphs = [...got.paragraphs]
   const toDocument = { label: `${LAW_LABEL[land]}, Fassung vom ${formatDateDe(date)} (Abgleich)`, url: null, publisher: 'RIS' }
   // Beside the §§, in every answer (26.10.2026): instructions that reach §§
   // they do not name, said per law, and pages the reader did not read.
@@ -672,6 +674,12 @@ export async function compareTgu(land: LandCode, detail: LandDraftDetail, draftP
    * nothing but „(1) bis (4) …" — are left for the second pass.
    */
   const besideIt = (law: string, own: string | null) => own !== null && bareLawName(law) !== bareLawName(own) && laws.some((l) => l !== own && bareLawName(l) === bareLawName(law))
+  /** Whether RIS's text confirms the §, as it is printed or without the heading of the division it opens (`withoutDivision`). */
+  const confirm = (i: number, text: string): boolean => {
+    const as = [paragraphs[i]!, withoutDivision(paragraphs[i]!, text)].find((q) => q !== null && standsInRis(joinLines(q.old), text, bare))
+    if (as) paragraphs[i] = as
+    return !!as
+  }
   const attribute = async (p: TguParagraph, i: number): Promise<string | null | 'later'> => {
     if (p.unread) return null
     // Nothing to show and nothing to check: taken for a new §, it was shown
@@ -701,7 +709,7 @@ export async function compareTgu(land: LandCode, detail: LandDraftDetail, draftP
     })
     /** The law, where the § is printed whole; null and „nicht sicher gelesen" where it is printed unchanged and cut short (`cutShort`). */
     const printedWhole = (law: string, text: string): string | null => {
-      if (!cutShort(p, text, bare)) return law
+      if (!cutShort(paragraphs[i]!, text, bare)) return law
       why[i] = 'unsure'
       return null
     }
@@ -713,7 +721,7 @@ export async function compareTgu(land: LandCode, detail: LandDraftDetail, draftP
       if (paras === null) unchecked = true
       const risUrl = paras?.get(origin)
       const text = risUrl ? await risText(risUrl) : null
-      if (text !== null && standsInRis(old, text, bare)) return printedWhole(law, text)
+      if (text !== null && confirm(i, text)) return printedWhole(law, text)
     }
     // Not under any name the draft uses: by its own words (`paragraphByPhrase`).
     const phrase = searchPhrase(old, bare)
@@ -724,7 +732,7 @@ export async function compareTgu(land: LandCode, detail: LandDraftDetail, draftP
         })
       : null
     const text = hit?.law && !besideIt(hit.law, p.law) ? await risText(hit.url) : null
-    if (hit?.law && text !== null && standsInRis(old, text, bare)) return printedWhole(hit.law, text)
+    if (hit?.law && text !== null && confirm(i, text)) return printedWhole(hit.law, text)
     if (unchecked) why[i] = 'unchecked'
     return null
   }
@@ -747,9 +755,9 @@ export async function compareTgu(land: LandCode, detail: LandDraftDetail, draftP
         const risUrl = paras?.get(p.from ?? p.number)
         const text = risUrl ? await paragraphText(risUrl).catch(failed(null)) : null
         if (risUrl && text === null) why[i] = 'unchecked'
-        if (text !== null && standsInRis(joinLines(p.old), text, bare)) {
+        if (text !== null && confirm(i, text)) {
           // Printed unchanged and cut short: not shown (`cutShort`), as in the first pass.
-          if (cutShort(p, text, bare)) {
+          if (cutShort(paragraphs[i]!, text, bare)) {
             why[i] = 'unsure'
             return null
           }

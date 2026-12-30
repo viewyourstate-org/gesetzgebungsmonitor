@@ -104,6 +104,15 @@ describe('compareTgu — every § not shown, with why (25.10.2026)', () => {
     expect(reasonsOf(r)).toEqual({ '§5': 'standing', '§6': 'standing', '§9': 'elided' })
   })
 
+  it('holds a § against RIS without the heading of the division it opens, which RIS files with no § (Salzburg 31780 § 6, 30.12.2026)', async () => {
+    paragraphText.mockResolvedValue(ris('<ueberschrift typ="para" ct="text" halign="c">Begriffe</ueberschrift><ueberschrift typ="para" ct="text" halign="c">§ 5</ueberschrift>(1) Begriffe sind in diesem Gesetz so zu verstehen, wie sie hier stehen.'))
+    const p = (text: string) => ({ old: ['2. Abschnitt Allgemeine Bestimmungen Begriffe', text], neu: ['2. Abschnitt Allgemeine Bestimmungen Begriffe', '(1) Begriffe sind neu zu verstehen.'] })
+    ktnTguParagraphs.mockReturnValue([para('5', p('(1) Begriffe sind in diesem Gesetz so zu verstehen, wie sie hier stehen.'))])
+    expect((await compareTgu('ktn', detail())).value.units).toMatchObject([{ id: '§5', change: 'changed', heading: 'Begriffe', fromText: '(1) Begriffe sind in diesem Gesetz so zu verstehen, wie sie hier stehen.' }])
+    ktnTguParagraphs.mockReturnValue([para('5', p('(1) Begriffe sind in diesem Gesetz ganz anders zu verstehen, als sie hier stehen.'))])
+    expect(reasonsOf((await compareTgu('ktn', detail())).value)).toEqual({ '§5': 'standing' })
+  })
+
   it('names a § without new text whose repeal the draft does not state as such, not as refused by RIS', async () => {
     ktnTguParagraphs.mockReturnValue([para('5', { old: [TEXT_5] }), para('6', { old: ['Pflichten (1) Jede Person hat die Pflichten nach diesem Gesetz zu erfüllen.'], neu: ['Pflichten (1) Neu.'] })])
     const r = (await compareTgu('ktn', detail())).value
