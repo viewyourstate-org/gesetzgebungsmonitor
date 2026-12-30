@@ -11,7 +11,8 @@
 # no longer separates (`scripts/ci/routeCalibration.ts`), closing it once it
 # does again.
 #
-# Parliament's own API only, four requests at a time. The Gesetzestexte are
+# Parliament's own API, four requests at a time, and RIS for the drafts
+# Parliament has as a PDF alone (30.12.2026). The Gesetzestexte are
 # carried across the weeks in the cache, so a week reads what is new. The
 # lists and the detail records are fetched fresh every week (05.12.2026): a
 # stale list is how the September table missed every autumn Antrag, and a

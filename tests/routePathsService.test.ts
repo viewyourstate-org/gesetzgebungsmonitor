@@ -34,6 +34,8 @@ const state = {
   recordOf: {} as Record<string, Record<string, unknown>>,
   slowRecords: new Set<string>(),
   goneRecords: new Set<string>(),
+  /** RIS's XML by draft number, as the period's RIS map names it. */
+  risXml: {} as Record<number, string>,
 }
 
 /** The record of 610 d.B. XXVIII as Parliament answered on 05.12.2026, without its Verlauf and names. */
@@ -62,6 +64,9 @@ vi.mock('../server/utils/parliament/drafts', () => ({
 vi.mock('../server/utils/ris/bgblService', () => ({
   getBgblTeil1Year: vi.fn(async (year: number) => (year === 2026 ? state.records : [])),
 }))
+vi.mock('../server/utils/ris/begutCorpus', () => ({
+  getRisMapForGp: vi.fn(async () => ({ rows: Object.entries(state.risXml).map(([inr, xml]) => ({ inr: Number(inr), risDocument: { html: null, xml, pdf: null } })) })),
+}))
 vi.mock('../server/utils/upstream/fetchDocument', () => ({
   fetchDocument: vi.fn(async (url: string) => {
     const key = url.replace(/^.*\/(\w+)\.html$/, '$1')
@@ -88,6 +93,7 @@ beforeEach(() => {
   state.recordOf = {}
   state.slowRecords = new Set()
   state.goneRecords = new Set()
+  state.risXml = {}
   state.antraege = []
   state.records = [law('BGBl. I Nr. 108/2026', '2026-11-20', { ausschussberichte: [684] })]
 })
@@ -105,6 +111,35 @@ describe('the motion routes of a period', () => {
     expect(r.paths[129]).toMatchObject({ route: 'ausschussantrag', motion: { citation: '684 d.B.', bgblNumber: 'Bundesgesetzblatt I Nr. 108/2026' } })
     // The table stays the floor.
     expect(r.paths[123]?.motion.citation).toBe('1162/A')
+  })
+
+  /* 123/ME XXVII and 1695/A are one text, and the page said „ohne
+   * Regierungsvorlage": Parliament has the draft as a PDF alone, as it has
+   * a fifth of them, and such a draft was held against no motion. */
+  describe('a draft Parliament has as a PDF alone', () => {
+    const pdfOnly = { documents: [{ title: 'Gesetzestext', documents: [{ type: 'PDF', link: '/ME129.pdf' }] }] }
+
+    it('is read from RIS and says so', async () => {
+      state.recordOf = { ME129: pdfOnly }
+      state.risXml = { 129: 'https://www.ris.bka.gv.at/ME129.html' }
+      const r = await getRoutePaths('XXVIII')
+      expect(r.checkedThrough).toBeNull()
+      expect(r.paths[129]).toMatchObject({ motion: { citation: '684 d.B.' }, draftSource: 'ris' })
+      expect(r.unreadable.drafts.size).toBe(0)
+    })
+
+    it('is named as unreadable where RIS has no XML of it either', async () => {
+      state.recordOf = { ME129: pdfOnly }
+      const r = await getRoutePaths('XXVIII')
+      expect(r.checkedThrough).toBeNull()
+      expect(r.paths[129]).toBeUndefined()
+      expect([...r.unreadable.drafts]).toEqual([129])
+    })
+
+    it('names no source where Parliament’s own HTML was read', async () => {
+      state.risXml = { 129: 'https://www.ris.bka.gv.at/ME5.html' }
+      expect((await getRoutePaths('XXVIII')).paths[129]).not.toHaveProperty('draftSource')
+    })
   })
 
   it('is not whole where RIS names a motion Parliament’s cached list does not hold yet', async () => {

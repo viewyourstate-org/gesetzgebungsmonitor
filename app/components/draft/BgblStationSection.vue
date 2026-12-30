@@ -6,7 +6,7 @@ import type { Fact } from '~/components/ui/FactList.vue'
 import { bgblEliUrl, bgblLinkSetAsideDe, bgblShortDe, citeLineDe } from '#shared/utils/citations'
 import { formatDateDe } from '#shared/utils/format'
 import { fassungFacts, fassungSources } from '~/utils/geltendeFassung'
-import { parliamentDocumentSource } from '#shared/utils/provenance'
+import { documentSource, parliamentDocumentSource } from '#shared/utils/provenance'
 
 /**
  * „Im Bundesgesetzblatt" of the draft page (04.10.2026, out of the page).
@@ -98,7 +98,7 @@ const facts = computed<Fact[]>(() => [{ key: 'kundmachung', title: 'Kundgemacht'
  * as the line under „Die Regierungsvorlage" names them. */
 const credits = computed(() => [
   ...fassungSources(fassung.value),
-  ...(props.pairing ? [parliamentDocumentSource('Gesetzestext des Entwurfs', 'me'), parliamentDocumentSource('Gesetzestext des Antrags', 'antrag')] : []),
+  ...(props.pairing ? [documentSource('Gesetzestext des Entwurfs', 'me', props.pairing.path.draftSource ?? 'parlament'), parliamentDocumentSource('Gesetzestext des Antrags', 'antrag')] : []),
 ])
 
 function bgblCite(number: string | null, risUrl: string | null): string | null {

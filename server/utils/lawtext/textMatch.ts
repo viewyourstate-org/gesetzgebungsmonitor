@@ -72,6 +72,21 @@ export function plainLawText(html: string): string {
     .trim()
 }
 
+/**
+ * RIS's XML of a Gesetzestext as the same plain text. Parliament's HTML
+ * writes every letter beyond ASCII as an entity, which `plainLawText`
+ * removes; the XML holds the letter itself, so it is removed here, and the
+ * running head and foot of the pages with it. Read so, a draft that both
+ * publish is one text (measured 30.12.2026, GP XXVI–XXVIII, 554 drafts: the
+ * median pair shares every shingle; one falls below 0,95, 144/ME XXVII,
+ * where RIS has the Erläuterungen in the Gesetzestext's place).
+ */
+export function plainRisLawText(xml: string): string {
+  return plainLawText(String(xml)
+    .replace(/<(kzinhalt|fzinhalt|layoutdaten)\b[^>]*(?<!\/)>[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/[^\x20-\x7e]/g, ' '))
+}
+
 /* THE FRAME OF AN AMENDMENT (05.12.2026). Every Novelle to a law opens with
  * the same words: its own title („Bundesgesetz, mit dem das … geändert
  * wird"), „Der Nationalrat hat beschlossen", and per Artikel the law's full
@@ -228,16 +243,29 @@ export function sharesOf(a: Uint32Array, b: Uint32Array): { aInB: number; bInA: 
   return { aInB: n / a.length, bInA: n / b.length }
 }
 
+type DocumentGroups = readonly { title?: string | null; documents?: readonly { type?: string | null; link?: string | null }[] | null }[] | null | undefined
+
 /**
- * The link to a Gegenstand's Gesetzestext as HTML. Draft, Antrag, Vorlage
+ * The files of a Gegenstand's Gesetzestext. Draft, Antrag, Vorlage
  * and committee report all carry a group of that name (on a motion
  * „Gesetzestext (Arbeitsdokument ParlDion)"); Erläuterungen and
  * Textgegenüberstellung stay out, being of different length on the two
- * sides. Null where there is none.
+ * sides. Empty where there is none.
  */
-export function gesetzestextLink(groups: readonly { title?: string | null; documents?: readonly { type?: string | null; link?: string | null }[] | null }[] | null | undefined): string | null {
+function gesetzestextFiles(groups: DocumentGroups) {
   const all = groups ?? []
   const preferred = all.find((g) => /^Gesetzestext/i.test(String(g?.title ?? '')))
   const group = preferred ?? all.find((g) => /Initiativantrag|Entwurf|Vorlage/i.test(String(g?.title ?? '')))
-  return (group?.documents ?? []).find((d) => d?.type === 'HTML')?.link ?? null
+  return group?.documents ?? []
+}
+
+/** The link to a Gegenstand's Gesetzestext as HTML. Null where there is none. */
+export function gesetzestextLink(groups: DocumentGroups): string | null {
+  return gesetzestextFiles(groups).find((d) => d?.type === 'HTML')?.link ?? null
+}
+
+/** Is the Gesetzestext published, and in no form this module reads? A fifth of a period's drafts are a PDF alone at Parliament. */
+export function gesetzestextIsPdfOnly(groups: DocumentGroups): boolean {
+  const files = gesetzestextFiles(groups)
+  return files.length > 0 && !gesetzestextLink(groups)
 }

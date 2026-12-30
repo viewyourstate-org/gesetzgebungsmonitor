@@ -12,7 +12,7 @@ import {
 } from '~/utils/outcomes'
 import { CHECK_DE, checkLinkDe } from '#shared/utils/bedingungen'
 import { draftPath } from '#shared/utils/procedureRoot'
-import { parliamentDocumentSource } from '#shared/utils/provenance'
+import { documentSource, parliamentDocumentSource } from '#shared/utils/provenance'
 import { PARLIAMENT_HISTORY_SOURCES } from '~/utils/spine'
 import { TERMS } from '~/utils/terms'
 import { blgNrDe, citeLineDe } from '#shared/utils/citations'
@@ -119,7 +119,7 @@ const sources = computed(() =>
   props.view.named || props.view.takenUp?.own
     ? [...PARLIAMENT_HISTORY_SOURCES, parliamentDocumentSource('Erläuterungen', 'rv')]
     : props.view.viaMotion
-      ? [...PARLIAMENT_HISTORY_SOURCES, parliamentDocumentSource('Gesetzestext des Entwurfs', 'me'), parliamentDocumentSource('Gesetzestext des Antrags', 'antrag')]
+      ? [...PARLIAMENT_HISTORY_SOURCES, documentSource('Gesetzestext des Entwurfs', 'me', props.draft.motionPath?.draftSource ?? 'parlament'), parliamentDocumentSource('Gesetzestext des Antrags', 'antrag')]
       : PARLIAMENT_HISTORY_SOURCES,
 )
 </script>

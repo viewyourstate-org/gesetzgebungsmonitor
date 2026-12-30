@@ -48,6 +48,8 @@ export interface RouteDraft {
   deadline: string | null
   /** The draft's record names a Regierungsvorlage: it competes for a motion, and is the route of none. */
   hasVorlage: boolean
+  /** Its text was read from RIS, Parliament having it as a PDF alone. */
+  fromRis?: boolean
   /** Without the formulae: what the shares count. */
   shingles: Uint32Array
   /** With them: where a motion's passage is looked up (`longestSharedPassage`). */
@@ -101,6 +103,7 @@ export function matchRoutes(drafts: readonly RouteDraft[], motions: readonly Rou
         motionShare: round2(c.motionShare),
         duringFrist: c.draft.deadline !== null && m.einlangen <= c.draft.deadline,
         ...(m.route === 'ausschussantrag' ? { route: 'ausschussantrag' as const } : {}),
+        ...(c.draft.fromRis ? { draftSource: 'ris' as const } : {}),
       }
       // Two motions on one draft: the one that carries more of it is the
       // route, the other one carries a part of a consulted text.

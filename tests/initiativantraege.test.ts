@@ -309,9 +309,9 @@ describe('an Antrag that carries a consulted draft’s text (decision 9)', () =>
     expect(credits.items).toContain('Ministerialentwürfe über den Wortlaut zugeordnet, das Parlament verweist nicht darauf')
     // The method behind the credit says how much of each draft stands in the motion.
     expect(credits.methods).toContain('antrag-zuordnung')
-    expect(carriedSharesDe(carriedDraftsDe(antragDetail('XXVI', 970))!.view.shares)).toMatch(/^Von 155\/ME stehen \d+\s%, von 158\/ME \d+\s% und von 159\/ME \d+\s% des Entwurfstexts wörtlich im Antrag\.$/)
+    expect(carriedSharesDe(carriedDraftsDe(antragDetail('XXVI', 970))!.view.shares)).toMatch(/^Von 155\/ME stehen \d+\s%, von 157\/ME \d+\s%, von 158\/ME \d+\s% und von 159\/ME \d+\s% des Entwurfstexts wörtlich im Antrag\.$/)
     expect(carriedSharesDe(carriedDraftsDe(antragDetail('XXVII', 2173))!.view.shares)).toMatch(/^\d+\s% des Entwurfstexts stehen wörtlich im Antrag\.$/)
-    expect(row(antragDetail('XXVI', 970))).toBe('Dieser Antrag enthält die Texte der Ministerialentwürfe 155/ME, 158/ME und 159/ME, die begutachtet wurden.')
+    expect(row(antragDetail('XXVI', 970))).toBe('Dieser Antrag enthält die Texte der Ministerialentwürfe 155/ME, 157/ME, 158/ME und 159/ME, die begutachtet wurden.')
   })
   it('says of drafts carried whole and of drafts carried in part each its own sentence, so a part never weakens the whole', () => {
     const d = antragDetail('XXVII', 2586)

@@ -57,6 +57,8 @@ export interface MeAntragHit {
   meStart: string | null
   meFrist: string | null
   meBecameRv: boolean
+  /** The draft's text was read from RIS, Parliament having it as a PDF alone (30.12.2026). Absent: Parliament's HTML. */
+  meFromRis?: true
   /** Containment of the shorter text in the longer one, 0…1. */
   score: number
   jaccard: number
@@ -73,7 +75,7 @@ export interface MeAntragHit {
    * from the drafts before it (05.12.2026, `carriedDrafts` in
    * `server/utils/parliament/routeMatch.ts`). Absent where it carries one.
    */
-  alsoCarries?: Pick<MeAntragHit, 'meInr' | 'meTitle' | 'meStart' | 'meFrist' | 'meBecameRv' | 'score' | 'jaccard' | 'passage' | 'fristOffen'>[]
+  alsoCarries?: Pick<MeAntragHit, 'meInr' | 'meTitle' | 'meStart' | 'meFrist' | 'meBecameRv' | 'meFromRis' | 'score' | 'jaccard' | 'passage' | 'fristOffen'>[]
 }
 
 export interface MeAntragReport {

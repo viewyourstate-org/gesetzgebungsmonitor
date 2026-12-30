@@ -433,6 +433,11 @@ export interface MotionPath {
    * Absent: an Initiativantrag, as every row of the measured table.
    */
   route?: 'ausschussantrag'
+  /**
+   * Where the draft's Gesetzestext was read for the match: RIS, for a draft
+   * Parliament publishes as a PDF alone. Absent: Parliament's HTML.
+   */
+  draftSource?: 'ris'
 }
 
 /**

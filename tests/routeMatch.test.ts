@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FLOOR_SHARE, SHARED_PASSAGE, gesetzestextLink, longestSharedPassage, plainLawText, sharedShingles, sharesOf, shingleSequence, shinglesOf, withoutAmendmentFrame } from '../server/utils/lawtext/textMatch'
+import { FLOOR_SHARE, SHARED_PASSAGE, gesetzestextIsPdfOnly, gesetzestextLink, longestSharedPassage, plainLawText, plainRisLawText, sharedShingles, sharesOf, shingleSequence, shinglesOf, withoutAmendmentFrame } from '../server/utils/lawtext/textMatch'
 import { matchRoutes, type RouteDraft, type RouteMotion } from '../server/utils/parliament/routeMatch'
 import { antragRouteCitation, committeeRouteCitation, draftTookAntragRoute, routeWordDe } from '../shared/utils/motionPath'
 import type { MotionPath } from '../shared/types'
@@ -28,6 +28,15 @@ describe('the wording measure (textMatch)', () => {
   it('reads a Gesetzestext as words, Paragraph signs and numbers', () => {
     expect(plainLawText('<p>§&nbsp;5 Abs.&#160;1 lautet:</p><script>x()</script> „Förderung“ 2026')).toBe('§ 5 abs 1 lautet förderung 2026')
   })
+  /* 123/ME XXVII, as RIS and as Parliament's HTML write it. */
+  it('reads RIS’s XML as the words Parliament’s HTML of the same draft gives', () => {
+    const html = '<p>Bundesgesetz, mit dem das Apothekerkammergesetz 2001 ge&auml;ndert wird</p><p>&sect; 2 entf&auml;llt.</p>'
+    const xml = '<risdok><kzinhalt typ="p"><absatz typ="kz"><feld code="PAGE">1</feld> von <feld code="NUMPAGES">1</feld></absatz></kzinhalt>' +
+      '<ueberschrift typ="titel">Bundesgesetz, mit dem das Apothekerkammergesetz 2001 geändert wird</ueberschrift><fzinhalt typ="p"/>' +
+      '<absatz>§ 2 entfällt.</absatz><fzinhalt typ="p"><absatz>www.ris.bka.gv.at</absatz></fzinhalt><layoutdaten paperf="7" /></risdok>'
+    expect(plainRisLawText(xml)).toBe('bundesgesetz mit dem das apothekerkammergesetz 2001 ge ndert wird 2 entf llt')
+    expect(plainRisLawText(xml)).toBe(plainLawText(html))
+  })
   it('counts shared runs of five words both ways', () => {
     const a = shingles(words(0, 100))
     const b = shingles(words(50, 100))
@@ -48,6 +57,13 @@ describe('the wording measure (textMatch)', () => {
       { title: 'Gesetzestext (Arbeitsdokument ParlDion)', documents: [{ type: 'PDF', link: '/g.pdf' }, { type: 'HTML', link: '/g.html' }] },
     ])).toBe('/g.html')
     expect(gesetzestextLink([{ title: 'Erläuterungen', documents: [{ type: 'HTML', link: '/e.html' }] }])).toBeNull()
+  })
+  it('tells a Gesetzestext that is a PDF alone from one that is not there', () => {
+    const files = (...types: string[]) => [{ title: 'Gesetzestext', documents: types.map((type) => ({ type, link: `/g.${type}` })) }]
+    expect(gesetzestextIsPdfOnly(files('PDF'))).toBe(true)
+    expect(gesetzestextIsPdfOnly(files('PDF', 'HTML'))).toBe(false)
+    expect(gesetzestextIsPdfOnly(files())).toBe(false)
+    expect(gesetzestextIsPdfOnly([{ title: 'Erläuterungen', documents: [{ type: 'PDF', link: '/e.pdf' }] }])).toBe(false)
   })
 })
 

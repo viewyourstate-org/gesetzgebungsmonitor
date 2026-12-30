@@ -95,7 +95,7 @@ for (const gp of gps) {
    * 05.12.2026). A draft two motions carry gets the one that carries more of
    * it, and the other is a doubt, as on the server (`matchRoutes`). */
   const byDraft = new Map<string, { motion: number; draftShare: number; row: string }>()
-  const carried = report.hits.flatMap((h) => [h, ...(h.alsoCarries ?? []).map((x) => ({ ...h, ...x, strong: true }))])
+  const carried = report.hits.flatMap((h) => [h, ...(h.alsoCarries ?? []).map((x) => ({ ...h, meFromRis: undefined, ...x, strong: true }))])
   for (const h of carried) {
     if (!h.strong || h.meBecameRv) continue
     const wa = await words(join(cacheDir, gp, 'text', `A-${h.inr}.txt`))
@@ -111,7 +111,7 @@ for (const gp of gps) {
     const row =
       `    ${h.meInr}: { motion: { citation: ${lit(h.citation)}, inr: ${h.inr}, title: ${lit(h.title)}, ` +
       `einlangen: '${h.einlangen}', bgblNumber: 'Bundesgesetzblatt I Nr. ${bgbl[1]}/${bgbl[2]}' }, ` +
-      `draftShare: ${draftShare}, motionShare: ${motionShare}, duringFrist: ${h.fristOffen} },`
+      `draftShare: ${draftShare}, motionShare: ${motionShare}, duringFrist: ${h.fristOffen}${h.meFromRis ? ", draftSource: 'ris'" : ''} },`
     const held = byDraft.get(h.meInr)
     if (held && held.draftShare >= draftShare) {
       weak.add(Number(h.inr))

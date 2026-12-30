@@ -15,7 +15,7 @@
  * ONCE PER REQUEST, NOT CACHED. Each endpoint resolves the motion once
  * (`readDraftLawStationPair`) and hands it to the comparison, the § names
  * and their cache keys. A cache of its own would add a key and a TTL for
- * what is three cached reads already — the routes (`route-paths-v3`, with
+ * what is three cached reads already — the routes (`route-paths-v4`, with
  * stale serving), list 81 and the draft's record (leaf caches) —, and the
  * last two are asked only for a draft the routes name.
  */

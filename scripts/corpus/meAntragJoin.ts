@@ -54,9 +54,12 @@ import { join } from 'node:path'
 import { PARLIAMENT as BASE, getJson, getText } from '../lib/http'
 import { cachedJson } from '../lib/diskCache'
 import { pool } from '../lib/async'
+import { fetchRisBegutCorpus, type RisCorpus } from '../lib/corpus'
 import type { MeAntragHit, SkippedReport, SkippedRow } from '../lib/skippedReport'
-import { FLOOR_SHARE, MIN_JUDGED_SHINGLES, SHARED_PASSAGE, SHINGLE, STRONG_SHARE, gesetzestextLink as linkOfGroups, lawTextShingles, longestSharedPassage, plainLawText as plainText, sharedShingles, type LawTextShingles } from '../../server/utils/lawtext/textMatch'
+import { FLOOR_SHARE, MIN_JUDGED_SHINGLES, SHARED_PASSAGE, SHINGLE, STRONG_SHARE, gesetzestextIsPdfOnly, gesetzestextLink as linkOfGroups, lawTextShingles, longestSharedPassage, plainLawText as plainText, plainRisLawText, sharedShingles, type LawTextShingles } from '../../server/utils/lawtext/textMatch'
+import { mapDraftRow } from '../../server/utils/parliament/list81'
 import { candidatesOf, carriedDrafts, type RouteDraft, type RouteMotion } from '../../server/utils/parliament/routeMatch'
+import { dedupeMeRows, joinRisToMe, toMeListRows } from '../../server/utils/ris/risJoin'
 
 const SCRIPT = 'corpus/meAntragJoin'
 const CONCURRENCY = 4
@@ -166,6 +169,25 @@ function gesetzestextLink(detail: Detail): string | null {
   return linkOfGroups(detail?.content?.documents)
 }
 
+/* A draft Parliament has as a PDF alone is read from RIS's XML, as the
+ * server reads it (`shinglesOfDraft` in `routePathsService.ts`, 30.12.2026).
+ * Until then 129 drafts of GP XXVI and XXVII were held against no motion:
+ * 123/ME XXVII is 1695/A word for word. RIS's list of drafts lies with
+ * the period's lists, so it is fetched fresh when they are. */
+const isPdfOnly = async (inr: string): Promise<boolean> => gesetzestextIsPdfOnly((await detailOf('ME', inr))?.content?.documents)
+let risXmls: Promise<ReadonlyMap<number, string>> | null = null
+function risXmlOf(inr: string): Promise<string | undefined> {
+  risXmls ??= cachedJson<RisCorpus>(join(cacheDir, gp, 'ris-begut.json'), () => fetchRisBegutCorpus(SCRIPT)).then(({ records }) => {
+    const xmlById = new Map(records.map((r) => [r.id, r.mainDocument?.xml]))
+    const rows = joinRisToMe(dedupeMeRows(toMeListRows((meList.rows ?? []).map(mapDraftRow))), records)
+    return new Map(rows.flatMap((r) => {
+      const xml = r.risId ? xmlById.get(r.risId) : null
+      return xml ? [[r.inr, xml] as const] : []
+    }))
+  })
+  return risXmls.then((m) => m.get(Number(inr)))
+}
+
 /* A record without a Gesetzestext yet gives an empty text, and that is not
  * kept (05.12.2026): Parliament adds the document later, and a kept empty
  * text would hide it for good. An empty file an older run left is read as
@@ -175,8 +197,9 @@ async function textOf(ityp: string, inr: string): Promise<string> {
   const kept = await readFile(file, 'utf8').catch(() => '')
   if (kept) return kept
   const link = gesetzestextLink(await detailOf(ityp, inr))
-  if (!link) return ''
-  const text = plainText(await fetchText(BASE + link))
+  const xml = !link && ityp === 'ME' && await isPdfOnly(inr) ? await risXmlOf(inr) : undefined
+  if (!link && !xml) return ''
+  const text = link ? plainText(await fetchText(BASE + link)) : plainRisLawText(await fetchText(xml!))
   await writeFile(file, text)
   return text
 }
@@ -244,13 +267,19 @@ await pool(pairs, CONCURRENCY, async (m) => rvDocs.set(m.rv, await docOf('I', m.
  * than DF_MAX of the documents — the usual IDF cut, here as a hard boundary
  * instead of a weight, because a threshold follows after it. */
 const DF_MAX = 0.02
-const allDocs = [...meDocs.values(), ...aDocs.values(), ...rvDocs.values()].filter((d): d is Doc => Boolean(d))
+/* What counts a formula is Parliament's own HTML, as when the list was
+ * drawn: a draft read from RIS is filtered by it and does not move it. With
+ * 129 more texts the 2 % would cut elsewhere, and every pair already judged
+ * would be judged anew. */
+const fromRis = new Set<string>()
+for (const [inr, d] of meDocs) if (d && await isPdfOnly(inr)) fromRis.add(inr)
+const allDocs = [...[...meDocs].filter(([inr]) => !fromRis.has(inr)).map(([, d]) => d), ...aDocs.values(), ...rvDocs.values()].filter((d): d is Doc => Boolean(d))
 const df = new Map<number, number>()
 for (const d of allDocs) for (const h of d.shinglesWithFormulae) df.set(h, (df.get(h) ?? 0) + 1)
 const dfLimit = Math.max(2, Math.ceil(allDocs.length * DF_MAX))
 const formulae = new Set([...df].filter(([, n]) => n > dfLimit).map(([h]) => h))
 let dropped = 0
-for (const d of allDocs) {
+for (const d of [...allDocs, ...[...fromRis].map((inr) => meDocs.get(inr)!)]) {
   d.shingles = d.shinglesWithFormulae.filter((h) => !formulae.has(h))
   dropped += d.shinglesWithFormulae.length - d.shingles.length
 }
@@ -415,7 +444,7 @@ const meByInr = new Map(mes.map((m) => [Number(m.inr), m]))
 const routeDrafts: RouteDraft[] = mes.flatMap((m) => {
   const d = meDocs.get(m.inr)
   return d && m.start && d.shingles.length >= MIN_SKETCH
-    ? [{ inr: Number(m.inr), start: m.start, deadline: m.frist, hasVorlage: m.becameRv, shingles: d.shingles, shinglesWithFormulae: d.shinglesWithFormulae }]
+    ? [{ inr: Number(m.inr), start: m.start, deadline: m.frist, hasVorlage: m.becameRv, ...(fromRis.has(m.inr) ? { fromRis: true } : {}), shingles: d.shingles, shinglesWithFormulae: d.shinglesWithFormulae }]
     : []
 })
 for (const a of antraege) {
@@ -435,6 +464,7 @@ for (const a of antraege) {
   const passage = (c: typeof best) => longestSharedPassage(motion.sequence, c.draft.shinglesWithFormulae)
   const alsoCarries: NonNullable<MeAntragHit['alsoCarries']> = carried.slice(1).map((c) => ({
     meInr: meOf(c).inr, meTitle: meOf(c).title, meStart: meOf(c).start, meFrist: meOf(c).frist, meBecameRv: meOf(c).becameRv,
+    ...(c.draft.fromRis ? { meFromRis: true as const } : {}),
     score: Number(c.score.toFixed(3)), jaccard: jaccardOf(c), passage: passage(c),
     fristOffen: Boolean(meOf(c).frist && when <= meOf(c).frist!),
   }))
@@ -444,6 +474,7 @@ for (const a of antraege) {
     einlangen: when, kind: a.kind ?? null,
     meInr: me.inr, meTitle: me.title, meStart: me.start, meFrist: me.frist,
     meBecameRv: me.becameRv,
+    ...(best.draft.fromRis ? { meFromRis: true as const } : {}),
     score: Number(best.score.toFixed(3)),
     jaccard: jaccardOf(best),
     passage: passage(best),

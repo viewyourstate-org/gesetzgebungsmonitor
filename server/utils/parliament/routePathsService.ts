@@ -14,7 +14,8 @@
  * period's years from RIS (the laws, keyed by the Antrag or the
  * Ausschussbericht that carried them), list 101's Anträge and items, and one
  * Gesetzestext per draft — every draft, as the script reads them
- * (`routeMatch.ts`) — and per such law (`fetchDocument`, the `documents`
+ * (`routeMatch.ts`), from RIS where Parliament has a PDF alone
+ * (`shinglesOfDraft`) — and per such law (`fetchDocument`, the `documents`
  * layer on disk: a published text does not change, so a deploy does not
  * read them again). GP XXVIII on 04.12.2026: about 60 drafts without a
  * Vorlage, the ones with one besides, and 70 laws; a few hundred reads
@@ -46,8 +47,9 @@ import { keepIncompleteFor, type Gathered } from '../cache/gathered'
 import { staleWithin } from '../cache/stale'
 import { DAY_STALE_S } from '../cache/ttl'
 import { withinBudget } from '../http/budget'
-import { gesetzestextLink, lawTextShingles, plainLawText, type LawTextShingles } from '../lawtext/textMatch'
+import { gesetzestextIsPdfOnly, gesetzestextLink, lawTextShingles, plainLawText, plainRisLawText, type LawTextShingles } from '../lawtext/textMatch'
 import { mapWithConcurrency } from '../pool'
+import { getRisMapForGp } from '../ris/begutCorpus'
 import { getBgblTeil1Year } from '../ris/bgblService'
 import { BGBL_AUTH_FROM, isLawOfPeriod, yearsOfPeriod } from '../ris/skippedLaws'
 import { fetchDocument } from '../upstream/fetchDocument'
@@ -173,9 +175,28 @@ async function reportVerdict(gp: string, inr: number): Promise<'no-motion' | 'un
 async function shinglesOfRecord(detail: { content?: { documents?: unknown } | null }): Promise<LawTextShingles | 'none' | 'unreadable'> {
   const link = gesetzestextLink(detail.content?.documents as Parameters<typeof gesetzestextLink>[0])
   const url = link ? absolutizeUrl(link) : null
-  if (!url) return 'none'
+  return url ? shinglesOfDocument(url, plainLawText) : 'none'
+}
+
+/**
+ * A draft's Gesetzestext: Parliament's HTML, else RIS's XML of the same
+ * draft, as the comparison reads it (`lawDiffService.ts`). Parliament has a
+ * PDF alone for a fifth of the drafts (138 of 698 over GP XXVI–XXVIII,
+ * 30.12.2026), and until then none of them was held against a motion:
+ * 123/ME XXVII read „ohne Regierungsvorlage" while 1695/A, the same text,
+ * was BGBl. I Nr. 128/2021. `unreadable` where RIS has no XML of it either.
+ */
+async function shinglesOfDraft(detail: { content?: { documents?: unknown } | null }, risXml: () => Promise<string | undefined>): Promise<{ read: LawTextShingles | 'none' | 'unreadable'; fromRis: boolean }> {
+  if (!gesetzestextIsPdfOnly(detail.content?.documents as Parameters<typeof gesetzestextIsPdfOnly>[0])) {
+    return { read: await shinglesOfRecord(detail), fromRis: false }
+  }
+  const xml = await risXml()
+  return { read: xml ? await shinglesOfDocument(xml, plainRisLawText) : 'unreadable', fromRis: true }
+}
+
+async function shinglesOfDocument(url: string, plain: (doc: string) => string): Promise<LawTextShingles | 'unreadable'> {
   try {
-    return lawTextShingles(plainLawText(await fetchDocument(url)), FORMULAE)
+    return lawTextShingles(plain(await fetchDocument(url)), FORMULAE)
   } catch (err) {
     if (!failsForGood(err)) throw err
     console.warn(`[routes] Gesetzestext nicht lesbar, für den Abgleich übergangen: ${url}`)
@@ -237,17 +258,21 @@ const buildLiveRoutes = defineCachedFunction(
      * draft without a Vorlage whose Gesetzestext fails for good is named,
      * so its page can say the match could not reach it. */
     const routeDrafts: RouteDraft[] = []
+    // Asked once per build, and only where a draft needs it: the map is a period's worth of records.
+    let risXmls: Promise<ReadonlyMap<number, string>> | null = null
+    const risXmlOf = async (inr: number) => (await (risXmls ??= getRisMapForGp(gp).then(({ rows }) =>
+      new Map(rows.flatMap((r) => (r.risDocument?.xml ? [[r.inr, r.risDocument.xml] as const] : [])))))).get(inr)
     await mapWithConcurrency(dedupeDraftList(drafts), CONCURRENCY, async (d) => {
       try {
         const detail = await getGegenstand(gp, 'ME', d.inr)
         const hasVorlage = findRvLinks(parseStages(detail.content?.stages)).length > 0
         const start = draftFristStart(d) ?? d.arrivedAt
-        const read = await shinglesOfRecord(detail)
+        const { read, fromRis } = await shinglesOfDraft(detail, () => risXmlOf(d.inr))
         // A record with no Gesetzestext at all is no failed read.
         if (read === 'unreadable') {
           if (!hasVorlage) unreadable.drafts.push(d.inr)
         } else if (read !== 'none' && start) {
-          routeDrafts.push({ inr: d.inr, start, deadline: d.deadline, hasVorlage, shingles: read.shingles, shinglesWithFormulae: read.shinglesWithFormulae })
+          routeDrafts.push({ inr: d.inr, start, deadline: d.deadline, hasVorlage, ...(fromRis ? { fromRis } : {}), shingles: read.shingles, shinglesWithFormulae: read.shinglesWithFormulae })
         }
       } catch {
         complete = false
@@ -279,7 +304,9 @@ const buildLiveRoutes = defineCachedFunction(
     // `-v2` since 04.12.2026: the value names what could not be read.
     // `-v3` since 05.12.2026: the texts are compared without the frame of
     // an amendment (`withoutAmendmentFrame`), so a v2 value is the old measure.
-    name: 'route-paths-v3',
+    // `-v4` since 30.12.2026: a draft that is a PDF alone at Parliament is
+    // read from RIS, and a motion of the Begutachtung's first day counts.
+    name: 'route-paths-v4',
     base: DERIVED_CACHE,
     getKey: (gp: string) => gp,
     ...staleWithin(ROUTES_TTL_S, DAY_STALE_S, keepIncompleteFor(INCOMPLETE_ROUTES_TTL_MS)),

@@ -23,14 +23,20 @@ export const ANTRAG_PATHS: Readonly<Record<string, Readonly<Record<number, Motio
     140: { motion: { citation: '907/A', inr: 907, title: 'Wohnungsgemeinnützigkeitsgesetz – WGG, Änderung', einlangen: '2019-06-12', bgblNumber: 'Bundesgesetzblatt I Nr. 85/2019' }, draftShare: 0.78, motionShare: 0.68, duringFrist: false },
     146: { motion: { citation: '872/A', inr: 872, title: 'Schulorganisationsgesetz, Schulunterrichtsgesetz u.a., Änderung', einlangen: '2019-06-12', bgblNumber: 'Bundesgesetzblatt I Nr. 86/2019' }, draftShare: 0.1, motionShare: 0.87, duringFrist: false },
     147: { motion: { citation: '984/A', inr: 984, title: 'Steuerreformgesetz 2020 – StRefG 2020', einlangen: '2019-07-03', bgblNumber: 'Bundesgesetzblatt I Nr. 103/2019' }, draftShare: 0.58, motionShare: 0.78, duringFrist: false },
+    150: { motion: { citation: '983/A', inr: 983, title: 'Abgabenänderungsgesetz 2020 – AbgÄG 2020', einlangen: '2019-07-03', bgblNumber: 'Bundesgesetzblatt I Nr. 91/2019' }, draftShare: 0.7, motionShare: 0.49, duringFrist: false, draftSource: 'ris' },
+    152: { motion: { citation: '916/A', inr: 916, title: 'Kraftfahrgesetz, Änderung (37. KFG-Novelle)', einlangen: '2019-06-13', bgblNumber: 'Bundesgesetzblatt I Nr. 78/2019' }, draftShare: 0.16, motionShare: 0.84, duringFrist: false, draftSource: 'ris' },
     155: { motion: { citation: '970/A', inr: 970, title: 'Gewaltschutzgesetz 2019', einlangen: '2019-07-03', bgblNumber: 'Bundesgesetzblatt I Nr. 105/2019' }, draftShare: 0.94, motionShare: 0.22, duringFrist: false },
+    157: { motion: { citation: '970/A', inr: 970, title: 'Gewaltschutzgesetz 2019', einlangen: '2019-07-03', bgblNumber: 'Bundesgesetzblatt I Nr. 105/2019' }, draftShare: 0.96, motionShare: 0.23, duringFrist: false, draftSource: 'ris' },
     158: { motion: { citation: '970/A', inr: 970, title: 'Gewaltschutzgesetz 2019', einlangen: '2019-07-03', bgblNumber: 'Bundesgesetzblatt I Nr. 105/2019' }, draftShare: 0.95, motionShare: 0.49, duringFrist: false },
     159: { motion: { citation: '970/A', inr: 970, title: 'Gewaltschutzgesetz 2019', einlangen: '2019-07-03', bgblNumber: 'Bundesgesetzblatt I Nr. 105/2019' }, draftShare: 1, motionShare: 0.01, duringFrist: false },
   },
   XXVII: {
+    55: { motion: { citation: '826/A', inr: 826, title: 'Epidemiegesetz, Tuberkulosegesetz u.a., Änderung', einlangen: '2020-09-14', bgblNumber: 'Bundesgesetzblatt I Nr. 104/2020' }, draftShare: 0.35, motionShare: 0.98, duringFrist: true, draftSource: 'ris' },
     69: { motion: { citation: '1065/A', inr: 1065, title: 'Schulorganisationsgesetz, Schulunterrichtsgesetz u.a., Änderung', einlangen: '2020-11-20', bgblNumber: 'Bundesgesetzblatt I Nr. 19/2021' }, draftShare: 0.81, motionShare: 0.8, duringFrist: false },
     87: { motion: { citation: '1289/A', inr: 1289, title: 'Bauarbeiter-Urlaubs- und Abfertigungsgesetz, Bauarbeiter-Schlechtwetterentschädigungsgesetz u.a., Änderung', einlangen: '2021-02-24', bgblNumber: 'Bundesgesetzblatt I Nr. 71/2021' }, draftShare: 0.95, motionShare: 0.94, duringFrist: false },
     94: { motion: { citation: '1301/A', inr: 1301, title: 'Arbeitsvertragsrechts-Anpassungsgesetz, Arbeitsverfassungsgesetz u.a., Änderung', einlangen: '2021-02-24', bgblNumber: 'Bundesgesetzblatt I Nr. 61/2021' }, draftShare: 0.32, motionShare: 0.59, duringFrist: false },
+    123: { motion: { citation: '1695/A', inr: 1695, title: 'Apothekerkammergesetz, Gehaltskassengesetz, Änderung', einlangen: '2021-05-26', bgblNumber: 'Bundesgesetzblatt I Nr. 128/2021' }, draftShare: 0.99, motionShare: 0.99, duringFrist: true, draftSource: 'ris' },
+    125: { motion: { citation: '1773/A', inr: 1773, title: 'Bauarbeiter-Urlaubs- und Abfertigungsgesetz, Änderung', einlangen: '2021-06-17', bgblNumber: 'Bundesgesetzblatt I Nr. 157/2021' }, draftShare: 0.62, motionShare: 0.52, duringFrist: false, draftSource: 'ris' },
     164: { motion: { citation: '2173/A', inr: 2173, title: 'COVID-19-Impfpflichtgesetz – COVID-19-IG', einlangen: '2021-12-16', bgblNumber: 'Bundesgesetzblatt I Nr. 4/2022' }, draftShare: 1, motionShare: 1, duringFrist: true },
     173: { motion: { citation: '2224/A', inr: 2224, title: 'Güterbeförderungsgesetz, Gelegenheitsverkehrs-Gesetz u.a., Änderung', einlangen: '2022-01-20', bgblNumber: 'Bundesgesetzblatt I Nr. 18/2022' }, draftShare: 0.89, motionShare: 0.87, duringFrist: false },
     192: { motion: { citation: '2458/A', inr: 2458, title: 'Studienförderungsgesetz, Änderung', einlangen: '2022-04-27', bgblNumber: 'Bundesgesetzblatt I Nr. 75/2022' }, draftShare: 1, motionShare: 1, duringFrist: true },
@@ -76,7 +82,7 @@ export const ANTRAG_PATHS: Readonly<Record<string, Readonly<Record<number, Motio
  * laws without a Begutachtung, which says nothing about such a law.
  */
 export const ANTRAG_PARTIAL: Readonly<Record<string, readonly number[]>> = {
-  XXVI: [],
-  XXVII: [2192, 2717, 2980, 3294, 3464, 4066],
+  XXVI: [966],
+  XXVII: [1662, 1843, 2192, 2652, 2680, 2717, 2828, 2892, 2980, 3294, 3464, 4066],
   XXVIII: [1020],
 }
