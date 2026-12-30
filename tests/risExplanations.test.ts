@@ -254,6 +254,54 @@ describe('explanationsByParagraph — die Passage an ihrem Paragraphen', () => {
   })
 })
 
+describe('explanationsByParagraph — die Unterpassagen eines § (30.12.2026)', () => {
+  const law = (key: string, amends: boolean, numeral: string | null = null, index = 0) => ({ index, number: numeral ? `Artikel ${numeral}` : null, numeral, title: key, key, amends, bgbl: null, clause: null })
+  const besonderer = (...passages: [string, string?][]) =>
+    parseExplanations(doc(head('erlz', 'Besonderer Teil') + passages.map(([h, t]) => head('erll', h) + (t ? text(t) : '')).join('')))
+  const placed = (parsed: ReturnType<typeof parseExplanations>, ...articles: ReturnType<typeof law>[]) =>
+    explanationsByParagraph(parsed, articles).map((e) => `§ ${e.para} ${e.heading} ${e.text.join(' ')}`.trim())
+
+  it('stellt „Zu Abs. 1:" an den § darüber, mit dessen Überschrift, auch wenn sie selbst keinen Text hat', () => {
+    // 149/ME XXVIII (IG-L 2027): § 2 is explained in 48 such passages.
+    const parsed = besonderer(['Zu § 1 (Ziele):', 'Ziel.'], ['Zu § 2 (Begriffsbestimmungen):'], ['Zu Abs. 1 (Luft):', 'Luft.'], ['Zu Abs. 2:', 'Schadstoff.'], ['Zu § 5:', 'Frist.'], ['Zu Abs. 2 bis 5:', 'Zuständig.'], ['Zu § 6:'], ['Zu § 7:', 'Sieben.'])
+    expect(placed(parsed, law('IG-L 2027', false))).toEqual([
+      '§ 1 Zu § 1 (Ziele): Ziel.',
+      '§ 2 Zu § 2 (Begriffsbestimmungen):',
+      '§ 2 Zu Abs. 1 (Luft): Luft.',
+      '§ 2 Zu Abs. 2: Schadstoff.',
+      '§ 5 Zu § 5: Frist.',
+      '§ 5 Zu Abs. 2 bis 5: Zuständig.',
+      '§ 7 Zu § 7: Sieben.',
+    ])
+  })
+
+  it('stellt sie nur an den § der Überschrift, dessen Absatz sie erklärt', () => {
+    // BEGUT_24E5B4AA: § 323 is named for its Abs. 89 alone, the Inkrafttreten.
+    const bao = law('BAO', true)
+    expect(placed(besonderer(['Zu Z 2 und 31 (§ 83 und § 323 Abs. 89):'], ['Zu Abs. 1:', 'Vollmacht.']), bao)).toEqual(['§ 83 Zu Z 2 und 31 (§ 83 und § 323 Abs. 89):', '§ 83 Zu Abs. 1: Vollmacht.'])
+    expect(placed(besonderer(['Zu Z 25 und 31 (§ 274 Abs. 1 Z 1 und 2 und § 323 Abs. 87):'], ['Zu Abs. 1a:', 'Gleichklang.']), bao)).toEqual([
+      '§ 274 Zu Z 25 und 31 (§ 274 Abs. 1 Z 1 und 2 und § 323 Abs. 87):',
+      '§ 274 Zu Abs. 1a: Gleichklang.',
+    ])
+  })
+
+  it('nimmt „Zu Z 3:" nur in einem neuen Gesetz als Ziffer des § darüber', () => {
+    const parsed = besonderer(['Zu § 4:'], ['Zu Z 1:', 'Eins.'])
+    expect(placed(parsed, law('Neue Verordnung', false))).toEqual(['§ 4 Zu § 4:', '§ 4 Zu Z 1: Eins.'])
+    expect(placed(parsed, law('Novelle', true))).toEqual([])
+    expect(placed(besonderer(['Zu Z 4 (§ 4):', 'Vier.'], ['Zu Z 5:', 'Fünf.']), law('Neue Verordnung', false))).toEqual(['§ 4 Zu Z 4 (§ 4): Vier.'])
+  })
+
+  it('beendet den Lauf an einer Anlage, einer Ziffer, einem Abschnitt, einem Artikel und einem verworfenen Gesetz', () => {
+    for (const between of ['Zu Anlage 1:', 'Zu Z 12:', 'Zum 3. Abschnitt:']) {
+      expect(placed(besonderer(['Zu § 4:', 'Vier.'], [between, 'Anderes.'], ['Zu Abs. 1:', 'Eins.']), law('G', true))).toEqual(['§ 4 Zu § 4: Vier.'])
+    }
+    const pack = [law('ASVG', true, '1', 0), law('GSVG', true, '2', 1)]
+    expect(placed(besonderer(['Zu Art. 1 Z 2 (§ 4):', 'Vier.'], ['Zu Artikel 2'], ['Zu Abs. 1:', 'Eins.']), ...pack)).toEqual(['§ 4 Zu Art. 1 Z 2 (§ 4): Vier.'])
+    expect(placed(besonderer(['Zu Art. 1 Z 2 und Art. 2 Z 3 (§ 4 ASVG; § 5 GSVG):'], ['Zu Abs. 1:', 'Eins.']), ...pack)).toEqual([])
+  })
+})
+
 describe('ziffernOf — die Novellierungsanordnungen einer Passagenüberschrift (01.10.2026)', () => {
   const read = (heading: string) => ziffernOf(heading).map((z) => `${z.article ?? '–'}:${z.ziffer}`)
 

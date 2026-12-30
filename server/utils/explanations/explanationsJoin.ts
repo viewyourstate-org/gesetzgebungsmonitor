@@ -101,12 +101,63 @@ function articleKeyOf(heading: string | null, articles: readonly DraftArticle[])
   return best?.key ?? null
 }
 
+/** „Zu Abs. 3:", „Abs. 4", „Zu lit. b:" — the address of a part of the § above it. */
+const SUB_HEADING_RE = /^(?:zu\s+)?(?:den\s+)?(?:abs(?:\b|ätze)|lit\b)/i
+/** „Zu Z 3:", „Zu Z 4: Diese Definition …" — an item of the § above in a new law, an instruction in a Novelle. */
+const BARE_ZIFFER_RE = /^zu\s+z\s*\d+[a-z]?\s*:?$/i
+/** What a heading without a § opens beside the §§: a schedule, a division of the law, an Artikel, an instruction. */
+const OTHER_PLACE_RE = /^(?:zu[mr]?\s+)?(?:den\s+)?(?:(?:\d+|[ivxlc]+)[a-z]?\.?\s+)?(?:z\s*\d|anlagen?\b|anh[aä]nge?\b|abschnitt|unterabschnitt|haupt?stück|teil\b|kapitel|art\b|artikel\b)/i
+
+/** „Abs. 1", „Abs. 1 bis 5", „Abs. 4a und 7" — the Absätze behind the word. */
+const ABSATZ_LIST = String.raw`abs(?:atz|ätze)?\.?\s*(\d+[a-z]?(?:\s*(?:,|und|sowie|bis|–|-)\s*\d+[a-z]?)*)`
+
+/** The Absätze a match of `ABSATZ_LIST` lists, by their number alone: an inserted „1a" stands beside Abs. 1. */
+function absaetzeOf(match: RegExpExecArray | null): Set<number> {
+  const out = new Set<number>()
+  let last = 0
+  for (const [, joiner, number] of (match?.[1] ?? '').matchAll(/(bis|–|-)?\s*(\d+)/g)) {
+    const n = Number(number)
+    for (let i = joiner ? last : n; i <= n; i++) out.add(i)
+    last = n
+  }
+  return out
+}
+
+/**
+ * The §§ of a heading that a sub-passage under it explains. With one § there
+ * is nothing to ask. „Zu Z 2 und 31 (§ 83 und § 323 Abs. 89):" names two, and
+ * the „Zu Abs. 1:" below it is § 83's: § 323 is there for its Abs. 89 alone,
+ * the day the change takes effect. So the §§ named whole take it, and only
+ * where every § is named with its Absätze the ones that name this Absatz.
+ */
+function explainedBy(sub: string, above: { heading: string; paras: readonly string[] }): readonly string[] {
+  if (above.paras.length === 1) return above.paras
+  const own = absaetzeOf(new RegExp(ABSATZ_LIST, 'i').exec(sub))
+  if (own.size === 0) return []
+  const named = above.paras.map((para) => ({
+    para,
+    absaetze: absaetzeOf(new RegExp(String.raw`(?<![\d.])${para.replace('.', '\\.')}\s+${ABSATZ_LIST}`, 'i').exec(above.heading)),
+  }))
+  const whole = named.filter((n) => n.absaetze.size === 0)
+  return (whole.length ? whole : named.filter((n) => [...own].some((a) => n.absaetze.has(a)))).map((n) => n.para)
+}
+
 /**
  * The passages of the Besonderer Teil, resolved to (law, Paragraph).
  *
  * A passage naming several Paragraphen („Zu §§ 12 und 13") appears at each of
  * them: it IS the Begründung for both, and the reader standing at § 13 has no
  * interest in its having been printed under § 12.
+ *
+ * A sub-passage („Zu Abs. 3:" under „Zu § 19:") names no § and belongs to the
+ * one above it, so it stands there after it, under its own heading
+ * (30.12.2026). Until then it was dropped without a word: 149/ME XXVIII
+ * explains its § 2 in 48 passages „Zu Abs. 1 (Luft):" and showed no
+ * Begründung at § 2 at all. A heading above it without text of its own is
+ * printed then, and only then. The rule is that of the comparison
+ * (`ownedPassages` in `reasoningDiff.ts`), and stricter with a bare „Zu Z
+ * 3:": an item of the § above only where the law is enacted anew, for in a
+ * Novelle it is an instruction.
  */
 export function explanationsByParagraph(
   doc: ExplanationsDocument,
@@ -123,8 +174,30 @@ export function explanationsByParagraph(
    */
   const keyed = articles.filter((a) => a.key !== null)
   const only = keyed.length === 1 ? keyed[0]!.key : null
+  /** The last passage that stands at a §, while passages under it may follow; `printed`: the §§ its heading stands at. */
+  let above: { article: string | null; heading: string; law: string | null; paras: string[]; items: boolean; printed: Set<string> } | null = null
+  const amends = (law: string | null) => (articles.find((a) => a.key === law) ?? articles[0])?.amends !== false
   for (const passage of doc.special?.passages ?? []) {
-    if (!passage.heading || !passage.text.length || !passage.paragraphs.length) continue
+    if (!passage.heading) {
+      above = null
+      continue
+    }
+    if (!passage.paragraphs.length) {
+      if (!above || above.article !== passage.article) continue
+      const item = BARE_ZIFFER_RE.test(passage.heading) && !above.items && !amends(above.law)
+      if (!item && !SUB_HEADING_RE.test(passage.heading)) {
+        if (OTHER_PLACE_RE.test(passage.heading)) above = null
+        continue
+      }
+      if (!passage.text.length) continue
+      for (const para of explainedBy(passage.heading, above)) {
+        if (!above.printed.has(para)) out.push({ law: above.law, para, heading: above.heading, text: [] })
+        above.printed.add(para)
+        out.push({ law: above.law, para, heading: passage.heading, text: passage.text })
+      }
+      continue
+    }
+    above = null
     // The passage's own heading first: „Zu Art. 2 Z 1 (§ 7)" names its law
     // itself, and that is the more precise statement than the Artikel heading
     // it stands under.
@@ -134,10 +207,10 @@ export function explanationsByParagraph(
     // determined: discard. See the file header. So too a heading over
     // several Artikel (`namesSeveralArticles`): its §§ belong to several laws.
     if (keyed.length > 1 && (law === null || namesSeveralArticles(passage.heading))) continue
-    for (const para of passage.paragraphs) {
-      const id = explanationParaId(para)
-      if (id) out.push({ law, para: id, heading: passage.heading, text: passage.text })
-    }
+    const paras = passage.paragraphs.flatMap((para) => explanationParaId(para) ?? [])
+    above = { article: passage.article, heading: passage.heading, law, paras, items: passage.items.length > 0, printed: new Set(passage.text.length ? paras : []) }
+    if (!passage.text.length) continue
+    for (const para of paras) out.push({ law, para, heading: passage.heading, text: passage.text })
   }
   return out
 }
