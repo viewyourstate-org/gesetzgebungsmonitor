@@ -425,7 +425,7 @@ const BARE_PARAGRAPH_RE = /^§\s*(\d+[a-z]*)\.?$/
 const CONJUNCTION_RE = /^(?:(?:und|oder|sowie|bis)\b|bzw\.)/
 
 /** Two lines of one text as one. */
-export function joinLines(a: string, b: string): string {
+export function joinTwoLines(a: string, b: string): string {
   if (!a.endsWith('-') || a.endsWith(' -')) return `${a} ${b}`
   if (CONJUNCTION_RE.test(b)) return `${a} ${b}`
   // „Gleich-" + „behandlung": the line break split one word.
@@ -574,7 +574,7 @@ const UNTITLED_DIVISION_RE = /(?:Abschnitt|Unterabschnitt|Hauptstück|Teil):?$|^
 function titleUnderDivision(lines: readonly string[]): string | null {
   const from = lines.findLastIndex((line, k) => k < lines.length - 1 && !readsOn(line, lines[k + 1]!)) + 1
   const own = lines.slice(from)
-  return from > 0 && own.every(canBeTitleLine) ? own.reduce(joinLines) : null
+  return from > 0 && own.every(canBeTitleLine) ? own.reduce(joinTwoLines) : null
 }
 
 /**
@@ -755,7 +755,7 @@ export function lawBlocksFromPdfPages(pages: readonly string[]): TextBlock[] | n
      another (16087), so the two pair by title. */
   const titleStart = lines.slice(0, start).findLastIndex((l) => /^(?:Landes)?[Gg]esetz\b|^Verordnung\b/.test(l))
   if (titleStart >= 0 && start - titleStart <= 6) {
-    blocks.push({ kind: 'title', cls: 'pdf', text: lines.slice(titleStart, start).reduce((a, l) => joinLines(a, l)), gld: null })
+    blocks.push({ kind: 'title', cls: 'pdf', text: lines.slice(titleStart, start).reduce((a, l) => joinTwoLines(a, l)), gld: null })
   }
   let para: string | null = null
   /* The last line added to the paragraph — Salzburg sets a § title ABOVE
@@ -966,7 +966,7 @@ export function lawBlocksFromPdfPages(pages: readonly string[]): TextBlock[] | n
       // Or the bare name of the law its clause goes on to change: „Flurverfassungs-Landesgesetz" (Burgenland LGBl. Nr. 63/2018, Artikel II; 27.12.2026).
       const isName = /^(?:Das|Die|Der) /.test(body[i + 1] ?? '') && body[i + 1]!.slice(4).startsWith(`${line}, `)
       if ((!titled && (ARTICLE_TITLE_RE.test(line) || isName) && !line.endsWith(':')) || continues) {
-        article.text = joinLines(article.text, line)
+        article.text = joinTwoLines(article.text, line)
         continue
       }
       titleOf = null
@@ -1015,7 +1015,7 @@ export function lawBlocksFromPdfPages(pages: readonly string[]): TextBlock[] | n
          Burgenland's § 4 before it ends in a comma (LGBl. Nr. 50/2021). */
       if (bare && para !== null && lastLineAt === i - 1 && lastLine !== null && RUNS_ON_RE.test(lastLine) && !titleLinesToAbsatz(body, i + 1)) {
         joined.push({ before: para, line })
-        para = joinLines(para, line)
+        para = joinTwoLines(para, line)
         lastLine = line
         lastLineAt = i
         continue
@@ -1042,7 +1042,7 @@ export function lawBlocksFromPdfPages(pages: readonly string[]): TextBlock[] | n
         if (underDivision !== null) {
           titleAbove = underDivision
         } else if (above.length) {
-          titleAbove = above.map((l) => l.line).reduce(joinLines)
+          titleAbove = above.map((l) => l.line).reduce(joinTwoLines)
           para = above[0]!.before
         } else if (adjacent && para !== null && lastLine && para !== lastLine && para.endsWith(lastLine) && titleLike(lastLine)) {
           titleAbove = lastLine
@@ -1062,7 +1062,7 @@ export function lawBlocksFromPdfPages(pages: readonly string[]): TextBlock[] | n
         continue
       }
       if (pendingGld && titleLines > 0) {
-        title = title === null ? line : joinLines(title, line)
+        title = title === null ? line : joinTwoLines(title, line)
         titleLines--
         continue
       }
@@ -1073,13 +1073,13 @@ export function lawBlocksFromPdfPages(pages: readonly string[]): TextBlock[] | n
       // A title that breaks off mid-phrase goes on whatever the case of its
       // next line (`titleRunsOn`).
       if (pendingGld && title !== null && !titledAbove && titleRunsOn(title, line, body[i + 1])) {
-        title = joinLines(title, line)
+        title = joinTwoLines(title, line)
         continue
       }
       // A title wrapped onto a second line goes on in lower case — unless
       // the two lines end a sentence: then they were the §'s text.
       if (pendingGld && title !== null && !titledAbove && /^\p{Ll}/u.test(line)) {
-        const wholeTitle = joinLines(title, line)
+        const wholeTitle = joinTwoLines(title, line)
         if (/[.;:]$/.test(wholeTitle)) {
           flush()
           paraGld = pendingGld
@@ -1121,7 +1121,7 @@ export function lawBlocksFromPdfPages(pages: readonly string[]): TextBlock[] | n
       continue
     }
     joined.push({ before: para, line })
-    para = joinLines(para, line)
+    para = joinTwoLines(para, line)
     lastLine = line
     lastLineAt = i
   }

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { explanationsByParagraph } from '../server/utils/explanations/explanationsJoin'
 import { explanationsDocumentOfHtml, parseExplanationBlocks, parseExplanationsHtml } from '../server/utils/explanations/explanationsHtml'
 import { draftArticles } from '../server/utils/lawtext/draftArticles'
+import type { TextBlock } from '../server/utils/lawtext/lawUnits'
 import { parseParliamentHtml } from '../server/utils/lawtext/parliamentHtml'
 import { mapDocuments } from '../server/utils/parliament/detailJson'
 import { pickTextComparisons } from '../server/utils/ris/risRecord'
@@ -79,7 +80,7 @@ describe('an address heading inside a headed Allgemeiner Teil (589 d.B., 10.11.2
 })
 
 describe('part headings the ressort numbers, or leaves out (30.12.2026)', () => {
-  const block = (cls: string, text: string) => ({ cls, text })
+  const block = (cls: string, text: string): TextBlock => ({ kind: 'abs', cls, text, gld: null })
   const read = (...lines: [string, string][]) => parseExplanationBlocks(lines.map(([c, t]) => block(c, t)), { generalAsHeaded: true, atParagraph: true })
 
   it('keeps „Zu Artikel I und II:" under „I. Allgemeiner Teil" in the general part', () => {

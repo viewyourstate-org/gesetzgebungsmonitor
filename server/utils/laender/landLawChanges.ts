@@ -33,7 +33,7 @@ import type { LawUnit, TextBlock } from '../lawtext/lawUnits'
 import { normalizeText, stripMarkup } from '../lawtext/normalize'
 import { decodeEntities } from '../parliament/htmlText'
 import { FIGURE_MARK } from '../../../shared/utils/figureMark'
-import { joinLines } from './draftPdfLaw'
+import { joinTwoLines } from './draftPdfLaw'
 import { ownHeadings, type KonsHeading } from './konsHeadings'
 import { lgblWords } from './lgblSearch'
 import { raisedPowers } from './raisedPowers'
@@ -227,7 +227,7 @@ export function konsUnit(xml: string, version: Pick<LandKonsVersion, 'key' | 'la
     article,
     articleNumber: null,
     id: version.key,
-    heading: own.length ? own.map((h) => h.text).reduce(joinLines) : null,
+    heading: own.length ? own.map((h) => h.text).reduce(joinTwoLines) : null,
     quotedHeadings: [],
     text: blocks.map((b) => b.text).join(' '),
     blocks,
