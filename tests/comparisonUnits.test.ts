@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { LawDiffUnit, TextComparisonRow } from '#shared/types'
 import { annexParaBadge, annexParaCheck, annexParaText, annexParas, groupAnnexRows } from '../app/utils/annexGroups'
-import { annexUnitIndex, earlierHeading, lawUnitIndex } from '../app/utils/comparisonUnits'
+import { annexUnitIndex, earlierHeading, lawUnitHaystack, lawUnitIndex } from '../app/utils/comparisonUnits'
 
 /** A pair row of § `para`, changed and verified unless told otherwise (as in `annexGroups.test.ts`). */
 function row(para: string | null, over: Partial<TextComparisonRow> = {}): TextComparisonRow {
@@ -150,5 +150,23 @@ describe('a § whose heading changed', () => {
     expect(printOf(changed('Hauptstelle und Landesstellen', 'Hauptstellen'))).not.toBe(one)
     expect(printOf(changed('Hauptstelle', 'Außenstellen'))).not.toBe(one)
     expect(printOf(unit('§15', { heading: 'A' }))).toBe(printOf(unit('§15', { heading: 'B' })))
+  })
+})
+
+describe('what the search of a § comparison finds', () => {
+  const instruction = unit('Z12', { fromId: 'Z11', fromText: 'In § 7 Abs. 2 entfällt der letzte Satz.', toText: 'In § 7 Abs. 2 entfällt der erste Satz.' })
+
+  it('finds a unit by its designation as the page prints it, old and new', () => {
+    const text = lawUnitHaystack(instruction, null)
+    for (const q of ['z 12', 'z12', 'z 11', '§ 7 abs. 2', 'der letzte satz']) expect(text, q).toContain(q)
+    expect(lawUnitHaystack(unit('§5'), null)).toContain('§ 5')
+  })
+
+  it('finds a unit by the name printed at it, which stands in neither text', () => {
+    expect(lawUnitHaystack(instruction, '§ 7 Erweiterte Gefahrenerforschung')).toContain('§ 7 erweiterte gefahrenerforschung')
+  })
+
+  it('finds a unit that holds two instructions by either', () => {
+    expect(lawUnitHaystack(unit('Z1', { ids: ['Z1', 'Z2'], fromIds: ['Z4'] }), null)).toMatch(/z 2[^]*z 4/)
   })
 })

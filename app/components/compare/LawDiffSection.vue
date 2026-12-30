@@ -33,7 +33,7 @@ import { layoutNotes, unitLayoutNotes } from '~/utils/layoutNotes'
 import { displayId, extraHeading, renumberedFrom, unitName } from '#shared/utils/unitName'
 import { droppedLawsNote, mergedLawsNote, outsideDraftNote } from '~/utils/lawPackage'
 import { lawDiffCredits, reasoningDocFor } from '~/utils/lawDiffCredits'
-import { earlierHeading, lawUnitIndex, type ComparisonUnit } from '~/utils/comparisonUnits'
+import { lawUnitHaystack, lawUnitIndex, type ComparisonUnit } from '~/utils/comparisonUnits'
 import { reasoningComparisonNote, reasoningGapNote } from '~/utils/reasoningNotes'
 import {
   LEGACY_PARLIAMENT_ANCHOR,
@@ -381,18 +381,12 @@ function blockKey(b: Block): string {
 }
 
 /**
- * One lowercased haystack per unit, built once per response instead of once
- * per keystroke: the seven searchable fields of up to 413 units (58/ME) were
- * lowercased again on every character typed.
- *
- * Joined by a newline so a term cannot match across two fields — and a
- * single-line search box can never carry one, so nothing else changes.
+ * One lowercased haystack per unit (`lawUnitHaystack`), built once per
+ * response instead of once per keystroke: up to 413 units (58/ME) were
+ * lowercased again on every character typed. The looked-up names arrive
+ * later and build it once more.
  */
-const haystacks = computed(() =>
-  (data.value?.units ?? []).map((u) =>
-    [u.id, u.fromId, u.heading, earlierHeading(u), u.article, u.fromText, u.toText].filter(Boolean).join('\n').toLowerCase(),
-  ),
-)
+const haystacks = computed(() => (data.value?.units ?? []).map((u) => lawUnitHaystack(u, unitLabel(u))))
 
 /** The units the search leaves — what the legend counts. */
 const searchedUnits = computed(() => {

@@ -47,6 +47,21 @@ export function earlierHeading(u: Pick<LawDiffUnit, 'headingSegments'>): string 
 }
 
 /**
+ * What the search of a § comparison looks in: one lowercased text per unit,
+ * its fields a line each, so that no term matches across two.
+ *
+ * The designation as the page prints it („§ 5", „Z 12") beside the key the
+ * response carries („§5", „Z12"), old and new, and the `name` printed after
+ * it, which may come from RIS and stand in neither text. With the keys
+ * alone a search for „Z 12" ended in „Nichts gefunden." above a list that
+ * holds Z 12, and one for „§ 5" listed the §§ that cite § 5 without § 5.
+ */
+export function lawUnitHaystack(u: LawDiffUnit, name: string | null): string {
+  const ids = [u.id, u.fromId, ...(u.ids ?? []), ...(u.fromIds ?? [])].filter((id): id is string => !!id)
+  return [...ids, ...ids.map(displayId), name, u.heading, earlierHeading(u), u.article, u.fromText, u.toText].filter(Boolean).join('\n').toLowerCase()
+}
+
+/**
  * A § comparison's units. `comparison`: what names this comparison in a
  * fingerprint (the draft and the pair), before the unit's key and both its
  * texts, so a mark lapses when the text does.

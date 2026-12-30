@@ -23,7 +23,7 @@ import { landAddedTextDe, landDroppedTextDe, landReplacedArticleDe, type LandFur
 import { citeLineDe, dividedText, landTextCiteDe, lawUnitCiteDe } from '#shared/utils/citations'
 import { NO_WORD_DIFF_DE, readsSideBySide, splitSegments } from '~/utils/diffSides'
 import { unitLayoutNotes } from '~/utils/layoutNotes'
-import { lawUnitIndex, type ComparisonUnit } from '~/utils/comparisonUnits'
+import { lawUnitHaystack, lawUnitIndex, type ComparisonUnit } from '~/utils/comparisonUnits'
 import { landUncheckedMarks, landUncheckedNote } from '~/utils/landUnchecked'
 import ListBox from '~/components/ui/ListBox.vue'
 import LandRepealedLaws from '~/components/land/LandRepealedLaws.vue'
@@ -230,8 +230,7 @@ const { unitOf, printsOf } = useComparisonUnits({
   openGroup,
   showAll,
 })
-const haystacks = computed(() =>
-  units.value.map((u) => [u.id, u.fromId, ...(u.ids ?? []), ...(u.fromIds ?? []), u.heading, u.article, u.fromText, u.toText].filter(Boolean).join('\n').toLowerCase()))
+const haystacks = computed(() => units.value.map((u) => lawUnitHaystack(u, viewOf(u).label)))
 const searched = computed(() => {
   const q = query.value.trim().toLowerCase()
   return q ? units.value.filter((_, i) => haystacks.value[i]!.includes(q)) : units.value
