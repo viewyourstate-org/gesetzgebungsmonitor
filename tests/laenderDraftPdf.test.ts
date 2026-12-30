@@ -1045,6 +1045,25 @@ describe('a § whose sign is lost, and a title over two lines', () => {
     expect(headings(law('Ziel', '§ 3', '(1) Text eins.', 'Arten, Geltungsbereich', 'und Umfang der Bewilligung', '§ 4', '(1) Text vier.'))).toEqual(['Ziel', 'Arten, Geltungsbereich und Umfang der Bewilligung'])
   })
 
+  it('takes back every line of a title set above its §, and one that ends in a bracket or fills the page (30.12.2026)', () => {
+    const titled = (...title: string[]) => {
+      const units = landDraftUnits(law('Ziel', '§ 1', '(1) Text eins.', 'Begriffe', '§ 2', '(1) Text zwei.', ...title, '§ 3', '(1) Text drei.'))!
+      return [units[1]!.text, units[2]!.heading]
+    }
+    // sbg-31605 § 69, Salzburg LGBl. Nr. 95/2022 § 58 and 57/2019 § 23, sbg-34234 § 172.
+    expect(titled('Besondere Ermächtigung der Landesregierung aus Anlass von Epidemien, außergewöhnlichen', 'Ereignissen oder krisenhaften Entwicklungen'))
+      .toEqual(['(1) Text zwei.', 'Besondere Ermächtigung der Landesregierung aus Anlass von Epidemien, außergewöhnlichen Ereignissen oder krisenhaften Entwicklungen'])
+    expect(titled('Auftrag zur Herstellung des einer Bewirtschaftungspflicht oder Nutzungserklärung entsprechen-', 'den Zustands – Gerichtliche Versteigerung eines Grundstücks oder', 'Rechts'))
+      .toEqual(['(1) Text zwei.', 'Auftrag zur Herstellung des einer Bewirtschaftungspflicht oder Nutzungserklärung entsprechenden Zustands – Gerichtliche Versteigerung eines Grundstücks oder Rechts'])
+    expect(titled('Pflichten der institutionellen Einrichtungen (Aufsichts-, Melde- und', 'Verschwiegenheitspflichten)')).toEqual(['(1) Text zwei.', 'Pflichten der institutionellen Einrichtungen (Aufsichts-, Melde- und Verschwiegenheitspflichten)'])
+    expect(titled('Anwendung der §§ 134 bis 143 (Weitere besoldungsrechtliche Bestimmungen)')).toEqual(['(1) Text zwei.', 'Anwendung der §§ 134 bis 143 (Weitere besoldungsrechtliche Bestimmungen)'])
+    // Behind a table of amounts (Salzburg LGBl. Nr. 6/2022, § 4).
+    expect(titled('(2) Die Obergrenze beträgt: 2.400,1', 'Ermächtigung der Landesregierung zur Vornahme von Umschuldungen und vorzeitigen', 'Tilgungen')).toEqual(['(1) Text zwei. (2) Die Obergrenze beträgt: 2.400,1', 'Ermächtigung der Landesregierung zur Vornahme von Umschuldungen und vorzeitigen Tilgungen'])
+    // Not the text above it, where no sentence ends, and not a page's foot.
+    expect(titled('(2) Der Plan liegt auf (§ 13', 'Abs 5 AVG) und kann im Internet unter folgender Adresse eingesehen werden: salzburg.gv.at', 'Maßnahmen')[1]).toBe('Maßnahmen')
+    expect(titled('J-EuropaschutzgebietsVO Entrische Kirche \\ 07.09.2006 10:16 \\ Verordnungen des Landes', 'Schutzbestimmungen')[1]).toBe('Schutzbestimmungen')
+  })
+
   // Oberösterreich's KFG and Oö. EEffG (16087, 16110), as the committee's report prints them (21.11.2026).
   it('takes a title that breaks off mid-phrase over its next line, whatever its case, and „(Verfassungsbestimmung)" with the title under it', () => {
     const law16087 = [page('Der Oö. Landtag hat beschlossen:', '§ 23', 'Erstattung', '(1) Die Beiträge werden erstattet.',

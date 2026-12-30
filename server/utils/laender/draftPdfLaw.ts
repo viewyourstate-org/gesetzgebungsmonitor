@@ -515,6 +515,48 @@ const looksLikeTitle = (line: string | undefined): line is string =>
 const isGroupHeading = (before: string | null, line: string | null): boolean =>
   before !== null && line !== null && /\.$/.test(before) && /^\p{Lu}/u.test(line) && looksLikeTitle(line)
 
+/** A line of a paragraph, and the paragraph as it stood before it: null for its first. */
+interface JoinedLine {
+  before: string | null
+  line: string
+}
+
+/** A title set above its § can fill the width of the page: Salzburg's pass 90 characters. */
+const TITLE_MEASURE = 110
+/** Not a division told by a letter („C. Gemeinschafts- und Funktionsflächen …"), and not a page's foot („J-EuropaschutzgebietsVO … \\ Verordnungen"). */
+const NO_TITLE_RE = /^\p{Lu}\.\s|\s[/\\]\s/u
+const canBeTitleLine = (line: string): boolean =>
+  line.length <= TITLE_MEASURE && !/[.;:]$/.test(line) && !OPENS_RE.test(line) && !isDivision(line) && !NO_TITLE_RE.test(line)
+/** The end of a sentence, or of a table of amounts. */
+const TEXT_END_RE = /(?:[.;:€%]|\d,\d+)$/
+
+/**
+ * The lines of a title above its „§ N" in a law that sets them there, told
+ * by the text above, which ends (a sentence, a row of a table), and by each
+ * line running on to the next: broken at a hyphen, a comma or mid-phrase,
+ * filling the measure, or the next going on in lower case. None where they
+ * do not say so.
+ *
+ * „Verarbeitung personenbezogener Daten durch den Konzessionsinhaber,
+ * Beschränkung des Zu-" / „gangs zu personenbezogenen Daten" / „§ 38"
+ * (sbg-31605, 19.11.2026): taken back by its last line alone, the § before
+ * ended in „… Beschränkung des Zu". Until 30.12.2026 two lines at most, none
+ * before an upper-case word and no line that ends in a bracket or passes 90
+ * characters: „Pflichten der institutionellen Einrichtungen (Aufsichts-,
+ * Melde- und Verschwiegenheitspflichten)" stood as the last words of the §
+ * before it, struck on the page against the Landesgesetzblatt.
+ */
+function titleLinesAbove(lines: readonly JoinedLine[]): readonly JoinedLine[] {
+  for (let n = 1; n <= TITLE_LINES + 1; n++) {
+    const first = lines.at(-n)
+    if (!first || first.before === null || !canBeTitleLine(first.line)) return []
+    const { line, before } = first
+    if (n > 1 && !/[-,]$/.test(line) && !RUNS_ON_RE.test(line) && line.length < UNTITLED_MEASURE && !/^\p{Ll}/u.test(lines.at(1 - n)!.line)) return []
+    if (TEXT_END_RE.test(before)) return /^[\p{Lu}(]/u.test(line) ? lines.slice(-n) : []
+  }
+  return []
+}
+
 /**
  * Where the titles of one law stand, told by all its §§ together
  * (26.12.2026). By itself a line does not say whether it is the title of the
@@ -689,11 +731,9 @@ export function lawBlocksFromPdfPages(pages: readonly string[]): TextBlock[] | n
      can be its title rather than the end of the § before. */
   let lastLine: string | null = null
   let lastLineAt = -1
-  /* The paragraph as it stood before its last line was joined on, and that
-     line's predecessor — a title can run over two lines (below). */
-  let beforeLast: string | null = null
-  let beforePrev: string | null = null
-  let prevLine: string | null = null
+  /* The paragraph's lines, each with the paragraph as it stood before the
+     line was joined on — a title can run over several lines (below). */
+  let joined: JoinedLine[] = []
   /* A NEW law (no amending clause): „§ 2" opens a §, the line after it is
      its title, the paragraph after that carries the symbol — the shape the
      Landesgesetzblatt's XML has once its heading is taken apart
@@ -932,9 +972,7 @@ export function lawBlocksFromPdfPages(pages: readonly string[]): TextBlock[] | n
          Nor where a title and „(1)" follow it (27.12.2026): the last item of
          Burgenland's § 4 before it ends in a comma (LGBl. Nr. 50/2021). */
       if (bare && para !== null && lastLineAt === i - 1 && lastLine !== null && RUNS_ON_RE.test(lastLine) && !titleLinesToAbsatz(body, i + 1)) {
-        beforePrev = beforeLast
-        beforeLast = para
-        prevLine = lastLine
+        joined.push({ before: para, line })
         para = joinLines(para, line)
         lastLine = line
         lastLineAt = i
@@ -957,26 +995,18 @@ export function lawBlocksFromPdfPages(pages: readonly string[]): TextBlock[] | n
         // division and its title), the last contents entry is no title
         // („Anlage 4 Datenübermittlung" over § 1 of 16110).
         const adjacent = lastLineAt === i - 1
-        // A title over two lines (19.11.2026): „Verarbeitung personenbezogener
-        // Daten durch den Konzessionsinhaber, Beschränkung des Zu-" / „gangs zu
-        // personenbezogenen Daten" / „§ 38" (sbg-31605). Taken back by its
-        // last line alone, the § before ended in „… Beschränkung des Zu" and
-        // § 38's title read „gangs zu …". Both lines, where the text before
-        // them ends a sentence and the two read as one wrapped line: the
-        // first broken at a hyphen, or the second going on in lower case.
-        const twoLines = adjacent && para !== null && lastLine !== null && prevLine !== null && beforePrev !== null && titleLike(lastLine) &&
-          looksLikeTitle(prevLine) && /^\p{Lu}/u.test(prevLine) &&
-          (prevLine.endsWith('-') || /^\p{Ll}/u.test(lastLine)) && /[.;:]$/.test(beforePrev) && para === joinLines(joinLines(beforePrev, prevLine), lastLine)
-        if (twoLines) {
-          titleAbove = joinLines(prevLine!, lastLine!)
-          para = beforePrev
+        const above = adjacent && placeOfTitles === 'above' ? titleLinesAbove(joined) : []
+        const beforeLast = joined.at(-1)?.before ?? null
+        if (above.length) {
+          titleAbove = above.map((l) => l.line).reduce(joinLines)
+          para = above[0]!.before
         } else if (adjacent && para !== null && lastLine && para !== lastLine && para.endsWith(lastLine) && titleLike(lastLine)) {
           titleAbove = lastLine
           para = para.slice(0, -lastLine.length).trimEnd()
         } else if (adjacent && para !== null && para === lastLine && titleLike(para) && pendingGld === null) {
           titleAbove = para
           para = null
-        } else if (adjacent && placeOfTitles === 'below' && isGroupHeading(beforeLast, lastLine) && para === joinLines(beforeLast!, lastLine!) && titleLinesToAbsatz(body, i + 1)) {
+        } else if (adjacent && placeOfTitles === 'below' && isGroupHeading(beforeLast, lastLine) && titleLinesToAbsatz(body, i + 1)) {
           // Over the § and its own title below: dropped as a division's heading is.
           para = beforeLast
         }
@@ -1005,19 +1035,20 @@ export function lawBlocksFromPdfPages(pages: readonly string[]): TextBlock[] | n
       // A title wrapped onto a second line goes on in lower case — unless
       // the two lines end a sentence: then they were the §'s text.
       if (pendingGld && title !== null && !titledAbove && /^\p{Ll}/u.test(line)) {
-        const joined = joinLines(title, line)
-        if (/[.;:]$/.test(joined)) {
+        const wholeTitle = joinLines(title, line)
+        if (/[.;:]$/.test(wholeTitle)) {
           flush()
           paraGld = pendingGld
           pendingGld = null
           title = null
           titledAbove = false
-          para = joined
+          para = wholeTitle
+          joined = [{ before: null, line }]
           lastLine = line
           lastLineAt = i
           continue
         }
-        title = joined
+        title = wholeTitle
         continue
       }
       if (pendingGld) {
@@ -1028,6 +1059,7 @@ export function lawBlocksFromPdfPages(pages: readonly string[]): TextBlock[] | n
         title = null
         titledAbove = false
         para = line
+        joined = [{ before: null, line }]
         lastLine = line
         lastLineAt = i
         continue
@@ -1039,16 +1071,12 @@ export function lawBlocksFromPdfPages(pages: readonly string[]): TextBlock[] | n
     if (para === null || (OPENS_RE.test(line) && !wrapped) || nextUnnumbered || /[:]$/.test(para)) {
       flush()
       para = line
+      joined = [{ before: null, line }]
       lastLine = line
       lastLineAt = i
-      beforeLast = null
-      beforePrev = null
-      prevLine = null
       continue
     }
-    beforePrev = beforeLast
-    beforeLast = para
-    prevLine = lastLine
+    joined.push({ before: para, line })
     para = joinLines(para, line)
     lastLine = line
     lastLineAt = i
