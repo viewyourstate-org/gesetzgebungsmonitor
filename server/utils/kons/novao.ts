@@ -2480,7 +2480,7 @@ function isTocClause(head: string): boolean {
 const BELOW_PARAGRAPH_RE = /\b(?:Abs\.|Z\s*\d|lit\.)/
 
 /** The table's own nouns, for a clause that goes on with it without naming it again. */
-const TOC_ENTRY_RE = /\b(?:Zeilen?|Eintr(?:ag|äge))\b/i
+const TOC_ENTRY_RE = /\b(?:Zeilen?|Eintr(?:ag|äge)|Eintragung(?:en)?)\b/i
 
 /**
  * Which clauses of one line are on the table of contents. „Die § 15
@@ -2525,7 +2525,7 @@ export function isTocInstruction(raw: string): boolean {
  */
 const ENTRY_TARGET = String.raw`(?:§§?\s*${PARAGRAPH_NUMBER}(?:\s*(?:,|und|bis)\s*${PARAGRAPH_NUMBER})*|(?:\d+\.\s*)?(?:Abschnitt|Teil|Hauptstück)(?:\s+\d+[a-z]*)?)`
 const ENTRY_REF_RE = new RegExp(
-  `(?:\\b(?:der|die|den|dem|das)\\s+)?${ENTRY_TARGET}\\s+betreffende[nrs]?\\s+(?:Zeilen?|Eintr(?:ag|äge)s?)\\b|\\b(?:Zeilen?|Eintr(?:ag|äge)s?)\\s+(?:zu[mr]?|betreffend|für)\\s+(?:(?:den|dem|der|die|das)\\s+)?${ENTRY_TARGET}`,
+  `(?:\\b(?:der|die|den|dem|das)\\s+)?${ENTRY_TARGET}\\s+betreffende[nrs]?\\s+(?:Zeilen?|Eintr(?:ag|äge)s?|Eintragung(?:en)?)\\b|\\b(?:Zeilen?|Eintr(?:ag|äge)s?|Eintragung(?:en)?)\\s+(?:zu[mr]?|betreffend|für)\\s+(?:(?:den|dem|der|die|das)\\s+)?${ENTRY_TARGET}`,
   'gi',
 )
 /** What is left of a clause once its entries are out: anything here is a place of the law, not of the table. */
@@ -2722,6 +2722,17 @@ const DELETION_DESIGNATOR: Record<string, 'para' | 'abs' | 'z' | 'lit'> = {
 const TIME_OPENER_RE = /^(?:mit|ab|zum|am|bis|vor|nach)$/i
 const TIME_WORD_RE = /^(?:Ablauf|Beginn|Ende|Wirksamkeit|Inkrafttreten|Tag|Tages|Zeitpunkt|Kundmachung|Jänner|Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember)$/
 
+/**
+ * „In der Anlage 3 entfällt Art. 6.03", „In der Anlage 3 lautet Artikel
+ * 10.01:": an Artikel or § of the Anlage's own is a part of it, and the
+ * address stops at the Anlage (30.12.2026). „Anlage 2 zu § 5" names the § the
+ * Anlage belongs to.
+ */
+const SCHEDULE_NOUN_RE = /^(?:Anlagen?|Anhang(?:e?s)?|Anhänge)$/i
+function unitOfSchedule(word: string, before: string | undefined, target: NovaoAddress): boolean {
+  return /^(?:Anlage|Anhang)/.test(target.para ?? '') && !SCHEDULE_NOUN_RE.test(word) && !/^(?:zu|zum|gemäß|nach|laut|des)$/i.test(before ?? '')
+}
+
 function partStruck(head: string, target: NovaoAddress): string | null {
   const masked = maskQuotes(head)
   const verb = DELETION_VERB_RE.exec(masked)
@@ -2742,7 +2753,7 @@ function partStruck(head: string, target: NovaoAddress): string | null {
       if (/^\p{Lu}/u.test(w)) inTime = false
       const level = DELETION_DESIGNATOR[w.toLowerCase()]
       if (level && /^(?:\d|[IVXLC]+$|[a-z]{1,2}$)/.test(words[i + 1] ?? '')) {
-        if (level !== 'para' && target[level] === null) return w
+        if (level === 'para' ? unitOfSchedule(w, words[i - 1], target) : target[level] === null) return w
         i++
         continue
       }
@@ -2815,6 +2826,69 @@ function partBeforeVerb(before: string, target: NovaoAddress): string | null {
     if (/^(?:Satz|Sätze|Halbsatz|Halbsätze|Schlussteil|Schlusssatz|Einleitungsteil|Einleitungssatz|Einleitung)$/.test(w) && sentenceLevel(target)) continue
     if (HEADING_WORD_RE.test(w) && target.heading) continue
     if (division && (DIVISION_WORD_RE.test(w) || ORDINAL_CAPITAL_RE.test(w) || /^[IVXLC]+$/.test(w))) continue
+    return w
+  }
+  return null
+}
+
+/**
+ * **What a replacement restates, if not the unit** (30.12.2026). „Die Tabelle
+ * in § 41 Abs. 4 lautet:" replaced the whole Absatz by the table, „In § 33
+ * lautet die Tarifpost 17:" the Gebührengesetz's § 33 by one of its
+ * Tarifposten, „In Anlage 2 lautet die Zeile …" the Anlage by a line of it:
+ * the address stops at what it can name, and the noun behind it was read by
+ * nobody. Every capitalised word of the clause has to be the address's own —
+ * a designator with its designation, the sentence word that was read, a
+ * division in front of a §, the law's name, a date. Any other names a part,
+ * an unknown one too, as for a deletion (`partStruck`). Returns that word.
+ */
+const REPLACEMENT_OPENER_RE = /^(?:In|Im|Die|Der|Das|Den|Dem|Des|Es|Bei|Zu|Zum|Nach|Vor|An|Am|Anstelle|Statt|Dessen|Deren|Danach|Ferner|Weiters|Stelle|Text|Inhalt|Wortlaut|Fassung|Ende|(?:Bundesg|G)esetzes|Verordnung)$/
+const LAW_WORD_RE = /^(?:BGBl|LGBl|StGBl|RGBl|dRGBl|GBl|Nr|StF)$|(?:[Gg]esetz(?:es?|buch|buches)?|[Oo]rdnung|[Nn]ovelle|Abkommens?|[Kk]undmachung|[Ee]ntscheidung|Übereinkommens?)$|^\p{Lu}[\p{L}-]*\p{Lu}$/u
+const SCHEDULE_LETTER_RE = /^(?:[IVXLC]+|[A-Y])$/
+const RESTATED_DESIGNATION_RE = /^(?:\d|[IVXLC]+[a-z]?$|[A-Z](?:[\d/.]|$)|[a-z]{1,2}$)/
+const SENTENCE_NOUN_RE = /^(?:Satz(?:es)?|Sätzen?|Halbsatz(?:es)?|Halbsätzen?|Schlu(?:ss|ß)teils?|Schlu(?:ss|ß)satz(?:es)?|Einleitungsteils?|Einleitungssatz(?:es)?|Einleitung)$/
+function partRestated(said: string, target: NovaoAddress): string | null {
+  const schedule = /^(?:Anlage|Anhang)/.test(target.para ?? '')
+  const text = (schedule ? withoutOwners(said) : said)
+    .split(/\bdurch\s+(?:die\s+|den\s+|das\s+)?folgende/i)[0]!
+    .replace(/\([^()]*\)|\[[^[\]]*\]/g, ' ')
+    // „Z 3. § 5 lautet:": the number of the instruction itself.
+    .replace(/^\s*(?:Z\s*\d+[a-z]*|[IVXLC]+)\.\s+(?=§|Art|I[nm]\s|D(?:er|ie|as|em|en)\s)/, '')
+    .replace(/\b(Abs|Art|Z|lit|Ziffer)\.?(?=\d)/g, '$1. ')
+    .replace(/§/g, ' § ')
+  const words = text.split(/[\s,;:]+/).map((w) => w.replace(/^[([„]+|[)\]„“]+$/g, '').replace(/\.$/, '')).filter((w) => w && w !== '""')
+  let inTime = false
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i]!
+    const next = words[i + 1] ?? ''
+    if (/^(?:samt|mitsamt|einschließlich|inklusive)$/i.test(w)) {
+      while (words[i + 1] && !/^\p{Lu}/u.test(words[i + 1]!)) i++
+      i++
+      continue
+    }
+    if (TIME_OPENER_RE.test(w)) inTime = true
+    if (inTime && TIME_WORD_RE.test(w)) continue
+    const level = DELETION_DESIGNATOR[w.toLowerCase()] ?? DELETION_DESIGNATOR[`${w.toLowerCase()}.`]
+    if (level && RESTATED_DESIGNATION_RE.test(next)) {
+      if (level === 'para' ? unitOfSchedule(w, words[i - 1], target) : target[level] === null) return w
+      i++
+      // „Anhang VIII und IX", „Anlage A, B und C": the siblings.
+      for (;;) {
+        const joined = /^(?:und|sowie|bis)$/.test(words[i + 1] ?? '')
+        const sibling = words[i + (joined ? 2 : 1)] ?? ''
+        if (!(joined ? RESTATED_DESIGNATION_RE.test(sibling) : SCHEDULE_NOUN_RE.test(w) && SCHEDULE_LETTER_RE.test(words[i]!) && SCHEDULE_LETTER_RE.test(sibling))) break
+        i += joined ? 2 : 1
+      }
+      continue
+    }
+    if (!/^\p{Lu}/u.test(w)) continue
+    inTime = false
+    if (REPLACEMENT_OPENER_RE.test(w) || HEADING_WORD_RE.test(w) || (schedule && SCHEDULE_NOUN_RE.test(w))) continue
+    if (SENTENCE_NOUN_RE.test(w) && sentenceLevel(target)) continue
+    if (/^[IVXLC]+$|^\p{Lu}$/u.test(w) && (LAW_WORD_RE.test(words[i - 1] ?? '') || DIVISION_WORD_RE.test(words[i - 1] ?? ''))) continue
+    if (/^(?:nach|vor)$/i.test(words[i - 2] ?? '') || /^(?:nach|vor)$/i.test(words[i - 1] ?? '')) continue
+    if (!schedule && LAW_WORD_RE.test(w)) continue
+    if (!schedule && (DIVISION_WORD_RE.test(w) || ORDINAL_CAPITAL_RE.test(w) || /^[IVXLC]+$/.test(w)) && words.slice(i).includes('§')) continue
     return w
   }
   return null
@@ -3739,6 +3813,13 @@ function readClause(raw: string, inherited: NovaoAddress | null | undefined, who
     // Unless „jeweils" makes it one sentence text for each of them: „In § 5
     // Abs. 1 und § 7 Abs. 2 lautet jeweils der letzte Satz:" (`spreadSentence`).
     if (targets.length > 1 && !(targets.every(sentenceLevel) && JEWEILS_RE.test(said))) return fail(`${targets.length} Ziele für eine Neufassung`)
+    // „hat es im § 3 Abs. 1 anstelle ‚gewerblic' richtig ‚gewerblich' zu
+    // lauten" (Salzburg): a misprint of the Kundmachung, no new wording.
+    if (/\brichtig\b[^:]*\bzu\s+lauten\b/i.test(said)) return fail('Druckfehlerberichtigung — keine Neufassung')
+    if (/^(?:§|Art|Anlage|Anhang)/.test(target.para ?? '')) {
+      const part = partRestated(said, target)
+      if (part) return fail(`Teilersetzung („${part}") — keine ganze Einheit`)
+    }
     // „In § 5 Abs. 1 und 2 lautet jeweils der letzte Satz:" — the same
     // sentence text in each unit; a unit run over siblings stays one op,
     // because the payload is a block per unit (`lawApply`, `spliceRun`).

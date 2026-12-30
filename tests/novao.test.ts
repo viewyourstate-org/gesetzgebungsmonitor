@@ -343,7 +343,7 @@ describe('sentence addresses (2026-09-09)', () => {
     expect(op('In § 10.07 lautet die Einleitung der Z 3:')).toMatchObject({ target: { para: '§ 10.07', z: '3', satz: 'einleitung' } })
     expect(op('In der Einleitung des § 36 Abs. 2 wird der Ausdruck "a" durch den Ausdruck "b" ersetzt.')).toMatchObject({ kind: 'replacePhrase', target: { abs: '2', satz: 'einleitung' } })
     // The name of a section in an Anlage is not a sentence word.
-    expect(op('Anlage 2 Allgemeine Einleitung Z 1 lautet wie folgt:')).toMatchObject({ target: { satz: null } })
+    expect(op('In Anlage 2 Allgemeine Einleitung Z 1 wird das Wort "a" durch das Wort "b" ersetzt.')).toMatchObject({ target: { satz: null } })
   })
 
   it('reads a unit named in front of its § as part of the address', () => {
@@ -1978,7 +1978,7 @@ describe('a Ziffer with a dotted number (14.12.2026)', () => {
 
   // A correction notice names the amending law's Ziffer and the § it changed.
   it('reads the § in brackets behind a dotted Ziffer of the amending law', () => {
-    expect(parseInstruction('1.1. Im Art II Z 12.2 (§ 34 Abs 2) hat es anstelle "von dem Monatsbezug" richtig "von dem Monatsbezug auszugehen" zu lauten.').ops[0]).toMatchObject({ target: { para: '§ 34', abs: '2' } })
+    expect(parseInstruction('1.1. Im Art II Z 12.2 (§ 34 Abs 2) wird die Wortfolge "von dem Monatsbezug" durch die Wortfolge "von dem Monatsbezug auszugehen" ersetzt.').ops[0]).toMatchObject({ target: { para: '§ 34', abs: '2' } })
   })
 })
 
@@ -2018,7 +2018,7 @@ describe('a schedule\'s designation read whole (14.12.2026)', () => {
     expect(op('In der Anlage Abschnitt VII wird das Wort "a" durch das Wort "b" ersetzt.')).toMatchObject({ target: { para: 'Anlage' } })
     // „GRUPPE" is no designation; the word itself stays unplaced, as on main
     // (Z 6 of the bare Anhang), which this rule does not change.
-    expect(op('22. Im Anhang GRUPPE A lautet die Z 6:')).toMatchObject({ kind: 'replace', target: { para: 'Anhang', z: '6', level: 'z' } })
+    expect(op('22. Im Anhang GRUPPE A entfällt in Z 6 das Wort "a".')).toMatchObject({ kind: 'deletePhrase', target: { para: 'Anhang', z: '6', level: 'z' } })
   })
 
   it('names a lettered schedule in the units a line mentions and creates', () => {
@@ -2578,5 +2578,43 @@ describe('a full stop behind a finished instruction ends it (30.12.2026)', () =>
   it('carries what a sentence of any opening says', () => {
     expect(read('In § 21 wird am Ende der Z 5 der Punkt durch das Wort "und" ersetzt. Folgende Z 6 wird angefügt:')).toEqual(['replacePhrase § 21 Z 5', 'append § 21'])
     expect(read('In § 5a Abs. 4 wird die Wortfolge "A und B" durch die Wortfolge "C und D" ersetzt. Außerdem wird in § 29b Abs. 1 die Wortfolge "E und F" durch die Wortfolge "G und H" ersetzt.')).toEqual(['replacePhrase § 5a Abs. 4', 'replacePhrase § 29b Abs. 1'])
+  })
+})
+
+describe('a replacement that restates a part of the unit (30.12.2026)', () => {
+  // The whole Absatz, §, Anlage was replaced by the part.
+  it('is refused and names the part', () => {
+    for (const [line, part] of [
+      ['Die Tabelle in § 41 Abs. 4 lautet:', 'Tabelle'],
+      ['In § 72 Abs. 2 wird die Tabelle durch folgende Tabelle ersetzt:', 'Tabelle'],
+      ['In § 33 lautet die Tarifpost 17 samt Überschrift:', 'Tarifpost'],
+      ['§ 84c Abs. 10 Z 1 erster Teilsatz lautet:', 'Teilsatz'],
+      ['In § 61 Abs. 3 lauten die Ziffern 3 bis 6:', 'Ziffern'],
+      ['Der Abs. 1 des Art. 34 hat zu lauten:', 'Abs'],
+      ['Die den § 22 betreffende Zeile lautet:', 'Zeile'],
+      ['§ 1 Zif. 1 lautet:', 'Zif'],
+      ['In Anlage 1 Abschnitt B lautet die Kennziffer 70:', 'Abschnitt'],
+      ['Anhang I Nummer 5.2.2 lautet:', 'Nummer'],
+      ['In der Anlage 3 lautet Artikel 10.01:', 'Artikel'],
+    ] as const) expect(parseInstruction(line), line).toMatchObject({ ops: [], reason: `Teilersetzung („${part}") — keine ganze Einheit` })
+    expect(parseInstruction('In der Anlage 3 entfällt Art. 6.03.')).toMatchObject({ ops: [], reason: 'Teilstreichung („Art") — keine ganze Einheit' })
+  })
+
+  it('is refused where a misprint is corrected', () => {
+    expect(parseInstruction('Im § 11 Abs. 4 Z 2 hat es anstelle "einem" richtig "einer" zu lauten.')).toMatchObject({ ops: [], reason: 'Druckfehlerberichtigung — keine Neufassung' })
+  })
+
+  it('still replaces the unit, however the line locates or dates it', () => {
+    for (const [line, key] of [
+      ['Im 3. Abschnitt lautet § 11 samt Überschrift:', '§ 11'],
+      ['§ 58 Abs. 9 in der Fassung des Bundesgesetzes BGBl. I Nr. 167/2017 lautet mit 1. September 2018:', '§ 58 Abs. 9'],
+      ['§ 175 Abs. 93 Z 8 in der Fassung der Dienstrechts-Novelle 2018, BGBl. I Nr. 60/2018, lautet:', '§ 175 Abs. 93 Z 8'],
+      ['§ 28a Abs. 1 KSchG lautet:', '§ 28a Abs. 1'],
+      ['Z 8. § 12 Abs. 5 lautet:', '§ 12 Abs. 5'],
+      ['§ 11 Abs.1 Z 2 lautet:', '§ 11 Abs. 1 Z 2'],
+      ['Z 18 der Anlage lautet:', 'Anlage Z 18'],
+      ['Die Anlage zu § 2 des Gesetzes (Schutzgebiet) erhält folgende Fassung:', 'Anlage'],
+      ['In § 6 Abs. 1 lautet der Einleitungssatz vor der Aufzählung:', '§ 6 Abs. 1 Einleitungssatz'],
+    ] as const) expect(parseInstruction(line).ops.map((o) => ('target' in o ? `${o.kind} ${addressKey(o.target)}` : o.kind)), line).toEqual([`replace ${key}`])
   })
 })
