@@ -23,8 +23,8 @@ ihm entstehen die Kästchen der Liste („Der Stand bei Bund und Ländern“, `a
 
 Beim Gesetzblatt verwenden alle neun Länder dasselbe Format, das des RIS. Wo
 man die Vorlage zum Gesetz findet, steht dort trotzdem auf drei Arten, und zwei
-Länder füllen kein Feld aus. Gezählt an allen 585 Landesgesetzen von 01.10.2024
-bis 23.12.2026:
+Länder füllen kein Feld aus. Gezählt an allen 588 Landesgesetzen von 01.10.2024
+bis 30.12.2026:
 
 | Wie das RIS auf Vorlage oder Antrag verweist | Länder |
 |---|---|
@@ -122,7 +122,7 @@ zehn Einträgen von `Begut`, `RegV`, `BgblAuth` und `LgblAuth` nachgelesen.
 |---|---|---|
 | **Text** | in Paragraphen gegliedert | ja, als XML |
 | EU‑Richtlinie | nur, wenn es keinen Entwurf gab; sonst steht sie dort | neu |
-| **Ergebnis der Begutachtung** | in ein paar Sätzen, was sich danach geändert hat und was nicht | kein Feld; selten in den Erläuterungen, bei 12 von 119 Vorlagen und nur zu einzelnen Bestimmungen (`shared/data/bedingungen.json`) |
+| **Ergebnis der Begutachtung** | in ein paar Sätzen, was sich danach geändert hat und was nicht | kein Feld; selten in den Erläuterungen, bei 12 von 127 Vorlagen und nur zu einzelnen Bestimmungen (`shared/data/bedingungen.json`) |
 | **Antworten** | die Liste mit den vier Punkten unten, oder „keine Stellungnahmen“ | neu |
 | Erläuterungen | wie beim Entwurf | ja |
 

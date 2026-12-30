@@ -69,7 +69,7 @@ const IM_RIS = {
   gesetzblatt: 'nur beim Gesetzblatt',
   /** „Station davor" at the Gesetzblatt: five Länder with a link, the others with a number or nothing. */
   teils: 'teilweise, in verschiedenen Feldern',
-  /** The Ergebnis: in the Erläuterungen of 12 of the Bund's 119 Vorlagen, each at single provisions (`shared/data/bedingungen.json`). */
+  /** The Ergebnis: in the Erläuterungen of 12 of the Bund's 127 Vorlagen, each at single provisions (`shared/data/bedingungen.json`). */
   selten: 'nur beim Bund und dort selten',
 } as const
 

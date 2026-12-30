@@ -174,5 +174,5 @@ export const VISION_STATIONEN_DE = {
     return { ja: `${mit('ja')} von ${antworten.length}`, gesperrt: mit('gesperrt') ? `, ${mit('gesperrt')}\u00a0gesperrt` : '' }
   },
   /** The day the inventory was read, as the credit line prints it. */
-  asOf: '26.12.2026',
+  asOf: '30.12.2026',
 } as const

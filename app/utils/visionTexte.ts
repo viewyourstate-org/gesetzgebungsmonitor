@@ -41,7 +41,7 @@ import { VISION_ANTWORT_STUFEN_DE } from './visionDatenstruktur'
 export type VisionLinkText = readonly (string | { label: string; href: string })[]
 
 const { accounts } = BEDINGUNGEN
-/** The hand reading's four classes: „keine im Ganzen, 12 bei einzelnen Bestimmungen", 2 that only name the Begutachtung, 105 that do not mention it. */
+/** The hand reading's four classes: „keine im Ganzen, 12 bei einzelnen Bestimmungen", 3 that only name the Begutachtung, 112 that do not mention it. */
 const [, EINZELNE, NUR_ERWAEHNT, NICHT_ERWAEHNT] = accounts.classes as [number, number, number, number]
 /** The last two together: the Vorlagen that do not say what they took over. */
 export const VISION_VORLAGEN_OHNE_ANTWORT = NUR_ERWAEHNT + NICHT_ERWAEHNT
@@ -406,7 +406,7 @@ const RUNDSCHREIBEN = {
   href: 'https://www.bundeskanzleramt.gv.at/dam/jcr:19904ea2-ee81-44ef-a3dd-1c779bf9cc58/rs_2026-0-118-013_richtlinien-umsetzungsdefizit_nb.pdf',
 }
 /** What the Bund and the Länder publish: the reading all three parts rest on. */
-const QUELLE_BESTAND: VisionLinkText = ['Was Bund und Länder veröffentlichen, hat der Gesetzgebungsmonitor vom 23. bis 26.12.2026 an ihren Seiten und Registern und an früheren Lesungen geprüft.']
+const QUELLE_BESTAND: VisionLinkText = ['Was Bund und Länder veröffentlichen, hat der Gesetzgebungsmonitor vom 23. bis 29.12.2026 an ihren Seiten und Registern und an früheren Lesungen geprüft. Die Gesetzblätter, die Entwürfe des Bundes und die Einträge auf data.gv.at sind am 30.12.2026 noch einmal gezählt.']
 
 /** The sources of a part, folded at its end. */
 export const VISION_QUELLEN: Readonly<Record<VisionTeil, readonly VisionLinkText[]>> = {
@@ -418,7 +418,7 @@ export const VISION_QUELLEN: Readonly<Record<VisionTeil, readonly VisionLinkText
       '.',
     ],
     [
-      'Die Meldungen zur Richtlinie (EU) 2023/2413 stammen aus EUR‑Lex, © Europäische Union, abgefragt am 22.12.2026. Die Liste der überfälligen EU‑Richtlinien ist Beilage 5 der ',
+      'Die Meldungen zur Richtlinie (EU) 2023/2413 stammen aus EUR‑Lex, © Europäische Union, abgefragt am 30.12.2026. Die Liste der überfälligen EU‑Richtlinien ist Beilage 5 der ',
       { label: 'Anfragebeantwortung 6045/AB', href: 'https://www.parlament.gv.at/gegenstand/XXVIII/AB/6045' },
       ' des Bundeskanzlers vom 16.09.2026. Wie Ministerien und Länder dem Bundeskanzleramt ihre Umsetzung melden (Datenbank EUREP), beschreibt ein ',
       RUNDSCHREIBEN,
@@ -453,9 +453,9 @@ export const VISION_QUELLEN: Readonly<Record<VisionTeil, readonly VisionLinkText
   aendern: [
     [
       ...QUELLE_BESTAND,
-      ' Für die Häkchen beim Gesetzblatt sind alle Gesetze von Bund und Ländern seit 01.10.2024 im RIS gezählt, am 24.12.2026. Die Einträge auf ',
+      ' Für die Häkchen beim Gesetzblatt sind alle Gesetze von Bund und Ländern seit 01.10.2024 im RIS gezählt, am 30.12.2026. Die Einträge auf ',
       { label: 'data.gv.at', href: 'https://www.data.gv.at' },
-      ' sind abgefragt am 23. und 25.12.2026, die Entwürfe des Bundes im RIS am 23.12.2026, die Felder des RIS und seine älteren Gesetzblätter am 25.12.2026, die Meldungen zur Richtlinie (EU) 2023/2413 am 22.12.2026 bei EUR‑Lex, © Europäische Union. Wie Ministerien und Länder dem Bundeskanzleramt ihre Umsetzung melden (Datenbank EUREP), beschreibt ein ',
+      ' sind abgefragt am 30.12.2026, ebenso die Entwürfe des Bundes im RIS, die Felder des RIS und bei EUR‑Lex, © Europäische Union, die Meldungen zur Richtlinie (EU) 2023/2413; die älteren Gesetzblätter im RIS am 25.12.2026. Wie Ministerien und Länder dem Bundeskanzleramt ihre Umsetzung melden (Datenbank EUREP), beschreibt ein ',
       RUNDSCHREIBEN,
       ' vom 20.08.2026. Nach Standards und Vorbildern für das Mitreden haben wir am 23.12.2026 in 50 Staaten Europas gesucht, nicht überall gleich gründlich. Feste Stufen für die Antwort auf eine Anregung fanden wir in Estland, Kosovo, Kroatien, Lettland, Serbien, der Slowakei und Tschechien.',
     ],

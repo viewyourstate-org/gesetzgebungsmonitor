@@ -97,7 +97,7 @@ export const VISION_BESTAND: Readonly<Record<VisionStelle, VisionBestand>> = {
         auffindbar: ['ja', 'Im RIS seit etwa 2004.'],
         ereignis: ['ja', 'Ministerium, Titel und Beginn.'],
         text: ['ja', 'Gesetzestext, fast immer mit Erläuterungen.'],
-        zusammenhang: ['ja', 'Das Vorblatt sagt fast immer, ob EU-Recht umgesetzt wird. Bei zwei von 155 Entwürfen steht nicht, um welche Richtlinie es geht.'],
+        zusammenhang: ['ja', 'Das Vorblatt sagt fast immer, ob EU-Recht umgesetzt wird. Bei zwei von 185 Entwürfen steht nicht, um welche Richtlinie es geht.'],
       },
       begutachtung: {
         auffindbar: ['ja', 'Frist und Stellungnahmen bleiben beim Entwurf.'],
@@ -111,7 +111,7 @@ export const VISION_BESTAND: Readonly<Record<VisionStelle, VisionBestand>> = {
         ereignis: ['ja', 'Tag des Einlangens.'],
         text: ['ja', 'Gesetzestext und Erläuterungen.'],
         zusammenhang: ['fehlt', 'Geht ein Entwurf als Antrag weiter, fehlt der Verweis. Bei zusammengelegten Entwürfen fehlt er manchmal.'],
-        mitreden: ['fehlt', '107 von 119 Vorlagen sagen nicht, was sie aus der Begutachtung übernommen haben.'],
+        mitreden: ['fehlt', '115 von 127 Vorlagen sagen nicht, was sie aus der Begutachtung übernommen haben.'],
       },
       parlament: {
         dokumente: ['ja', 'Ausschussbericht, Beschluss und Stenographisches Protokoll.'],
@@ -383,10 +383,10 @@ export const VISION_BESTAND: Readonly<Record<VisionStelle, VisionBestand>> = {
         ereignis: ['ja', 'Eingelangt, zugewiesen, behandelt, je mit Tag (an einer Vorlage gelesen).'],
         text: ['ja', 'Als PDF.'],
         zusammenhang: ['ja', 'Entwurf und Vorlage stehen auf derselben Seite.'],
-        mitreden: ['fehlt', 'Eine der letzten zehn Vorlagen mit Stellungnahmen sagt, was die Begutachtung ergab. Neun erwähnen sie nicht.'],
+        mitreden: ['fehlt', 'Zwei der letzten zehn Vorlagen mit Stellungnahmen sagen, was die Begutachtung ergab, eine davon nur zu einer einzigen Bestimmung. Acht erwähnen sie nicht.'],
       },
       parlament: {
-        dokumente: ['fehlt', 'Bei Gesetzen steht kein Ausschussbericht. Die Protokolle reichen im Informationssystem bis Juni 2023.'],
+        dokumente: ['fehlt', 'Bei Gesetzen steht kein Ausschussbericht. Die Protokolle reichen im Informationssystem bis November 2023.'],
         auffindbar: ['ja', 'Im Informationssystem des Landtags, nach Jahren.'],
         ereignis: ['fehlt', 'Der Tag und „Angenommen“ stehen da, die Abstimmung nicht.'],
         text: ['ja', 'Der beschlossene Text als PDF.'],

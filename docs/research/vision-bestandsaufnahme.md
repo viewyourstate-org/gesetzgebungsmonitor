@@ -1,6 +1,11 @@
 # Bestandsaufnahme zur Vision: Was Bund und Länder zu einem Gesetz veröffentlichen
 
-**Stand 25.12.2026.** Die Belege zur Vision (`/vision`, `/vision/luecken`,
+**Stand 30.12.2026.** An den Seiten und Registern der Länder ist vom 23. bis
+29.12.2026 gelesen. Am 30.12.2026 sind die Gesetzblätter, die Entwürfe und
+Vorlagen des Bundes und die Einträge auf data.gv.at noch einmal gezählt. Wo ein
+Beleg einen Tag nennt, gilt der.
+
+Die Belege zur Vision (`/vision`, `/vision/luecken`,
 `/vision/aenderungen`): zu jeder Antwort der Bestandsaufnahme (in Abschnitt 5
 kurz „Übersicht“ genannt), zu jedem Kästchen der
 Liste, zu den Antworten auf Einwände, zu den Beschlüssen auf der
@@ -91,12 +96,12 @@ der Kopie gelesen, die der Monitor beim Abruf anlegt.
 |---|---|---|---|
 | Entwurf | Wo finde ich die Dokumente? | ja | Gesetzestext beim Parlament bei allen 488 gezählten Entwürfen der XXVII. und XXVIII. GP, 473 davon auch im RIS (eigener Speicher, 24.12.2026) |
 | Entwurf | Bleibt alles auffindbar? | ja | im RIS seit etwa 2004 (Abschnitt 6); beim Parlament alle 488 gezählten Entwürfe der XXVII. und XXVIII. GP |
-| Entwurf | Was ist an der Station passiert? | ja | Beginn bei allen 165 Entwürfen der XXVIII. GP (`bedingungen.json`), dazu Ministerium und Titel |
+| Entwurf | Was ist an der Station passiert? | ja | Beginn bei allen 185 Entwürfen der XXVIII. GP (`bedingungen.json`), dazu Ministerium und Titel |
 | Entwurf | Was steht im Text? | ja | Gesetzestext bei allen 488 gezählten Entwürfen, Erläuterungen bei 483; ohne ein Dokument dieses Namens sind 14/ME, 55/ME, 85/ME und 88/ME (XXVII. GP) und 28/ME (XXVIII. GP) |
-| Entwurf | Womit hängt die Station zusammen? | ja, bis auf Einzelfälle | 147 von 155 Entwürfen der XXVIII. GP haben im Vorblatt einen Abschnitt zum EU-Recht (`pnpm corpus:eu`, 24.12.2026); den Rechtsakt nennt meist erst der Gesetzestext. Zwei nennen ihn nirgends: 33/ME (2025) sagt „Das Vorhaben dient der Umsetzung einer EU-Richtlinie“, 136/ME (2026) „flankierende Regelungen zu einer Richtlinie“; welche, steht weder im Vorblatt noch im Gesetzestext, in den Erläuterungen oder im Begleitschreiben |
+| Entwurf | Womit hängt die Station zusammen? | ja, bis auf Einzelfälle | 177 von 185 Entwürfen der XXVIII. GP haben im Vorblatt einen Abschnitt zum EU-Recht (`pnpm corpus:eu`, 30.12.2026; 60/ME und 177/ME von Hand gelesen); den Rechtsakt nennt meist erst der Gesetzestext. Zwei nennen ihn nirgends: 33/ME (2025) sagt „Das Vorhaben dient der Umsetzung einer EU-Richtlinie“, 136/ME (2026) „flankierende Regelungen zu einer Richtlinie“; welche, steht weder im Vorblatt noch im Gesetzestext, in den Erläuterungen oder im Begleitschreiben |
 | Entwurf | Darf ich die Daten weiterverwenden? | Lücke belegt | im RIS CC BY 4.0; ein Entwurf der laufenden Periode (60/ME) steht nicht im RIS, in der XXVII. GP waren es 12 von 350, und für die Begutachtungsdaten des Parlaments gibt es keine Lizenz (`/quellen`) |
-| Begutachtung | Bleibt alles auffindbar? | ja | Beginn und Ende bei allen 165 Entwürfen der XXVIII. GP, auch bei den abgeschlossenen (`bedingungen.json`); die Stellungnahmen bleiben beim Entwurf |
-| Begutachtung | Was ist an der Station passiert? | ja | Beginn und Ende bei allen 165 Entwürfen der XXVIII. GP (`bedingungen.json`) |
+| Begutachtung | Bleibt alles auffindbar? | ja | Beginn und Ende bei allen 185 Entwürfen der XXVIII. GP, auch bei den abgeschlossenen (`bedingungen.json`); die Stellungnahmen bleiben beim Entwurf |
+| Begutachtung | Was ist an der Station passiert? | ja | Beginn und Ende bei allen 185 Entwürfen der XXVIII. GP (`bedingungen.json`) |
 | Begutachtung | Womit hängt die Station zusammen? | ja | Frist und Stellungnahmen stehen auf der Seite des Entwurfs, bei allen 482 gespeicherten Seiten der XXVII. und XXVIII. GP |
 | Begutachtung | Wie kann ich mitreden? | ja | Formular, Frist und Stellungnahmen auf der Seite des Entwurfs, dieselben 482 Seiten (`datenlage.ts`) |
 | Begutachtung | Darf ich die Daten weiterverwenden? | Lücke belegt | das Parlament nimmt alles zu Stellungnahmen von der freien Nutzung aus (`/quellen`) |
@@ -105,7 +110,7 @@ der Kopie gelesen, die der Monitor beim Abruf anlegt.
 | Regierungsvorlage | Was ist an der Station passiert? | ja | Tag des Einlangens bei allen 585 Vorlagen |
 | Regierungsvorlage | Was steht im Text? | ja | Gesetzestext und Erläuterungen bei allen 582 Vorlagen zu Gesetzen; die übrigen drei sind Staatsverträge |
 | Regierungsvorlage | Womit hängt die Station zusammen? | Lücke belegt | ein Entwurf, der als Antrag weitergeht, trägt keinen Verweis; bei zusammengeführten Entwürfen fehlt er manchmal (`datenlage.ts`) |
-| Regierungsvorlage | Wie kann ich mitreden? | Lücke belegt | 107 von 119 Vorlagen der XXVIII. GP sagen nicht, was sie aus der Begutachtung übernommen haben: 105 erwähnen sie gar nicht, 2 nur dem Namen nach (`bedingungen.json`) |
+| Regierungsvorlage | Wie kann ich mitreden? | Lücke belegt | 115 von 127 Vorlagen der XXVIII. GP sagen nicht, was sie aus der Begutachtung übernommen haben: 112 erwähnen sie gar nicht, 3 nur dem Namen nach (`bedingungen.json`, 30.12.2026) |
 | Regierungsvorlage | Darf ich die Daten weiterverwenden? | ja | Listen CC BY 4.0, Dokumente freie Werke; Stellungnahmen ausgenommen (`/quellen`) |
 | Parlament | Wo finde ich die Dokumente? | ja | Ausschussbericht und Stenographisches Protokoll bei allen 546 Vorlagen der XXVI. bis XXVIII. GP, über die in dritter Lesung abgestimmt wurde |
 | Parlament | Bleibt alles auffindbar? | ja | beim Parlament je Gesetzgebungsperiode, dieselben 546 Vorlagen |
@@ -350,11 +355,11 @@ nicht, wenn das Land die Website öffnet.
 | Regierungsvorlage | Was ist an der Station passiert? | ja, an ein bis zwei Fällen gelesen | Eingelangt, zugewiesen, behandelt, je mit Tag, an einer Vorlage gelesen; 17 Anträge stehen in derselben Form im Informationssystem. Die Seiten der Vorhaben verlinken es nicht, darum sind weitere Vorlagen dort nicht geöffnet |
 | Regierungsvorlage | Was steht im Text? | ja | PDF, bei allen 18 |
 | Regierungsvorlage | Womit hängt die Station zusammen? | ja | Entwurf und Vorlage auf derselben Seite, bei allen 18 |
-| Regierungsvorlage | Wie kann ich mitreden? | Lücke belegt | die letzten zehn Vorlagen mit Stellungnahmen (Abschnitt 5, 24.12.2026): 107/2026 beschreibt, was das Begutachtungsverfahren ergeben hat; 9 erwähnen es nicht (75, 54, 51/2026 und 164, 157, 156, 112, 107, 93/2025), ebenso wenig die ältere 50/2025 |
+| Regierungsvorlage | Wie kann ich mitreden? | Lücke belegt | die letzten zehn Vorlagen mit Stellungnahmen (Abschnitt 5, 30.12.2026): 107/2026 beschreibt, was das Begutachtungsverfahren ergeben hat, 141/2026 nennt es bei einer Bestimmung; 8 erwähnen es nicht (172, 162, 153, 143, 136, 130, 75 und 54/2026), ebenso wenig die älteren 51/2026 und 164, 157, 156, 112, 107, 93 und 50/2025 |
 | Regierungsvorlage | Darf ich die Daten weiterverwenden? | Lücke belegt | das Informationssystem nennt keine Bedingungen (`landtagsregister.md`); auf data.gv.at tragen „Laufende und kürzlich abgeschlossene Gesetzesvorhaben“ und der Eintrag des Landtags CC BY 4.0 (gelesen 23.12.2026) |
-| Parlament | Wo finde ich die Dokumente? | Lücke belegt | Protokolle im Informationssystem bis Juni 2023; „Ausschussvorlage“ sind Entschließungen, kein Bericht zu einem Gesetz (23.12.2026) |
+| Parlament | Wo finde ich die Dokumente? | Lücke belegt | Protokolle im Informationssystem bis 15.11.2023 (nachgesehen am 27.12.2026, `landtagsregister.md`); „Ausschussvorlage“ sind Entschließungen, kein Bericht zu einem Gesetz (23.12.2026) |
 | Parlament | Bleibt alles auffindbar? | ja | im Informationssystem des Landtags, dieselben 18 Gegenstände |
-| Parlament | Was ist an der Station passiert? | Lücke belegt | Tag und „Angenommen“ stehen da; die Abstimmung nennt nur das Protokoll, und das neueste gefundene ist vom Juni 2023 |
+| Parlament | Was ist an der Station passiert? | Lücke belegt | Tag und „Angenommen“ stehen da; die Abstimmung nennt nur das Protokoll, und das neueste gefundene ist vom 15.11.2023 |
 | Parlament | Was steht im Text? | ja | Gesetzesbeschluss als PDF, bei allen 23 abgeschlossenen Vorhaben der Liste |
 | Parlament | Womit hängt die Station zusammen? | ja | Vorlage oder Antrag, Beschluss und Landesgesetzblatt auf der Seite des Vorhabens, bei allen 23 |
 | Parlament | Wie kann ich mitreden? | Lücke belegt | kein Eintrag sagt, ob man sich noch äußern kann (17 gespeicherte Gegenstände) |
@@ -417,8 +422,8 @@ Hier stehen die übrigen: wonach die Übersicht nicht fragt, und wo die Liste
 strenger ist. Der Test vergleicht jede Zeile mit der Seite.
 
 Für das Gesetzblatt gezählt: RIS, Anwendungen `LgblAuth` und `BgblAuth`, alle
-585 Landesgesetze, elf davon Verfassungsgesetze, und alle 219 Bundesgesetze
-(BGBl. I) vom 01.10.2024 bis 23.12.2026, gezählt am 24.12.2026. Drei weitere
+588 Landesgesetze, elf davon Verfassungsgesetze, und alle 251 Bundesgesetze
+(BGBl. I) vom 01.10.2024 bis 30.12.2026, gezählt am 30.12.2026. Drei weitere
 Einträge führt das RIS als Landesgesetz, sie sind aber Kundmachungen oder eine
 Verordnung (Burgenland 31/2026, Steiermark 146/2024, Tirol 88/2026) und zählen
 nicht mit.
@@ -427,14 +432,15 @@ nicht mit.
 selbst die Richtlinie nennt, die es umsetzt, und `CelexNummer` leer ist.
 Gesucht wurde im Volltext nach „Richtlinie“, „RL“ und „CELEX“, jeder Treffer
 mit leerem Feld ist gelesen. Ein einzelnes Gesetz ist ein Versehen, das Häkchen
-bleibt und nennt es. Mehrere sind eine Lücke. Geschlossen ist sie, wenn die
-fünf umsetzenden Gesetze danach alle ein ausgefülltes Feld haben: in
+bleibt und nennt es. Mehrere sind eine Lücke. Ein Gesetz, das bei der Zählung
+noch keinen Monat alt ist, nennt die Seite auch, als Lücke zählt es erst bei der
+nächsten Zählung. Geschlossen ist die Lücke, wenn die fünf umsetzenden Gesetze danach alle ein ausgefülltes Feld haben: in
 Oberösterreich seit 2025, in Niederösterreich seit März 2026. In Tirol sind es
 seit der letzten Lücke vier.
 
 **Gesetze aus einem Antrag von Abgeordneten** im selben Zeitraum, soweit das RIS
-den Weg nennt: beim Bund 71 von 219, in Wien 31 von 63, in Salzburg 22 von 96,
-in Burgenland 18 von 82, in der Steiermark 18 von 66, in Vorarlberg 9 von 31.
+den Weg nennt: beim Bund 80 von 251, in Wien 31 von 63, in Salzburg 22 von 96,
+in Burgenland 18 von 83, in der Steiermark 18 von 67, in Vorarlberg 9 von 31.
 Bei Kärnten, Niederösterreich, Oberösterreich und Tirol nennt es ihn nicht.
 Gelesen sind die Anträge an den gespeicherten Seiten der Register vom
 19.12.2026 (`tests/fixtures/landtag-antraege`) und an den Listen des Monitors
@@ -458,8 +464,8 @@ Kurzinhalt, Würdigung).
 | Wer | Dokument | Kästchen | Stand | Beleg |
 |---|---|---|---|---|
 | alle zehn | Entwurf mit Frist | Ende der Frist | vorhanden | Abschnitt 6, „Alle zehn Stellen nennen das Ende der Frist, solange sie läuft“. Ob es danach stehen bleibt, sagt das Kästchen „Bleibt auffindbar“ |
-| alle zehn | Gesetzblatt | RIS‑Format | vorhanden | alle 804 Gesetze der Zählung haben im RIS eine Fassung als XML und eine feste Adresse (ELI) |
-| alle zehn | Gesetzblatt | Text | vorhanden | dieselbe Fassung; dass sie in Paragraphen gegliedert ist, gelesen an den 153 Gesetzen, in denen „Richtlinie“ vorkommt und das Feld für sie leer ist. Bei den vier Bundesfinanzgesetzen darunter steht der Text in einer Beilage, auch als XML |
+| alle zehn | Gesetzblatt | RIS‑Format | vorhanden | alle 839 Gesetze der Zählung haben im RIS eine Fassung als XML und eine feste Adresse (ELI) |
+| alle zehn | Gesetzblatt | Text | vorhanden | dieselbe Fassung; dass sie in Paragraphen gegliedert ist, am 24.12.2026 gelesen an den 153 Gesetzen, in denen „Richtlinie“ vorkommt und das Feld für sie leer ist. Bei den vier Bundesfinanzgesetzen darunter steht der Text in einer Beilage, auch als XML |
 | alle zehn | Gesetzblatt | Lizenz | vorhanden | die offenen Daten des RIS stehen unter CC BY 4.0 (`/quellen`) |
 | alle neun Länder | Entwurf mit Frist | RIS‑Format | fehlt ganz oder teils | die Anwendung `Begut` des RIS enthält nur Entwürfe des Bundes (`docs/api-exploration.md`) |
 | alle neun Länder | Regierungsvorlage | RIS‑Format | fehlt ganz oder teils | die Anwendung `RegV` enthält nur Vorlagen des Bundes |
@@ -467,19 +473,19 @@ Kurzinhalt, Würdigung).
 | alle neun Länder | Stellungnahmen und Verfahren | Lizenz | fehlt ganz oder teils | Abschnitt 3, letzte Frage jeder Station. Beim Verfahren ausgenommen sind die Landtage Oberösterreichs, der Steiermark, Tirols und Vorarlbergs, siehe unten. Auch bei Entwurf, Vorlage, Antrag und beschlossenem Text steht fast nirgends eine; danach fragt die Liste nicht (`vision-datenstruktur.md`, Abschnitt 6) |
 | alle zehn | Stellungnahmen | gemeinsame Felder | fehlt ganz oder teils | es gibt keine gemeinsame Festlegung (`mitreden-formate-europa.md`) |
 | alle zehn | Verfahren | ELI‑DL | fehlt ganz oder teils | kein Register eines Landtags und keine Schnittstelle des Parlaments gibt ELI‑DL aus (`landtagsregister.md`, `docs/api-exploration.md`) |
-| Bund | Entwurf mit Frist | RIS‑Format | vorhanden | von den 165 Entwürfen der XXVIII. GP fehlt im RIS einer (60/ME); in der XXVII. GP waren es 12 von 350 |
+| Bund | Entwurf mit Frist | RIS‑Format | vorhanden | von den 185 Entwürfen der XXVIII. GP fehlt im RIS einer (60/ME); in der XXVII. GP waren es 12 von 350 |
 | Bund | Entwurf mit Frist | Ende der Frist | vorhanden | Feld `EndeBegutachtungsfrist` der Anwendung `Begut` |
 | Bund | Entwurf mit Frist | Wohin man schreibt | fehlt ganz oder teils | die Felder der Anwendung `Begut`: keines sagt, wohin man schreibt. Das Formular steht beim Parlament |
 | Bund | Entwurf mit Frist | EU‑Richtlinie | fehlt ganz oder teils | dieselben Felder: keines für einen Rechtsakt der EU. Das Vorblatt nennt ihn (Abschnitt 3) |
 | Bund | Stellungnahmen | Lizenz | fehlt ganz oder teils | das Parlament nimmt alles zu Stellungnahmen von der Weiterverwendung aus (`/quellen`) |
 | Bund | Regierungsvorlage | RIS‑Format | vorhanden | Anwendung `RegV`, seit 2004 (Abschnitt 6) |
 | Bund | Regierungsvorlage | Verweis auf den Entwurf | fehlt ganz oder teils | Felder der Anwendung `RegV`: keines für den Entwurf. Beim Parlament steht der Verweis, bei zusammengeführten Entwürfen nicht immer (Abschnitt 3) |
-| Bund | Gesetzblatt | Link zur Vorlage | fehlt ganz oder teils | 127 der 219 Gesetze gehen auf eine Vorlage zurück; das Feld `Regierungsvorlage` nennt bei allen 127 die Nummer, bei keinem einen Link. 71 nennen einen Initiativantrag, 21 nur einen Ausschussbericht |
-| Bund | Gesetzblatt | EU‑Richtlinie | vorhanden | Feld `CelexNummer` bei 54 der 219 Gesetze; leer trotz Umsetzung nur BGBl. I Nr. 75/2026 (LMSVG, „Umsetzungshinweis“ in § 106). Gegenprobe über das Vorblatt: Von 35 Gesetzen aus einem Entwurf, der EU‑Recht umsetzt, ist das Feld bei dreien leer (67/2025, 68/2026, 79/2026); weder Entwurf noch Gesetz nennen dort eine Richtlinie. BGBl. I Nr. 62/2026 sagt nur, eine Förderung diene „auch der Umsetzung einschlägiger Richtlinien“, und nennt keine |
+| Bund | Gesetzblatt | Link zur Vorlage | fehlt ganz oder teils | 145 der 251 Gesetze gehen auf eine Vorlage zurück; das Feld `Regierungsvorlage` nennt bei allen 145 die Nummer, bei keinem einen Link. 80 nennen einen Initiativantrag, 26 nur einen Ausschussbericht |
+| Bund | Gesetzblatt | EU‑Richtlinie | vorhanden | Feld `CelexNummer` bei 57 der 251 Gesetze; leer trotz Umsetzung zwei: BGBl. I Nr. 75/2026 (LMSVG, „Umsetzungshinweis“ in § 106) und 125/2026 (§ 52, Richtlinie (EU) 2024/2881), dieses kundgemacht am 28.12.2026, zwei Tage vor der Zählung; bei den zwei anderen umsetzenden Gesetzen desselben Tages ist das Feld ausgefüllt (129 und 131/2026). Gegenprobe über das Vorblatt am 24.12.2026: Von 35 Gesetzen aus einem Entwurf, der EU‑Recht umsetzt, ist das Feld bei dreien leer (67/2025, 68/2026, 79/2026); weder Entwurf noch Gesetz nennen dort eine Richtlinie. BGBl. I Nr. 62/2026 sagt nur, eine Förderung diene „auch der Umsetzung einschlägiger Richtlinien“, und nennt keine |
 | Bund | Verfahren | Lizenz | vorhanden | Listen CC BY 4.0, Dokumente freie Werke (`/quellen`); auf data.gv.at tragen die Ausschussberichte, Beschlüsse und Protokolle CC BY 3.0 AT |
 | Bund | Beschlossener Text | RIS‑Format | fehlt ganz oder teils | der Beschluss steht beim Parlament, bei 67 Entwürfen der XXVI. und XXVII. GP fehlt er (Abschnitt 3) |
-| Burgenland | Gesetzblatt | Link zur Vorlage | fehlt ganz oder teils | alle 82 mit der Nummer in `Regierungsvorlage` (64) oder `Initiativantrag` (18), keines mit Link |
-| Burgenland | Gesetzblatt | EU‑Richtlinie | vorhanden | 21 von 82; leer trotz Umsetzung nur LGBl. Nr. 35/2025. Nr. 34/2025 passt § 37b Straßengesetz an zwei Richtlinien an, sagt aber nichts von einer Umsetzung |
+| Burgenland | Gesetzblatt | Link zur Vorlage | fehlt ganz oder teils | alle 83 mit der Nummer in `Regierungsvorlage` (65) oder `Initiativantrag` (18), keines mit Link |
+| Burgenland | Gesetzblatt | EU‑Richtlinie | vorhanden | 22 von 83; leer trotz Umsetzung nur LGBl. Nr. 35/2025. Nr. 34/2025 passt § 37b Straßengesetz an zwei Richtlinien an, sagt aber nichts von einer Umsetzung |
 | Kärnten | Gesetzblatt | Link zur Vorlage | fehlt ganz oder teils | bei keinem der 66 ist ein Feld ausgefüllt; auch im Text nennt keines der 27 gelesenen seine Vorlage |
 | Kärnten | Gesetzblatt | EU‑Richtlinie | fehlt ganz oder teils | bei keinem der 66; mindestens sechs sagen im Text selbst, dass sie eine Richtlinie umsetzen |
 | Niederösterreich | Gesetzblatt | Link zur Vorlage | vorhanden | 50 von 51 mit Link in `Materialien`, das 51. mit Link auf den Abänderungsantrag |
@@ -488,10 +494,10 @@ Kurzinhalt, Würdigung).
 | Oberösterreich | Gesetzblatt | EU‑Richtlinie | vorhanden | 9 von 42. Leer trotz Umsetzung drei, alle Ende 2024 (LGBl. Nr. 99, 100 und 127/2024); alle neun umsetzenden seit 2025 mit ausgefülltem Feld |
 | Salzburg | Gesetzblatt | Link zur Vorlage | vorhanden | 73 von 96 mit Link auf die Vorlage, 22 auf den Antrag, alle 96 auf den Ausschussbericht |
 | Salzburg | Gesetzblatt | EU‑Richtlinie | fehlt ganz oder teils | bei keinem der 96, auch bei keinem der 467 Gesetze seit 2015; mindestens sechs sagen im Text selbst, dass sie eine Richtlinie umsetzen |
-| Steiermark | Gesetzblatt | Link zur Vorlage | vorhanden | alle 66 mit Link in `Materialien` |
-| Steiermark | Gesetzblatt | EU‑Richtlinie | vorhanden | 11 von 66; kein Gesetz gefunden, das eine Richtlinie umsetzt und das Feld leer lässt |
-| Tirol | Gesetzblatt | Link zur Vorlage | vorhanden | alle 88 mit Link in `Materialien` |
-| Tirol | Gesetzblatt | EU‑Richtlinie | fehlt ganz oder teils | 16 von 88; leer trotz Umsetzung drei: LGBl. Nr. 73/2024, 70 und 71/2026 (17. und 18.08.2026). Seither vier umsetzende Gesetze, alle mit ausgefülltem Feld |
+| Steiermark | Gesetzblatt | Link zur Vorlage | vorhanden | alle 67 mit Link in `Materialien` |
+| Steiermark | Gesetzblatt | EU‑Richtlinie | vorhanden | 11 von 67; kein Gesetz gefunden, das eine Richtlinie umsetzt und das Feld leer lässt |
+| Tirol | Gesetzblatt | Link zur Vorlage | vorhanden | alle 89 mit Link in `Materialien` |
+| Tirol | Gesetzblatt | EU‑Richtlinie | fehlt ganz oder teils | 16 von 89; leer trotz Umsetzung drei: LGBl. Nr. 73/2024, 70 und 71/2026 (17. und 18.08.2026). Seither vier umsetzende Gesetze, alle mit ausgefülltem Feld |
 | Vorarlberg | Gesetzblatt | Link zur Vorlage | fehlt ganz oder teils | alle 31 mit der Nummer, nur eines mit Link |
 | Vorarlberg | Gesetzblatt | EU‑Richtlinie | vorhanden | 7 von 31; leer trotz Umsetzung nur LGBl. Nr. 58/2026, kundgemacht am Tag vor der Zählung |
 | Wien | Gesetzblatt | Link zur Vorlage | vorhanden | alle 63 mit Link in `Materialien` |
@@ -508,16 +514,16 @@ Kurzinhalt, Würdigung).
 | Steiermark | Verfahren | Lizenz | vorhanden | Eintrag des Landtags auf data.gv.at, CC BY 4.0, gelesen am 23.12.2026 |
 | Tirol | Verfahren | Lizenz | vorhanden | Eintrag des Landtags auf data.gv.at, CC BY 4.0, gelesen am 23.12.2026 |
 | Vorarlberg | Verfahren | Lizenz | vorhanden | Eintrag des Landtags auf data.gv.at, CC BY 4.0, gelesen am 23.12.2026 |
-| Bund | Regierungsvorlage | Antworten auf die Stellungnahmen | fehlt ganz oder teils | 0 von 10: 826, 825, 824, 805, 804, 803, 801 und 800 d.B. sagen nichts dazu (804 nur, dass es eine Begutachtung gab; die „Bedenken“ in 805 sind die der Europäischen Kommission), ebenso 740 und 738 d.B. In der ganzen Gesetzgebungsperiode, gelesen bis 28.11.2026 (`shared/data/bedingungen.json`): 12 von 119 bei einzelnen Bestimmungen, keine im Ganzen, zuletzt 731 d.B. |
-| Burgenland | Regierungsvorlage | Antworten auf die Stellungnahmen | fehlt ganz oder teils | 0 von 10: 2100-0670, 0661, 0660, 0593, 0592, 0526, 0485, 0484, 0459 und 0457; auch 2100-0496 und 0421 sagen nichts dazu |
-| Kärnten | Regierungsvorlage | Antworten auf die Stellungnahmen | fehlt ganz oder teils | 3 von 10: 88406/2026, 37427/2025 („aufgrund entsprechender Anregungen im Rahmen des Begutachtungsverfahrens“, bei mehreren Bestimmungen) und 78379/2024 (auch, was nicht übernommen wurde, mit Grund). Nichts dazu sagen 68550/2026, 57687/2026, 113253/2025, 104907/2025, 52586/2024, 11829/2023 und 1408/2021 |
+| Bund | Regierungsvorlage | Antworten auf die Stellungnahmen | fehlt ganz oder teils | 0 von 10: 826, 825, 824, 805, 804, 803, 801 und 800 d.B. sagen nichts dazu (804 nur, dass es eine Begutachtung gab; die „Bedenken“ in 805 sind die der Europäischen Kommission), ebenso 740 und 738 d.B. In der ganzen Gesetzgebungsperiode, gelesen bis 30.12.2026 (`shared/data/bedingungen.json`): 12 von 127 bei einzelnen Bestimmungen, keine im Ganzen, zuletzt 731 d.B. |
+| Burgenland | Regierungsvorlage | Antworten auf die Stellungnahmen | fehlt ganz oder teils | 0 von 10: 2100-0670, 0661, 0660, 0593, 0592, 0526, 0496, 0485, 0484 und 0459; auch 2100-0457 und 0421 sagen nichts dazu |
+| Kärnten | Regierungsvorlage | Antworten auf die Stellungnahmen | fehlt ganz oder teils | 3 von 10: 88406/2026, 37427/2025 („aufgrund entsprechender Anregungen im Rahmen des Begutachtungsverfahrens“, bei mehreren Bestimmungen) und 78379/2024 (auch, was nicht übernommen wurde, mit Grund). Nichts dazu sagen 68550/2026, 57687/2026, 113253/2025, 104907/2025, 52586/2024, 11829/2023 und 1408/2021. Zu 20369/2026 (Familienförderungsgesetz) kam seither ein Eintrag „samt Stellungnahmen“ auf data.gv.at dazu; nicht gelesen, die Website ist für Programme gesperrt |
 | Niederösterreich | Regierungsvorlage | Antworten auf die Stellungnahmen | fehlt ganz oder teils | 8 von 10 „Synopsen“: Ltg.-1187, 1176, 1148, 1056, 930, 858, 841 und 840; in Ltg.-1020 und 992 stehen die Stellungnahmen ohne Antwort. Bei Ltg.-1148 steht nur „keine Bedenken“ und „zur Kenntnis genommen“. Wo einer Anregung gefolgt wurde, steht oft kein Grund dabei. Ältere: Ltg.-839 antwortet, Ltg.-102 und 387 nicht |
 | Oberösterreich | Regierungsvorlage | Antworten auf die Stellungnahmen | fehlt ganz oder teils | 1 von 10: Beilage 1393/2026 geht auf zwei Anregungen aus der Begutachtung ein; 1484, 1454, 1448, 1443, 1434, 1391, 1390, 1361 und 1338/2026 auf keine. Alle 25 seit 2025 gelesen: Es bleibt die einzige. 1031/2025 gibt eine Auskunft aus einer Stellungnahme wieder, 1328/2026 folgt Anregungen des Instituts für Bautechnik und sagt nicht, woher sie kamen |
 | Salzburg | Stellungnahmen | Lizenz | fehlt ganz oder teils | keine Angabe auf den Seiten des Landes und in seinen Einträgen auf data.gv.at (Abschnitt 3). Das Landesgesetz, das die Weiterverwendung grundsätzlich erlaubt, nimmt Rechte Dritter aus, also auch Stellungnahmen (§ 9 DDSG-Gesetz, Abschnitt 6) |
 | Salzburg | Regierungsvorlage | Antworten auf die Stellungnahmen | fehlt ganz oder teils | 9 von 10, 5. Session der 17. GP: Nr. 164, 162, 161, 88, 87, 86, 85, 82 und 81; Nr. 163 meldet keine Einwände. Nicht auf alle gehen Nr. 162 (die kritischen Anregungen zusammengefasst, „teilweise aufgegriffen“) und 161 („auszugsweise“) ein. In der 3. und 4. Session antworteten 26 von 45; sechs der 45 meldeten keine Einwände, mindestens fünf ließen Anregungen ohne Antwort oder ohne Grund |
 | Steiermark | Regierungsvorlage | Antworten auf die Stellungnahmen | fehlt ganz oder teils | 0 von 10: EZ 1917, 1899, 1715, 1406, 1377, 1376, 1295, 1256, 1167 und 1104 der XIX. GP. Die davor, EZ 1036/1, geht auf Einwände der Landwirtschaftskammer ein (Standorte Stainach und Leoben), ebenso EZ 3285/1 der XVIII. GP |
 | Tirol | Regierungsvorlage | Antworten auf die Stellungnahmen | nicht einsehbar | Landtagsevidenz |
-| Vorarlberg | Regierungsvorlage | Antworten auf die Stellungnahmen | fehlt ganz oder teils | 1 von 10: 107/2026 beschreibt das Ergebnis; 75, 54, 51/2026 und 164, 157, 156, 112, 107, 93/2025 sagen nichts dazu |
+| Vorarlberg | Regierungsvorlage | Antworten auf die Stellungnahmen | fehlt ganz oder teils | 2 von 10, gelesen am 30.12.2026: 107/2026 beschreibt das Ergebnis; 141/2026 sagt bei einer Bestimmung, dass sie auf den Stellungnahmen im Begutachtungsverfahren beruht. 172, 162, 153, 143, 136, 130, 75 und 54/2026 sagen nichts dazu, ebenso wenig die älteren 51/2026 und 164, 157, 156, 112, 107, 93/2025 |
 | Wien | Regierungsvorlage | Antworten auf die Stellungnahmen | fehlt ganz oder teils | keine der 8 gelesenen Vorlagen (Beilagen 25, 30 und 39/2025, 8, 9, 10, 15 und 22/2026). Nur von 22/2026 ist bekannt, dass es Stellungnahmen gab: Sie gehen mit dem Entwurf vom Netz, und zehn lassen sich so nicht zählen |
 | Bund | Stellungnahmen | Eintrag auf data.gv.at | fehlt ganz oder teils | nur „Beteiligung-XXVIII.GP“ der Parlamentsdirektion, die Anzahl der Stellungnahmen und Unterstützungen; gelesen am 23.12.2026 |
 | Burgenland | Stellungnahmen | Eintrag auf data.gv.at | fehlt ganz oder teils | zehn Entwürfe vom November und Dezember 2025, zwei davon Gesetze, beide mit Stellungnahmen; gelesen am 23.12.2026 |
@@ -683,14 +689,14 @@ Schweiz stehen nicht auf der Seite:
 
 | Zahl | Woher |
 |---|---|
-| 140 Meldungen zur Richtlinie (EU) 2023/2413; 98 nennen ein Landesgesetz, 15 ein Bundesgesetz, 18 eine Verordnung, 9 eine Förderrichtlinie oder Ähnliches | EUR-Lex, nationale Umsetzungsmaßnahmen Österreichs, abgefragt am 22.12.2026, von Hand nach Art geordnet. Auf der Seite stehen nur die 140. |
+| 140 Meldungen zur Richtlinie (EU) 2023/2413; 98 nennen ein Landesgesetz, 15 ein Bundesgesetz, 18 eine Verordnung, 9 eine Förderrichtlinie oder Ähnliches | EUR-Lex, nationale Umsetzungsmaßnahmen Österreichs, am 22.12.2026 von Hand nach Art geordnet, am 30.12.2026 noch einmal abgefragt: unverändert, die jüngste vom 28.11.2026. Auf der Seite stehen nur die 140. |
 | 44 davon ohne Link, 87 mit Link ins RIS, keine mit der festen Adresse | dieselbe Abfrage; die übrigen neun verlinken anderswohin |
-| 107 von 119 Regierungsvorlagen sagen nicht, was sie übernommen haben: 105 erwähnen die Begutachtung gar nicht, 2 nur dem Namen nach; 12 sagen es bei einzelnen Bestimmungen, keine im Ganzen | `/zahlen` (`shared/data/bedingungen.json`) |
-| 5 Länder mit eigenen Gesetzesentwürfen zur Richtlinie (EU) 2024/1499 über Gleichbehandlungsstellen: Burgenland, Kärnten, Oberösterreich, Salzburg, Steiermark | der Monitor, `/api/eu-recht/akte/32024L1499`, 23.12.2026: sechs Entwürfe der XXVIII. GP, zwei davon aus der Steiermark. Eine Untergrenze: Niederösterreich und Wien nehmen Entwürfe vom Netz, Tirols ältere sind für Programme gesperrt. |
+| 115 von 127 Regierungsvorlagen sagen nicht, was sie übernommen haben: 112 erwähnen die Begutachtung gar nicht, 3 nur dem Namen nach; 12 sagen es bei einzelnen Bestimmungen, keine im Ganzen | `/zahlen` (`shared/data/bedingungen.json`, 30.12.2026) |
+| 5 Länder mit eigenen Gesetzesentwürfen zur Richtlinie (EU) 2024/1499 über Gleichbehandlungsstellen: Burgenland, Kärnten, Oberösterreich, Salzburg, Steiermark | der Monitor, `/api/eu-recht/akte/32024L1499`, 23.12.2026: sechs Entwürfe der XXVIII. GP, zwei davon aus der Steiermark; am 30.12.2026 dieselben fünf ohne den aus Kärnten, das der Monitor seit 24.12.2026 nicht mehr liest. Eine Untergrenze: Niederösterreich und Wien nehmen Entwürfe vom Netz, Tirols ältere sind für Programme gesperrt. |
 | 10 von 24 überfälligen EU-Richtlinien sind auch Sache der Länder, Stand 01.07.2026 | Beilage 5 der Anfragebeantwortung 6045/AB (XXVIII. GP) des Bundeskanzlers vom 16.09.2026, gelesen am 23.12.2026: Bei zehn steht „Bundesländer“ unter „Zuständige Stelle“, bei keiner ein einzelnes Land. Es sind 2023/970, 2023/1791, 2023/2413, 2024/1203, 2024/1275, 2024/1499, 2024/1500, 2024/1785, 2024/2749 und 2024/2839. Beilage 8 derselben Beantwortung nennt Meldungen je Land, aber nur zu Richtlinien, die inzwischen ganz umgesetzt sind (gelesen am 24.12.2026). Darum sagt die Seite nur, dass eine Übersicht fehlt, welches Land bei welcher Richtlinie noch offen ist. |
 | Alle zehn Stellen nennen das Ende der Frist, solange sie läuft (das Bild „Heute“ und „Ziel“) | Abschnitt 3, Station Begutachtung, „Was ist an der Station passiert?“ und „Wie kann ich mitreden?“ |
 | 264 von 264 Salzburger Regierungsvorlagen mit dem Ergebnis der Begutachtung | `server/utils/laender/landLaws.ts`; nur Vorlagen, die der Monitor einem Entwurf zuordnen konnte |
-| 4.639 Entwürfe des Bundes im RIS | Anwendung `Begut` des RIS, 23.12.2026, Gesetze und Verordnungen |
+| 4.654 Entwürfe des Bundes im RIS | Anwendung `Begut` des RIS, 30.12.2026, Gesetze und Verordnungen |
 | Entwürfe und Regierungsvorlagen des Bundes im RIS seit 2004 | Anwendungen `Begut` und `RegV` des RIS, 23.12.2026, jeweils die ältesten Einträge gelesen: Die ersten Entwürfe gingen im Dezember 2003 in Begutachtung, der älteste Beschluss einer Vorlage ist vom 11.03.2003, dicht werden beide ab Anfang 2004 |
 | Die meisten Lücken hängen an sechs Dingen, rund sieben von zehn Kästchen ohne Häkchen | gezählt aus den zehn Listen (`visionHaekchen.ts`, `visionBrocken.ts`), 26.12.2026, von `tests/vision.test.ts` gehalten: 390 Kästchen, 224 ohne Häkchen. 77-mal wartet die gemeinsame Datenstruktur auf eine Lösung für alle zehn (RIS 47, Regel 30), 34 Angaben sind für Programme gesperrt, 113 fehlen und lassen sich vom Bund oder einem Land selbst ergänzen; fünf davon brauchen ein neues Feld im RIS, beim Bund. Die sechs Dinge: RIS 47, Regel 30, gesperrt 34, Verweise 17, Antworten 17, Lizenz 15, zusammen 160 |
 | 50 Staaten durchgesehen, feste Stufen in sieben | `mitreden-formate-europa.md`; zwei weitere Staaten kennen sie nur aus zweiter Hand |
@@ -706,7 +712,7 @@ Schweiz stehen nicht auf der Seite:
   2 von 8) und Oberösterreichs beschlossener Text (bei 2 von 12, jedes Mal,
   wenn der Landtag nach dem Ausschuss noch änderte). Drei haben Einzelfälle:
   Oberösterreichs Ausschussbericht (1 von 12), der beschlossene Text der
-  Steiermark (1 von 17) und der Rechtsakt der EU beim Bund (2 von 155). Zeigt
+  Steiermark (1 von 17) und der Rechtsakt der EU beim Bund (2 von 185). Zeigt
   sich dort ein zweiter Fall oder ein Muster, wird die Antwort zur Lücke. Wo
   oben 10 bis 20 Fälle gelesen sind, kann ein seltenes Gegenbeispiel noch
   fehlen.

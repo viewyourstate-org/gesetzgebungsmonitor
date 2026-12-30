@@ -163,12 +163,12 @@ const VERZEICHNIS = 'einen einzigen Eintrag auf data.gv.at (DCAT‑AP). Er sagt,
 
 /**
  * Of the last ten Vorlagen to whose draft there are published Stellungnahmen,
- * how many say of at least one what became of it. Read on 24.12.2026, each
- * Vorlage named in the memo (section 5). Null where nobody can count ten:
+ * how many say of at least one what became of it. Read on 24.12.2026,
+ * Vorarlberg's again on 30.12.2026, each Vorlage named in the memo (section 5). Null where nobody can count ten:
  * Tirol's register is closed to programs, and Wien takes the Stellungnahmen
  * offline with the draft, so of its eight we know it of one.
  */
-export const VISION_ANTWORTEN: Readonly<Record<VisionStelle, number | null>> = { bund: 0, bgld: 0, ktn: 3, noe: 8, ooe: 1, sbg: 9, stmk: 0, t: null, vbg: 1, w: null }
+export const VISION_ANTWORTEN: Readonly<Record<VisionStelle, number | null>> = { bund: 0, bgld: 0, ktn: 3, noe: 8, ooe: 1, sbg: 9, stmk: 0, t: null, vbg: 2, w: null }
 export const VISION_ANTWORTEN_NAME = 'Antworten auf die Stellungnahmen'
 const ZAHLWORT = ['Keine', 'Eine', 'Zwei', 'Drei', 'Vier', 'Fünf', 'Sechs', 'Sieben', 'Acht', 'Neun', 'Zehn']
 /** The count in a sentence, and what else there is to say of this publisher. */
@@ -256,7 +256,7 @@ export const VISION_DOKUMENTE: readonly DokumentDef[] = [
     wie: 'Vom Gesetz im RIS führt ein Klick zur Vorlage und einer zur Richtlinie.',
   },
   {
-    // The other way a law begins: of the 219 federal laws since October 2024, 71 came from one. The inventory does not ask about it, so every box has its own words.
+    // The other way a law begins: of the 251 federal laws since October 2024, 80 came from one. The inventory does not ask about it, so every box has its own words.
     key: 'antrag',
     name: 'Antrag von Abgeordneten',
     struktur: { name: 'RIS‑Format', was: VISION_STANDARD_DE.ris, braucht: 'eine Vereinbarung mit dem Bundeskanzleramt, denn das RIS nimmt noch keine Anträge auf.', wartetAuf: 'ris' },
@@ -366,9 +366,9 @@ const NUMMER: VisionKaestchen = ['fehlt', 'Im RIS steht nur die Nummer, ohne Lin
 const MATERIALIEN: VisionKaestchen = ['ja', 'Im RIS, im Feld „Materialien“.']
 const EU_LEER: VisionKaestchen = ['fehlt', 'Das Gesetz nennt die Richtlinie im Text, das Feld im RIS bleibt leer.']
 /** What counts: the law itself names the directive it carries out. `ausser` a single law that leaves the field empty; `seit` when a gap that kept coming back ended. */
-const euJa = ({ ausser, seit }: { ausser?: string; seit?: string } = {}): VisionKaestchen => [
+const euJa = ({ ausser, seit }: { ausser?: readonly [string, string?]; seit?: string } = {}): VisionKaestchen => [
   'ja',
-  seit ? `${seit} im RIS bei jedem Gesetz ausgefüllt, das eine Richtlinie umsetzt.` : `Im RIS ausgefüllt, wo ein Gesetz eine Richtlinie umsetzt${ausser ? `, bis auf eines (${ausser})` : ''}.`,
+  seit ? `${seit} im RIS bei jedem Gesetz ausgefüllt, das eine Richtlinie umsetzt.` : `Im RIS ausgefüllt, wo ein Gesetz eine Richtlinie umsetzt${ausser ? `, bis auf ${ausser.length === 1 ? 'eines' : 'zwei'} (${ausser.join(' und ')})` : ''}.`,
 ]
 const OFFENE_LIZENZ: VisionKaestchen = ['ja', 'Der Eintrag des Landtags auf data.gv.at trägt CC BY 4.0.']
 const LANDTAG_LIZENZ = {
@@ -395,12 +395,12 @@ export const VISION_EIGENES: Readonly<Record<VisionStelle, Eigenes>> = {
     kaestchen: {
       'entwurf.ende': ['ja', 'Im Feld EndeBegutachtungsfrist, auch nach dem Ende.'],
       'entwurf.an': ['fehlt', 'Das Formular steht beim Parlament. Im RIS gibt es dafür kein Feld.'],
-      'entwurf.eu': ['fehlt', 'Sie steht im Vorblatt oder im Gesetzestext. Nur bei zwei der 155 Entwürfe dieser Gesetzgebungsperiode steht nicht, um welche Richtlinie es geht. Im RIS gibt es beim Entwurf kein Feld dafür.'],
+      'entwurf.eu': ['fehlt', 'Sie steht im Vorblatt oder im Gesetzestext. Nur bei zwei der 185 Entwürfe dieser Gesetzgebungsperiode steht nicht, um welche Richtlinie es geht. Im RIS gibt es beim Entwurf kein Feld dafür.'],
       'stellungnahmen.lizenz': ['fehlt', 'Das Parlament nimmt Stellungnahmen von der Weiterverwendung aus.'],
       'vorlage.entwurf': ['fehlt', 'Im RIS gibt es dafür kein Feld. Beim Parlament steht er meist. Er fehlt, wenn ein Entwurf als Antrag weitergeht, und manchmal, wenn Entwürfe zusammengelegt werden.'],
-      'vorlage.antwort': antworten('bund', 'In der ganzen Gesetzgebungsperiode taten das bis 28.11.2026 zwölf von 119 Vorlagen, jeweils zu einzelnen Bestimmungen.'),
+      'vorlage.antwort': antworten('bund', 'In der ganzen Gesetzgebungsperiode taten das bis 30.12.2026 zwölf von 127 Vorlagen, jeweils zu einzelnen Bestimmungen.'),
       'gesetzblatt.vorlage': NUMMER,
-      'gesetzblatt.eu': euJa({ ausser: 'BGBl. I Nr. 75/2026' }),
+      'gesetzblatt.eu': euJa({ ausser: ['BGBl. I Nr. 75/2026', 'BGBl. I Nr. 125/2026'] }),
       'antrag.text': ['ja', 'Auf der Website des Parlaments.'],
       'antrag.gesetz': ['ja', 'Ein Antrag auf ein Gesetz trägt ein anderes Kürzel (A) als eine Aufforderung an die Regierung (A(E)).'],
       'antrag.ergebnis': ['ja', 'Beschlossen, abgelehnt, zurückgezogen oder mit einem anderen Antrag erledigt.'],
@@ -420,7 +420,7 @@ export const VISION_EIGENES: Readonly<Record<VisionStelle, Eigenes>> = {
     kaestchen: {
       'entwurf.ende': ['ja', 'Steht im Archiv des Landes, auch nach dem Ende.'],
       'gesetzblatt.vorlage': NUMMER,
-      'gesetzblatt.eu': euJa({ ausser: 'LGBl. Nr. 35/2025' }),
+      'gesetzblatt.eu': euJa({ ausser: ['LGBl. Nr. 35/2025'] }),
       'stellungnahmen.verzeichnis': ['fehlt', 'Dort stehen nur die Stellungnahmen zu zwei Gesetzesentwürfen.'],
       'antrag.gesetz': ['ja', 'Der Titel sagt es: „betreffend die Erlassung eines Gesetzes“.'],
       'aeltere-texte.daten': NUR_SEITEN,
@@ -551,7 +551,7 @@ export const VISION_EIGENES: Readonly<Record<VisionStelle, Eigenes>> = {
     },
     kaestchen: {
       'gesetzblatt.vorlage': NUMMER,
-      'gesetzblatt.eu': euJa({ ausser: 'LGBl. Nr. 58/2026' }),
+      'gesetzblatt.eu': euJa({ ausser: ['LGBl. Nr. 58/2026'] }),
       'stellungnahmen.verzeichnis': ['ja', 'Der Eintrag des Landes zu den Gesetzesvorhaben umfasst auch die Stellungnahmen.'],
       'antrag.gesetz': ['ja', 'Der Titel beginnt mit „Gesetz“.'],
       'antrag.klub': ['fehlt', 'Steht nur bei fünf der 13 Gesetzesanträge seit November 2024.'],
@@ -908,7 +908,7 @@ export const VISION_LISTE_DE = {
   braucht: 'Es braucht',
   wie: 'So sieht es dann aus',
   /** The last day something in the list was read, as the credit line prints it. */
-  asOf: '26.12.2026',
+  asOf: '30.12.2026',
   /** Beside the choice: the address of the chosen list, for who passes it on. */
   link: { was: 'Link', kopieren: 'Link kopieren' },
   /** In the credit line: the row of the memo behind each box, and the rule by which one is ticked. A journalist will not take a tick, or its absence, on our word. */

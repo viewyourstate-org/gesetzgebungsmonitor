@@ -127,7 +127,7 @@ describe('the inventory of the ten', () => {
   it('names in the words the slip that makes no gap, and out of how many', () => {
     const slips = answers.filter((a) => a.row!.stand === 'ja, bis auf Einzelfälle')
     expect(slips.map((a) => `${a.name}, ${a.station}, ${a.frage}`)).toEqual(['Bund, entwurf, zusammenhang', 'Oberösterreich, parlament, zusammenhang', 'Steiermark, parlament, text'])
-    for (const a of slips) expect(a.worte, a.name).toMatch(/Bei (einem|zwei) von (zwölf|17|155) /)
+    for (const a of slips) expect(a.worte, a.name).toMatch(/Bei (einem|zwei) von (zwölf|17|185) /)
   })
 
   it('gives every one of the ten a licence of its own, with its words, and none lets everything be reused', () => {
@@ -240,7 +240,7 @@ describe('the checklist', () => {
   })
 
   it('says of the answers how often they are there today, the same in the line, its words and the memo', () => {
-    const ZAHLWORT: Record<string, number> = { Keine: 0, Eine: 1, Drei: 3, Acht: 8, Neun: 9 }
+    const ZAHLWORT: Record<string, number> = { Keine: 0, Eine: 1, Zwei: 2, Drei: 3, Acht: 8, Neun: 9 }
     for (const { key, name, zeilen } of listen) {
       const box = zeilen.flatMap((z) => z.angaben).find((a) => a.key === 'antwort')!
       const zahl = VISION_ANTWORTEN[key]
@@ -389,7 +389,7 @@ describe('the checklist', () => {
   })
 
   it('names every law that left the EU\'s directive out, as the memo does, and counts them the same', () => {
-    const ZAHL: Record<string, number> = { eines: 1, drei: 3 }
+    const ZAHL: Record<string, number> = { eines: 1, zwei: 2, drei: 3 }
     for (const { key, name } of VISION_STELLEN) {
       const [stand, worte] = VISION_EIGENES[key].kaestchen['gesetzblatt.eu']!
       const { beleg } = rows.get(`${name}|Gesetzblatt|EU‑Richtlinie`)!
@@ -1006,7 +1006,7 @@ describe('the figures in the texts', () => {
 
   it('hold for the record they come from', () => {
     expect(VISION_BESTAND.bund.stationen.vorlage.mitreden[1]).toContain(`${accounts.classes[2]! + accounts.classes[3]!} von ${accounts.vorlagen} Vorlagen`)
-    // „bis 28.11.2026 zwölf von 119 Vorlagen, jeweils zu einzelnen Bestimmungen“.
+    // „bis 30.12.2026 zwölf von 127 Vorlagen, jeweils zu einzelnen Bestimmungen“.
     expect([accounts.classes[0], accounts.classes[1]]).toEqual([0, 12])
     expect(VISION_EIGENES.bund.kaestchen['vorlage.antwort']![1]).toContain(`bis ${formatDateDe(accounts.readOn)} zwölf von ${accounts.vorlagen} Vorlagen, jeweils zu einzelnen Bestimmungen`)
     // Both classes say nothing of what was taken over: those that do not mention the Begutachtung, and those that only name it.
