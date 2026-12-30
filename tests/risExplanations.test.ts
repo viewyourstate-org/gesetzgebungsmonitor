@@ -315,6 +315,20 @@ describe('explanationsByParagraph — die Unterpassagen eines § (30.12.2026)', 
     ])
   })
 
+  it('stellt ein Thema an den § darüber, der selbst keinen Text hat, und sonst nirgends hin', () => {
+    // BEGUT_F2F0AF89: „Hintergrund der e-evidence VO" is the reasoning of §§ 2 and 56.
+    const parsed = besonderer(['Zu Z 6 und 19 (§ 2 Abs. 2 und § 56):'], ['Hintergrund der VO', 'Vorgeschichte.'], ['Zu Z 20 (§ 57):', 'Frist.'], ['Allgemeines:', 'Zum Folgenden.'])
+    expect(placed(parsed, law('EU-JZG', true))).toEqual([
+      '§ 2 Zu Z 6 und 19 (§ 2 Abs. 2 und § 56):',
+      '§ 2 Hintergrund der VO Vorgeschichte.',
+      '§ 56 Zu Z 6 und 19 (§ 2 Abs. 2 und § 56):',
+      '§ 56 Hintergrund der VO Vorgeschichte.',
+      '§ 57 Zu Z 20 (§ 57): Frist.',
+    ])
+    expect(placed(besonderer(['Zu § 4:'], ['Zu Anlage 1:', 'Anderes.'], ['Allgemeines:', 'Zur Anlage.']), law('G', true))).toEqual([])
+    expect(placed(besonderer(['Zu § 4:'], ['Zu Abs. 1:', 'Eins.'], ['Allgemeines:', 'Zum Folgenden.']), law('G', true))).toEqual(['§ 4 Zu § 4:', '§ 4 Zu Abs. 1: Eins.'])
+  })
+
   it('nimmt „Zu Z 3:" nur in einem neuen Gesetz als Ziffer des § darüber', () => {
     const parsed = besonderer(['Zu § 4:'], ['Zu Z 1:', 'Eins.'])
     expect(placed(parsed, law('Neue Verordnung', false))).toEqual(['§ 4 Zu § 4:', '§ 4 Zu Z 1: Eins.'])

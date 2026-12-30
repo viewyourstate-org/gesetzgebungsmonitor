@@ -186,6 +186,12 @@ function explainedBy(sub: string, above: { heading: string; paras: readonly stri
  * (`ownedPassages` in `reasoningDiff.ts`), and stricter with a bare „Zu Z
  * 3:": an item of the § above only where the law is enacted anew, for in a
  * Novelle it is an instruction.
+ *
+ * So does a topic („Allgemeines:", „Hintergrund der e-evidence VO") right
+ * under an address without text of its own: it is that address's reasoning
+ * (F2F0AF89, 100 paragraphs for §§ 2 and 56). Behind an address that has
+ * text a topic may as well open what follows, a schedule or the next law's
+ * preface, and is left out.
  */
 export function explanationsByParagraph(
   doc: ExplanationsDocument,
@@ -203,7 +209,7 @@ export function explanationsByParagraph(
   const keyed = articles.filter((a) => a.key !== null && !isPackageTitle(a, articles))
   const only = keyed.length === 1 ? keyed[0]!.key : null
   /** The last passage that stands at a §, while passages under it may follow; `printed`: the §§ its heading stands at. */
-  let above: { article: string | null; heading: string; law: string | null; paras: string[]; items: boolean; printed: Set<string> } | null = null
+  let above: { article: string | null; heading: string; law: string | null; paras: string[]; items: boolean; printed: Set<string>; bare: boolean } | null = null
   const amends = (law: string | null) => (articles.find((a) => a.key === law) ?? articles[0])?.amends !== false
   for (const passage of doc.special?.passages ?? []) {
     if (!passage.heading) {
@@ -213,12 +219,11 @@ export function explanationsByParagraph(
     if (!passage.paragraphs.length) {
       if (!above || above.article !== passage.article) continue
       const item = BARE_ZIFFER_RE.test(passage.heading) && !above.items && !amends(above.law)
-      if (!item && !SUB_HEADING_RE.test(passage.heading)) {
-        if (OTHER_PLACE_RE.test(passage.heading)) above = null
-        continue
-      }
-      if (!passage.text.length) continue
-      for (const para of explainedBy(passage.heading, above)) {
+      const sub = item || SUB_HEADING_RE.test(passage.heading)
+      if (!sub && OTHER_PLACE_RE.test(passage.heading)) above = null
+      if (!above || !(sub || above.bare) || !passage.text.length) continue
+      if (sub) above.bare = false
+      for (const para of sub ? explainedBy(passage.heading, above) : above.paras) {
         if (!above.printed.has(para)) out.push({ law: above.law, para, heading: above.heading, text: [] })
         above.printed.add(para)
         out.push({ law: above.law, para, heading: passage.heading, text: passage.text })
@@ -236,7 +241,7 @@ export function explanationsByParagraph(
     // several Artikel (`namesSeveralArticles`): its §§ belong to several laws.
     if (keyed.length > 1 && (law === null || namesSeveralArticles(passage.heading))) continue
     const paras = passage.paragraphs.flatMap((para) => explanationParaId(para) ?? [])
-    above = { article: passage.article, heading: passage.heading, law, paras, items: passage.items.length > 0, printed: new Set(passage.text.length ? paras : []) }
+    above = { article: passage.article, heading: passage.heading, law, paras, items: passage.items.length > 0, printed: new Set(passage.text.length ? paras : []), bare: !passage.text.length }
     if (!passage.text.length) continue
     for (const para of paras) out.push({ law, para, heading: passage.heading, text: passage.text })
   }
