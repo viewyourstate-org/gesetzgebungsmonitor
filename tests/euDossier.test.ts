@@ -91,6 +91,12 @@ describe('parseDossierAnswer — dates of entry into force and application', () 
     expect(rail('32009L0138')).toMatchObject({ inForce: '2010-01-06', effective: null, applies: null, partialApplication: ['2016-01-01'] })
   })
 
+  it('takes the Cellar\'s placeholder 1001-01-01 for no day (32010L0075, 32023R1542)', () => {
+    const force = (day: string, type: string, comment = '') => ({ k: { value: 'force' }, a: { value: day }, b: { value: `{${type}|http://publications.europa.eu/resource/authority/fd_335/${type}}` }, c: { value: comment } })
+    const r = parseDossierAnswer({ results: { bindings: [force('2023-08-17', 'EV'), force('1001-01-01', 'MA'), force('1001-01-01', 'MA', 'MA/PART'), force('2024-08-18', 'MA', 'MA/PART')] } })
+    expect([r.inForce, r.applies, r.partialApplication]).toEqual(['2023-08-17', null, ['2024-08-18']])
+  })
+
   it('takes a partial day for no general one (2024/1499)', () => {
     expect(rail('32024L1499')).toMatchObject({ adoptedBy: 'rat', inForce: '2024-06-18', applies: null, partialApplication: ['2026-06-19'] })
     expect(rail('32024L1499').procedure!.type).toBe('APP')

@@ -131,13 +131,31 @@ export interface SparqlAnswer {
   results?: { bindings?: Record<string, { value?: string } | undefined>[] }
 }
 
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/
+/** The Cellar's placeholder where it has no day. */
+const NO_DAY = '1001-01-01'
+
+/**
+ * The ISO day at the head of a Cellar value, or null. Beside an act's real
+ * days the Cellar may write the placeholder 1001-01-01 (31.12.2026: 16 of
+ * the cached acts, seven of them on the map), and the pages printed it:
+ * „Weitere Fristen für einzelne Bestimmungen: 01.01.1001, 31.12.2025 …"
+ * (32025L0872), „Für einzelne Bestimmungen nennt der Cellar einen eigenen
+ * Geltungsbeginn: 01.01.1001, 18.08.2024 …" (32023R1542). It is no day to
+ * any of the Cellar's readers.
+ */
+export function cellarDay(v: string | null | undefined): string | null {
+  const d = v?.slice(0, 10)
+  return d && DAY_RE.test(d) && d !== NO_DAY ? d : null
+}
+
 /** The answer of `transpositionQuery`, read. A malformed one throws: it is no answer. */
 export function parseTranspositionAnswer(answer: SparqlAnswer): TranspositionDates {
   const bindings = answer?.results?.bindings
   if (!Array.isArray(bindings)) throw new Error('Cellar-Antwort ohne results.bindings')
   const days = (key: string): string[] => [...new Set(bindings
-    .map((b) => b?.[key]?.value?.slice(0, 10) ?? null)
-    .filter((d): d is string => d !== null && /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort()
+    .map((b) => cellarDay(b?.[key]?.value))
+    .filter((d): d is string => d !== null))].sort()
   const title = bindings.map((b) => b?.title?.value?.trim() ?? '').find((t) => t.length > 0) ?? null
   // The OPTIONALs multiply the rows; each column is read as its own set.
   return { found: bindings.length > 0, dates: days('d'), adopted: days('adopted')[0] ?? null, inForce: days('inforce')[0] ?? null, title }
@@ -212,20 +230,17 @@ export interface OjAnswer {
   eli: string | null
 }
 
-const DAY_RE = /^\d{4}-\d{2}-\d{2}$/
-
 /** The answer of `ojQuery`, read. A malformed one throws, as `parseTranspositionAnswer`. */
 export function parseOjAnswer(answer: SparqlAnswer): OjAnswer {
   const bindings = answer?.results?.bindings
   if (!Array.isArray(bindings)) throw new Error('Cellar-Antwort ohne results.bindings')
   const values = (key: string): string[] => [...new Set(bindings.map((b) => b?.[key]?.value?.trim() ?? '').filter((v) => v.length > 0))]
-  const day = (v: string | undefined): string | null => (v && DAY_RE.test(v.slice(0, 10)) ? v.slice(0, 10) : null)
   const eli = values('eli')[0] ?? null
   // `…/resource/oj/JOL_2022_333_R_0002` (issue) or `…/resource/oj/L_202302413` (act).
   const ojIds = values('ojid').map((u) => u.slice(u.lastIndexOf('/') + 1))
 
   const ref = values('aref')[0]
-  const actDate = day(values('apub')[0])
+  const actDate = cellarDay(values('apub')[0])
   const actSeries = ojIds.map((id) => /^([LC])_\d+$/.exec(id)?.[1]).find(Boolean) as 'L' | 'C' | undefined
   if (ref && actDate && actSeries) return { oj: { form: 'act', series: actSeries, act: ref, date: actDate }, eli }
 
@@ -236,7 +251,7 @@ export function parseOjAnswer(answer: SparqlAnswer): OjAnswer {
     // The date of THAT issue: a second linked issue (a republication) has its own.
     const date = bindings
       .filter((b) => String(Number(b?.num?.value ?? NaN)) === issue)
-      .map((b) => day(b?.pub?.value))
+      .map((b) => cellarDay(b?.pub?.value))
       .find((d): d is string => d !== null)
     if (!date) continue
     const pages = values('pf').map(Number).filter((n) => Number.isInteger(n) && n > 0)

@@ -47,8 +47,8 @@
 import type { EuProposalDossier, EuProposalFlags, EuProposalRecord } from '../../../shared/types/eu'
 import { EU_EVENTS } from '../../../shared/utils/euEvents'
 import { upstreamJson, type UpstreamPolicy } from '../upstream/fetch'
-import { CELLAR_SPARQL, type SparqlAnswer } from './cellar'
-import { DOSSIER_POLICY, OBSERVATORY_FILE, day, lastSegment, procedureOf, readEventRow, value, type DossierRows, type EventSink, type SparqlRow } from './cellarDossier'
+import { cellarDay, CELLAR_SPARQL, type SparqlAnswer } from './cellar'
+import { DOSSIER_POLICY, OBSERVATORY_FILE, lastSegment, procedureOf, readEventRow, value, type DossierRows, type EventSink, type SparqlRow } from './cellarDossier'
 
 /**
  * Bumped whenever `proposalQuery` asks for something else: the service
@@ -176,7 +176,7 @@ export function parseProposalAnswer(answer: SparqlAnswer, celex: string): EuProp
     const kind = value(row, 'k')
     if (kind === 'proposal') {
       known = true
-      date ??= day(value(row, 'a'))
+      date ??= cellarDay(value(row, 'a'))
     } else if (kind === 'title') {
       const lang = lastSegment(value(row, 'b'))
       const text = value(row, 'a')

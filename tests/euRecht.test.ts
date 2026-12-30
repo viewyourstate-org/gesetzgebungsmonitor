@@ -592,6 +592,9 @@ describe('the Cellar', () => {
       { d: { value: '2026-05-29' }, adopted: { value: '2024-04-24' }, inforce: { value: '2024-05-28' } },
     ] } }
     expect(parseTranspositionAnswer(answer)).toEqual({ found: true, dates: ['2025-01-01', '2026-05-29'], adopted: '2024-04-24', inForce: '2024-05-28', title: null })
+    // The Cellar's placeholder for a day it does not have (32025L0872, 32023R1542, 31.12.2026).
+    const open = parseTranspositionAnswer({ results: { bindings: [{ d: { value: '1001-01-01' }, inforce: { value: '1001-01-01' } }, { d: { value: '2025-12-31' }, inforce: { value: '2025-05-07' } }] } })
+    expect([open.dates, open.inForce]).toEqual([['2025-12-31'], '2025-05-07'])
     expect(parseTranspositionAnswer({ results: { bindings: [{ adopted: { value: '2022-05-30' } }] } })).toEqual({ found: true, dates: [], adopted: '2022-05-30', inForce: null, title: null })
     expect(transpositionQuery('32024L1069')).toContain('cdm:work_date_document ?adopted')
   })

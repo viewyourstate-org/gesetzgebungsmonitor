@@ -33,7 +33,7 @@
 import type { EuActRail, EuAdoptedBy, EuProcedure, EuProcedureEvent, EuProposal } from '../../../shared/types/eu'
 import { isReadEuEvent } from '../../../shared/utils/euEvents'
 import { upstreamJson, type UpstreamPolicy } from '../upstream/fetch'
-import { CELEX_RE, CELLAR_POLICY, CELLAR_SPARQL, type SparqlAnswer } from './cellar'
+import { cellarDay, CELEX_RE, CELLAR_POLICY, CELLAR_SPARQL, type SparqlAnswer } from './cellar'
 
 /**
  * Bumped whenever `dossierQuery` asks for something else: the service caches
@@ -123,7 +123,6 @@ export function fetchDossierAnswer(celex: string, policy: UpstreamPolicy = DOSSI
 export type SparqlRow = Record<string, { value?: string } | undefined>
 type Row = SparqlRow
 
-const DAY_RE = /^\d{4}-\d{2}-\d{2}$/
 /** „2022/0117/COD", the Cellar's spelling of a procedure number. */
 const PROCEDURE_REF_RE = /^(\d{4})\/(\d{4})\/([A-Z]{2,4})$/
 /** A Commission proposal's CELEX, sector 5 + year + PC + number, „(03)" for a part. */
@@ -186,8 +185,6 @@ export const value = (row: Row, key: string): string | null => {
   const v = row[key]?.value?.trim()
   return v ? v : null
 }
-/** The ISO day at the head of a value, null for anything else. */
-export const day = (v: string | null): string | null => (v && DAY_RE.test(v.slice(0, 10)) ? v.slice(0, 10) : null)
 /** The last path segment of a URI: `…/corporate-body/EP` → `EP`, `…/procedure/OLP` → `OLP`. */
 export const lastSegment = (uri: string | null): string | null => {
   if (!uri) return null
@@ -262,7 +259,7 @@ export function parseDossierAnswer(answer: SparqlAnswer, celex?: string): EuActR
       const code = lastSegment(value(row, 'a'))
       if (code) authors.add(code)
     } else if (kind === 'force') {
-      const date = day(value(row, 'a'))
+      const date = cellarDay(value(row, 'a'))
       // „{EV|http://…/fd_335/EV}": the code stands between the brace and the bar.
       const type = /^\{([^|}]+)\|/.exec(value(row, 'b') ?? '')?.[1] ?? null
       if (date && type) forceDates.push({ type, date, comment: value(row, 'c') ?? '' })
@@ -278,7 +275,7 @@ export function parseDossierAnswer(answer: SparqlAnswer, celex?: string): EuActR
     } else if (kind === 'proposal') {
       const uri = value(row, 'a')
       const id = value(row, 'b')
-      if (uri && id) dossierOf(uri).proposalIds.push({ id, date: day(value(row, 'c')) })
+      if (uri && id) dossierOf(uri).proposalIds.push({ id, date: cellarDay(value(row, 'c')) })
     } else if (kind === 'event') {
       readEventRow(row, sink)
     }
@@ -324,7 +321,7 @@ export interface EventSink {
 export function readEventRow(row: Row, sink: EventSink): { code: string; date: string | null } | null {
   const code = lastSegment(value(row, 'c'))
   if (!code) return null
-  const date = day(value(row, 'd'))
+  const date = cellarDay(value(row, 'd'))
   if (!isReadEuEvent(code)) {
     const uri = value(row, 'b')
     if (uri) sink.unread.add(uri)

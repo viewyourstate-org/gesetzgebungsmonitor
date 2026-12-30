@@ -40,7 +40,7 @@
  */
 import type { EuDirectiveForm, EuDirectiveToTranspose, EuNationalMeasure } from '../../../shared/types/eu'
 import { upstreamJson, type UpstreamPolicy } from '../upstream/fetch'
-import { CELLAR_LANGUAGE_RE, CELLAR_POLICY, CELLAR_SPARQL, deadlineOf, type SparqlAnswer } from './cellar'
+import { cellarDay, CELLAR_LANGUAGE_RE, CELLAR_POLICY, CELLAR_SPARQL, deadlineOf, type SparqlAnswer } from './cellar'
 
 /** Bumped whenever one of the three queries asks for something else. */
 export const UMSETZUNG_QUERY_VERSION = 1
@@ -122,10 +122,7 @@ const text = (row: Row, key: string): string | null => {
   const v = row[key]?.value?.replace(/\s+/g, ' ').trim()
   return v ? v : null
 }
-const day = (row: Row, key: string): string | null => {
-  const v = row[key]?.value?.slice(0, 10)
-  return v && DAY_RE.test(v) ? v : null
-}
+const day = (row: Row, key: string): string | null => cellarDay(row[key]?.value)
 const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
 
 const FORMS: Readonly<Record<string, EuDirectiveForm>> = {
