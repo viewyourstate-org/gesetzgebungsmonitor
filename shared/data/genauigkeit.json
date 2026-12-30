@@ -1,31 +1,31 @@
 {
-  "date": "2026-12-13",
-  "commit": "036e5c43",
+  "date": "2026-12-30",
+  "commit": "333cc833",
   "gp": "XXVIII",
   "lesefassung": {
     "bench": {
-      "bgbl": 210,
-      "laws": 832,
-      "checked": 5877,
-      "shown": 944,
-      "identical": 943,
-      "invented": 0,
+      "bgbl": 248,
+      "laws": 865,
+      "checked": 6308,
+      "shown": 1029,
+      "identical": 1027,
+      "invented": 1,
       "incomplete": 0,
       "otherwise": 1,
       "ungated": {
-        "shown": 4650,
-        "identical": 4493
+        "shown": 5015,
+        "identical": 4852
       },
       "witnessed": {
-        "shown": 404,
-        "identical": 400
+        "shown": 429,
+        "identical": 425
       },
       "draftPath": {
-        "drafts": 85,
+        "drafts": 98,
         "failed": 0,
-        "shown": 2037,
-        "comparable": 689,
-        "identical": 686,
+        "shown": 2251,
+        "comparable": 741,
+        "identical": 737,
         "differs": [
           {
             "me": "58/ME",
@@ -41,265 +41,268 @@
             "me": "71/ME",
             "law": "Tabak- und Nichtraucherinnen- bzw. Nichtraucherschutzgesetz",
             "id": "11"
+          },
+          {
+            "me": "154/ME",
+            "law": "Bundesbahngesetz",
+            "id": "54"
           }
         ],
-        "instructionChanged": 1231,
-        "stockMoved": 26,
-        "noInstructionLine": 9,
+        "instructionChanged": 1316,
+        "stockMoved": 29,
+        "noInstructionLine": 13,
         "notAmended": 51,
         "enactedUnread": 0,
-        "noLawJoined": 7,
-        "notEnacted": 24
+        "noLawJoined": 76,
+        "notEnacted": 25
       }
     },
     "faults": {
       "pdf": [
-        { "key": "E", "tried": 155, "caught": 154 },
-        { "key": "E-neben", "tried": 260, "caught": 259 },
-        { "key": "Reihe", "tried": 1496, "caught": 1494 },
-        { "key": "Fehlt", "tried": 979, "caught": 964 },
-        { "key": "Datum", "tried": 211, "caught": 211 },
+        { "key": "E", "tried": 159, "caught": 158 },
+        { "key": "E-neben", "tried": 263, "caught": 262 },
+        { "key": "Reihe", "tried": 1540, "caught": 1538 },
+        { "key": "Fehlt", "tried": 999, "caught": 983 },
+        { "key": "Datum", "tried": 216, "caught": 216 },
         { "key": "Lücke", "tried": 14, "caught": 14 },
         { "key": "Lücke-beide", "tried": 14, "caught": 3 },
-        { "key": "Wort-weg", "tried": 1808, "caught": 1808 },
-        { "key": "Wort-weg-Sinn", "tried": 1606, "caught": 1606 },
-        { "key": "Wort-neu", "tried": 1808, "caught": 1808 },
-        { "key": "Wort-tausch", "tried": 1808, "caught": 1808 },
-        { "key": "Zahl", "tried": 702, "caught": 701 },
-        { "key": "Verweis", "tried": 1312, "caught": 1311 },
-        { "key": "Ziffer-Reihe", "tried": 355, "caught": 355 },
-        { "key": "Überschrift", "tried": 1404, "caught": 1403 },
-        { "key": "Ungedruckt-weg", "tried": 1358, "caught": 1344 },
-        { "key": "Ungedruckt-neu", "tried": 1358, "caught": 1352 },
-        { "key": "Ungedruckt-Zahl", "tried": 723, "caught": 721 },
-        { "key": "Zurück", "tried": 52, "caught": 52 },
+        { "key": "Wort-weg", "tried": 1858, "caught": 1858 },
+        { "key": "Wort-weg-Sinn", "tried": 1650, "caught": 1650 },
+        { "key": "Wort-neu", "tried": 1858, "caught": 1858 },
+        { "key": "Wort-tausch", "tried": 1858, "caught": 1858 },
+        { "key": "Zahl", "tried": 719, "caught": 718 },
+        { "key": "Verweis", "tried": 1352, "caught": 1351 },
+        { "key": "Ziffer-Reihe", "tried": 370, "caught": 370 },
+        { "key": "Überschrift", "tried": 1448, "caught": 1447 },
+        { "key": "Ungedruckt-weg", "tried": 1387, "caught": 1373 },
+        { "key": "Ungedruckt-neu", "tried": 1387, "caught": 1381 },
+        { "key": "Ungedruckt-Zahl", "tried": 739, "caught": 737 },
+        { "key": "Zurück", "tried": 54, "caught": 54 },
         { "key": "Zurück-gleich", "tried": 7, "caught": 7 },
-        { "key": "Bezeichnung", "tried": 571, "caught": 570 },
-        { "key": "Komma", "tried": 1458, "caught": 1458 },
-        { "key": "Ungedruckt-Komma", "tried": 1261, "caught": 3 },
-        { "key": "Rand-weg", "tried": 1382, "caught": 1034 },
-        { "key": "Mehrfach-weg", "tried": 1007, "caught": 899 },
+        { "key": "Bezeichnung", "tried": 593, "caught": 592 },
+        { "key": "Komma", "tried": 1492, "caught": 1492 },
+        { "key": "Ungedruckt-Komma", "tried": 1288, "caught": 3 },
+        { "key": "Rand-weg", "tried": 1414, "caught": 1060 },
+        { "key": "Mehrfach-weg", "tried": 1043, "caught": 933 },
         { "key": "Payload", "tried": 461, "caught": 444 }
       ],
       "table": [
-        { "key": "E", "tried": 115, "caught": 114 },
-        { "key": "E-neben", "tried": 163, "caught": 159 },
-        { "key": "Reihe", "tried": 1011, "caught": 1010 },
-        { "key": "Fehlt", "tried": 736, "caught": 734 },
-        { "key": "Datum", "tried": 192, "caught": 192 },
+        { "key": "E", "tried": 122, "caught": 120 },
+        { "key": "E-neben", "tried": 170, "caught": 166 },
+        { "key": "Reihe", "tried": 1065, "caught": 1064 },
+        { "key": "Fehlt", "tried": 766, "caught": 764 },
+        { "key": "Datum", "tried": 197, "caught": 197 },
         { "key": "Lücke", "tried": 0, "caught": 0 },
         { "key": "Lücke-beide", "tried": 0, "caught": 0 },
-        { "key": "Wort-weg", "tried": 1207, "caught": 1207 },
-        { "key": "Wort-weg-Sinn", "tried": 1043, "caught": 1043 },
-        { "key": "Wort-neu", "tried": 1207, "caught": 1207 },
-        { "key": "Wort-tausch", "tried": 1207, "caught": 1207 },
-        { "key": "Zahl", "tried": 376, "caught": 374 },
-        { "key": "Verweis", "tried": 811, "caught": 811 },
-        { "key": "Ziffer-Reihe", "tried": 135, "caught": 135 },
+        { "key": "Wort-weg", "tried": 1276, "caught": 1276 },
+        { "key": "Wort-weg-Sinn", "tried": 1097, "caught": 1097 },
+        { "key": "Wort-neu", "tried": 1276, "caught": 1276 },
+        { "key": "Wort-tausch", "tried": 1276, "caught": 1276 },
+        { "key": "Zahl", "tried": 397, "caught": 394 },
+        { "key": "Verweis", "tried": 859, "caught": 859 },
+        { "key": "Ziffer-Reihe", "tried": 145, "caught": 145 },
         { "key": "Überschrift", "tried": 64, "caught": 64 },
-        { "key": "Ungedruckt-weg", "tried": 1049, "caught": 1044 },
-        { "key": "Ungedruckt-neu", "tried": 1049, "caught": 1048 },
-        { "key": "Ungedruckt-Zahl", "tried": 534, "caught": 531 },
-        { "key": "Zurück", "tried": 28, "caught": 28 },
+        { "key": "Ungedruckt-weg", "tried": 1113, "caught": 1107 },
+        { "key": "Ungedruckt-neu", "tried": 1113, "caught": 1112 },
+        { "key": "Ungedruckt-Zahl", "tried": 568, "caught": 564 },
+        { "key": "Zurück", "tried": 30, "caught": 30 },
         { "key": "Zurück-gleich", "tried": 3, "caught": 3 },
-        { "key": "Bezeichnung", "tried": 328, "caught": 327 },
-        { "key": "Komma", "tried": 892, "caught": 890 },
-        { "key": "Ungedruckt-Komma", "tried": 936, "caught": 2 },
-        { "key": "Rand-weg", "tried": 1210, "caught": 1039 },
-        { "key": "Mehrfach-weg", "tried": 676, "caught": 623 },
-        { "key": "Payload", "tried": 208, "caught": 203 }
+        { "key": "Bezeichnung", "tried": 356, "caught": 355 },
+        { "key": "Komma", "tried": 933, "caught": 931 },
+        { "key": "Ungedruckt-Komma", "tried": 988, "caught": 2 },
+        { "key": "Rand-weg", "tried": 1279, "caught": 1095 },
+        { "key": "Mehrfach-weg", "tried": 712, "caught": 655 },
+        { "key": "Payload", "tried": 220, "caught": 215 }
       ]
     },
     "funnel": {
-      "drafts": 171,
-      "changed": 4712,
-      "shown": 3003,
+      "drafts": 185,
+      "changed": 4902,
+      "shown": 3099,
       "causes": {
-        "anhang-fremd": 192,
-        "anhang-schweigt": 39,
-        "anhang-ungeteilt": 81,
-        "anhang-widerspricht": 345,
-        "entfaellt": 70,
+        "anhang-fremd": 200,
+        "anhang-schweigt": 55,
+        "anhang-ungeteilt": 101,
+        "anhang-widerspricht": 355,
+        "entfaellt": 78,
         "gesetz-unbekannt": 15,
-        "kein-anhang": 9,
+        "kein-anhang": 11,
         "neu-erlassen": 42,
         "nummer-doppelt": 3,
-        "unplausibel": 43,
-        "verweigert": 870
+        "unplausibel": 46,
+        "verweigert": 897
       },
-      "witnessed": 182,
+      "witnessed": 184,
       "notRun": {
         "keine-novelle": 15,
-        "zuordnung": 2
+        "zuordnung": 3
       }
     },
     "risOnly": {
-      "drafts": 226,
-      "changed": 1505,
-      "shown": 711,
-      "outside": 17,
-      "composing": 139,
-      "witnessed": 34,
+      "drafts": 232,
+      "changed": 1632,
+      "shown": 770,
+      "outside": 19,
+      "composing": 144,
+      "witnessed": 35,
       "notRun": {
-        "keine-novelle": 85
+        "keine-novelle": 86
       }
     }
   },
   "annex": {
-    "drafts": 259,
+    "drafts": 275,
     "population": {
-      "listed": 395,
-      "withAnnex": 275,
-      "readable": 259,
+      "listed": 415,
+      "withAnnex": 293,
+      "readable": 275,
       "noClause": 9,
-      "unreadable": 7
+      "unreadable": 9
     },
-    "confirmed": 4146,
-    "withheld": 253,
-    "withheldStanding": 105,
-    "unchecked": 2048,
+    "confirmed": 4304,
+    "withheld": 277,
+    "withheldStanding": 106,
+    "unchecked": 2300,
     "faults": {
       "pdf": [
-        { "key": "L", "tried": 1461, "caught": 917 },
-        { "key": "R-alt", "tried": 1411, "caught": 997 },
-        { "key": "R-neu", "tried": 1410, "caught": 1132 },
-        { "key": "U", "tried": 1412, "caught": 0 },
-        { "key": "U-Zeile", "tried": 1411, "caught": 1139 },
-        { "key": "Zahl", "tried": 1536, "caught": 0 },
-        { "key": "Spalte-Bezeichnung", "tried": 734, "caught": 0 },
-        { "key": "Wort", "tried": 1903, "caught": 0 },
-        { "key": "Satz-weg", "tried": 368, "caught": 0 },
-        { "key": "R-weg", "tried": 1238, "caught": 3 }
+        { "key": "L", "tried": 1494, "caught": 944 },
+        { "key": "R-alt", "tried": 1442, "caught": 1025 },
+        { "key": "R-neu", "tried": 1440, "caught": 1156 },
+        { "key": "U", "tried": 1443, "caught": 0 },
+        { "key": "U-Zeile", "tried": 1442, "caught": 1159 },
+        { "key": "Zahl", "tried": 1566, "caught": 0 },
+        { "key": "Spalte-Bezeichnung", "tried": 751, "caught": 0 },
+        { "key": "Wort", "tried": 1940, "caught": 0 },
+        { "key": "Satz-weg", "tried": 376, "caught": 0 },
+        { "key": "R-weg", "tried": 1281, "caught": 3 }
       ],
       "table": [
-        { "key": "L", "tried": 387, "caught": 259 },
-        { "key": "R-alt", "tried": 366, "caught": 291 },
-        { "key": "R-neu", "tried": 365, "caught": 299 },
-        { "key": "U", "tried": 366, "caught": 0 },
-        { "key": "U-Zeile", "tried": 366, "caught": 278 },
-        { "key": "Zahl", "tried": 785, "caught": 0 },
-        { "key": "Spalte-Bezeichnung", "tried": 417, "caught": 0 },
-        { "key": "Wort", "tried": 1124, "caught": 1 },
-        { "key": "Satz-weg", "tried": 177, "caught": 0 },
-        { "key": "R-weg", "tried": 859, "caught": 1 }
+        { "key": "L", "tried": 409, "caught": 272 },
+        { "key": "R-alt", "tried": 387, "caught": 312 },
+        { "key": "R-neu", "tried": 386, "caught": 320 },
+        { "key": "U", "tried": 387, "caught": 0 },
+        { "key": "U-Zeile", "tried": 387, "caught": 299 },
+        { "key": "Zahl", "tried": 841, "caught": 0 },
+        { "key": "Spalte-Bezeichnung", "tried": 451, "caught": 0 },
+        { "key": "Wort", "tried": 1183, "caught": 1 },
+        { "key": "Satz-weg", "tried": 187, "caught": 0 },
+        { "key": "R-weg", "tried": 910, "caught": 1 }
       ]
     },
     "marks": {
-      "shown": 6194,
-      "unconfirmed": 720,
-      "unchecked": 743,
-      "clean": 4731
+      "shown": 6604,
+      "unconfirmed": 750,
+      "unchecked": 771,
+      "clean": 5083
     },
     "chain": {
       "pdf": [
-        { "key": "zahl", "tried": 1219, "caught": 1211, "withheld": 0, "held": true },
-        { "key": "bezeichnung", "tried": 539, "caught": 481, "withheld": 0 },
-        { "key": "wort", "tried": 1521, "caught": 1503, "withheld": 0, "held": true },
-        { "key": "satzweg", "tried": 260, "caught": 248, "withheld": 0, "held": true },
-        { "key": "rweg", "tried": 995, "caught": 977, "withheld": 3, "held": true },
-        { "key": "links", "tried": 1165, "caught": 920, "withheld": 752 },
-        { "key": "ralt", "tried": 1117, "caught": 1117, "withheld": 777, "held": true },
-        { "key": "rneu", "tried": 1116, "caught": 1114, "withheld": 898, "held": true },
-        { "key": "u", "tried": 1117, "caught": 1110, "withheld": 0, "held": true },
-        { "key": "uzeile", "tried": 1117, "caught": 915, "withheld": 912 }
+        { "key": "zahl", "tried": 1247, "caught": 1239, "withheld": 0, "held": true },
+        { "key": "bezeichnung", "tried": 552, "caught": 494, "withheld": 0 },
+        { "key": "wort", "tried": 1550, "caught": 1527, "withheld": 0, "held": true },
+        { "key": "satzweg", "tried": 265, "caught": 253, "withheld": 0, "held": true },
+        { "key": "rweg", "tried": 1029, "caught": 1009, "withheld": 3, "held": true },
+        { "key": "links", "tried": 1193, "caught": 944, "withheld": 774 },
+        { "key": "ralt", "tried": 1143, "caught": 1143, "withheld": 800, "held": true },
+        { "key": "rneu", "tried": 1141, "caught": 1139, "withheld": 917, "held": true },
+        { "key": "u", "tried": 1143, "caught": 1136, "withheld": 0, "held": true },
+        { "key": "uzeile", "tried": 1143, "caught": 932, "withheld": 929 }
       ],
       "table": [
-        { "key": "zahl", "tried": 621, "caught": 619, "withheld": 0, "held": true },
-        { "key": "bezeichnung", "tried": 301, "caught": 275, "withheld": 0 },
-        { "key": "wort", "tried": 900, "caught": 892, "withheld": 0, "held": true },
-        { "key": "satzweg", "tried": 131, "caught": 130, "withheld": 0, "held": true },
-        { "key": "rweg", "tried": 695, "caught": 683, "withheld": 0, "held": true },
-        { "key": "links", "tried": 311, "caught": 246, "withheld": 212 },
-        { "key": "ralt", "tried": 292, "caught": 292, "withheld": 232, "held": true },
-        { "key": "rneu", "tried": 291, "caught": 291, "withheld": 243, "held": true },
-        { "key": "u", "tried": 292, "caught": 289, "withheld": 0, "held": true },
-        { "key": "uzeile", "tried": 292, "caught": 234, "withheld": 229 }
+        { "key": "zahl", "tried": 661, "caught": 659, "withheld": 0, "held": true },
+        { "key": "bezeichnung", "tried": 323, "caught": 296, "withheld": 0 },
+        { "key": "wort", "tried": 943, "caught": 935, "withheld": 0, "held": true },
+        { "key": "satzweg", "tried": 140, "caught": 139, "withheld": 0, "held": true },
+        { "key": "rweg", "tried": 733, "caught": 720, "withheld": 0, "held": true },
+        { "key": "links", "tried": 328, "caught": 256, "withheld": 222 },
+        { "key": "ralt", "tried": 308, "caught": 308, "withheld": 248, "held": true },
+        { "key": "rneu", "tried": 307, "caught": 307, "withheld": 259, "held": true },
+        { "key": "u", "tried": 308, "caught": 305, "withheld": 0, "held": true },
+        { "key": "uzeile", "tried": 308, "caught": 250, "withheld": 245 }
       ]
     }
   },
   "stations": {
-    "drafts": 116,
-    "pairs": 521,
+    "drafts": 135,
+    "pairs": 594,
     "breaches": 0,
-    "nullUnits": 11243,
-    "nullResidues": 497,
+    "nullUnits": 11916,
+    "nullResidues": 517,
     "nullSubstantive": 4,
-    "nullPlaceholders": 493,
+    "nullPlaceholders": 513,
     "faults": [
-      { "key": "ziffer", "tried": 8428, "caught": 8428 },
-      { "key": "minus", "tried": 8418, "caught": 8418 },
-      { "key": "nicht", "tried": 1592, "caught": 1592 },
-      { "key": "und-oder", "tried": 5682, "caught": 5682 },
-      { "key": "oder-und", "tried": 2638, "caught": 2638 },
-      { "key": "prozent", "tried": 116, "caught": 116 },
+      { "key": "ziffer", "tried": 9170, "caught": 9170 },
+      { "key": "minus", "tried": 9160, "caught": 9160 },
+      { "key": "nicht", "tried": 1782, "caught": 1782 },
+      { "key": "und-oder", "tried": 6238, "caught": 6238 },
+      { "key": "oder-und", "tried": 2990, "caught": 2990 },
+      { "key": "prozent", "tried": 140, "caught": 140 },
       { "key": "vergleich", "tried": 1, "caught": 1 },
-      { "key": "zahlen-verbunden", "tried": 268, "caught": 268 },
-      { "key": "bereich-verbunden", "tried": 146, "caught": 146 }
+      { "key": "zahlen-verbunden", "tried": 318, "caught": 318 },
+      { "key": "bereich-verbunden", "tried": 149, "caught": 149 }
     ]
   },
   "laender": {
     "listFetchedAt": "2026-11-04T14:24:46.791Z",
     "tgu": {
-      "withheldAll": 220,
+      "withheldAll": 694,
       "kaernten": {
-        "shown": 224
+        "shown": 0
       },
       "left": [
-        { "key": "Zahl links", "tried": 902, "caught": 423 },
-        { "key": "Wort links", "tried": 1059, "caught": 333 },
-        { "key": "Verweis links", "tried": 615, "caught": 119 }
+        { "key": "Zahl links", "tried": 1433, "caught": 734 },
+        { "key": "Wort links", "tried": 1665, "caught": 899 },
+        { "key": "Verweis links", "tried": 854, "caught": 320 }
       ],
-      "struckKept": { "key": "Satz gestrichen", "tried": 930, "caught": 913 },
+      "struckKept": { "key": "Satz gestrichen", "tried": 1325, "caught": 1307 },
       "lands": [
         "ooe",
         "sbg",
-        "t",
+        "stmk",
         "vbg",
         "w"
       ],
-      "documents": 68,
-      "compared": 1343,
-      "shown": 1299,
+      "documents": 116,
+      "compared": 2334,
+      "shown": 2198,
       "strict": {
-        "held": 1252,
-        "differs": 44,
-        "unchecked": 47,
-        "onlyStruck": 56,
-        "noWordCompared": 68,
-        "markedHeld": 45
+        "held": 2081,
+        "differs": 135,
+        "unchecked": 117,
+        "onlyStruck": 106,
+        "noWordCompared": 162,
+        "markedHeld": 64
       },
-      "judged": 630,
-      "found": 630,
+      "judged": 1027,
+      "found": 1024,
       "faults": [
-        { "key": "R-neu", "tried": 1289, "caught": 1265 },
-        { "key": "R-fremd", "tried": 1299, "caught": 1287 },
-        { "key": "Zahl", "tried": 697, "caught": 672 },
-        { "key": "Wort", "tried": 1087, "caught": 1055 },
-        { "key": "Satz weg", "tried": 247, "caught": 236 }
+        { "key": "R-neu", "tried": 2185, "caught": 2089 },
+        { "key": "R-fremd", "tried": 2169, "caught": 2124 },
+        { "key": "Zahl", "tried": 1071, "caught": 1004 },
+        { "key": "Wort", "tried": 1788, "caught": 1690 },
+        { "key": "Satz weg", "tried": 416, "caught": 380 }
       ]
     },
     "stations": {
-      "pairs": 372,
-      "compared": 365,
+      "pairs": 270,
+      "compared": 269,
       "hits": 0,
-      "accepted": 12,
+      "accepted": 19,
       "acceptedReader": 5,
-      "notCompared": 7,
+      "notCompared": 1,
       "lands": [
-        "ktn",
         "ooe",
-        "sbg",
-        "t"
+        "sbg"
       ],
       "nullComparison": {
         "units": 519,
         "residues": 45,
         "substantive": 34
       },
-      "withheld": 37,
-      "withheldPairs": 21,
+      "withheld": 17,
+      "withheldPairs": 15,
       "unread": 189,
-      "unreadPairs": 88
+      "unreadPairs": 79
     }
   },
   "unheld": [

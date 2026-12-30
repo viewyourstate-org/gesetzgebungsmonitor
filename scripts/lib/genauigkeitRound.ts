@@ -391,6 +391,9 @@ export function buildGenauigkeitRecord(readRecord: RoundReader, options: RoundOp
     if (c.missing || c.errored || c.compared + c.unavailable !== c.requested) refusals.push(`land-st/summary.json: ${land} compared ${c.compared} of ${c.requested} pairs (${c.unavailable} not readable, ${c.missing} missing, ${c.errored} failed)`)
   }
   if (landGuard.strict?.noWordCompared === undefined) refusals.push('land-guard/summary.json does not count the §§ held with no word compared (no "noWordCompared")')
+  // The harness counts its verdicts over the §§ compared, the page over the §§ shown: one the older rule withholds is unchecked and not shown (Steiermark, 30.12.2026).
+  const landUnchecked = landGuard.shown - (landGuard.strict?.held ?? 0)
+  if (landUnchecked < 0 || landUnchecked > (landGuard.strict?.unchecked ?? 0)) refusals.push(`land-guard/summary.json: ${landGuard.shown} §§ shown do not split into ${landGuard.strict?.held} held and ${landGuard.strict?.unchecked} unchecked`)
   if (landGuard.strict?.markedHeld === undefined) refusals.push('land-guard/summary.json does not count the §§ marked for what they strike (no "markedHeld")')
   if (!landGuard.leftColumn || !landGuard.struck) refusals.push('land-guard/summary.json does not measure the left column and struck text')
   if (!landGuard.reach) refusals.push('land-guard/summary.json does not say what it reached (no "reach")')
@@ -455,7 +458,7 @@ export function buildGenauigkeitRecord(readRecord: RoundReader, options: RoundOp
     },
     laender: {
       listFetchedAt: Object.values(landGuard.windows ?? {}).map((w) => w.listFetchedAt).sort()[0] ?? null,
-      tgu: { withheldAll: landGuard.accounting!.withheld - landGuard.kaernten!.withheld, kaernten: { shown: landGuard.kaernten!.shownChangedOrNew }, left: landGuard.leftColumn!.faults.map((f) => ({ key: f.key, tried: f.beforeUnmarked.tried, caught: f.beforeUnmarked.tried - f.beforeUnmarked.unmarked })), struckKept: { key: 'Satz gestrichen', tried: landGuard.struck!.keptSentenceStruck.beforeUnmarked, caught: landGuard.struck!.keptSentenceStruck.caught }, lands: landGuard.lands, documents: landGuard.documents, compared: landGuard.compared, shown: landGuard.shown, strict: { held: landGuard.strict.held, differs: landGuard.strict.differs, unchecked: landGuard.strict.unchecked, onlyStruck: landGuard.strict.onlyStruck, noWordCompared: landGuard.strict.noWordCompared!, markedHeld: landGuard.strict.markedHeld! }, judged: landGuard.judged, found: landGuard.found, faults: landGuard.faults },
+      tgu: { withheldAll: landGuard.accounting!.withheld - landGuard.kaernten!.withheld, kaernten: { shown: landGuard.kaernten!.shownChangedOrNew }, left: landGuard.leftColumn!.faults.map((f) => ({ key: f.key, tried: f.beforeUnmarked.tried, caught: f.beforeUnmarked.tried - f.beforeUnmarked.unmarked })), struckKept: { key: 'Satz gestrichen', tried: landGuard.struck!.keptSentenceStruck.beforeUnmarked, caught: landGuard.struck!.keptSentenceStruck.caught }, lands: landGuard.lands, documents: landGuard.documents, compared: landGuard.compared, shown: landGuard.shown, strict: { held: landGuard.strict.held, differs: landGuard.strict.differs, unchecked: landUnchecked, onlyStruck: landGuard.strict.onlyStruck, noWordCompared: landGuard.strict.noWordCompared!, markedHeld: landGuard.strict.markedHeld! }, judged: landGuard.judged, found: landGuard.found, faults: landGuard.faults },
       stations: {
         pairs: landStations.pairs,
         compared: landStations.compared,

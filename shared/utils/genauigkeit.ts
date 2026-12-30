@@ -285,9 +285,11 @@ export const LAND_WORDING = ['Zahl', 'Wort', 'Satz weg'] as const
  * annex prints as unchanged; in Finanzstrafgesetz § 99 the law closes a
  * hyphen („Konten-einschaugesetz") no instruction names; in Bundesvergabegesetz
  * Konzessionen 2018 § 108 RIS sets „ - " for the „ — " it had before, around
- * words no instruction touches (24.11.2026).
+ * words no instruction touches (24.11.2026); in Bundesbahngesetz § 54 RIS
+ * prints the § designation once more inside the text, as „§ 54 (1)"
+ * (30.12.2026). Two of the four are the law's, two are RIS's.
  */
-export const DRAFT_PATH_DIFFERS_READ: readonly string[] = ['58/ME § 108', '71/ME § 11', '97/ME § 99']
+export const DRAFT_PATH_DIFFERS_READ: readonly string[] = ['58/ME § 108', '71/ME § 11', '97/ME § 99', '154/ME § 54']
 /**
  * The shown §§ of the bench that are not the law for none of the named
  * reasons, read by hand (24.11.2026): one, Bundesvergabegesetz Konzessionen
@@ -297,6 +299,15 @@ export const DRAFT_PATH_DIFFERS_READ: readonly string[] = ['58/ME § 108', '71/M
  * „aus einem anderen Grund" until the case is read.
  */
 export const BENCH_OTHERWISE_READ = 1
+/**
+ * The shown §§ of the bench with something in them that is not in the law,
+ * read by hand (30.12.2026): one, Mindestbesteuerungsgesetz § 53 of BGBl. I
+ * Nr. 129/2026. The Bundesgesetzblatt prints two list dashes („– ") that RIS
+ * draws as a list and not as text; no word differs. A round with another
+ * count says how many have „ein Wort, das nicht im Gesetz steht" until the
+ * cases are read.
+ */
+export const BENCH_INVENTED_READ = 1
 /**
  * The null comparisons' residues other than an open BGBl number (24.11.2026):
  * three filler dots of the HTML (47/ME, 116/ME in both tests) and a quoted
@@ -571,9 +582,7 @@ export const LAND_UNCHECKED: LandCode = 'ktn'
  * until a round has measured them. The record names a Land from then on, and
  * it leaves this by itself (`landsUnmeasured`); its line goes with the round.
  */
-const LAND_READ_SINCE_DE: Readonly<Partial<Record<LandCode, string>>> = {
-  stmk: 'Die der Steiermark liest er seit Dezember 2026, gemessen sind sie noch nicht.',
-}
+const LAND_READ_SINCE_DE: Readonly<Partial<Record<LandCode, string>>> = {}
 
 /** The Länder read and not measured yet, in the order the pages name them. */
 export function landsUnmeasured(r: GenauigkeitRecord = GENAUIGKEIT): LandCode[] {
@@ -583,11 +592,12 @@ export function landsUnmeasured(r: GenauigkeitRecord = GENAUIGKEIT): LandCode[] 
 /**
  * The Länder whose Textgegenüberstellung the monitor does not read at all
  * (24.11.2026): every Land neither in the record's checked ones nor the one
- * read unchecked, nor learned since the round (`LAND_READ_SINCE_DE`). From
- * the record and `LAND_NAME`, never typed.
+ * read unchecked, nor learned since the round (`LAND_READ_SINCE_DE`), nor
+ * one whose drafts are read no more (`landsClosedDe` names those). From the
+ * record and `LAND_NAME`, never typed.
  */
 export function landsNotRead(r: GenauigkeitRecord = GENAUIGKEIT): LandCode[] {
-  return (Object.keys(LAND_NAME) as LandCode[]).filter((c) => !r.laender.tgu.lands.includes(c) && c !== LAND_UNCHECKED && !LAND_READ_SINCE_DE[c])
+  return (Object.keys(LAND_NAME) as LandCode[]).filter((c) => !r.laender.tgu.lands.includes(c) && c !== LAND_UNCHECKED && !LAND_DRAFTS_MISSING.includes(c) && !LAND_READ_SINCE_DE[c])
 }
 
 /** What the monitor does not read of the Länder's Textgegenüberstellungen, and what it reads and has not measured yet. */
@@ -603,6 +613,12 @@ function landsMissingDe(r: GenauigkeitRecord): string {
 const KAERNTEN_PAST = LAND_DRAFTS_CLOSED.includes(LAND_UNCHECKED)
 /** The same of Tirol's Gesetzesentwürfe, not read since 26.12.2026: its Verordnungsentwürfe bring no Textgegenüberstellung. */
 const TIROL_PAST = LAND_LAW_DRAFTS_CLOSED.includes('t')
+
+/** The Länder whose drafts are read no more, as a sentence of its own; null where none is. `reader`: „er" where the sentence before names the monitor. */
+function landsClosedDe(reader: 'er' | 'der Monitor' = 'er'): string | null {
+  const closed = [KAERNTEN_PAST ? 'Entwürfe aus Kärnten' : null, TIROL_PAST ? 'Gesetzesentwürfe aus Tirol' : null].filter((c) => c !== null)
+  return closed.length ? `Die ${closed.join(' und die ')} liest ${reader} nicht mehr.` : null
+}
 
 /** „Oberösterreich, Salzburg, Tirol und Wien". */
 export function landList(codes: readonly string[]): string {
@@ -723,7 +739,7 @@ export function genauigkeitArten(r: GenauigkeitRecord = GENAUIGKEIT): Genauigkei
       against: 'Geprüft an der Textgegenüberstellung des Ministeriums, wo sie abweicht am Gesetzestext des Entwurfs als PDF, und nachträglich am kundgemachten Gesetz.',
       result: [
         // The path a reader meets (23.11.2026): the draft's own instructions, as the page applies them. Until then this line reported the enacted law's instructions, which no page applies.
-        `Am sichersten lässt sich das Ergebnis an Entwürfen prüfen, die inzwischen kundgemacht sind. Aus ${n(dp.drafts)} solchen Entwürfen lassen sich ${n(joined)} gezeigte Paragraphen einem Gesetz zuordnen.${notEnacted ? ` ${n(notEnacted)} weitere stehen in Artikeln des Entwurfs, die nicht Gesetz wurden.` : ''}${noLaw ? ` Bei ${n(noLaw)} ${notEnacted ? 'anderen' : 'weiteren'} findet die Prüfung kein kundgemachtes Gesetz zu ihrem Artikel des Entwurfs.` : ''} Bei ${n(dp.comparable)} ging die Anweisung unverändert ins Gesetz, es gibt also genau eine richtige Fassung: ${n(dp.identical)} stimmen Wort für Wort.${dp.comparable > dp.identical ? ` Bei ${ofParagraphs(dp.comparable - dp.identical)} ${dp.differs.every((d) => DRAFT_PATH_DIFFERS_READ.includes(`${d.me} § ${d.id}`)) ? 'steht im Gesetz etwas, das keine Anweisung des Entwurfs anordnet' : 'weicht unser Ergebnis vom Gesetz ab'}.` : ''}${benchCoversPeriod(r) ? ' An einem Teil dieser Gesetze wurden auch die Regeln entwickelt; bei den anderen kann der Anteil niedriger sein. Jedes neu kundgemachte Gesetz kommt mit der nächsten Messung dazu.' : ' An diesen Gesetzen wurden auch die Regeln entwickelt; bei anderen kann der Anteil niedriger sein.'}`,
+        `Am sichersten lässt sich das Ergebnis an Entwürfen prüfen, die inzwischen kundgemacht sind. Aus ${n(dp.drafts)} solchen Entwürfen lassen sich ${n(joined)} gezeigte Paragraphen einem Gesetz zuordnen.${notEnacted ? ` ${n(notEnacted)} weitere stehen in Artikeln des Entwurfs, die nicht Gesetz wurden.` : ''}${noLaw ? ` Bei ${n(noLaw)} ${notEnacted ? 'anderen' : 'weiteren'} findet die Prüfung den Text des Gesetzes nicht, etwa weil das RIS ein eben erst kundgemachtes Gesetz noch nicht eingearbeitet hat.` : ''} Bei ${n(dp.comparable)} ging die Anweisung unverändert ins Gesetz, es gibt also genau eine richtige Fassung: ${n(dp.identical)} stimmen Wort für Wort.${dp.comparable > dp.identical ? ` Bei ${ofParagraphs(dp.comparable - dp.identical)} ${dp.differs.every((d) => DRAFT_PATH_DIFFERS_READ.includes(`${d.me} § ${d.id}`)) ? 'steht im Gesetzestext des RIS etwas, das keine Anweisung des Entwurfs anordnet' : 'weicht unser Ergebnis vom Gesetz ab'}.` : ''}${benchCoversPeriod(r) ? ' An einem Teil dieser Gesetze wurden auch die Regeln entwickelt; bei den anderen kann der Anteil niedriger sein. Jedes neu kundgemachte Gesetz kommt mit der nächsten Messung dazu.' : ' An diesen Gesetzen wurden auch die Regeln entwickelt; bei anderen kann der Anteil niedriger sein.'}`,
         `Die übrigen ${n(joined - dp.comparable)} lassen sich so nicht prüfen: Ihr Text hat sich auf dem Weg zum Gesetz geändert, das Gesetz ändert sie nicht, ${unread ? 'ihr Text im Gesetz ließ sich nicht lesen, ' : ''}oder ihre Anweisung lässt sich nicht vergleichen.`,
         // The trade-off, in the open (20.11.2026): a first-time reader found it only under the fold, and it is what the share shown is paid for.
         `Die Prüfung ist streng. In einem zweiten Test wendet der Monitor die Anweisungen von ${n(bench.bgbl)} Bundesgesetzblättern selbst an. Mit der Prüfung bleiben ${n(bench.shown)} Paragraphen, ${bench.identical === bench.shown ? 'alle' : n(bench.identical)} Wort für Wort das Gesetz. Ohne sie wären es ${n(bench.ungated.shown)}, ${n(bench.ungated.shown - bench.ungated.identical)} davon mit Abweichungen.`,
@@ -744,8 +760,8 @@ export function genauigkeitArten(r: GenauigkeitRecord = GENAUIGKEIT): Genauigkei
       rule:
         'Der Monitor setzt den Paragraphen selbst zusammen, aus dem geltenden Text im RIS und den Anweisungen des Entwurfs, und hält ihn gegen die Textgegenüberstellung des Ministeriums. Was sie als geltend zeigt, muss im RIS stehen, was sie als neu zeigt, in unserem Ergebnis; Leerzeichen und Bindestriche zählen dabei nicht. Ihre Absätze müssen in derselben Reihenfolge stehen, und unser Ergebnis darf nichts ändern, was sie nicht zeigt.',
       measured: [
-        `An den Entwürfen: ${n(dp.comparable)} Paragraphen mit unveränderter Anweisung auf unverändertem Text, ${n(dp.identical)} davon Wort für Wort das Gesetz. Nicht bewertet: ${n(dp.instructionChanged)} mit geänderter Anweisung, ${n(dp.stockMoved)}, deren Ausgangstext sich vorher geändert hat, ${n(dp.noInstructionLine)} ohne eigene Anweisungszeile, ${n(dp.notAmended)}, die das Gesetz nicht ändert${unread ? `, ${n(unread)}, deren Text im Gesetz sich nicht lesen ließ` : ''}${notEnacted ? `, ${n(notEnacted)} in Artikeln, die nicht Gesetz wurden` : ''}${noLaw ? `, ${n(noLaw)}, denen die Prüfung kein kundgemachtes Gesetz zuordnet` : ''}.`,
-        `An den Bundesgesetzblättern, mit deren eigenen Anweisungen: ${n(bench.laws)} Gesetze. Von ${n(bench.shown)} Paragraphen, die die Prüfung bestätigt, sind ${n(bench.identical)} Wort für Wort das Gesetz.${notLaw ? ` ${restSentence(bench)}` : ''} Ein Wort, das nicht im Gesetz steht, hat${bench.invented ? ` ${bench.invented === 1 ? 'einer' : n(bench.invented)}` : ' keiner'}. Manche dieser Fassungen treten erst später in Kraft; verglichen wird mit dem kundgemachten Text.`,
+        `An den Entwürfen: ${n(dp.comparable)} Paragraphen mit unveränderter Anweisung auf unverändertem Text, ${n(dp.identical)} davon Wort für Wort das Gesetz. Nicht bewertet: ${n(dp.instructionChanged)} mit geänderter Anweisung, ${n(dp.stockMoved)}, deren Ausgangstext sich vorher geändert hat, ${n(dp.noInstructionLine)} ohne eigene Anweisungszeile, ${n(dp.notAmended)}, die das Gesetz nicht ändert${unread ? `, ${n(unread)}, deren Text im Gesetz sich nicht lesen ließ` : ''}${notEnacted ? `, ${n(notEnacted)} in Artikeln, die nicht Gesetz wurden` : ''}${noLaw ? `, ${n(noLaw)}, zu denen die Prüfung den Text des Gesetzes nicht findet` : ''}.`,
+        `An den Bundesgesetzblättern, mit deren eigenen Anweisungen: ${n(bench.laws)} Gesetze. Von ${n(bench.shown)} Paragraphen, die die Prüfung bestätigt, sind ${n(bench.identical)} Wort für Wort das Gesetz.${notLaw ? ` ${restSentence(bench)}` : ''} Ein Wort, das nicht im Gesetz steht, ${bench.invented && bench.invented !== BENCH_INVENTED_READ ? `haben ${n(bench.invented)}` : 'hat keiner'}. Manche dieser Fassungen treten erst später in Kraft; verglichen wird mit dem kundgemachten Text.`,
         // What „ohne" leaves in force (20.11.2026): the rules that judge each instruction and its result by themselves still decide.
         `Ohne die Prüfung gegen die Gegenüberstellung – jeder Paragraph, bei dem sich alle Anweisungen anwenden ließen und das Ergebnis für sich stimmig ist – wären es ${n(bench.ungated.identical)} von ${n(bench.ungated.shown)} gewesen.`,
         // The §§ the second reading releases, on the same bench (20.11.2026): the page shows such §§ since that day, and the figure above left them out.
@@ -803,9 +819,12 @@ export function genauigkeitArten(r: GenauigkeitRecord = GENAUIGKEIT): Genauigkei
       result: [
         `Aus den Textgegenüberstellungen von ${landNames} zeigt der Monitor ${n(tgu.shown)} geänderte oder neue Paragraphen. ${n(tgu.withheldAll)} Paragraphen zeigt er nicht, weil eine Prüfung sie nicht bestätigt oder er sie nicht sicher liest; bei ${n(tgu.strict.differs)} davon weicht der neue Text vom Entwurf ab.`,
         `${n(landClean)} der gezeigten stehen ohne Vermerk: Ihr neuer Text stimmt Wort für Wort mit dem Entwurf überein, und was sie streichen, ordnet der Entwurf an. ${n(landMarked)} tragen den Vermerk „nicht geprüft“, weil sich ihr neuer oder ihr gestrichener Text nicht Wort für Wort bestätigen lässt.`,
-        KAERNTEN_PAST
-          ? `In Kärnten gab es diese Prüfung nicht. Dort trugen alle ${n(tgu.kaernten.shown)} geänderten oder neuen Paragraphen den Vermerk „nicht geprüft“. Seit 24.12.2026 liest der Monitor die Entwürfe des Landes nicht mehr.`
-          : `In Kärnten gibt es diese Prüfung nicht. Dort tragen alle ${n(tgu.kaernten.shown)} geänderten oder neuen Paragraphen den Vermerk „nicht geprüft“.`,
+        // A round after Kärnten closed holds none of its §§, and the sentences on them go with it (30.12.2026).
+        ...(!tgu.kaernten.shown
+          ? []
+          : [KAERNTEN_PAST
+              ? `In Kärnten gab es diese Prüfung nicht. Dort trugen alle ${n(tgu.kaernten.shown)} geänderten oder neuen Paragraphen den Vermerk „nicht geprüft“. Seit 24.12.2026 liest der Monitor die Entwürfe des Landes nicht mehr.`
+              : `In Kärnten gibt es diese Prüfung nicht. Dort tragen alle ${n(tgu.kaernten.shown)} geänderten oder neuen Paragraphen den Vermerk „nicht geprüft“.`]),
         ...(TIROL_PAST && tgu.lands.includes('t') ? ['Die Zahlen enthalten auch Tirol. Seit 26.12.2026 liest der Monitor die Gesetzesentwürfe des Landes nicht mehr.'] : []),
       ],
       split: {
@@ -817,20 +836,24 @@ export function genauigkeitArten(r: GenauigkeitRecord = GENAUIGKEIT): Genauigkei
         ]),
         // Why Kärnten has none (24.11.2026, `landTguKaernten.ts`): its right column prints the Novelle, so the new text is the draft's own
         // words, or since 13.12.2026 the monitor's own composition of them (`landTguKaerntenWording.ts`), with nothing second to hold it against.
-        after: KAERNTEN_PAST
-          ? 'In Kärnten gab es diese Prüfung nicht. Dort steht neben dem alten Text nicht der neue, sondern die Anweisungen des Entwurfs. Der Monitor führte sie am geltenden Text aus und konnte das Ergebnis an keinem zweiten Dokument prüfen. Deshalb trug dort jeder geänderte oder neue Paragraph den Vermerk „nicht geprüft“.'
-          : 'In Kärnten gibt es diese Prüfung nicht. Dort steht neben dem alten Text nicht der neue, sondern die Anweisungen des Entwurfs. Der Monitor führt sie am geltenden Text aus und kann das Ergebnis an keinem zweiten Dokument prüfen. Deshalb trägt dort jeder geänderte oder neue Paragraph den Vermerk „nicht geprüft“.',
+        after: !tgu.kaernten.shown
+          ? undefined
+          : KAERNTEN_PAST
+            ? 'In Kärnten gab es diese Prüfung nicht. Dort steht neben dem alten Text nicht der neue, sondern die Anweisungen des Entwurfs. Der Monitor führte sie am geltenden Text aus und konnte das Ergebnis an keinem zweiten Dokument prüfen. Deshalb trug dort jeder geänderte oder neue Paragraph den Vermerk „nicht geprüft“.'
+            : 'In Kärnten gibt es diese Prüfung nicht. Dort steht neben dem alten Text nicht der neue, sondern die Anweisungen des Entwurfs. Der Monitor führt sie am geltenden Text aus und kann das Ergebnis an keinem zweiten Dokument prüfen. Deshalb trägt dort jeder geänderte oder neue Paragraph den Vermerk „nicht geprüft“.',
       },
-      gap: gapDe('outOfScope', landsMissingDe(r)),
+      // The Länder read no more stand here once the figures hold nothing of them; until then the result says so beside them.
+      gap: gapDe('outOfScope', [landsMissingDe(r), tgu.kaernten.shown ? null : landsClosedDe()].filter(Boolean).join(' ')),
       faultsHeading: 'Eingebaute Fehler in der Gegenüberstellung eines Landes',
       faults: [
         bar('Ein Satz aus dem Entwurf eines anderen Bundeslandes', [landOther]),
         bar('Ein Satz aus einem anderen Paragraphen desselben Entwurfs', [landOwn]),
-        bar('Ein Wort oder eine Zahl im neuen Text falsch, ein neuer Satz fehlt', landWording),
+        // Every one of the 201 missed on 30.12.2026 stood at a § that carried the mark without the fault: most of them the Steiermark's.
+        bar('Ein Wort oder eine Zahl im neuen Text falsch, ein neuer Satz fehlt', landWording, { why: 'Unbemerkt bleibt das an Paragraphen, deren neuer Text sich nicht Wort für Wort prüfen lässt. Sie tragen den Vermerk „nicht geprüft“.' }),
         bar('Ein Satz, der bleibt, ist als gestrichen gezeigt', [tgu.struckKept]),
         bar('Ein Wort, eine Zahl oder ein Verweis im alten Text falsch', tgu.left, { blind: true, why: 'Solche Paragraphen tragen meist keinen Vermerk. Wer den alten Wortlaut zitiert, sieht im verlinkten Dokument des Landes nach.' }),
       ],
-      rule: `Gelesen wird die Textgegenüberstellung eines Landes, wo der Monitor ihre Form lesen kann: bei ${landList(landsRead)}. Der alte Text wird gegen das geltende Recht im RIS gehalten, der neue gegen den Entwurf des Landes: Was die Gegenüberstellung als neu zeigt, muss Wort für Wort und Zahl für Zahl der Wortlaut sein, den der Entwurf für den Paragraphen schreibt. Lässt sich das nicht vergleichen, steht am Paragraphen „nicht geprüft“; zurückgehalten wird er dann nur, wenn er mindestens zehn neue Wörter hat und davon mindestens acht und mehr als ein Zehntel im Entwurf fehlen. Auch was die Gegenüberstellung streicht, hält er gegen den Entwurf: Streicht keine Anweisung diesen Text, oder bringt der Paragraph nichts Neues und der Entwurf nennt das Gestrichene nicht, steht „nicht geprüft“. Kärntens Gegenüberstellungen ${KAERNTEN_PAST ? 'zeigte' : 'zeigt'} er ohne diese Prüfung, mit „nicht geprüft“ an jedem geänderten Paragraphen.`,
+      rule: `Gelesen wird die Textgegenüberstellung eines Landes, wo der Monitor ihre Form lesen kann: bei ${landList(landsRead)}. Der alte Text wird gegen das geltende Recht im RIS gehalten, der neue gegen den Entwurf des Landes: Was die Gegenüberstellung als neu zeigt, muss Wort für Wort und Zahl für Zahl der Wortlaut sein, den der Entwurf für den Paragraphen schreibt. Lässt sich das nicht vergleichen, steht am Paragraphen „nicht geprüft“; zurückgehalten wird er dann nur, wenn er mindestens zehn neue Wörter hat und davon mindestens acht und mehr als ein Zehntel im Entwurf fehlen. Auch was die Gegenüberstellung streicht, hält er gegen den Entwurf: Streicht keine Anweisung diesen Text, oder bringt der Paragraph nichts Neues und der Entwurf nennt das Gestrichene nicht, steht „nicht geprüft“.${tgu.kaernten.shown ? ` Kärntens Gegenüberstellungen ${KAERNTEN_PAST ? 'zeigte' : 'zeigt'} er ohne diese Prüfung, mit „nicht geprüft“ an jedem geänderten Paragraphen.` : ''}`,
       measured: [
         `In ${n(tgu.documents)} Gegenüberstellungen: ${n(landClean)} Paragraphen ohne Vermerk, ${n(landMarked)} mit „nicht geprüft“ (bei ${n(tgu.strict.unchecked)} der neue Text, bei ${n(tgu.strict.markedHeld)} das Gestrichene), ${n(tgu.withheldAll)} nicht gezeigt.`,
         ...(r.laender.listFetchedAt ? [`Die Liste der Landesentwürfe hat den Stand vom ${formatDateDe(r.laender.listFetchedAt.slice(0, 10))}.`] : []),
@@ -853,14 +876,16 @@ export function genauigkeitArten(r: GenauigkeitRecord = GENAUIGKEIT): Genauigkei
       faults: [],
       facts: [{ value: n(ls.hits), label: `${ls.hits === 1 ? 'Regelverstoß' : 'Regelverstöße'} in ${n(ls.compared)} Vergleichen` }],
       factsNote: 'Die Regeln prüfen, ob ein Vergleich in sich stimmt, etwa: Keine Anweisung erscheint doppelt, und keine Kopfzeile eines Dokuments wird als Gesetzestext gelesen.',
+      // Burgenland, Steiermark and Vorarlberg are compared since December 2026; the harness's corpus is older than their readers (30.12.2026).
+      gap: gapDe('outOfScope', [`eine Messung der Vergleiche bei den Bundesländern außer ${landList(ls.lands)}.`, landsClosedDe('der Monitor')].filter(Boolean).join(' ')),
       rule:
-        'Verglichen werden Entwurf, Regierungsvorlage, Ausschussbericht und Landesgesetzblatt eines Landes, gelesen aus den PDFs von Land und Landtag. Wie beim Bund gibt es keine dritte Fassung. Geprüft wird, dass kein Vergleich eine Anweisung doppelt zeigt, eine Kopfzeile des Dokuments als Text liest oder einen Teil einer Anweisung als eigene, neue Anweisung meldet; und ob eine Anweisung den Text, den sie ankündigt – etwa eine Zeile einer Tabelle –, in beiden Dokumenten an ihrer Stelle trägt.',
+        'Verglichen werden Entwurf, Regierungsvorlage, Ausschussbericht oder beschlossener Text und Landesgesetzblatt eines Landes, das Landesgesetzblatt gelesen aus dem RIS, alles andere aus den Dokumenten von Land und Landtag. Wie beim Bund gibt es keine dritte Fassung. Geprüft wird, dass kein Vergleich eine Anweisung doppelt zeigt, eine Kopfzeile des Dokuments als Text liest oder einen Teil einer Anweisung als eigene, neue Anweisung meldet; und ob eine Anweisung den Text, den sie ankündigt – etwa eine Zeile einer Tabelle –, in beiden Dokumenten an ihrer Stelle trägt.',
       measured: [
         `${n(ls.compared)} Vergleiche: ${ls.hits ? `${n(ls.hits)} Verstöße gegen diese Regeln` : 'kein Verstoß gegen diese Regeln'}.${ls.accepted ? ` ${n(ls.accepted)} Stellen sehen aus wie ein Verstoß und sind einzeln gelesen: ${n(ls.accepted - ls.acceptedReader)} stehen so in den Dokumenten, ${n(ls.acceptedReader)} sind ein noch offener Lesefehler des Monitors.` : ''}`,
         `Bei ${n(ls.withheld)} Anweisungen in ${n(ls.withheldPairs)} Vergleichen fand der Monitor den angekündigten Text in einem der beiden Dokumente nicht an seiner Stelle; sie stehen als „nicht gezeigt“ beim Gesetz. Bei ${n(ls.unread)} in ${n(ls.unreadPairs)} Vergleichen fehlt er in beiden; verglichen ist dort der Rest der Anweisung, und „Nicht lesbar“ sagt es.`,
       ],
       missed: [
-        `Liest der Monitor dasselbe Wort in beiden Dokumenten gleich falsch, bemerkt das niemand. Denselben Text aus zwei Quellen gibt es bei den Ländern nur in Oberösterreich, als Ausschusstext und Landesgesetzblatt: in ${n(ls.nullComparison.units)} Textteilen ${n(ls.nullComparison.residues)} Unterschiede, ${n(ls.nullComparison.substantive)} davon als Änderung gezeigt.`,
+        `Liest der Monitor dasselbe Wort in beiden Dokumenten gleich falsch, bemerkt das niemand. Denselben Text aus zwei Quellen hat die Messung nur in Oberösterreich, als Ausschusstext und Landesgesetzblatt: in ${n(ls.nullComparison.units)} Textteilen ${n(ls.nullComparison.residues)} Unterschiede, ${n(ls.nullComparison.substantive)} davon als Änderung gezeigt.`,
         'Die Regeln prüfen, ob ein Vergleich in sich stimmt. Ob der Monitor die richtigen Absätze einander zuordnet, prüfen sie nicht.',
       ],
     },
@@ -886,6 +911,7 @@ function nullSentence(st: GenauigkeitRecord['stations']): string {
 function restSentence(bench: GenauigkeitRecord['lesefassung']['bench']): string {
   const parts: string[] = []
   if (bench.incomplete) parts.push(`${bench.incomplete === 1 ? 'Einem' : n(bench.incomplete)} fehlt ein Teil`)
+  if (bench.invented === BENCH_INVENTED_READ) parts.push('bei einem druckt das Bundesgesetzblatt zwei Aufzählungsstriche, die das RIS nicht als Text führt')
   if (bench.otherwise === BENCH_OTHERWISE_READ) parts.push('bei einem setzt das RIS nach der Änderung einen Bindestrich, wo vorher ein Gedankenstrich stand; keine Anweisung ordnet das an')
   else if (bench.otherwise) parts.push(`${bench.otherwise === 1 ? 'einer' : n(bench.otherwise)} ${bench.otherwise === 1 ? 'ist' : 'sind'} aus einem anderen Grund nicht das Gesetz`)
   const sentence = parts.join(', ')
@@ -968,7 +994,7 @@ export function genauigkeitKurz(r: GenauigkeitRecord = GENAUIGKEIT): { kacheln: 
       { lead: '„nicht bestätigt“:', text: 'Eine der Prüfungen ging nicht auf. Den Wortlaut im verlinkten Entwurf nachsehen.' },
       { lead: '„nicht geprüft“:', text: 'Es gab nichts, woran der Monitor den Text prüfen konnte. Den Wortlaut im verlinkten Entwurf nachsehen.' },
       { lead: 'Kein Vermerk:', text: 'Die Prüfungen haben nichts gefunden. Das heißt nicht, dass der Text sicher stimmt.' },
-      { lead: 'Bundesländer:', text: `Bei ${landList(tgu.lands)} sind ${partDe(landHeld, tgu.shown)}\u00a0% der gezeigten Paragraphen Wort für Wort am Entwurf geprüft, der alte Text nur teilweise. ${KAERNTEN_PAST ? '' : 'In Kärnten gibt es diese Prüfung nicht. '}${landsMissingDe(r)}${KAERNTEN_PAST ? ` Die Entwürfe aus Kärnten${TIROL_PAST ? ' und die Gesetzesentwürfe aus Tirol' : ''} liest er nicht mehr.` : ''} Wer den alten Wortlaut zitiert, sieht im verlinkten Dokument des Landes nach.` },
+      { lead: 'Bundesländer:', text: `Bei ${landList(tgu.lands)} sind ${partDe(landHeld, tgu.shown)}\u00a0% der gezeigten Paragraphen Wort für Wort am Entwurf geprüft, der alte Text nur teilweise. ${KAERNTEN_PAST ? '' : 'In Kärnten gibt es diese Prüfung nicht. '}${landsMissingDe(r)}${landsClosedDe() ? ` ${landsClosedDe()}` : ''} Wer den alten Wortlaut zitiert, sieht im verlinkten Dokument des Landes nach.` },
     ],
   }
 }
@@ -1024,7 +1050,7 @@ export function gesetzProbe(r: GenauigkeitRecord = GENAUIGKEIT): GesetzProbe {
     caveat: benchCoversPeriod(r) ? 'Bei künftigen Gesetzen kann der Anteil niedriger sein.' : 'Bei anderen Gesetzen kann der Anteil niedriger sein.',
     notMeaning: 'Wie oft ein Entwurf unverändert Gesetz wird, sagt die Zahl nicht.',
     // „Wo nicht" after „…, die so Gesetz wurden, wie der Entwurf sie vorschlug" read as „where they did not" (24.11.2026); it means the few that differ.
-    differs: off === 0 ? null : read ? 'Wo einer abweicht, steht im Gesetz etwas, das der Entwurf nicht anordnet.' : 'Die Abweichungen sind noch nicht einzeln gelesen.',
+    differs: off === 0 ? null : read ? 'Wo einer abweicht, steht im Gesetzestext des RIS etwas, das der Entwurf nicht anordnet.' : 'Die Abweichungen sind noch nicht einzeln gelesen.',
     without: perThousand(bench.ungated.shown - bench.ungated.identical, bench.ungated.shown),
     with: perThousand(bench.shown - bench.identical, bench.shown),
   }

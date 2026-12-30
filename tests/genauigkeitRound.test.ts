@@ -101,6 +101,20 @@ describe('a sound round', () => {
   })
 })
 
+describe('a Land\'s check', () => {
+  it('counts as unchecked only what the page shows: one § the older rule withholds is in no figure of the shown (30.12.2026)', () => {
+    const r = round()
+    r['land-guard/summary.json'] = { ...r['land-guard/summary.json'], compared: 5, shown: 3, strict: { ...r['land-guard/summary.json'].strict, held: 2, differs: 1, unchecked: 2 } }
+    expect(build(r).laender.tgu.strict).toMatchObject({ held: 2, unchecked: 1 })
+  })
+
+  it('refuses shown §§ that are neither held nor unchecked', () => {
+    const r = round()
+    r['land-guard/summary.json'].shown = 3
+    expect(refusals(r)).toEqual(['land-guard/summary.json: 3 §§ shown do not split into 2 held and 0 unchecked'])
+  })
+})
+
 describe('the accounting', () => {
   it('counts the residues that are a BGBl number the draft left open, and no other (23.11.2026)', () => {
     const editorial = (pieces: string[]) => ({ residue: { editorial: true, pieces } })

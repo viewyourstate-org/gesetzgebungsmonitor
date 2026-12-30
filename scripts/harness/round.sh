@@ -65,12 +65,16 @@ done
 if [ -z "$warmed" ]; then echo "Server antwortet nicht, siehe $OUT/server.log" >&2; exit 1; fi
 note 'server warm'
 
-{ step fi-pdf vn scripts/harness/faultInjection.ts -- --gp=XXVIII --nur-periode --misses --mindestens=95 --json="$OUT/fi-pdf.json"
-  step fi-xml vn scripts/harness/faultInjection.ts -- --gp=XXVIII --nur-periode --xml --misses --mindestens=95 --json="$OUT/fi-xml.json"; } &
+# The list is every Bund draft, Verordnungen too: with the default of 400 it ended
+# inside the period on 30.12.2026, and the builder refused the round.
+LIMIT=1000
+
+{ step fi-pdf vn scripts/harness/faultInjection.ts -- --gp=XXVIII --nur-periode --limit="$LIMIT" --misses --mindestens=95 --json="$OUT/fi-pdf.json"
+  step fi-xml vn scripts/harness/faultInjection.ts -- --gp=XXVIII --nur-periode --limit="$LIMIT" --xml --misses --mindestens=95 --json="$OUT/fi-xml.json"; } &
 A=$!
 { step kons vn scripts/harness/kons.ts -- --seit=2024-10-24 --cache --oracle --entwurf --erstsicht=scripts/harness/firstSight.json --quiet --json="$OUT/kons.json"
-  step annex-xml vn scripts/harness/annexPdf.ts -- --gp=XXVIII --nur-periode --xml --json="$OUT/annex-xml.json" --zeilen="$OUT/rows-xml.json"
-  step annex-pdf vn scripts/harness/annexPdf.ts -- --gp=XXVIII --nur-periode --json="$OUT/annex-pdf.json" --zeilen="$OUT/rows-pdf.json"; } &
+  step annex-xml vn scripts/harness/annexPdf.ts -- --gp=XXVIII --nur-periode --limit="$LIMIT" --xml --json="$OUT/annex-xml.json" --zeilen="$OUT/rows-xml.json"
+  step annex-pdf vn scripts/harness/annexPdf.ts -- --gp=XXVIII --nur-periode --limit="$LIMIT" --json="$OUT/annex-pdf.json" --zeilen="$OUT/rows-pdf.json"; } &
 B=$!
 { step station vn scripts/harness/station.ts -- --gp=XXVIII --cache --mutationen --baseline=scripts/harness/stationBaseline.json --json="$OUT/station.json"
   step land-st vn scripts/harness/landStations.ts -- --out "$OUT/land-st" --cached-only

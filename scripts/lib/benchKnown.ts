@@ -15,6 +15,15 @@
  * lit. a und b sowie der Schlussteil."), read on 03.12.2026: the line is
  * declined, § 3 carries the refusal and the page holds it back.
  *
+ * Four of the round of 30.12.2026, each a refusal the engine learned on 13.
+ * and 14.12.2026 and declined on a law older than that: „Operand ohne
+ * Operation" (InvFG 2011 § 3, BGBl. I Nr. 49/2025: „der Verweis ‚…' auf den
+ * Verweis ‚…' geändert"), „‚Beistrich gesetzt' von keiner Operation getragen"
+ * (NoVAG § 1, Nr. 98/2025), „Bezug einer Anlage nicht gelesen" (Bewertungsgesetz
+ * 1955, Anlage zu § 20e, Nr. 97/2025) and „Paragraph einer Anlage nicht
+ * gelesen" (ten lines on the Prüfungsordnung in the Anlage zu § 24
+ * Sparkassengesetz, Nr. 6/2026).
+ *
  * `BENCH_READ`: findings read and found to be no fault, each with why: a law
  * the bench cannot score for a reason that is no fault of the page, say.
  */
@@ -80,6 +89,7 @@ export const KNOWN_KINDS: readonly string[] = [
   'verweigert:Abschnitt ohne eigene Ebene',
   'verweigert:Anmerkung ohne eigene Ebene',
   'verweigert:Artikel in römischer Zahl ohne eigene Ebene',
+  'verweigert:Bezug einer Anlage nicht gelesen',
   'verweigert:Bild im neuen Text — nicht als Gesetzestext abbildbar',
   'verweigert:Einfügung ohne Anker',
   'verweigert:Einfügung ohne Anker und Text',
@@ -95,6 +105,8 @@ export const KNOWN_KINDS: readonly string[] = [
   'verweigert:N Ziele für eine Neufassung',
   'verweigert:N Ziele für eine Umbenennung',
   'verweigert:N neue Bezeichnungen, Zuordnung unklar',
+  'verweigert:Operand ohne Operation',
+  'verweigert:Paragraph einer Anlage nicht gelesen',
   'verweigert:Streichung nennt einen Text — Einheit oder Textstelle nicht entscheidbar',
   'verweigert:Streichung ohne Text',
   'verweigert:Tabelle im neuen Text — nicht als Gesetzestext abbildbar',
@@ -119,6 +131,7 @@ export const KNOWN_KINDS: readonly string[] = [
   'verweigert:kein bekanntes Verb',
   'verweigert:keine auflösbare Adresse',
   'verweigert:Überschrift einer Gliederungseinheit über dem Paragraphen — keine Einheit des geltenden Texts',
+  'verweigert:„Beistrich gesetzt" von keiner Operation getragen',
   'verweigert:„eingereiht" — nur für einen Paragraphen mit einer neuen Bezeichnung',
 ]
 

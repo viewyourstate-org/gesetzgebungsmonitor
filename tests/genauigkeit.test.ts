@@ -10,6 +10,7 @@ import {
   CHAIN_MISFILED,
   CHAIN_STRUCK,
   CHAIN_WORDING,
+  BENCH_INVENTED_READ,
   BENCH_OTHERWISE_READ,
   DRAFT_PATH_DIFFERS_READ,
   FUNNEL_GROUP_OF,
@@ -257,7 +258,7 @@ describe('genauigkeitArten', () => {
       expect(line).toMatch(/[.:]$/)
     }
     const b = GENAUIGKEIT.lesefassung.bench
-    expect(all.join(' ')).toContain(`sind ${b.identical} Wort für Wort das Gesetz`)
+    expect(all.join(' ')).toContain(`sind ${formatNumberDe(b.identical)} Wort für Wort das Gesetz`)
   })
 
   it('reads a count of 0 as „keiner", never as a figure', () => {
@@ -277,14 +278,15 @@ describe('genauigkeitArten', () => {
 
   it('names what is not the law in force, by kind', () => {
     const r: GenauigkeitRecord = structuredClone(GENAUIGKEIT)
-    r.lesefassung.bench = { ...r.lesefassung.bench, shown: 10, identical: 6, invented: 1, incomplete: 1, otherwise: 2 }
+    r.lesefassung.bench = { ...r.lesefassung.bench, shown: 10, identical: 4, invented: 3, incomplete: 1, otherwise: 2 }
     const measured = genauigkeitArten(r)[0]!.measured[1]!
-    expect(measured).toContain('sind 6 Wort für Wort das Gesetz. Einem fehlt ein Teil, 2 sind aus einem anderen Grund nicht das Gesetz. Ein Wort, das nicht im Gesetz steht, hat einer.')
+    expect(measured).toContain('sind 4 Wort für Wort das Gesetz. Einem fehlt ein Teil, 2 sind aus einem anderen Grund nicht das Gesetz. Ein Wort, das nicht im Gesetz steht, haben 3.')
   })
 
-  it('names the read case only while the count is the one that was read (24.11.2026)', () => {
+  it('names the read cases only while the counts are the ones that were read (24.11.2026, 30.12.2026)', () => {
     expect(GENAUIGKEIT.lesefassung.bench.otherwise).toBe(BENCH_OTHERWISE_READ)
-    expect(genauigkeitArten()[0]!.measured[1]!).toContain('Bei einem setzt das RIS nach der Änderung einen Bindestrich, wo vorher ein Gedankenstrich stand; keine Anweisung ordnet das an.')
+    expect(GENAUIGKEIT.lesefassung.bench.invented).toBe(BENCH_INVENTED_READ)
+    expect(genauigkeitArten()[0]!.measured[1]!).toContain('Bei einem druckt das Bundesgesetzblatt zwei Aufzählungsstriche, die das RIS nicht als Text führt, bei einem setzt das RIS nach der Änderung einen Bindestrich, wo vorher ein Gedankenstrich stand; keine Anweisung ordnet das an. Ein Wort, das nicht im Gesetz steht, hat keiner.')
   })
 
   it('draws every class of fault in one bar, the tries adding up to the record', () => {
@@ -361,13 +363,13 @@ describe('genauigkeitArten', () => {
   it('names why a composed § is not the law only for the cases that were read (23.11.2026)', () => {
     const { differs } = GENAUIGKEIT.lesefassung.bench.draftPath
     expect(differs.map((d) => `${d.me} § ${d.id}`).sort()).toEqual([...DRAFT_PATH_DIFFERS_READ].sort())
-    expect(genauigkeitArten()[0]!.result[0]).toContain('steht im Gesetz etwas, das keine Anweisung des Entwurfs anordnet.')
+    expect(genauigkeitArten()[0]!.result[0]).toContain('steht im Gesetzestext des RIS etwas, das keine Anweisung des Entwurfs anordnet.')
     const r: GenauigkeitRecord = structuredClone(GENAUIGKEIT)
     r.lesefassung.bench.draftPath.differs = [...differs, { me: '9/ME', law: 'Gesetz', id: '1' }]
     r.lesefassung.bench.draftPath.identical -= 1
     expect(genauigkeitArten(r)[0]!.result[0]).toContain('weicht unser Ergebnis vom Gesetz ab.')
     // The figure's own line claims the cause only while the cases are the ones read.
-    expect(gesetzProbe().differs).toBe('Wo einer abweicht, steht im Gesetz etwas, das der Entwurf nicht anordnet.')
+    expect(gesetzProbe().differs).toBe('Wo einer abweicht, steht im Gesetzestext des RIS etwas, das der Entwurf nicht anordnet.')
     expect(gesetzProbe(r).differs).toBe('Die Abweichungen sind noch nicht einzeln gelesen.')
   })
 
@@ -514,7 +516,7 @@ describe('at a glance', () => {
     const r: GenauigkeitRecord = structuredClone(GENAUIGKEIT)
     r.laender.tgu = { ...r.laender.tgu, shown: 20, strict: { held: 17, differs: 2, unchecked: 3, onlyStruck: 1, noWordCompared: 2, markedHeld: 2 } }
     // Held with no new word is nothing held word for word (23.11.2026).
-    expect(genauigkeitKurz(r).check[4]!.text).toContain('sind 75,0\u00a0% der gezeigten Paragraphen Wort für Wort am Entwurf geprüft, der alte Text nur teilweise. Die Textgegenüberstellungen von Burgenland und Niederösterreich liest der Monitor noch nicht. Die der Steiermark liest er seit Dezember 2026, gemessen sind sie noch nicht. Die Entwürfe aus Kärnten und die Gesetzesentwürfe aus Tirol liest er nicht mehr.')
+    expect(genauigkeitKurz(r).check[4]!.text).toContain('sind 75,0\u00a0% der gezeigten Paragraphen Wort für Wort am Entwurf geprüft, der alte Text nur teilweise. Die Textgegenüberstellungen von Burgenland und Niederösterreich liest der Monitor noch nicht. Die Entwürfe aus Kärnten und die Gesetzesentwürfe aus Tirol liest er nicht mehr.')
   })
 
   it('opens with the instruction, then gives each mark its own line and what to do (24.11.2026)', () => {
@@ -589,19 +591,30 @@ describe('the Länder and the rules, named (24.11.2026)', () => {
     r.laender.tgu.lands = [...r.laender.tgu.lands, 'bgld']
     expect(landsNotRead(r)).toEqual(['noe'])
     const land = genauigkeitArten().find((a) => a.id === 'land-gegenueberstellung')!
-    expect(land.gap).toBe('Nicht im Monitor: Die Textgegenüberstellungen von Burgenland und Niederösterreich liest der Monitor noch nicht. Die der Steiermark liest er seit Dezember 2026, gemessen sind sie noch nicht.')
-    // Read since the round and without a figure: named so until a round has measured it, then it leaves by itself.
-    expect(landsUnmeasured()).toEqual(['stmk'])
-    // Tirol's are read no more (26.12.2026); the round's figures hold them, and the section says so.
+    expect(land.gap).toBe('Nicht im Monitor: Die Textgegenüberstellungen von Burgenland und Niederösterreich liest der Monitor noch nicht. Die Entwürfe aus Kärnten und die Gesetzesentwürfe aus Tirol liest er nicht mehr.')
+    // The Steiermark's joined the record with the round of 30.12.2026: no Land is read and not measured.
+    expect(landsUnmeasured()).toEqual([])
+    // Kärnten's and Tirol's drafts are read no more, and since that round the figures hold none of theirs: the gap names them.
     expect(land.rule).toContain('bei Oberösterreich, Salzburg, Steiermark, Vorarlberg und Wien.')
+    expect([...land.result, land.rule, land.split!.after ?? ''].join(' ')).not.toMatch(/Kärnten|Tirol/)
+    expect(genauigkeitArten(r).find((a) => a.id === 'land-gegenueberstellung')!.gap).toBe('Nicht im Monitor: Die Textgegenüberstellungen von Niederösterreich liest der Monitor noch nicht. Die Entwürfe aus Kärnten und die Gesetzesentwürfe aus Tirol liest er nicht mehr.')
+  })
+
+  it('says beside the figures that a Land in them is read no more, as the record of 13.12.2026 needed it', () => {
+    const r: GenauigkeitRecord = structuredClone(GENAUIGKEIT)
+    r.laender.tgu.lands = [...r.laender.tgu.lands, 't']
+    r.laender.tgu.kaernten = { ...r.laender.tgu.kaernten, shown: 12 }
+    const land = genauigkeitArten(r).find((a) => a.id === 'land-gegenueberstellung')!
     expect(land.result.at(-1)).toBe('Die Zahlen enthalten auch Tirol. Seit 26.12.2026 liest der Monitor die Gesetzesentwürfe des Landes nicht mehr.')
-    r.laender.tgu.lands = [...r.laender.tgu.lands, 'stmk']
-    expect(landsUnmeasured(r)).toEqual([])
-    expect(genauigkeitArten(r).find((a) => a.id === 'land-gegenueberstellung')!.gap).toBe('Nicht im Monitor: Die Textgegenüberstellungen von Niederösterreich liest der Monitor noch nicht.')
-    // Kärnten's figures are the round's, and its drafts are read no more (24.12.2026).
     expect(land.result.join(' ')).toContain('Seit 24.12.2026 liest der Monitor die Entwürfe des Landes nicht mehr.')
     // Kärnten: why it has no check, where the bar is.
     expect(land.split!.after).toContain('nicht der neue, sondern die Anweisungen des Entwurfs')
+    expect(land.gap).not.toMatch(/Kärnten|Tirol/)
+  })
+
+  it('names at the stations which Länder the round compared', () => {
+    const land = genauigkeitArten().at(-1)!
+    expect(land.gap).toBe('Nicht im Monitor: eine Messung der Vergleiche bei den Bundesländern außer Oberösterreich und Salzburg. Die Entwürfe aus Kärnten und die Gesetzesentwürfe aus Tirol liest der Monitor nicht mehr.')
   })
 
   it('says under every „Regelverstöße" what the rules check', () => {
@@ -632,13 +645,14 @@ describe('out of 100', () => {
     }
   })
 
-  it('draws a Land\'s annex without „nicht bestätigt", which no Land\'s check sets, and says Kärnten beside it', () => {
+  it('draws a Land\'s annex without „nicht bestätigt", which no Land\'s check sets', () => {
     const r = GENAUIGKEIT
     const split = genauigkeitArten(r).find((a) => a.id === 'land-gegenueberstellung')!.split!
     expect(split.parts.map((p) => p.art)).toEqual(['ohne', 'nichtGeprueft', 'nichtGezeigt'])
     expect(split.parts.reduce((n, p) => n + p.of100, 0)).toBe(100)
     expect(split.parts.reduce((n, p) => n + p.count, 0)).toBe(r.laender.tgu.shown + r.laender.tgu.withheldAll)
-    expect(split.after).toContain('Kärnten')
+    // Kärnten's §§, which no check held, are in no round since its site closed (24.12.2026).
+    expect(split.after).toBeUndefined()
   })
 })
 
@@ -673,8 +687,8 @@ describe('benchCoversPeriod', () => {
     const art = genauigkeitArten(r).find((a) => a.id === 'lesefassung')!
     const result = art.result.join(' ')
     const joined = dp.shown - 7 - 24
-    expect(result).toContain(`lassen sich ${formatNumberDe(joined)} gezeigte Paragraphen einem Gesetz zuordnen. 24 weitere stehen in Artikeln des Entwurfs, die nicht Gesetz wurden. Bei 7 anderen findet die Prüfung kein kundgemachtes Gesetz zu ihrem Artikel des Entwurfs.`)
+    expect(result).toContain(`lassen sich ${formatNumberDe(joined)} gezeigte Paragraphen einem Gesetz zuordnen. 24 weitere stehen in Artikeln des Entwurfs, die nicht Gesetz wurden. Bei 7 anderen findet die Prüfung den Text des Gesetzes nicht, etwa weil das RIS ein eben erst kundgemachtes Gesetz noch nicht eingearbeitet hat.`)
     expect(result).toContain(`Die übrigen ${formatNumberDe(joined - dp.comparable)} lassen sich so nicht prüfen`)
-    expect(art.measured.join(' ')).toContain('24 in Artikeln, die nicht Gesetz wurden, 7, denen die Prüfung kein kundgemachtes Gesetz zuordnet.')
+    expect(art.measured.join(' ')).toContain('24 in Artikeln, die nicht Gesetz wurden, 7, zu denen die Prüfung den Text des Gesetzes nicht findet.')
   })
 })

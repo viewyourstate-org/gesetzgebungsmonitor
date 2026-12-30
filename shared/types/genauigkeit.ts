@@ -214,7 +214,8 @@ export interface GenauigkeitRecord {
        * The right column word for word against the wording the draft
        * quotes for the § (`landTguStrict.ts`, 20.11.2026): `held` are
        * shown, `differs` withheld, `unchecked` shown on the older rule
-       * alone (the new words occur in the draft).
+       * alone (the new words occur in the draft); what that rule withholds
+       * is in neither.
        */
       /**
        * `onlyStruck`: of `held`, §§ that add no word: nothing new to hold, and the Länder's check does not read what they strike.
