@@ -431,12 +431,12 @@ nicht mit.
 **Wann das Feld für die EU‑Richtlinie als vergessen gilt:** wenn das Gesetz
 selbst die Richtlinie nennt, die es umsetzt, und `CelexNummer` leer ist.
 Gesucht wurde im Volltext nach „Richtlinie“, „RL“ und „CELEX“, jeder Treffer
-mit leerem Feld ist gelesen. Ein einzelnes Gesetz ist ein Versehen, das Häkchen
-bleibt und nennt es. Mehrere sind eine Lücke. Ein Gesetz, das bei der Zählung
-noch keinen Monat alt ist, nennt die Seite auch, als Lücke zählt es erst bei der
-nächsten Zählung. Geschlossen ist die Lücke, wenn die fünf umsetzenden Gesetze danach alle ein ausgefülltes Feld haben: in
-Oberösterreich seit 2025, in Niederösterreich seit März 2026. In Tirol sind es
-seit der letzten Lücke vier.
+mit leerem Feld ist gelesen. Ein oder zwei Gesetze ohne Muster sind ein
+Versehen, das Häkchen bleibt und nennt sie; was sich wiederholt, ist eine Lücke
+(`docs/decisions/vision.md`, „What an answer and a tick stand on“). Geschlossen
+ist die Lücke, wenn die fünf umsetzenden Gesetze danach alle ein ausgefülltes
+Feld haben: in Oberösterreich seit 2025, in Niederösterreich seit März 2026. In
+Tirol sind es seit der letzten Lücke vier.
 
 **Gesetze aus einem Antrag von Abgeordneten** im selben Zeitraum, soweit das RIS
 den Weg nennt: beim Bund 80 von 251, in Wien 31 von 63, in Salzburg 22 von 96,

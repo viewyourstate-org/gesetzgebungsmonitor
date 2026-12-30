@@ -455,7 +455,7 @@ export const VISION_QUELLEN: Readonly<Record<VisionTeil, readonly VisionLinkText
       ...QUELLE_BESTAND,
       ' Für die Häkchen beim Gesetzblatt sind alle Gesetze von Bund und Ländern seit 01.10.2024 im RIS gezählt, am 30.12.2026. Die Einträge auf ',
       { label: 'data.gv.at', href: 'https://www.data.gv.at' },
-      ' sind abgefragt am 30.12.2026, ebenso die Entwürfe des Bundes im RIS und bei EUR‑Lex, © Europäische Union, die Meldungen zur Richtlinie (EU) 2023/2413; die Felder des RIS und seine älteren Gesetzblätter am 25.12.2026. Wie Ministerien und Länder dem Bundeskanzleramt ihre Umsetzung melden (Datenbank EUREP), beschreibt ein ',
+      ' und die Entwürfe des Bundes im RIS sind abgefragt am 30.12.2026, ebenso die Meldungen zur Richtlinie (EU) 2023/2413 bei EUR‑Lex, © Europäische Union; die Felder des RIS und seine älteren Gesetzblätter am 25.12.2026. Wie Ministerien und Länder dem Bundeskanzleramt ihre Umsetzung melden (Datenbank EUREP), beschreibt ein ',
       RUNDSCHREIBEN,
       ' vom 20.08.2026. Nach Standards und Vorbildern für das Mitreden haben wir am 23.12.2026 in 50 Staaten Europas gesucht, nicht überall gleich gründlich. Feste Stufen für die Antwort auf eine Anregung fanden wir in Estland, Kosovo, Kroatien, Lettland, Serbien, der Slowakei und Tschechien.',
     ],
