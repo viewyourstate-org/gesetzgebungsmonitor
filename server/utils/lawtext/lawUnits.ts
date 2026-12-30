@@ -171,6 +171,15 @@ export function novaoNumber(text: string): string | null {
 const sequenceOf = (n: string): number => Number.parseInt(n, 10)
 
 /**
+ * „2. "Executionsbegehren" durch "Exekutionsbegehren"": an entry of the list
+ * the open instruction announces („Folgende Begriffe werden … ersetzt:"),
+ * which RIS tags as an instruction and Parliament as a Ziffer. Read as
+ * instructions, the 56 entries of 96/ME XXVII stood in the comparison with
+ * the Bundesgesetzblatt as 56 changes made after the vote.
+ */
+const REPLACEMENT_ITEM_RE = /^\s*\d+[a-z]?\.\s*"[^"]*" durch /
+
+/**
  * A sub-instruction numbered under its instruction — „10.1. In der Z 1 …",
  * „12.2.1. Nach der Wendung …", „21.1 Im Abs 1 …", „1a.1. In der lit a …"
  * (Salzburg's Landesgesetzblatt numbers so). It is part of instruction 10
@@ -590,6 +599,10 @@ export function segmentUnits(blocks: readonly TextBlock[]): LawUnit[] {
       const sub = novelleMode && current ? SUB_INSTRUCTION_RE.exec(normalizeText(b.text)) : null
       if (sub && sub[1] === openNumber) {
         current!.blocks.push(b)
+        continue
+      }
+      if (novelleMode && current && REPLACEMENT_ITEM_RE.test(normalizeText(b.text))) {
+        current.blocks.push(b)
         continue
       }
       const n = novaoNumber(b.text)

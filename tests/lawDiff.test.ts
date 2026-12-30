@@ -763,6 +763,20 @@ describe('an instruction shows every line it quotes (30.12.2026)', () => {
   })
 })
 
+describe('a list of replacements is one instruction in both sources (96/ME XXVII, 30.12.2026)', () => {
+  it('where RIS tags each entry as an instruction', () => {
+    const entries = ['1. &bdquo;Executionsact&ldquo; durch &bdquo;Exekutionsakt&ldquo;', '2. &bdquo;Recursfrist&ldquo; durch &bdquo;Rekursfrist&ldquo;']
+    const line = '4. Folgende Begriffe werden in der Exekutionsordnung ersetzt:'
+    const clause = 'Die Exekutionsordnung, RGBl. Nr. 79/1896, wird wie folgt ge&auml;ndert:'
+    const plenum = parseLawUnits(`<html><body><p class=11Titel>Bundesgesetz</p><p class=23SatznachNovao>${clause}</p><p class=21NovAo1>${line}</p>${entries.map((e) => `<p class=52Aufzaehle1Ziffer>${e}</p>`).join('')}<p class=21NovAo1>5. &sect; 3 entf&auml;llt.</p></body></html>`)
+    const enacted = parseLawUnitsFromRis(`<dokument><ueberschrift typ="titel">Bundesgesetz</ueberschrift><absatz typ="promkleinlsatz">${clause}</absatz><absatz typ="novao1">${line}</absatz>${entries.map((e) => `<absatz typ="novao2">${e}</absatz>`).join('')}<absatz typ="novao1">5. &sect; 3 entf&auml;llt.</absatz></dokument>`)
+    expect(enacted.map((u) => [u.id, u.text])).toEqual(plenum.map((u) => [u.id, u.text]))
+    expect(enacted.map((u) => u.id)).toEqual(['Z4', 'Z5'])
+    // An instruction may open with a quoted § (70/ME XXVIII Z 16).
+    expect(parseLawUnits(`<html><body><p class=11Titel>Bundesgesetz</p><p class=23SatznachNovao>${clause}</p><p class=21NovAo1>1. &sect; 3 entf&auml;llt.</p><p class=21NovAo1>2. &bdquo;&sect; 62&ldquo; erh&auml;lt die Absatzbezeichnung &bdquo;&sect; 62 (1)&ldquo;.</p></body></html>`).map((u) => u.id)).toEqual(['Z1', 'Z2'])
+  })
+})
+
 describe('an instruction shows the number of each § it quotes (30.12.2026)', () => {
   // 142/ME XXVII Z 27 re-enacts 41 §§ of the Schifffahrtsgesetz: the page
   // printed them in one run, and nothing said where one § ended.
