@@ -88,14 +88,28 @@ describe('versionPairFor', () => {
     }
   })
 
-  it('sets a version since repealed after the others of its day: its note no longer names what made it', () => {
-    // Asylgesetz 2005 § 12a (30.12.2026).
-    const before = version('2015-07-20', 'BGBl. I Nr. 70/2015', 'NOR40171171')
-    const replaced = version('2017-11-01', 'BGBl. I Nr. 84/2017', 'NOR40194513')
-    const repealed = { ...version('2017-11-01', null, 'NOR40198440'), kundmachungsorgan: 'BGBl. I Nr. 100/2005 aufgehoben durch BGBl. I Nr. 39/2026' }
-    for (const listed of [[before, replaced, repealed], [repealed, replaced, before]]) {
-      expect([...listed].sort(byEffect)).toEqual([before, replaced, repealed])
+  it('sets the version that took effect after those replaced before the day, whatever BGBl RIS names on them', () => {
+    // RIS names on a repealed § only the BGBl that repealed it (30.12.2026).
+    const repealed = (nor: string, inkraft: string, ausser: string, by: string) => ({ ...version(inkraft, null, nor), ausserkrafttreten: ausser, kundmachungsorgan: `BGBl. Nr. 472/1986 aufgehoben durch ${by}` })
+    const amended = (nor: string, inkraft: string, ausser: string | null, by: string) => ({ ...version(inkraft, by, nor), ausserkrafttreten: ausser })
+    // Asylgesetz 2005 § 12a: the repealed version is the one that was in force.
+    const asylg = [
+      amended('NOR40171171', '2015-07-20', '2017-10-31', 'BGBl. I Nr. 70/2015'),
+      amended('NOR40194513', '2017-11-01', '2017-10-31', 'BGBl. I Nr. 84/2017'),
+      repealed('NOR40198440', '2017-11-01', '2026-06-11', 'BGBl. I Nr. 39/2026'),
+    ]
+    // Schulunterrichtsgesetz § 30a: the repealed version never was.
+    const schug = [
+      repealed('NOR40196949', '2021-09-01', '2020-08-31', 'BGBl. I Nr. 101/2018'),
+      amended('NOR40230638', '2021-09-01', '2021-08-24', 'BGBl. I Nr. 19/2021'),
+      amended('NOR40235398', '2021-09-01', '2027-07-31', 'BGBl. I Nr. 170/2021'),
+      amended('NOR40275511', '2027-08-01', null, 'BGBl. I Nr. 2/2026'),
+    ]
+    for (const versions of [asylg, schug]) {
+      expect([...versions].sort(byEffect)).toEqual(versions)
+      expect([...versions].reverse().sort(byEffect)).toEqual(versions)
     }
+    expect(versionPairFor(schug, 'BGBl. I Nr. 2/2026')!.before).toBe(schug[2])
   })
 
   it('keeps the plain case plain', () => {

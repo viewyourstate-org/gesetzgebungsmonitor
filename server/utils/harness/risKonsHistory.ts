@@ -105,29 +105,30 @@ export async function fetchAllVersions(gesetzesnummer: string): Promise<Map<stri
 }
 
 /**
- * Oldest first; versions of one day in the order of the BGBl that made them
- * (30.12.2026). RIS lists them in no fixed order: UStG § 6 has three of
- * 01.01.2026 (BGBl. I Nr. 25, 97 and 98/2025), and between two runs of one
- * afternoon they changed places. 97/2025 was then held against the text
- * before 25/2025, and the § read as half applied.
+ * Oldest first (30.12.2026). RIS lists the versions of one day in no fixed
+ * order: UStG § 6 has three of 01.01.2026 (BGBl. I Nr. 25, 97 and 98/2025),
+ * and between two runs of one afternoon they changed places. 97/2025 was then
+ * held against the text before 25/2025, and the § read as half applied.
  */
 export function byEffect(a: KonsParagraphRef, b: KonsParagraphRef): number {
   const day = String(a.inkrafttreten).localeCompare(String(b.inkrafttreten))
   if (day) return day
   const [x, y] = [placeInDay(a), placeInDay(b)]
-  return x[0] - y[0] || x[1] - y[1] || a.nor.localeCompare(b.nor)
+  return x[0] - y[0] || x[1] - y[1] || x[2] - y[2] || a.nor.localeCompare(b.nor)
 }
 
 /**
- * A version's place among those of its day. First the Stammfassung (NEHG 2022
- * § 25 took effect with it and two amendments on 01.10.2022), then the
- * amendments as issued, last a version since repealed: it was the one in
- * force, and RIS names on it only the BGBl that repealed it (Asylgesetz 2005
- * § 12a, 01.11.2017).
+ * A version's place among those of its day: first the ones replaced before
+ * the day came, which RIS ends before it begins, last the one that took
+ * effect; among the former the BGBl as issued. The BGBl alone does not do:
+ * once a § is repealed, RIS names on its version only what repealed it
+ * (Asylgesetz 2005 § 12a in force from 01.11.2017, SchUG § 30a replaced), and
+ * a Stammfassung names none (NEHG 2022 § 25). Of 5.183 such days in the cached
+ * laws, 5.002 have exactly one version that took effect.
  */
-function placeInDay(ref: KonsParagraphRef): readonly [number, number] {
-  if (/aufgehoben durch/.test(ref.kundmachungsorgan ?? '')) return [Number.MAX_SAFE_INTEGER, 0]
-  return bgblOrder(amendedBy(ref)) ?? [0, 0]
+function placeInDay(ref: KonsParagraphRef): readonly [number, number, number] {
+  const tookEffect = !ref.ausserkrafttreten || !ref.inkrafttreten || ref.ausserkrafttreten >= ref.inkrafttreten
+  return [Number(tookEffect), ...(bgblOrder(amendedBy(ref)) ?? ([0, 0] as const))]
 }
 
 /**
