@@ -1110,6 +1110,16 @@ describe('parseExplanationsHtml — „Zu den Z …" als Überschrift', () => {
     expect(out.entries[out.units['Gesetz|Z40|changed']!]).toMatchObject({ changed: false })
   })
 
+  it('liest „Zu 24 (§ 306):" und „Zu Ziffern 2 und 3 (…)" als Ziffern (138 und 2/ME XXVII)', () => {
+    const doc = erl('Zu Z 23 (§ 299):', 'Zum Wort.', 'Zu 24 (§ 306):', 'Zur Beglaubigung.', 'Zu 33 und 34 (§ 419):', 'Zwei Ziffern.', 'Zu Ziffern 2 und 3 (§§ 31 Abs. 1a und 37 Z 3 ARHG)', 'Ausgeschrieben.', 'Zu 24 Stunden (§ 5) wird nichts gesagt.', 'Zu Ziffer 6 ist festzuhalten, dass nichts folgt.')
+    expect(doc.special.map((p) => [p.heading, p.ziffern.map((x) => x.ziffer), p.text.length])).toEqual([
+      ['Zu Z 23 (§ 299):', ['23'], 1],
+      ['Zu 24 (§ 306):', ['24'], 1],
+      ['Zu 33 und 34 (§ 419):', ['33', '34'], 1],
+      ['Zu Ziffern 2 und 3 (§§ 31 Abs. 1a und 37 Z 3 ARHG)', ['2', '3'], 3],
+    ])
+  })
+
   it('nimmt sie als Unterpassage einer Ziffer nur, wo die Ziffer ihre §§ nennt (322/ME XXVII)', () => {
     const units = [z('Z7', 'Z7', 'Nach § 341 werden folgende §§ 342 und 343 samt Überschriften eingefügt: …')]
     const doc = (own: string, other: string) => erl('Zu Z 7 (§§ 342 und 343):', 'Zu den §§ 342 und 343 allgemein:', own, 'Zu den §§ 350 und 351:', other)

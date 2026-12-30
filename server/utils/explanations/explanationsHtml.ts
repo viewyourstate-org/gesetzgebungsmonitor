@@ -201,6 +201,25 @@ function zumEntfall(text: string): string | null {
   return m ? `Zu ${text.slice(m[0].length)}` : null
 }
 
+/** „1 und 3", „21 bis 24", „15a": the numbers of a Ziffer heading. */
+const NUMBER_LIST = String.raw`\d+[a-z]?(?:\s*(?:,|und|bis|sowie)\s*\d+[a-z]?)*`
+const SPELLED_ZIFFER_RE = new RegExp(String.raw`^Zu\s+(?:Ziffern?\s+(?=${NUMBER_LIST}\s*(?:\(|:|$))|(?=${NUMBER_LIST}\s*\(\s*§))`, 'i')
+
+/**
+ * „Zu 24 (§ 306):" and „Zu Ziffern 2 und 3 (§§ 31 Abs. 1a und 37 Z 3 ARHG)" —
+ * Ziffer headings without the „Z", read as „Zu Z 24 (§ 306):" (30.12.2026), or
+ * null. As text the Begründung stood in the passage before it: 138/ME XXVII
+ * compared § 299 with the reasoning for §§ 306 and 316, and 2/ME XXVII had
+ * none for four of its laws. A bare number counts only before its § in
+ * brackets.
+ */
+function zuNummer(text: string): string | null {
+  const m = SPELLED_ZIFFER_RE.exec(text)
+  if (!m) return null
+  const line = `Zu Z ${text.slice(m[0].length)}`
+  return ziffernOf(line).length ? line : null
+}
+
 /** „Zu Art. X1 (Änderung des …):" — an Artikel heading whatever its number, with the law in brackets. */
 const LAW_HEADING_RE = /^(?:zu\s+)?art(?:ikel)?\b\.?\s*[^\s(]+\s*\(/i
 
@@ -353,8 +372,8 @@ export function parseExplanationBlocks(blocks: readonly TextBlock[], options: Ex
 
     // „Zu den Z 22 und 102 (…):" is read as „Zu Z 22 und 102 (…):", and
     // printed as the ressort typed it (`zuDenZiffern`, `zuDenParagraphen`,
-    // `zumEntfall`).
-    const plural = zuDenZiffern(text) ?? zuDenParagraphen(text) ?? zumEntfall(text)
+    // `zumEntfall`, `zuNummer`).
+    const plural = zuDenZiffern(text) ?? zuDenParagraphen(text) ?? zumEntfall(text) ?? zuNummer(text)
     const line = plural ?? text
     if (isAddressHeading(line)) {
       // „Zu Z 5 (Aggregierung): Durch die Wortfolge …" — the reasoning on
