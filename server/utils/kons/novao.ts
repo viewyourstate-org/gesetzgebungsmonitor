@@ -864,7 +864,31 @@ const HEADING_TARGET_RE = /Überschrift(?:en)?\s+(?:zu|des|der|von|zum|im|dieses
  * § 11 lautet:" read as § 11 and replaced its text by the heading (22e95d18,
  * 19.11.2026).
  */
-const HEADING_ABOVE_RE = /(?:(Zwischen|Abschnitts|Unterabschnitts|Gliederungs|Teil|Hauptstück)(?:überschrift|bezeichnung)(?:en)?\s+(?:vor|nach)|(?<![\p{L}])Überschrift(?:en)?\s+vor)\s+(?:dem\s+)?§/iu
+const HEADING_ABOVE_RE = /(?:(Zwischen|Abschnitts|Unterabschnitts|Gliederungs|Teil|Hauptstück)(?:überschrift|bezeichnung)(?:en)?\s+(?:vor|nach)|(?<![\p{L}])(?:Paragra(?:ph|f)en)?überschrift(?:en)?\s+vor)\s+(?:dem\s+)?§/iu
+
+/**
+ * **The heading named beside its §, not in front of it** (30.12.2026): „In
+ * § 191 lautet die Überschrift:", „Im § 21 wird in der Überschrift das Wort
+ * ‚A' durch ‚B' ersetzt", „§ 16b Überschrift lautet:", and the clause of a
+ * container that says „Die Überschrift lautet:" alone. `HEADING_TARGET_RE`
+ * asks for „Überschrift zu/des", so the whole § was replaced by its new
+ * heading, and the word was sought in the text of the §. Not the heading that
+ * comes along („§ 5 lautet einschließlich der Überschrift"), nor one that
+ * stands for a place in a schedule („nach der Überschrift").
+ */
+const OWN_HEADING_RE = new RegExp(String.raw`(?<![\p{L}])(?<!(?:samt|mit|einschließlich|und|sowie|vor|nach|unter|bis)\s+)(?:der|die)\s+Überschrift(?![\p{L}]|\s+(?:vor|nach)(?![\p{L}]))|§\s*${PARAGRAPH_NUMBER}\s+Überschrift\s+(?:lautet|entfällt|wird)`, 'iu')
+
+/** „wird die Überschrift ‚…' eingefügt", „§ 385, der die Überschrift ‚…' erhält": a heading the § has not had yet. */
+const HEADING_GIVEN_RE = /(?<![\p{L}])die\s+Überschrift[^:]*(?<![\p{L}])(?:eingefügt|vorangestellt|erhält)(?![\p{L}])|(?<![\p{L}])erhält\s+die\s+Überschrift/iu
+
+/** „In der Überschrift vor § 13 wird das Wort ‚A' durch ‚B' ersetzt": the same heading as „Die Überschrift vor § 13 lautet" (`HEADING_ABOVE_RE`). */
+const IN_HEADING_ABOVE_RE = /(?<![\p{L}])(?:in|aus)\s+der\s+(?:Paragra(?:ph|f)en)?überschrift\s+vor\s+(?:dem\s+)?§/iu
+
+/** „in der Überschrift und im Text", „in den Tabellen … in der Überschrift": a second place, or another heading. */
+const BESIDE_HEADING_RE = /(?<![\p{L}])(?:(?:Norm)?Text(?:e?s)?|Tabellen?|Spalten?|Zeilen?|Zwischenüberschrift(?:en)?)(?![\p{L}])/iu
+
+/** A heading as the object of the clause, whatever its noun: „die Paragraphenüberschrift", „die neue Überschrift". Not the heading of a division, which the standing text does not hold. */
+const HEADING_OBJECT_RE = /(?<![\p{L}])(?<!(?:samt|mit|einschließlich|und|sowie|vor|nach|unter|bis|in)\s+)(?:die|der|den|dessen|deren)\s+(?:\p{Ll}+\s+)?\p{L}*überschrift(?:en)?(?![\p{L}])(?!\s+unverändert)(?!\s+(?:de[sr]|zum|zur)\s+(?:\S+\s+){0,2}\S*(?:abschnitt|titel|teil|hauptstück))/iu
 
 /**
  * "samt Überschrift" *inside an address* — the heading comes along, the text
@@ -1175,7 +1199,8 @@ export function parseAddress(text: string, inherited?: NovaoAddress | null): Nov
   // it if it is ignored — the same over-reach `parseSatz` refuses below, one
   // level down (`SUBUNIT_WORD`).
   if (SUBUNIT_WORD.test(t) || punktAboveUnit(t) || dottedZiffer(t)) return null
-  const heading = HEADING_TARGET_RE.test(t)
+  const ownHeading = !HEADING_TARGET_RE.test(t) && (IN_HEADING_ABOVE_RE.test(t) || (OWN_HEADING_RE.test(t) && !HEADING_GIVEN_RE.test(t)))
+  const heading = ownHeading || HEADING_TARGET_RE.test(t)
   const alsoHeading = !heading && ALSO_HEADING_RE.test(t)
 
   // A law organised in Artikel addresses a § that exists only inside one of
@@ -1283,6 +1308,9 @@ export function parseAddress(text: string, inherited?: NovaoAddress | null): Nov
   // A sentence word the parser cannot place widens the target to the whole
   // unit if it is ignored — the over-deletion this module exists to prevent.
   if (sentence && sentence.satz === null && sentence.halbsatz === null) return null
+  // The heading is the §'s. A unit named beside it is a second place, and a
+  // schedule has headings of its own for each of its parts.
+  if (ownHeading && (am || zm || lm || sentence || schedule || BESIDE_HEADING_RE.test(t))) return null
 
   // **What an inheriting clause keeps of the place before it** — the second
   // half of a compound line, which names no § of its own.
@@ -1307,7 +1335,7 @@ export function parseAddress(text: string, inherited?: NovaoAddress | null): Nov
   // „in der lit. e … ersetzt; der Schlussteil wird durch folgende lit. f …
   // ersetzt" the Ziffer's (Ärztegesetz 1998 § 59 Abs. 1 Z 3). An ordinal
   // sentence keeps the old reading, the Absatz's.
-  const from = pm ? null : (inherited ?? null)
+  const from = pm ? null : inherited && ownHeading ? { ...inherited, abs: null, z: null, lit: null, siblings: inherited.level === 'para' ? inherited.siblings : [] } : (inherited ?? null)
   const carry = from !== null && !am && !zm && !lm && !sentence
   const abs = am?.[1] ?? from?.abs ?? null
   const listPart = sentence?.satz === 'schluss' || sentence?.satz === 'einleitung'
@@ -3128,6 +3156,10 @@ function unaccounted(parsed: ParsedInstruction, took: Took): string | null {
   for (const m of masked.matchAll(MARK_SET_RE)) {
     if (!took.marks.has(m.index + m[0].indexOf(m[1]!))) return `„${m[1]} gesetzt" von keiner Operation getragen`
   }
+  // A heading the address did not read („Die Paragraphenüberschrift nach
+  // § 13 lautet:") leaves the § as the target, and its text would go.
+  const targeted = parsed.ops.filter((op) => 'target' in op && op.kind !== 'container')
+  if (targeted.length > 0 && !targeted.some((op) => 'target' in op && (op.target.heading || op.target.level === 'document')) && HEADING_OBJECT_RE.test(masked)) return 'Überschrift genannt, aber von keiner Operation getragen'
   // „durch den Ausdruck ‚ „Bundesverwaltungsabgabenverordnung …' ersetzt": a
   // quotation inside the quotation closes it at once, and the replacement
   // struck the old text and set nothing (30.12.2026).
@@ -3582,12 +3614,13 @@ function readClause(raw: string, inherited: NovaoAddress | null | undefined, who
   // refused — Bundesabgabenordnung § 48a lost its text the same way.
   const headingAbove = HEADING_ABOVE_RE.exec(maskQuotes(head))
   if (headingAbove && /\blaute[nt]\b|\bersetzt\b/i.test(head)) {
+    if (/(?<!Paragra(?:ph|f)en)(?<=\p{L})überschrift/iu.test(maskQuotes(head).replace(headingAbove[0], ' '))) return fail('Überschrift einer Gliederungseinheit über dem Paragraphen — keine Einheit des geltenden Texts')
     if (headingAbove[1]) return fail('Überschrift einer Gliederungseinheit über dem Paragraphen — keine Einheit des geltenden Texts')
     if (targets.length !== 1 || target.level !== 'para' || target.siblings.length > 0) return fail('Überschrift vor mehreren Einheiten — Ziel nicht eindeutig')
     return ok({ kind: 'replaceHeading', target: { ...target, heading: true } })
   }
 
-  if (HEADING_TARGET_RE.test(head) && /\blaute[nt]\b|erhäl?t folgende Überschrift/i.test(head)) {
+  if (((target.heading && OWN_HEADING_RE.test(maskQuotes(head))) || HEADING_TARGET_RE.test(head)) && /\blaute[nt]\b|erhäl?t folgende Überschrift/i.test(head)) {
     return ok({ kind: 'replaceHeading', target: { ...target, heading: true } })
   }
 
@@ -3791,7 +3824,9 @@ function readClause(raw: string, inherited: NovaoAddress | null | undefined, who
     // Absätze in ONE address, which an append resolves once (`oneUnitEach`).
     const places = oneUnitEach(head, targets)
     if (!places) return fail(ONE_PLACE_SEVERAL_UNITS)
-    return { ops: places.map((t) => ({ kind: 'append' as const, target: t, child, childIds: childIds(payload, child) })), reason: null, line }
+    // Handed on from „in der Überschrift … ersetzt", a new Absatz is the §'s.
+    const unit = child === 'para' || child === 'abs' || child === 'z' || child === 'lit'
+    return { ops: places.map((t) => ({ kind: 'append' as const, target: unit && t.heading ? { ...t, heading: false } : t, child, childIds: childIds(payload, child) })), reason: null, line }
   }
 
   return fail('kein bekanntes Verb')
@@ -3835,7 +3870,7 @@ const PLACE_SENTENCE = String.raw`${ORDINAL_WORD}[nr](?:(?:\s*,\s*|\s+(?:und|sow
 const PLACE_UNIT = String.raw`(?:(?:Z(?:iffer)?|Abs(?:\.|atz))\s*\d+[a-z]*|lit\.\s*[a-z]{1,2}(?![\p{L}])|${PLACE_SENTENCE}|(?:Einleitungs|Schluss)(?:teil|satz))`
 /** What an address goes on with: „Abs. 3 | Z 1 | lit. b", „Abs. 1 | , 2 | und 4", „Abs. 1 | und Abs. 2". */
 const PLACE_GOES_ON = String.raw`(?:(?:\s*,\s*|\s+(?:(?:und|sowie|bis)\s+)?)${PLACE_UNIT}|(?:\s*,\s*|\s+(?:und|sowie|bis)\s+)(?:\d+[a-z]*|[a-z])(?![\p{L}\p{N}.]))`
-const LEADING_PLACE_RE = new RegExp(String.raw`(?<![\p{L}])(?:(?:im\s+(?:(?:Einleitungs|Schluss)(?:teil|satz)|${PLACE_SENTENCE})|(?:im|in(?:\s+de[mnr])?)\s+(?:(?:Z(?:iffer)?|Abs(?:\.|atz))\s*\d+[a-z]*|lit\.\s*[a-z]{1,2}(?![\p{L}])))${PLACE_GOES_ON}*)`, 'gu')
+const LEADING_PLACE_RE = new RegExp(String.raw`(?<![\p{L}])(?:(?:im\s+(?:(?:Einleitungs|Schluss)(?:teil|satz)|${PLACE_SENTENCE})|(?:im|in(?:\s+de[mnr])?)\s+(?:(?:Z(?:iffer)?|Abs(?:\.|atz))\s*\d+[a-z]*|lit\.\s*[a-z]{1,2}(?![\p{L}])))${PLACE_GOES_ON}*|in\s+der\s+Überschrift(?=\s*(?:,|(?:und|sowie|jeweils|die|das|der|den|nach|vor)\s)))`, 'gu')
 const EMBEDDED_PLACE_RE = /(?<=(?:,|\sund|\ssowie)\s+)(?:der|den|das|die)\s+(?:Punkt|Strichpunkt|Beistrich|Doppelpunkt)\s+am\s+Ende\s+(?:der|des)\s+(?:Z(?:iffer)?\s*\d+[a-z]*|lit\.\s*[a-z]{1,2})(?![\p{L}])/gu
 const GAPPED_VERB_RE = /(?<![\p{L}])(?:wird|werden|entfällt|entfallen)(?![\p{L}])/u
 const PARTICIPLE_RE = /(?<![\p{L}])(ersetzt|eingefügt|angefügt|gestrichen)(?![\p{L}])/u
@@ -3853,7 +3888,7 @@ function baseOf(line: string, masked: string, verb: RegExpExecArray, place: stri
   const top = level(place.replace(new RegExp(String.raw`(?<=${PLACE_UNIT}).*$`, 'su'), ''))
   const head = masked.slice(0, verb.index)
   const same = [...head.matchAll(new RegExp(String.raw`\s${PLACE_UNIT}`, 'gu'))].find((m) => level(m[0]) >= top && !(level(m[0]) >= 4 && (top === 2 || top === 3)))
-  if (!same) return line.slice(0, verb.index + verb[0].length)
+  if (!same || /Überschrift/.test(place)) return line.slice(0, verb.index + verb[0].length)
   if (/§|,|\s(?:und|sowie|bis)\s/.test(head.slice(same.index))) return null
   return `${line.slice(0, same.index)} ${verb[0]}`
 }

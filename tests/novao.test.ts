@@ -1390,7 +1390,6 @@ describe('a deletion that names a part of the unit (19.11.2026)', () => {
     }
     expect(refusal('Im § 1 entfällt mit Wirksamkeit ab dem 1. Jänner 2024 die Gemeinde Goldegg.')).toMatch(/^Teilstreichung \(„Gemeinde"\)/)
     expect(refusal('In Anlage 1 werden folgende Aufzählungen gestrichen: "73-07 – Sonstiges"')).toMatch(/„Aufzählungen"/)
-    expect(refusal('In § 5 entfällt die Überschrift.')).toMatch(/„Überschrift"/)
     expect(refusal('Vor § 16 entfällt die Abschnittsüberschrift.')).toMatch(/„Abschnittsüberschrift"/)
     expect(refusal('In § 9 Abs. 2b entfällt das Anführungszeichen am Anfang.')).toMatch(/„Anführungszeichen"/)
     expect(refusal('In der Tabelle des Anhangs B entfallen die Zeilen der Positionen 39 und 40.')).toMatch(/„Zeilen"/)
@@ -2455,5 +2454,38 @@ describe('several places behind one verb (30.12.2026)', () => {
   it('still shares the operation behind „des Abs. 1" and a bracket', () => {
     expect(read('In § 138 wird im Einleitungssatz des Abs. 1 und in Abs. 5 jeweils die Wendung "§ 135 Abs. 2b" durch die Wendung "§ 135 Abs. 1a" ersetzt.')).toEqual(['replacePhrase § 138 Abs. 1 Einleitungssatz', 'replacePhrase § 138 Abs. 5'])
     expect(read('In Anhang 1 Z 29 entfällt in lit. a (Spalte 1) und in lit. c (Spalte 3) der Ausdruck "pro Sonde".')).toEqual(['deletePhrase Anhang 1 Z 29 lit. a', 'deletePhrase Anhang 1 Z 29 lit. c'])
+  })
+})
+
+describe('a heading named beside its § (30.12.2026)', () => {
+  const read = (line: string, inherited?: NovaoAddress) =>
+    parseInstruction(line, inherited).ops.map((o) => ('target' in o ? `${o.kind} ${addressKey(o.target)}${o.target.heading ? ' heading' : ''}` : o.kind))
+  const target = (line: string): NovaoAddress => {
+    const o = op(line)
+    if (!('target' in o)) throw new Error(line)
+    return o.target
+  }
+
+  // BGBl. I Nr. 60/2024, § 20: the new heading replaced the whole §.
+  it('replaces the heading, not the §', () => {
+    for (const line of ['In § 191 lautet die Überschrift:', '§ 191 Überschrift lautet:', 'Die Paragrafenüberschrift vor § 191 lautet:']) expect(read(line), line).toEqual(['replaceHeading § 191 heading'])
+    expect(read('a) Die Überschrift lautet:', target('§ 20 Abs. 1 lautet:'))).toEqual(['replaceHeading § 20 heading'])
+    expect(read('In § 5 entfällt die Überschrift.')).toEqual(['delete § 5 heading'])
+  })
+
+  it('seeks a word in the heading, and in a second place beside it', () => {
+    expect(read('Im § 21 wird in der Überschrift das Wort "Landesregierung" durch das Wort "Behörde" ersetzt.')).toEqual(['replacePhrase § 21 heading'])
+    expect(read('In § 132c wird in der Überschrift und in Abs. 1 jeweils die Wendung "und 2020/21" durch die Wendung "bis 2021/22" ersetzt.')).toEqual(['replacePhrase § 132c heading', 'replacePhrase § 132c Abs. 1'])
+    expect(read('Die Überschrift zu § 92a lautet "Schutz vor Benachteiligung" und es wird folgender Abs. 3 angefügt:')).toEqual(['replaceHeading § 92a heading', 'append § 92a'])
+  })
+
+  it('refuses a heading it cannot place, and one beside another object', () => {
+    for (const line of ['Die Überschrift und Abs. 1 des § 32 lauten:', 'In § 5 entfällt in der Überschrift und im Text jeweils das Wort "alte".', 'Die Paragraphenüberschrift nach § 13 lautet:', 'Die Überschrift vor Art. 82 lautet:', 'Der § 10 erhält die Überschrift "Prüfungskommission", Abs. 1 lautet:', 'Die Abschnittsüberschrift und die Paragrafenüberschrift vor § 4 lauten:']) {
+      expect(parseInstruction(line).ops, line).toEqual([])
+    }
+  })
+
+  it('still replaces the § whose heading comes along or stays', () => {
+    for (const line of ['§ 5 lautet einschließlich der Überschrift:', '§ 5, dessen Überschrift unverändert bleibt, lautet:']) expect(read(line), line).toEqual(['replace § 5'])
   })
 })
