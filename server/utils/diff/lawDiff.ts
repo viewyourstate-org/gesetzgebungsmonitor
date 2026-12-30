@@ -26,7 +26,7 @@
  * closely (`laender/agreeingPlace.ts`), and last, two other texts at one place
  * (`pairOtherTexts`).
  */
-import type { LawDiffSegment, LawDiffStats, LawDiffUnit, LawPackageEntry, LawUnitChange } from '../../../shared/types'
+import type { LawDiffStats, LawDiffUnit, LawPackageEntry, LawUnitChange } from '../../../shared/types'
 import type { LawUnit } from '../lawtext/lawUnits'
 import { compareKey, normalizeText } from '../lawtext/normalize'
 import { articleNameTokens, jaccardSimilarity } from '../lawtext/lawNames'
@@ -679,7 +679,7 @@ function removedUnit(u: LawUnit, articles: ReadonlyMap<string | null, string | n
 /** What a comparison of units may do beyond the word diff's own options. */
 export interface UnitDiffOptions extends DiffOptions {
   /**
-   * Compare the § headings too (`headingDiff`), and where they come from:
+   * Compare the § headings too (`isRetitled`), and where they come from:
    * `class`, a document that sets a § heading in a class of its own (the
    * Bund's stations); `lines`, the lines above the § of a Land's PDF. Left out
    * where the heading is carried apart (`landTgu.ts`).
@@ -694,7 +694,7 @@ function headingInFront(a: string, b: string): string | null {
 }
 
 /**
- * The word diff of a § heading the two texts print differently, or null.
+ * Whether the two texts put another heading over one §.
  *
  * A § heading is law, and this comparison left it out: `text` starts behind
  * the § sign, and the page named the § by its later heading alone. „Stillende
@@ -714,12 +714,10 @@ function headingInFront(a: string, b: string): string | null {
  *    lines the reader has the second alone: „ab dem 1. Jänner 2025"
  *    (Salzburg 31402). All four such headings of 2,002 comparisons are a § 1's.
  */
-function headingDiff(from: LawUnit, to: LawUnit, by: NonNullable<UnitDiffOptions['paraHeadings']>, oneSided: ReadonlySet<string>): LawDiffSegment[] | null {
-  if (isInstruction(from) || isInstruction(to) || !from.heading || !to.heading) return null
-  if (compareKey(from.heading) === compareKey(to.heading)) return null
-  const inFront = headingInFront(from.heading, to.heading)
-  if (inFront !== null && ((by === 'lines' && to.id === '§1') || oneSided.has(compareKey(inFront)))) return null
-  return diffTokens(from.heading, to.heading).segments
+function isRetitled(from: string | null, to: string | null, id: string, by: UnitDiffOptions['paraHeadings'], oneSided?: ReadonlySet<string>): boolean {
+  if (!by || isInstructionId(id) || !from || !to || compareKey(from) === compareKey(to)) return false
+  const inFront = headingInFront(from, to)
+  return inFront === null || !((by === 'lines' && id === '§1') || oneSided?.has(compareKey(inFront)))
 }
 
 // --- Measured surface: exported for tests and harness scripts, not for the app. ---
@@ -759,7 +757,7 @@ export function diffLawUnits(from: readonly LawUnit[], to: readonly LawUnit[], w
     const m = toPartner.get(r)!
     flushRemovedBefore(m)
     const sameText = compareKey(m.text) === compareKey(r.text)
-    const headingSegments = words.paraHeadings ? headingDiff(m, r, words.paraHeadings, headingsOneSided) : null
+    const headingSegments = isRetitled(m.heading, r.heading, r.id, words.paraHeadings, headingsOneSided) ? diffTokens(m.heading!, r.heading!).segments : null
     if (sameText && !headingSegments) {
       out.push(toUnit('unchanged', m, r, null))
       continue
@@ -1228,10 +1226,9 @@ function pairAtPlace(units: readonly LawDiffUnit[], placeOf: (u: LawDiffUnit) =>
 }
 
 function otherTextAt(r: LawDiffUnit, i: LawDiffUnit, { paraHeadings }: UnitDiffOptions): LawDiffUnit {
-  // Each § heading stands whole like its text, no word of it marked (`headingDiff`).
-  const headings = paraHeadings && !isInstructionId(i.id) && r.heading && i.heading && compareKey(r.heading) !== compareKey(i.heading)
-    && !(paraHeadings === 'lines' && i.id === '§1' && headingInFront(r.heading, i.heading) !== null)
-    ? [{ type: 'removed' as const, text: r.heading }, { type: 'inserted' as const, text: i.heading }]
+  // Each § heading stands whole like its text, no word of it marked.
+  const headings = isRetitled(r.heading, i.heading, i.id, paraHeadings)
+    ? [{ type: 'removed' as const, text: r.heading! }, { type: 'inserted' as const, text: i.heading! }]
     : null
   return {
     ...i,
