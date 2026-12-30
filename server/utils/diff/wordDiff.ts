@@ -671,7 +671,7 @@ export function isEditorialChange(segments: readonly LawDiffSegment[] | null, co
     if (repeatsAnnounced(segments, i)) continue
     if (movesToAnotherLevel(s, segments[i + 1])) return false
     const classes = tokens.map(classifyToken)
-    if (classes.includes('word')) return false
+    if (classes.includes('word') || holdsNounArt(segments, i)) return false
     // "und" → "oder" is a real change; swapping an article or the case of a
     // Novellierungsanweisung is not.
     if (classes.every((c) => c === 'connective' || c === 'punct') && classes.includes('connective')) {
@@ -720,6 +720,19 @@ export function isEditorialChange(segments: readonly LawDiffSegment[] | null, co
  */
 function spacingOnly(s: LawDiffSegment, next: LawDiffSegment | undefined): boolean {
   return s.type === 'removed' && next?.type === 'inserted' && foldSpacing(s.text) === foldSpacing(next.text)
+}
+
+/**
+ * „Art" without its full stop is a citation only in front of a number
+ * („Art 7 B-VG"). Elsewhere it is the noun: „auf eine Art und Weise
+ * verharmlost" → „auf eine Weise" was badged „redaktionell" (279/ME XXVII
+ * Z 1, 30.12.2026).
+ */
+function holdsNounArt(segments: readonly LawDiffSegment[], i: number): boolean {
+  const tokens = segments[i]!.text.split(/\s+/).filter(Boolean)
+  const behind = segments.slice(i + 1).find((s) => s.type === 'equal')?.text.trim().split(/\s+/)[0] ?? ''
+  const isNumber = (t: string) => /^\d/.test(bare(t)) || ['number', 'placeholder'].includes(classifyToken(t))
+  return tokens.some((t, k) => bare(t) === 'art' && !isNumber(tokens[k + 1] ?? behind))
 }
 
 /**

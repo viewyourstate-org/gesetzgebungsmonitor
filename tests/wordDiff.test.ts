@@ -144,6 +144,13 @@ describe('editorial vs substantive', () => {
     expect(isEditorialChange(seg('gemäß § 7 oder 23 Abs. 3', 'gemäß § 7 oder § 23 Abs. 3'))).toBe(true)
     expect(isEditorialChange(seg('nach § 41 Abs. 1 und Abs. 2', 'nach § 41 Abs. 1 und 2'))).toBe(true)
   })
+  it('„Art" without a number behind it is the noun, not a citation', () => {
+    // 279/ME XXVII Z 1, the Verbotsgesetz.
+    expect(isEditorialChange(seg('auf eine Art und Weise verharmlost wird', 'auf eine Weise verharmlost wird'))).toBe(false)
+    expect(isEditorialChange(seg('nach Art 26 der Richtlinie', 'nach Art. 26 der Richtlinie'))).toBe(true)
+    expect(isEditorialChange(seg('die Wortfolge "Art. 89-Förder- und Zuwendungsstellen"', 'die Wortfolge "Art 89-Förder- und Zuwendungsstellen"'))).toBe(true)
+    expect(isEditorialChange(seg('nach Art. 18 und Art 19 der Verordnung', 'nach Art. 18 und 19 der Verordnung'))).toBe(true)
+  })
   it('a date is editorial when it is respelled, substantive when it moves', () => {
     // The three numeric-date units of GP XXVIII, ME→RV (23.09.2026): two are
     // zero padding, one corrects the date of an ABl. Fundstelle.
