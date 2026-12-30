@@ -10,6 +10,7 @@
 import { gapDe } from '#shared/utils/gaps'
 import type { LandCode, LandDraftDetail, LandExplanationsResponse, LandLawDiffResponse, LandReasoningResponse, LandTextDocument, LawDiffUnit } from '#shared/types'
 import { safeExternalUrl } from '#shared/utils/safeExternalUrl'
+import { explanationParaId } from '#shared/utils/explanationKey'
 import { isParagraphUnit } from '#shared/utils/unitName'
 import { DERIVED_CACHE } from '../cache/base'
 import { storageKeyOf } from '../cache/key'
@@ -17,6 +18,7 @@ import { DERIVED_ANALYSIS_TTL_S } from '../cache/ttl'
 import type { HtmlExplanations } from '../explanations/explanationsHtml'
 import { compareReasoningByParagraph } from '../explanations/reasoningDiff'
 import { headingAddress, leadingAddress, splitHeading, ziffernOf } from '../explanations/risExplanations'
+import { addressedParagraphOf } from '../lawtext/instructionAddress'
 import { articleNumberKey } from '../text/designation'
 import { landDraftCacheKey } from './landDraftTexts'
 import { landDraftUnits } from './landLawDiff'
@@ -48,11 +50,41 @@ async function reasonsOf(lawUrl: string, explanationsUrl: string | null, title: 
   return explainedParagraphs(parse, landDraftUnits(lawPages ?? pages), title, (lawPages ?? pages).join('\n')).map((e, i) => ({ ...e, article: parse.particular[i]!.article }))
 }
 
-/** One text's reasoning per § number, its entries joined in order — the § join's input. */
-function reasonsByParagraph(entries: readonly LandReasoningEntry[]): Map<string, string> {
+/** § number → the one Artikel whose instructions address it in this side's text; null where several do. */
+function articleOfParagraph(units: readonly LawDiffUnit[], side: 'before' | 'after'): Map<string, string | null> {
+  const here = (u: LawDiffUnit) => (side === 'after' ? u.articleKey : u.fromArticleKey)
+  const there = (u: LawDiffUnit) => (side === 'after' ? u.fromArticleKey : u.articleKey)
+  const paired = units.filter((u) => u.change !== 'inserted' && u.change !== 'removed')
+  const out = new Map<string, string | null>()
+  for (const u of units) {
+    const id = explanationParaId(addressedParagraphOf(u, 'join'))
+    // A change the side does not have stands under the Artikel its law has there.
+    const article = u.change === (side === 'after' ? 'removed' : 'inserted') ? here(paired.find((o) => there(o) === there(u)) ?? u) : here(u)
+    if (id && article) out.set(id, out.has(id) && out.get(id) !== article ? null : article)
+  }
+  return out
+}
+
+/**
+ * One text's reasoning per § number, its entries joined in order — the § join's input.
+ *
+ * In a package without the passages the Erläuterungen set under another
+ * law's Artikel, as the Bund's join leaves them out: § 20 of Salzburg's
+ * Bauproduktegesetz (32075) stood with the Raumordnungsgesetz's reasons for
+ * its balconies. Only where they head the §'s own Artikel at all: a Land
+ * that explains three laws under one heading (Burgenland, „Zu Z 6 (§ 53 …
+ * Bgld. GemO 2003, § 51 … Eisenstädter Stadtrecht …)") means each of them.
+ */
+function reasonsByParagraph(entries: readonly LandReasoningEntry[], units: readonly LawDiffUnit[], side: 'before' | 'after'): Map<string, string> {
+  const articles = articleOfParagraph(units, side)
+  const headed = new Set(entries.flatMap((e) => (e.article ? [articleNumberKey(e.article)] : [])))
   const out = new Map<string, string>()
   for (const e of entries) {
-    for (const p of e.paras) out.set(p.toLowerCase(), [out.get(p.toLowerCase()), ...e.text].filter(Boolean).join(' '))
+    for (const p of e.paras.map((para) => para.toLowerCase())) {
+      const own = articles.get(p)
+      if (own && headed.has(own) && e.article && articleNumberKey(e.article) !== own) continue
+      out.set(p, [out.get(p), ...e.text].filter(Boolean).join(' '))
+    }
   }
   return out
 }
@@ -198,10 +230,10 @@ export async function compareLandReasoning(
 ): Promise<LandReasoningResponse> {
   const inputs = await readLandReasoning(land, detail, read)
   if ('unavailable' in inputs) return unavailable(inputs.unavailable)
-  const before = reasonsByParagraph(inputs.before)
-  const after = reasonsByParagraph(inputs.after)
-  if (!before.size || !after.size) return unavailable(gapDe('unreadable', 'In einem der beiden Texte fand der Monitor keine Erläuterungen zu einzelnen Paragraphen.'))
   const units = inputs.comparison.units.map(groupedHead)
+  const before = reasonsByParagraph(inputs.before, units, 'before')
+  const after = reasonsByParagraph(inputs.after, units, 'after')
+  if (!before.size || !after.size) return unavailable(gapDe('unreadable', 'In einem der beiden Texte fand der Monitor keine Erläuterungen zu einzelnen Paragraphen.'))
   const result = compareReasoningByParagraph(units, before, after, null, { before: ownPassages(inputs.before, units, 'before'), after: ownPassages(inputs.after, units, 'after') })
   return {
     available: true,

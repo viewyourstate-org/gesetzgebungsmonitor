@@ -179,3 +179,42 @@ describe('Begründungsvergleich eines Landes — „Im § 7 werden folgende Änd
     expect(entryAt(r, grouped)).toMatchObject({ label: '§ 7', comparable: true, changed: true })
   })
 })
+
+describe('Begründungsvergleich eines Landes — an instruction of a package', () => {
+  const instruction = (article: string, key: string) =>
+    unit('Z16', 'changed', { article, key, text: '16. Dem § 20 wird folgender Abs 7 angefügt: (7) § 3 tritt in Kraft.' })
+
+  it('takes no other law\'s Begründung of the same § number, where the Erläuterungen head its own Artikel', async () => {
+    // Salzburg 32075: § 20 of the Bauproduktegesetz with the Raumordnungsgesetz's reasons.
+    const roads = unit('Z1', 'changed', { article: 'Artikel I', key: '1', text: '1. Im § 5 Abs 1 wird das Wort „alt“ durch das Wort „neu“ ersetzt.' })
+    const products = instruction('Artikel V', '5')
+    const particular = (word: string) =>
+      [
+        'Zu Art 1 (Änderung des Salzburger Raumordnungsgesetzes 2009):',
+        'Zu Z 1 (§ 5):',
+        `Der Plan wird erweitert, ${word}.`,
+        'Zu Z 6 (§ 20):',
+        `Balkone sind dichtefrei, ${word}.`,
+        'Zu Art 5 (Änderung des Salzburger Bauproduktegesetzes):',
+        'Zu Z 2 (§ 3):',
+        `Die Marktüberwachung wird angepasst, ${word}.`,
+      ].join('\n')
+    const r = await compare([roads, products], particular('alt'), particular('neu'))
+    expect(entryAt(r, roads)).toMatchObject({ label: '§ 5', changed: true })
+    expect(entryAt(r, products)).toBeNull()
+    expect(r.gaps![diffUnitKey(products)]).toBe('unread')
+  })
+
+  it('takes a passage about several laws that stands under the Artikel of another, where none is headed for its own', async () => {
+    // Burgenland b7dcb1f1: the Gemeindeordnung and two Stadtrechte explained in one, below „Zu Artikel 2".
+    const towns = instruction('Artikel III', '3')
+    const particular = (word: string) =>
+      [
+        'Zu Artikel 2 (Änderung der Geschäftsordnung des Landtages)',
+        'Zu Z 7 (§ 20 Abs. 13 GemO 2003, § 95 Abs. 13 Ruster Stadtrecht 2003):',
+        `Das Inkrafttreten, ${word}.`,
+      ].join('\n')
+    const r = await compare([towns], particular('alt'), particular('neu'))
+    expect(entryAt(r, towns)).toMatchObject({ label: '§ 20', changed: true })
+  })
+})
