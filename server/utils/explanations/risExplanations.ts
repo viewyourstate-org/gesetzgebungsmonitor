@@ -667,10 +667,16 @@ function underArticles(passages: readonly ExplanationsPassage[], article: string
   })
 }
 
+/** Whether a heading opens the Allgemeiner or the Besonderer Teil, numbered or not — shared with `explanations/explanationsHtml.ts`. */
+export function headedPart(heading: string): 'general' | 'special' | null {
+  const squeezed = squeeze(heading)
+  return GENERAL_RE.test(squeezed) ? 'general' : SPECIAL_RE.test(squeezed) ? 'special' : null
+}
+
 function kindOf(heading: string): ExplanationsPartKind {
   const squeezed = squeeze(heading)
-  if (GENERAL_RE.test(squeezed)) return 'general'
-  if (SPECIAL_RE.test(squeezed)) return 'special'
+  const headed = headedPart(heading)
+  if (headed) return headed
   if (WFA_PREFIXES.some((p) => squeezed.startsWith(p))) return 'wfa'
   return 'other'
 }

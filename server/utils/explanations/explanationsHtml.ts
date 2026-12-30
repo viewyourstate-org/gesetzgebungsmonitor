@@ -22,7 +22,7 @@
  * „Zu Z 4 (§ 54c Abs. 1a und 1b):" has to mean the same Paragraph on both
  * sides, or the Begründung hangs on the wrong §.
  */
-import { headingAddress, ARTICLE_HEADING_RE, isAddressHeading, isCitation, isCitedArticle, splitHeading, ziffernOf, type ExplanationsDocument, type ExplanationsPart } from './risExplanations'
+import { headedPart, headingAddress, ARTICLE_HEADING_RE, isAddressHeading, isCitation, isCitedArticle, splitHeading, ziffernOf, type ExplanationsDocument, type ExplanationsPart } from './risExplanations'
 import { articleNumberKey, leadingArticleKey } from '../text/designation'
 import { normalizeText } from '../lawtext/normalize'
 import type { TextBlock } from '../lawtext/lawUnits'
@@ -96,18 +96,6 @@ export interface HtmlExplanations {
   general: string[]
   /** The passages of the Besonderer Teil. */
   special: HtmlPassage[]
-}
-
-/**
- * „B e s o n d e r e r  T e i l" — letter-spaced headings are the rule in
- * these documents, and between the letters stands typography, not text.
- * So the comparison drops the spaces.
- */
-function partKind(text: string): 'general' | 'special' | null {
-  const flat = normalizeText(text).replace(/\s+/g, '').toLowerCase().replace(/[:.]+$/, '')
-  if (/^besondererteil/.test(flat)) return 'special'
-  if (/^allgemeinerteil/.test(flat)) return 'general'
-  return null
 }
 
 /**
@@ -224,6 +212,10 @@ export interface ExplanationsParseOptions {
    * part is shown (`server/utils/parliament/vorlageTexts.ts`): without it
    * that Vorlage's Allgemeiner Teil read „Erläuterungen", „Hauptgesichtspunkte
    * des Entwurfes:" and nothing else.
+   *
+   * Only where the document prints a „Besonderer Teil" to end it: 449 d.B.
+   * XXVIII goes from its Allgemeiner Teil straight to „Zu Artikel 1: …", „Zu
+   * § 1:", and the Begründung of all its §§ was read as general (30.12.2026).
    */
   generalAsHeaded?: boolean
   /**
@@ -274,6 +266,7 @@ function isArticleGroupHeading(text: string): boolean {
  */
 export function parseExplanationBlocks(blocks: readonly TextBlock[], options: ExplanationsParseOptions = {}): HtmlExplanations {
   const general: string[] = []
+  const generalAsHeaded = options.generalAsHeaded === true && blocks.some((b) => headedPart(normalizeText(b.text).trim()) === 'special')
   /** An Allgemeiner Teil heading was read and no Besonderer Teil yet. */
   let inHeadedGeneral = false
   const special: HtmlPassage[] = []
@@ -290,7 +283,7 @@ export function parseExplanationBlocks(blocks: readonly TextBlock[], options: Ex
     const text = normalizeText(block.text).trim()
     if (!text) continue
 
-    const part = partKind(text)
+    const part = headedPart(text)
     if (part) {
       // „Zu Art. 1 (…)" printed as the last line before „Besonderer Teil"
       // heads the part's first law (49/ME XXVIII, 19.11.2026): cleared with
@@ -309,7 +302,7 @@ export function parseExplanationBlocks(blocks: readonly TextBlock[], options: Ex
       continue
     }
 
-    if (options.generalAsHeaded && inHeadedGeneral) {
+    if (generalAsHeaded && inHeadedGeneral) {
       general.push(text)
       continue
     }

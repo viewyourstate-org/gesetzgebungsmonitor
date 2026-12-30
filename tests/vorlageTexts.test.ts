@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { explanationsByParagraph } from '../server/utils/explanations/explanationsJoin'
-import { explanationsDocumentOfHtml, parseExplanationsHtml } from '../server/utils/explanations/explanationsHtml'
+import { explanationsDocumentOfHtml, parseExplanationBlocks, parseExplanationsHtml } from '../server/utils/explanations/explanationsHtml'
 import { draftArticles } from '../server/utils/lawtext/draftArticles'
 import { parseParliamentHtml } from '../server/utils/lawtext/parliamentHtml'
 import { mapDocuments } from '../server/utils/parliament/detailJson'
@@ -75,6 +75,31 @@ describe('an address heading inside a headed Allgemeiner Teil (589 d.B., 10.11.2
   })
   it('leaves the reasoning comparison’s reading as it was measured', () => {
     expect(parseExplanationsHtml(page).general).toEqual(['Erläuterungen', 'Hauptgesichtspunkte des Entwurfes:'])
+  })
+})
+
+describe('part headings the ressort numbers, or leaves out (30.12.2026)', () => {
+  const block = (cls: string, text: string) => ({ cls, text })
+  const read = (...lines: [string, string][]) => parseExplanationBlocks(lines.map(([c, t]) => block(c, t)), { generalAsHeaded: true, atParagraph: true })
+
+  it('keeps „Zu Artikel I und II:" under „I. Allgemeiner Teil" in the general part', () => {
+    // 496 d.B. XXVIII (Bundesfinanzrahmengesetz); 69 d.B. XXVI (Bundesvergabegesetz) lost its whole Allgemeiner Teil.
+    const { general, special } = read(
+      ['81ErlUeberschrZ', 'I. Allgemeiner Teil'], ['82ErlUeberschrL', 'Zu Artikel I und II:'], ['83ErlText', 'Der Finanzrahmen wird vorgelegt.'],
+      ['81ErlUeberschrZ', 'II. Besonderer Teil'], ['82ErlUeberschrL', 'Zu § 1:'], ['83ErlText', 'Die Obergrenzen.'],
+    )
+    expect(general).toEqual(['Zu Artikel I und II:', 'Der Finanzrahmen wird vorgelegt.'])
+    expect(special.map((p) => [p.heading, p.text])).toEqual([['Zu § 1:', ['Die Obergrenzen.']]])
+  })
+
+  it('begins the special part at the first address where no „Besonderer Teil" is printed', () => {
+    // 449 d.B. XXVIII (Erneuerbaren-Ausbau-Beschleunigungsgesetz).
+    const { general, special } = read(
+      ['81ErlUeberschrZ', 'Allgemeiner Teil'], ['83ErlText', 'Der Ausbau soll schneller gehen.'],
+      ['82ErlUeberschrL', 'Zu Artikel 1: Erneuerbaren-Ausbau-Beschleunigungsgesetz'], ['82ErlUeberschrL', 'Zu § 4:'], ['83ErlText', 'Die Ziele.'],
+    )
+    expect(general).toEqual(['Der Ausbau soll schneller gehen.'])
+    expect(special.find((p) => p.heading === 'Zu § 4:')).toMatchObject({ article: '1', text: ['Die Ziele.'] })
   })
 })
 
