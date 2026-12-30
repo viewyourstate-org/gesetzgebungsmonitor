@@ -67,6 +67,8 @@ export interface AnnexGroup {
   uncheckedReasons: Set<string>
   /** Whether a counted row came without a reason, so its law's line says the monitor has none (`annexUncheckedNote`). */
   uncheckedWithoutReason: boolean
+  /** The rows of §§ with standing text the annex leaves out (`keepsStandingText`): such a § is never „neu" or gone, whatever its printed rows are. */
+  standing: Set<TextComparisonRow>
 }
 
 /**
@@ -190,7 +192,7 @@ export function groupAnnexRows(
 
   const out: AnnexGroup[] = []
   const start = (row: TextComparisonRow): AnnexGroup => {
-    const group: AnnexGroup = { key: row.law ?? `#${out.length}`, article: row.kind === 'article' ? (row.heading ?? '') : '', rows: [], counts: noBadgeCounts(), withheld: 0, unchecked: 0, unconfirmed: 0, uncheckedReasons: new Set(), uncheckedWithoutReason: false }
+    const group: AnnexGroup = { key: row.law ?? `#${out.length}`, article: row.kind === 'article' ? (row.heading ?? '') : '', rows: [], counts: noBadgeCounts(), withheld: 0, unchecked: 0, unconfirmed: 0, uncheckedReasons: new Set(), uncheckedWithoutReason: false, standing: new Set() }
     out.push(group)
     return group
   }
@@ -209,11 +211,12 @@ export function groupAnnexRows(
     }
     if (!current || (row.law !== null && current.key !== row.law)) current = start(row)
     current.rows.push(row)
+    if (standing.has(paragraphIdOf(row, index))) current.standing.add(row)
     let byPara = paras.get(current)
     if (!byPara) paras.set(current, (byPara = new Map()))
     const key = paragraphKeyOf(row, index)
     let p = byPara.get(key)
-    if (!p) byPara.set(key, (p = { badges: new Set(standing.has(paragraphIdOf(row, index)) ? ['unchanged'] : []), withheld: false, unchecked: false, unconfirmed: false }))
+    if (!p) byPara.set(key, (p = { badges: new Set(current.standing.has(row) ? ['unchanged'] : []), withheld: false, unchecked: false, unconfirmed: false }))
     // A withheld row keeps its `change` but lost its text, so counting it
     // would put a change in the header pill that the block below says is not
     // shown — and `stats` already leaves those rows out. It is counted as

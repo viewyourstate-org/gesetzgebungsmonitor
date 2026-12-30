@@ -79,6 +79,15 @@ describe('annexParaBadge and annexParaCheck', () => {
     expect(annexParaBadge(parasOf([row('§ 1', { change: 'inserted' })])[0]!)).toBe('inserted')
   })
 
+  it('calls a § with standing text the annex leaves out changed, not new, as the header does', () => {
+    // StVO § 54 on 62/ME XXVIII: its new (4a) stands between „(1) bis (4) …" and „(5) bis (7) …".
+    const elision = (current: string) => row('§ 54.', { current, proposed: current, change: 'unchanged', elided: true })
+    const rows = [elision('(1) bis (4) …'), row('§ 54.', { current: '', change: 'inserted' }), elision('(5) bis (7) …')]
+    expect(groupAnnexRows(rows, all).groups[0]!.counts).toMatchObject({ changed: 1, inserted: 0 })
+    expect(annexParaBadge(parasOf(rows)[0]!)).toBe('changed')
+    expect(annexParaBadge(parasOf(rows, (r) => r.change === 'inserted')[0]!)).toBe('changed')
+  })
+
   it('gives a § withheld whole no change pill', () => {
     const [p] = parasOf([row('§ 1', { check: 'withheld' }), row('§ 1', { change: 'unchanged', check: 'withheld' })])
     expect(annexParaBadge(p!)).toBeNull()

@@ -103,6 +103,8 @@ export interface AnnexPara {
    * the word every sentence at this block takes (`ParaPlacement.unit`).
    */
   unit: UnitKind
+  /** Whether the annex leaves out standing text of this § (`AnnexGroup.standing`). */
+  standing: boolean
   /** Whether a row of this § already carries its pill: „nicht geprüft" or „nicht bestätigt" (a § carries one of the two at most). */
   uncheckedMarked: boolean
   /**
@@ -211,6 +213,7 @@ export function annexParas(g: AnnexGroup, { limit, folding, placed }: AnnexParaO
       explanations: at?.explanations ?? [],
       lesefassungen: at?.lesefassungen ?? [],
       unit: at?.unit ?? 'paragraph',
+      standing: run.rows.some((row) => g.standing.has(row)),
       uncheckedMarked: false,
       rows: run.rows,
     }
@@ -297,7 +300,10 @@ export function annexParaText(p: AnnexPara): string[] {
 /**
  * The pill a closed § shows (`DiffUnitFold`): its rows' pills as one, by the
  * rule the group header counts §§ with (`paragraphBadge`); none where no row
- * of it is shown, a § withheld whole.
+ * of it is shown, a § withheld whole. The text the annex leaves out counts
+ * here as it does there: StVO § 54, printed as its new (4a) between two
+ * elisions (62/ME XXVIII), said „neu" closed under a header that counted it
+ * „geändert".
  */
 export function annexParaBadge(p: AnnexPara): DiffBadge | null {
   const badges = new Set<DiffBadge>()
@@ -305,7 +311,9 @@ export function annexParaBadge(p: AnnexPara): DiffBadge | null {
     if (b.kind === 'row') badges.add(annexBadge(b.row))
     else if (b.kind === 'context') badges.add('unchanged')
   }
-  return badges.size ? paragraphBadge(badges) : null
+  if (!badges.size) return null
+  if (p.standing) badges.add('unchanged')
+  return paragraphBadge(badges)
 }
 
 /**
