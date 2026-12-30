@@ -50,8 +50,13 @@ import { normalizeText } from './normalize'
  * once every ministry's draft is merged (22/ME, IFG-Anpassung of the BKA). It
  * is typed in lower case as well — „Artikel x1" to „x3" in XXVI 115/ME, whose
  * three laws then read as one, and whose comparison was refused.
+ *
+ * „Artikel 1.01" is no article of the package: it is a heading out of a quoted
+ * Anlage that follows a technical standard (Schiffstechnikverordnung, November
+ * 2026). Read as one, it cut the draft at seven places, and the
+ * Anweisungen behind the Anlage belonged to no law that is amended.
  */
-export const ARTICLE_RE = /^Artikel\s+(?:[Xx]?\d+|[IVXL]+)(?=\s|$|[.,])/
+export const ARTICLE_RE = /^Artikel\s+(?:[Xx]?\d+|[IVXL]+)(?=\s|$|[.,](?!\d))/
 
 /**
  * The Artikel line standing alone — „Artikel 2", „Artikel IV.". Stricter

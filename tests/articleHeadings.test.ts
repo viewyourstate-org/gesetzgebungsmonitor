@@ -452,3 +452,26 @@ describe('an Artikel line the ressort left out (83/ME XXVIII)', () => {
     expect(blocks.filter((b) => b.kind === 'article').map((b) => b.text)).toEqual(['Artikel 1'])
   })
 })
+
+describe('Artikel lines out of a quoted Anlage', () => {
+  it('keeps „Artikel 1.01" of a quoted Anlage inside the draft\'s one law (Schiffstechnikverordnung, 6.11.2026)', () => {
+    const blocks = parseRisXml(
+      ris([
+        ['ueberschrift/titel', 'Verordnung des Bundesministers für Innovation, Mobilität und Infrastruktur, mit der die Schiffstechnikverordnung geändert wird'],
+        ['absatz/promkleinlsatz', 'Die Schiffstechnikverordnung, BGBl. II Nr. 162/2009, wird wie folgt geändert:'],
+        ['absatz/novao1', '4. Die Anlage 2 lautet:'],
+        ['ueberschrift/g1min', 'Artikel 1.01'],
+        ['ueberschrift/g2', 'Begriffsbestimmungen'],
+        ['ueberschrift/g1', 'Artikel 2.03'],
+        ['absatz/novao2', '7. In der Anlage 3 wird in Art. 6.01 die Fundstelle „7.03" durch die Fundstelle „7.04" ersetzt.'],
+      ]),
+    )
+    expect(blocks.filter((b) => b.kind === 'article')).toEqual([])
+    expect(blocks.filter((b) => b.kind === 'section').map((b) => b.text)).toContain('Artikel 1.01')
+  })
+
+  it('still reads an Artikel line that ends in a point or a comma', () => {
+    const blocks = parseRisXml(ris([['ueberschrift/g1', 'Artikel 2.'], ['ueberschrift/g1', 'Artikel 3, Änderung des Forstgesetzes 1975']]))
+    expect(blocks.map((b) => b.kind)).toEqual(['article', 'article'])
+  })
+})
