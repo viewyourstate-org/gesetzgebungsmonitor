@@ -39,6 +39,24 @@ describe('draftRepeals', () => {
     expect([...r.paragraphs]).toEqual(['§ 1', '§ 73', '§ 80'])
   })
 
+  it('counts the lettered § inside a range the grammar spells out in whole numbers (30.12.2026)', () => {
+    // AsylG: § 27a stands between § 27 and § 28 and goes with them.
+    const r = draftRepeals(draftOf('81. §§ 24 bis 28 entfallen samt Überschriften.'), article())
+    expect(repealsParagraph(r, '§ 27a.', [])).toBe(true)
+    expect(repealsParagraph(r, '§ 28a.', [])).toBe(false)
+  })
+
+  it('reads a whole repeal beside a renumbering or a heading (30.12.2026)', () => {
+    const of = (line: string) => draftRepeals(draftOf(line), article())
+    // Bundesbahngesetz, VwGVG, AVG, EAG (printed without the full stop).
+    expect(of('11. Das 6. Hauptstück des 3. Teils entfällt; das bisherige 7. Hauptstück erhält die Bezeichnung „6. Hauptstück“').qualified).toEqual([['6. hauptstück', '3. teil']])
+    expect(of('3. Im 3. Hauptstück entfällt der 1. Abschnitt; der 2. Abschnitt erhält die Bezeichnung „1. Abschnitt“, der 3. Abschnitt die Bezeichnung „2. Abschnitt“.').qualified).toEqual([['1. abschnitt', '3. hauptstück']])
+    expect(of('5. Der 1. Abschnitt und die Überschrift des 2. Abschnittes des IV. Teiles entfallen.').qualified).toEqual([['1. abschnitt', 'iv. teil']])
+    expect(of('91. Das 2. Hauptstück des 7 Teils entfällt.').qualified).toEqual([['2. hauptstück', '7. teil']])
+    // A division something else takes the place of proves nothing.
+    expect(of('2. Das 6. Hauptstück entfällt; an seine Stelle treten folgende §§ 20 und 21:').divisions.size).toBe(0)
+  })
+
   it('reads a Roman Anhang by its name', () => {
     const r = draftRepeals(draftOf('16. § 4 Abs. 4 sowie die §§ 94 und 182 samt Überschriften sowie Anhang XIII entfallen.'), article())
     expect(r.paragraphs.has(repealKey('Anhang XIII'))).toBe(true)

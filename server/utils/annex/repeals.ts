@@ -56,9 +56,11 @@ export function repealKey(designation: string): string {
  * samt Überschriften." (the headings after the verb since 19.11.2026,
  * 4D9E1224): a list the grammar refuses
  * („keine auflösbare Adresse", 19.11.2026: GuKG-Novelle 2024, 2. Novelle
- * zur Bäderhygieneverordnung). Read only where the grammar typed nothing,
- * and only in this shape — the list, at most the headings, the verb, nothing
- * else — so „In § 16 entfällt Abs. 3" or a quotation can never count.
+ * zur Bäderhygieneverordnung). Read only in this shape — the list, at most
+ * the headings, the verb, nothing else — so „In § 16 entfällt Abs. 3" or a
+ * quotation can never count. Single §§ are taken from it only where the
+ * grammar typed nothing; a range always, because the grammar spells „§§ 24
+ * bis 28" out as five numbers and § 27a goes with them (AsylG, 30.12.2026).
  */
 const LIST_REPEAL_RE = /^(?:\d+[a-z]?\.\s*)?(?:(?:Die|Der|Das)\s+)?(§§?|Anlagen?|Anhänge|Anhang)\s+([\dIVXL]+[a-z]?(?:\s*(?:,|und|sowie|bis)\s*[\dIVXL]+[a-z]?)*)\s+(?:samt\s+(?:den\s+|der\s+)?Überschrift(?:en)?\s+)?(?:entf(?:ällt|allen)|(?:wird|werden)\s+aufgehoben)(?:\s+samt\s+(?:den\s+|der\s+)?Überschrift(?:en)?)?\.?$/
 
@@ -128,13 +130,37 @@ function repealedDivisions(group: string): string[] {
   return group.split(/\s*(?:,|\bund\b|\bsowie\b)\s*/).filter(Boolean).map(nameKey).filter((k): k is string => k !== null)
 }
 
-/** „des Teils A", „des 6. Hauptstücks", „der 2. Unterabschnitte" → `divisionKey`; null where it names no division. */
+/** „des Teils A", „des 6. Hauptstücks", „der 2. Unterabschnitte" → `divisionKey`; null where it names no division. „des 7 Teils" is printed without its full stop too (EAG, 30.12.2026). */
 function qualifierKey(qualifier: string): string | null {
   const q = qualifier.replace(/^(?:des|der)\s+/, '').trim()
-  const a = /^(\d+[a-z]?|[IVXL]+)\.\s*(Teil|Hauptstück|Abschnitt|Unterabschnitt)\w*$/i.exec(q)
+  const a = /^(\d+[a-z]?|[IVXL]+)(?:\.\s*|\s+)(Teil|Hauptstück|Abschnitt|Unterabschnitt)\w*$/i.exec(q)
   if (a) return divisionKey(a[1]!, kindOf(a[2]!))
   const b = /^(Teil|Hauptstück|Abschnitt|Unterabschnitt)\w*\s+(\d+[a-z]?|[IVXL]+|[A-Z])$/.exec(q)
   return b ? divisionKey(b[2]!, kindOf(b[1]!)) : null
+}
+
+/** „Im 3. Hauptstück entfällt der 1. Abschnitt": the outer division is group 1, the repealed one group 2. */
+const DIVISION_INSIDE_RE = new RegExp(String.raw`^(?:\d+[a-z]?\.\s*)?Im\s+(${DIVISION_NAME})\s+entfällt\s+(?:der|das)\s+(${DIVISION_NAME})(?:\s+samt\s+Überschrift(?:en)?)?\.?$`)
+
+/** A clause that only gives another division or § a new number: „das bisherige 7. Hauptstück erhält die Bezeichnung „6. Hauptstück“". */
+const RENUMBER_CLAUSE_RE = /(?<![\p{L}])erh(?:ält|alten)(?![\p{L}])[^;]*(?<![\p{L}])(?:Bezeichnung|\p{L}+bezeichnung)(?:en)?(?![\p{L}])/u
+
+/** „… und die Überschrift des 2. Abschnittes" beside a repealed division: a heading goes, no §. */
+const AND_A_HEADING_RE = new RegExp(String.raw`\s+(?:und|sowie)\s+die\s+Überschrift\s+des\s+(?:\d+[a-z]?|[IVXL]+)\.\s*(?:Teil|Hauptstück|Abschnitt|Unterabschnitt)(?:e?s)?(?=\s)`)
+
+/**
+ * An instruction as the readers of a whole repeal see it: the repeal alone,
+ * without the clauses behind it that only renumber what stays, and without a
+ * heading named beside what is repealed (30.12.2026). Written out with them,
+ * the sentence matched no shape: the 1. Abschnitt of the AVG's IV. Teil and
+ * the one of the VwGVG's 3. Hauptstück were withheld as repeals the draft
+ * does not order. A clause that does anything else keeps the line whole,
+ * and so unread.
+ */
+function repealClause(text: string): string {
+  const [first, ...rest] = text.split(/\s*;\s*/)
+  const alone = rest.length > 0 && rest.every((r) => RENUMBER_CLAUSE_RE.test(r)) ? first! : text
+  return alone.replace(AND_A_HEADING_RE, '')
 }
 
 const KIND_OF: Record<string, string> = { '§': '§', '§§': '§', Anlage: 'Anlage', Anlagen: 'Anlage', Anhang: 'Anhang', Anhänge: 'Anhang' }
@@ -158,7 +184,12 @@ export function draftRepeals(blocks: readonly TextBlock[], article: DraftArticle
       // container's address, as `draftUnits` reads it.
       const inherited = instructions[0] ? parseAddress(instructions[0].text) : null
       for (const [i, block] of instructions.entries()) {
-        const text = block.text.replace(/\s+/g, ' ').trim()
+        const text = repealClause(block.text.replace(/\s+/g, ' ').trim())
+        const inside = DIVISION_INSIDE_RE.exec(text)
+        if (inside) {
+          out.qualified.push([nameKey(inside[2]!)!, nameKey(inside[1]!)!])
+          continue
+        }
         const division = DIVISION_REPEAL_RE.exec(text)
         if (division) {
           // „Der 3. Abschnitt des 6. Hauptstücks": keyed „3. abschnitt" alone
@@ -184,14 +215,13 @@ export function draftRepeals(blocks: readonly TextBlock[], article: DraftArticle
           if (op.kind !== 'delete' || op.target.level !== 'para' || op.target.heading) continue
           for (const para of namedParagraphs(op.target)) out.paragraphs.add(repealKey(para))
         }
-        if (ops.length > 0) continue
         const list = LIST_REPEAL_RE.exec(text)
         if (!list) continue
         const kind = KIND_OF[list[1]!]!
         for (const item of list[2]!.split(/\s*(?:,|\bund\b|\bsowie\b)\s*/)) {
           const range = /^(\S+)\s+bis\s+(\S+)$/.exec(item.trim())
           if (range) out.ranges.push([repealKey(`${kind} ${range[1]}`), repealKey(`${kind} ${range[2]}`)])
-          else if (item.trim()) out.paragraphs.add(repealKey(`${kind} ${item.trim()}`))
+          else if (item.trim() && ops.length === 0) out.paragraphs.add(repealKey(`${kind} ${item.trim()}`))
         }
       }
     }
