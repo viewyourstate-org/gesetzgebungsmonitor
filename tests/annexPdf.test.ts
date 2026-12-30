@@ -1171,6 +1171,55 @@ describe('the tail of one unit and the heading of the next', () => {
   })
 })
 
+describe('a heading in a font of its own', () => {
+  // The lines of § 42, the heading over § 47 and § 47 itself, both columns
+  // alike, each line in its font. A long line runs to the column's edge from a
+  // little inside its margin, as the first line of a wide heading does.
+  const annex = (lines: [text: string, font?: string][]) => {
+    const all: [string, string?][] = [
+      ['§ 42. (1) Ein Vertrieb in Österreich ist zulässig, wenn die FMA dem An-', 'body'],
+      ...Array.from({ length: 5 }, (): [string, string] => ['trag des AIFM, der nach dem Muster der Anlage an die FMA zu stellen ist,', 'body']),
+      ['zugestimmt hat.', 'body'],
+      ...lines,
+      ['§ 47.', 'bold'],
+      ['(1) Ein Nicht-EU-AIFM darf in Österreich Anteile von AIF vertreiben.', 'body'],
+    ]
+    const items = all.flatMap(([text, font], k) => [LEFT_X, RIGHT_X].map((x) => {
+      const inset = k > 6 && k < all.length - 2 && text.length > 60 ? 6 : 0
+      return { ...wide(x + inset, 700 - 14 * k, text, Math.min(text.length * CHAR, 340 - inset)), font }
+    }))
+    const rows = parse([pageOf(items)])
+    return [rows.find((r) => r.gld === '§ 42.')!.current.split('zugestimmt hat.')[1]!.trim(), rows.find((r) => r.gld === '§ 47.')!.current.split('§ 47.')[0]!.trim()]
+  }
+  const HEADING = ['Bedingungen für den ohne Pass in Österreich erfolgenden Vertrieb von', 'AIF durch einen Nicht-EU-AIFM']
+
+  // Its first line stood at the end of § 42, which the law in force has no
+  // such words in: the § was withheld (AIFMG, RIS 7438027B).
+  it('goes whole to the § below it, though its first line runs to the edge', () => {
+    expect(annex([['(2) bis (11) …', 'body'], [HEADING[0]!, 'bold'], [HEADING[1]!, 'bold']])).toEqual(['(2) bis (11) …', HEADING.join(' ')])
+    const one = 'Vertrieb von Anteilen eines Nicht-EU-AIF durch Nicht-EU-AIFM in Österreich'
+    expect(annex([['(2) bis (11) …', 'body'], [one, 'bold']])).toEqual(['(2) bis (11) …', one])
+  })
+
+  // A draft marks its new words by a font of their own, in the sentence above
+  // (ABBAG-Gesetz § 2, RIS 04AE704E) and inside the heading (BFA-VG § 24, 3A5411E3).
+  it('is told from new text that is marked by another font', () => {
+    expect(annex([['(2) Die Bewilligung ist zu befristen.', 'marked'], [HEADING[0]!, 'bold'], [HEADING[1]!, 'marked']])).toEqual(['(2) Die Bewilligung ist zu befristen.', HEADING.join(' ')])
+    expect(annex([['(2) Die Bewilligung hat der Bundesminister für Wirtschaft, Energie und', 'body'], ['Tourismus zu erteilen', 'marked'], ['Vertrieb', 'bold']])[0]).toContain('Energie und')
+  })
+
+  it('is no heading where the font is the body’s, or the § above is set in it throughout', () => {
+    const text = 'Dies gilt nicht für einen Vertrieb, der sich an Privatkunden richtet und'
+    expect(annex([['(2) bis (11) …', 'body'], [text, 'body'], ['keiner Bewilligung bedarf', 'body']])[0]).toContain(text)
+    expect(annex([['(2) Der Vertrieb ist anzuzeigen.', 'bold'], [text, 'bold'], ['Bewilligung', 'bold']])[0]).toContain(text)
+  })
+
+  // Without fonts the lines' shapes decide, as before.
+  it('reads runs that carry no font by their shape', () => {
+    expect(annex([['(2) bis (11) …'], [HEADING[0]!], [HEADING[1]!]])[0]).toContain(HEADING[0])
+  })
+})
+
 describe('a title over the annex’s pages', () => {
   /** „Textgegenüberstellung" across both columns, as the annex heads its first page. */
   const title = (y: number): AnnexItem => ({ x: 300, y, width: 260, text: 'Textgegenüberstellung' })
@@ -1761,6 +1810,11 @@ describe('uprightRuns', () => {
     const upright = uprightRuns([run([10, 0, 0, 10, 60, 700], 76, 'Geltende Fassung')], A4)
     expect(upright.width).toBeCloseTo(595.32, 2)
     expect(upright.items[0]).toMatchObject({ x: 60, y: 700, width: 76, text: 'Geltende Fassung', size: 10 })
+  })
+
+  it('hands the font of a run on, and none where pdf.js names none', () => {
+    const upright = uprightRuns([{ ...run([10, 0, 0, 10, 60, 700], 76, 'Geltende Fassung'), font: 'g_d0_f1' }, run([10, 0, 0, 10, 60, 680], 20, '§ 1.')], A4)
+    expect(upright.items.map((i) => i.font)).toEqual(['g_d0_f1', undefined])
   })
 
   // The UWG annex sets `/Rotate 0` and turns the *text matrix* instead: every

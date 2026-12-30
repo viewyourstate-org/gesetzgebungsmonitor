@@ -42,6 +42,8 @@ export interface RawRun {
   transform: readonly number[]
   width: number
   text: string
+  /** pdf.js's name for the font the run is set in, one name for one font of the document. */
+  font?: string
 }
 
 /** The page box pdf.js reports, with the transform that puts /Rotate into it. */
@@ -94,7 +96,7 @@ const SKEW_TOLERANCE = Math.PI / 180
  */
 export function uprightRuns(runs: readonly RawRun[], viewport: RawViewport): AnnexPage {
   const vp = viewport.transform as Matrix
-  const placed = runs.map((run) => ({ m: compose(vp, run.transform as Matrix), width: run.width, text: run.text }))
+  const placed = runs.map((run) => ({ m: compose(vp, run.transform as Matrix), width: run.width, text: run.text, font: run.font }))
 
   const turns = new Map<number, number>()
   let withText = 0
@@ -126,7 +128,7 @@ export function uprightRuns(runs: readonly RawRun[], viewport: RawViewport): Ann
   const items: AnnexItem[] = placed.map((run) => {
     const at = place(run.m[4], run.m[5])
     // The type size: the length of the run's own vertical axis, which a quarter turn does not change.
-    return { x: at.x - minX, y: at.y - minY, width: run.width, text: run.text, size: Math.hypot(run.m[2], run.m[3]) }
+    return { x: at.x - minX, y: at.y - minY, width: run.width, text: run.text, size: Math.hypot(run.m[2], run.m[3]), ...(run.font ? { font: run.font } : {}) }
   })
   return { width, items, geometry: { runs: withText, offTurn: withText - majority[1], skewed } }
 }
@@ -153,7 +155,7 @@ async function annexPagesOf(doc: PdfDocument): Promise<AnnexPage[]> {
       const content = await page.getTextContent(misread ? ({ disableNormalization: true } as any) : undefined)
       let runs: RawRun[] = content.items
         .filter((i: any) => typeof i.str === 'string')
-        .map((i: any) => ({ transform: i.transform, width: i.width ?? 0, text: misread ? fromMacRoman(i.str) : i.str }))
+        .map((i: any) => ({ transform: i.transform, width: i.width ?? 0, text: misread ? fromMacRoman(i.str) : i.str, font: i.fontName }))
       // A page with a run that may be letter-spaced is asked for its glyphs (`spelledOut`).
       if (runs.some((run) => SPACED_RE.test(run.text))) {
         const { OPS } = await getResolvedPDFJS()

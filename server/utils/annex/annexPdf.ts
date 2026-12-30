@@ -47,6 +47,8 @@ export interface AnnexItem {
   text: string
   /** The run's type size, where pdf.js gives it (`uprightRuns`): what tells a superscript from its line (`raisedOntoTheirLines`). */
   size?: number
+  /** The font the run is set in (`RawRun.font`): what tells a heading from the text above it (`headingInItsFont`). */
+  font?: string
 }
 
 /**
@@ -94,6 +96,9 @@ interface AnnexLine {
   rightEnd: number
   /** A bare designation set across the gutter, in both columns (`AnnexLayout.designationsAcross`). */
   across?: true
+  /** The font of each column's text, where it is not the document's body font (`ownFont`). */
+  leftOwnFont?: string
+  rightOwnFont?: string
 }
 
 /** Lines within this many points of each other sit on one baseline. */
@@ -842,9 +847,9 @@ function joinRuns(runs: { x: number; width: number; text: string }[]): string {
  *
  * `boundary` is a test seam: production always lets the page decide.
  */
-export function linesFromPage(page: AnnexPage, boundary?: number, layout: AnnexLayout = {}): AnnexLine[] {
+export function linesFromPage(page: AnnexPage, boundary?: number, layout: AnnexLayout = {}, bodyFont?: string | null): AnnexLine[] {
   const mid = boundary ?? page.width / 2
-  type Run = { x: number; width: number; text: string }
+  type Run = { x: number; width: number; text: string; font?: string }
   const buckets: { y: number; left: Run[]; right: Run[]; spanning: Run[]; leftEnd: number; rightEnd: number; leftStart: number; rightStart: number; across: boolean }[] = []
 
   for (const group of baselines(page)) {
@@ -869,11 +874,11 @@ export function linesFromPage(page: AnnexPage, boundary?: number, layout: AnnexL
         continue
       }
       if (item.x + item.width / 2 < mid) {
-        bucket.left.push({ x: item.x, width: item.width, text: item.text })
+        bucket.left.push({ x: item.x, width: item.width, text: item.text, font: item.font })
         bucket.leftEnd = Math.max(bucket.leftEnd, right)
         bucket.leftStart = Math.min(bucket.leftStart, item.x)
       } else {
-        bucket.right.push({ x: item.x, width: item.width, text: item.text })
+        bucket.right.push({ x: item.x, width: item.width, text: item.text, font: item.font })
         bucket.rightEnd = Math.max(bucket.rightEnd, right)
         bucket.rightStart = Math.min(bucket.rightStart, item.x)
       }
@@ -891,7 +896,22 @@ export function linesFromPage(page: AnnexPage, boundary?: number, layout: AnnexL
       leftEnd: b.leftEnd,
       rightEnd: b.rightEnd,
       ...(b.across ? { across: true as const } : {}),
+      leftOwnFont: ownFont(b.left, bodyFont),
+      rightOwnFont: ownFont(b.right, bodyFont),
     }))
+}
+
+/** The font most of the document's letters are set in, its running text's; null where the runs carry none. */
+function bodyFontOf(pages: readonly AnnexPage[]): string | null {
+  const letters = new Map<string, number>()
+  for (const page of pages) for (const item of page.items) if (item.font) letters.set(item.font, (letters.get(item.font) ?? 0) + (item.text.match(/\p{L}/gu)?.length ?? 0))
+  return [...letters].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
+}
+
+/** The font these runs are set in, where no word and no figure of them is in the document's body font (`bodyFontOf`). */
+function ownFont(runs: readonly { text: string; font?: string }[], bodyFont: string | null | undefined): string | undefined {
+  const fonts = new Set(runs.filter((run) => /[\p{L}\d§]/u.test(run.text)).map((run) => run.font))
+  return !bodyFont || fonts.has(bodyFont) || fonts.has(undefined) ? undefined : [...fonts].join(' ') || undefined
 }
 
 /**
@@ -1316,6 +1336,8 @@ interface ColumnLine {
   inset?: number | null
   /** The x of the column's middle, between its body margins; null where they were not both measured. */
   axis?: number | null
+  /** The line's font, where it is not the document's body font (`ownFont`). */
+  ownFont?: string
   /** The headings printed across both columns above this line (`parseAnnexPdf`). */
   context?: string
   /** The first line of a document of its own inside the annex (`startsDocument`): nothing above it is its heading. */
@@ -1717,6 +1739,37 @@ function flushHeadingRun(parts: readonly ColumnLine[], opener: ColumnLine | null
   return n
 }
 
+/**
+ * How many of a unit's last lines are the heading of the next one because the
+ * document sets them in a font of their own.
+ *
+ * A heading of several lines whose first runs to the column's edge is shaped
+ * like law text that lacks its full stop, and it stayed at the end of the §
+ * above: „Bedingungen für den ohne Pass in Österreich erfolgenden Vertrieb von
+ * AIF," stood in § 42 AIFMG and not over § 47, and § 42 was withheld, for the
+ * law in force has no such words there (RIS 7438027B, 30.12.2026). The font
+ * tells the two apart: of 77 such tails found in the Bund's PDF annexes the 62
+ * headings are in one that is not the body's, the rest is law text in the
+ * body's. A draft may mark its new words by another font too, in a heading as
+ * in a sentence, so the line above must be in a third one or in the body's.
+ * Not what goes on from the line above, nor what follows its colon.
+ */
+const HEADING_LINES = 8
+
+function headingInItsFont(parts: readonly ColumnLine[], opener: ColumnLine | null): number {
+  let n = 0
+  while (n < parts.length) {
+    const line = parts[parts.length - 1 - n]!
+    if (line === opener || !line.ownFont || SENTENCE_END.test(line.text.trim()) || BODY_LINE_RE.test(line.text)) break
+    n++
+  }
+  const first = parts[parts.length - n]
+  const before = parts[parts.length - n - 1]
+  if (!first || !before || n > HEADING_LINES || !/^\p{Lu}/u.test(first.text.trim())) return 0
+  const sameFont = before.ownFont === first.ownFont && /\p{L}/u.test(before.text)
+  return sameFont || runsOn(before) || /:$/.test(before.text.trim()) ? 0 : n
+}
+
 /** A line shaped as a heading: short of the edge, no sentence, no Absatz, no marker of its own. */
 function isHeadingLine(line: ColumnLine): boolean {
   const t = line.text.trim()
@@ -1806,8 +1859,11 @@ function moveSharedHeadings<T extends ColumnLine>(left: T[], right: T[], content
  * carried wrapped body text into the next § wherever a sentence lacked its
  * full stop or a citation began a line (41/ME § 49, 96/ME „§ 105.").
  *
- * **Known limit:** a heading between two §§ can still be read at the foot of
- * the § above it (116/ME XXVIII, EO § 74a; 4/ME, UGB § 271c). Where the draft
+ * A heading set in a font of its own is taken whole, whatever its lines' shape
+ * (`headingInItsFont`).
+ *
+ * **Known limit:** one in the body's font, its first line as wide as the
+ * column, can still be read at the foot of the § above it. Where the draft
  * inserts a § there, the § above shows a change no Anweisung makes, and the
  * page says „nicht gefunden".
  */
@@ -1895,7 +1951,11 @@ function unitsOfColumn(lines: readonly ColumnLine[], contents: ContentsLines, la
     // One set across the gutter is centred over both columns, and starts
     // short of the right one's margin.
     const centredLayout = layout.headingsCentred === true && BARE_DESIGNATION_RE.test(line.text.trim()) && (line.across === true || (line.inset ?? 0) >= CENTRED_INSET)
-    while (takesHeading && current.parts.length > 0 && carried.length < 3) {
+    // Where the document centres its headings, the axis tells them (`onAxis`).
+    // A schedule's own lines are in fonts of their own too: only over a §.
+    const inItsFont = takesHeading && marker?.[1]?.startsWith('§') && layout.headingsCentred !== true ? headingInItsFont(current.parts, current.opener) : 0
+    if (inItsFont > 0) carried.push(...current.parts.splice(-inItsFont))
+    while (takesHeading && inItsFont === 0 && current.parts.length > 0 && carried.length < 3) {
       const last = current.parts[current.parts.length - 1]!
       // A unit's own marker line is never handed to the next unit. It could
       // be: a line that opens a § and ends without a full stop looks exactly
@@ -2451,11 +2511,12 @@ export function parseAnnexPdf(pages: readonly AnnexPage[], articles: readonly Dr
     return { rows: [], refusal: null, droppedPages: pages.length - proven.length, unreadable: 'Auf keiner Seite der Beilage war die Seitengeometrie belegt: Breite, Drehung oder Schräglage der Textläufe weichen voneinander ab.' }
   }
   const estimate = columnBoundary(proven)
+  const bodyFont = bodyFontOf(proven)
   /** A page as the document's cut reads it, and as its own does (`pageCut`), which is mostly the same reading. */
   const readAt = (page: AnnexPage, cut: number) => {
-    const atDocumentCut = linesFromPage(page, cut, layout)
+    const atDocumentCut = linesFromPage(page, cut, layout, bodyFont)
     const own = pageCut(page, cut)
-    return { page, own, atDocumentCut, lines: own === cut ? atDocumentCut : linesFromPage(page, own, layout) }
+    return { page, own, atDocumentCut, lines: own === cut ? atDocumentCut : linesFromPage(page, own, layout, bodyFont) }
   }
   const read = proven.map((page) => {
     const at = readAt(page, estimate)
@@ -2653,13 +2714,13 @@ export function parseAnnexPdf(pages: readonly AnnexPage[], articles: readonly Dr
     const leftLines = section.lines.map((l, n) => {
       const besideOpens = sameAbsatzBeside(l.left, l.right) ?? openedAboveBeside(l.left, l.right, section.lines[n - 1]?.left, section.lines[n - 1]?.right)
       const frame = frameOf.get(l) ?? { edges, margins }
-      return { text: l.left, wrapped: reachedEdge(l.leftEnd, frame.edges.left), centred: isCentred(l.leftStart, l.leftEnd, frame.margins.left), flush: isFlush(l.leftStart, frame.margins.left), ...at(l.leftStart, l.leftEnd, frame.margins.left), context: contextFor.get(l), barrier: startsPart.has(l), gap: gapStart.has(l), ...(l.across ? { across: true } : {}), ...(besideOpens ? { besideOpens } : {}) }
+      return { text: l.left, wrapped: reachedEdge(l.leftEnd, frame.edges.left), centred: isCentred(l.leftStart, l.leftEnd, frame.margins.left), flush: isFlush(l.leftStart, frame.margins.left), ...at(l.leftStart, l.leftEnd, frame.margins.left), context: contextFor.get(l), barrier: startsPart.has(l), gap: gapStart.has(l), ownFont: l.leftOwnFont, ...(l.across ? { across: true } : {}), ...(besideOpens ? { besideOpens } : {}) }
     })
     const rightLines = section.lines.map((l, n) => {
       const repealOf = repealedBeside(l.left, l.right)
       const besideOpens = sameAbsatzBeside(l.right, l.left) ?? openedAboveBeside(l.right, l.left, section.lines[n - 1]?.right, section.lines[n - 1]?.left)
       const frame = frameOf.get(l) ?? { edges, margins }
-      return { text: l.right, wrapped: reachedEdge(l.rightEnd, frame.edges.right), centred: isCentred(l.rightStart, l.rightEnd, frame.margins.right), flush: isFlush(l.rightStart, frame.margins.right), ...at(l.rightStart, l.rightEnd, frame.margins.right), context: contextFor.get(l), barrier: startsPart.has(l), gap: gapStart.has(l), ...(l.across ? { across: true } : {}), ...(repealOf ? { repealOf } : {}), ...(besideOpens ? { besideOpens } : {}) }
+      return { text: l.right, wrapped: reachedEdge(l.rightEnd, frame.edges.right), centred: isCentred(l.rightStart, l.rightEnd, frame.margins.right), flush: isFlush(l.rightStart, frame.margins.right), ...at(l.rightStart, l.rightEnd, frame.margins.right), context: contextFor.get(l), barrier: startsPart.has(l), gap: gapStart.has(l), ownFont: l.rightOwnFont, ...(l.across ? { across: true } : {}), ...(repealOf ? { repealOf } : {}), ...(besideOpens ? { besideOpens } : {}) }
     })
     const toc = contentsInBoth(leftLines, rightLines)
     moveSharedHeadings(leftLines, rightLines, toc)
