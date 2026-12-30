@@ -317,6 +317,26 @@ function quoteShift(text: string): { flips: number; depth: number } {
   return { flips, depth }
 }
 
+/** „§ 5. (1) Der Bundesminister …", „§11 . Sofern …": a § at the start of a line, with its full stop. */
+const PLAIN_PARAGRAPH_RE = /^\s*§\s?(\d+)\s?\.\s*(?=\(1\)|\p{Lu})/u
+
+/**
+ * The next § of a law, its number set as plain text instead of marked as a
+ * designation: read as text it ran on in the § before it, or was taken for a
+ * heading and lost (76/ME XXVII §§ 5 and 18, 387/A XXVI § 14, 30.12.2026).
+ *
+ * Two signals have to agree: a line opening on „§ N.", and N the number after
+ * the open §. Every one of the 67 such lines in the cached law texts is a §.
+ * Never in a table, where an old and a new text stand side by side.
+ */
+function nextParagraph(b: TextBlock, open: LawUnit | null): TextBlock {
+  if (!open || b.gld || (b.kind !== 'abs' && b.kind !== 'other' && b.kind !== 'para_head') || b.cls.startsWith('table:')) return b
+  const number = PLAIN_PARAGRAPH_RE.exec(b.text)
+  const before = /^§(\d+)[a-z]*$/.exec(open.id)
+  if (!number || !before || Number(number[1]) !== Number(before[1]) + 1) return b
+  return { ...b, kind: 'abs', gld: `§ ${number[1]}.`, text: b.text.slice(number[0].length) }
+}
+
 /**
  * Blocks → units. A Stammgesetz yields one unit per §; a Novelle yields one
  * unit per Novellierungsanordnung (Z1, Z2, …) with the quoted § text inside.
@@ -405,7 +425,7 @@ export function segmentUnits(blocks: readonly TextBlock[]): LawUnit[] {
     current.quotedLines = [...lines, { after: current.blocks.length, text: b.gld ? `${b.gld} ${b.text}` : b.text }]
   }
 
-  for (const b of blocks) {
+  for (const block of blocks) {
     if (prev) {
       const { flips, depth } = quoteShift(prev.text)
       if (flips % 2 === 1) quoted = !quoted
@@ -419,12 +439,13 @@ export function segmentUnits(blocks: readonly TextBlock[]): LawUnit[] {
         (prev.kind === 'section' && AMENDMENT_NAME_RE.test(normalizeText(prev.text))) ||
         (afterPromulgation && (prev.kind === 'article' || prev.kind === 'section'))
     }
+    const inPayload = quoted || guillemets > 0
+    const b = novelleMode || inPayload ? block : nextParagraph(block, current)
     prev = b
     const continuesHeading = headingRun
     headingRun = false
     const continuesAnlage = anlageRun
     anlageRun = false
-    const inPayload = quoted || guillemets > 0
     const namesArticle = underQualifier
     underQualifier = false
 

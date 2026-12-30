@@ -146,3 +146,34 @@ describe('segmentUnits: a table row „2.1" is not instruction 2', () => {
     expect(units[0]!.blocks.map((b) => b.text)).toContain('2.1')
   })
 })
+
+// A § whose number the source did not mark as a designation (30.12.2026).
+describe('segmentUnits: the next § opens its unit from plain text', () => {
+  it('76/ME XXVII § 5, a line of text, and 387/A XXVI § 14, set as a heading', () => {
+    const blocks = [
+      blk('para_head', 'Rechtsfähigkeit'),
+      blk('abs', 'Der Bundesminister ist ermächtigt.', '§ 4.'),
+      blk('abs', '§ 5. (1) Der Bundesminister kann Lichtbildausweise vorsehen.'),
+      blk('abs', '(2) Ein Verzeichnis ist zu führen.'),
+      blk('para_head', 'Kosten'),
+      blk('para_head', '§ 6. Die Kosten der FMA sind'),
+      blk('ziff', '1. dem Rechnungskreis zuzuordnen.'),
+      blk('para_head', 'Vollziehung'),
+      blk('abs', 'Mit der Vollziehung ist der Bundesminister betraut.', '§ 7.'),
+    ]
+    expect(segmentUnits(blocks).map((u) => [u.id, u.heading, u.text])).toEqual([
+      ['§4', 'Rechtsfähigkeit', 'Der Bundesminister ist ermächtigt.'],
+      ['§5', null, '(1) Der Bundesminister kann Lichtbildausweise vorsehen. (2) Ein Verzeichnis ist zu führen.'],
+      ['§6', 'Kosten', 'Die Kosten der FMA sind 1. dem Rechnungskreis zuzuordnen.'],
+      ['§7', 'Vollziehung', 'Mit der Vollziehung ist der Bundesminister betraut.'],
+    ])
+  })
+
+  it('not another number, not a citation in the line, not a table, not quoted text', () => {
+    const after = (b: TextBlock) => ids([blk('abs', 'Eins.', '§ 4.'), b])
+    expect(after(blk('abs', '§ 7. (1) Sieben.'))).toEqual(['§4'])
+    expect(after(blk('abs', '§ 5 Abs. 1 gilt sinngemäß.'))).toEqual(['§4'])
+    expect(after({ ...blk('abs', '§ 5. (1) Fünf.'), cls: 'table:absatz/abs' })).toEqual(['§4'])
+    expect(ids([clause, blk('novao', '1. Nach § 4 wird folgender § 5 eingefügt:'), blk('abs', '„§ 5. (1) Fünf.“')])).toEqual(['Z1'])
+  })
+})
