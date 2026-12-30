@@ -33,7 +33,7 @@ import { layoutNotes, unitLayoutNotes } from '~/utils/layoutNotes'
 import { displayId, extraHeading, renumberedFrom, unitName } from '#shared/utils/unitName'
 import { droppedLawsNote, mergedLawsNote, outsideDraftNote } from '~/utils/lawPackage'
 import { lawDiffCredits, reasoningDocFor } from '~/utils/lawDiffCredits'
-import { lawUnitIndex, type ComparisonUnit } from '~/utils/comparisonUnits'
+import { earlierHeading, lawUnitIndex, type ComparisonUnit } from '~/utils/comparisonUnits'
 import { reasoningComparisonNote, reasoningGapNote } from '~/utils/reasoningNotes'
 import {
   LEGACY_PARLIAMENT_ANCHOR,
@@ -382,7 +382,7 @@ function blockKey(b: Block): string {
 
 /**
  * One lowercased haystack per unit, built once per response instead of once
- * per keystroke: the six searchable fields of up to 413 units (58/ME) were
+ * per keystroke: the seven searchable fields of up to 413 units (58/ME) were
  * lowercased again on every character typed.
  *
  * Joined by a newline so a term cannot match across two fields — and a
@@ -390,7 +390,7 @@ function blockKey(b: Block): string {
  */
 const haystacks = computed(() =>
   (data.value?.units ?? []).map((u) =>
-    [u.id, u.fromId, u.heading, u.article, u.fromText, u.toText].filter(Boolean).join('\n').toLowerCase(),
+    [u.id, u.fromId, u.heading, earlierHeading(u), u.article, u.fromText, u.toText].filter(Boolean).join('\n').toLowerCase(),
   ),
 )
 
@@ -718,6 +718,7 @@ const objectionNote = computed(() => (props.changedAfterObjection ? OBJECTION_ST
                     :label="BADGE_LABEL[lawUnitBadge(b.unit)]"
                     :change="b.unit.change"
                     :segments="b.unit.segments"
+                    :heading-segments="b.unit.headingSegments"
                     :from="b.from"
                     :to="b.to"
                     :split="b.split"

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { LawDiffUnit, TextComparisonRow } from '#shared/types'
 import { annexParaBadge, annexParaCheck, annexParaText, annexParas, groupAnnexRows } from '../app/utils/annexGroups'
-import { annexUnitIndex, lawUnitIndex } from '../app/utils/comparisonUnits'
+import { annexUnitIndex, earlierHeading, lawUnitIndex } from '../app/utils/comparisonUnits'
 
 /** A pair row of § `para`, changed and verified unless told otherwise (as in `annexGroups.test.ts`). */
 function row(para: string | null, over: Partial<TextComparisonRow> = {}): TextComparisonRow {
@@ -133,5 +133,22 @@ describe('lawUnitIndex', () => {
     expect(index.units.get(same)!.fingerprint).toBeTruthy()
     expect([...index.targets.keys()]).toEqual(['textvergleich-gesetz--z-1', 'textvergleich-gesetz--z-3'])
     expect(index.printsByGroup.get('')).toEqual([index.units.get(changed)!.fingerprint, index.units.get(editorial)!.fingerprint])
+  })
+})
+
+describe('a § whose heading changed', () => {
+  const printOf = (u: LawDiffUnit) => lawUnitIndex([u], 'vergleich', ['75/ME']).units.get(u)!.fingerprint
+  const changed = (heading: string, earlier: string) => unit('§15', { heading, headingSegments: [{ type: 'removed', text: earlier }, { type: 'inserted', text: heading }] })
+
+  it('has the earlier heading back as one text', () => {
+    expect(earlierHeading({ headingSegments: [{ type: 'equal', text: 'Haupt-' }, { type: 'inserted', text: 'und' }, { type: 'removed', text: 'Außenstellen' }] })).toBe('Haupt- Außenstellen')
+    expect(earlierHeading(unit('§15'))).toBeNull()
+  })
+
+  it('lapses a mark when either heading changes, and no mark of a § without one', () => {
+    const one = printOf(changed('Hauptstelle', 'Hauptstellen'))
+    expect(printOf(changed('Hauptstelle und Landesstellen', 'Hauptstellen'))).not.toBe(one)
+    expect(printOf(changed('Hauptstelle', 'Außenstellen'))).not.toBe(one)
+    expect(printOf(unit('§15', { heading: 'A' }))).toBe(printOf(unit('§15', { heading: 'B' })))
   })
 })

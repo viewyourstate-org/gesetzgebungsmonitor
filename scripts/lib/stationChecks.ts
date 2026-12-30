@@ -106,7 +106,8 @@ export function reconstructionBreaches(units: readonly LawDiffUnit[]): Breach[] 
   const out: Breach[] = []
   for (const u of units) {
     if (u.change !== 'changed' || !u.segments) continue
-    if (!u.segments.some((s) => s.type !== 'equal')) {
+    // The heading's own word diff counts: a § may have changed there alone.
+    if (![...u.segments, ...(u.headingSegments ?? [])].some((s) => s.type !== 'equal')) {
       out.push({ kind: 'ohne-änderung', unit: label(u), detail: 'geändert, aber kein Lauf ist entfernt oder eingefügt' })
     }
     const left = words(u.segments, (t) => t !== 'inserted').map((w) => w.word)
@@ -235,7 +236,7 @@ export function residuesOf(units: readonly LawDiffUnit[]): Residue[] {
       unit: label(u),
       change: u.change,
       editorial: u.editorial,
-      pieces: u.segments ? u.segments.flatMap((s, k) => (s.type === 'equal' ? [] : [pieceOf(u.segments!, k)])) : [],
+      pieces: [u.headingSegments ?? [], u.segments ?? []].flatMap((run) => run.flatMap((s, k) => (s.type === 'equal' ? [] : [pieceOf(run, k)]))),
       ceiling: u.change === 'changed' && !u.segments,
     }))
 }

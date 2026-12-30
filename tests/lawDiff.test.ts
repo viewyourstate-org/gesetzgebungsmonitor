@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { alignUnits, articlePairs, asChanges, diffAtSamePlace, diffLawPackage, diffLawUnits, pairArticles, pairOtherTexts, pairSameInstruction, scopeToDraft, summarizeDiff } from '../server/utils/diff/lawDiff'
+import { alignUnits, articlePairs, asChanges, changesOf, diffAtSamePlace, diffLawPackage, diffLawUnits, pairArticles, pairOtherTexts, pairSameInstruction, scopeToDraft, summarizeDiff } from '../server/utils/diff/lawDiff'
 import { normalizeGld, novaoHeading, parseLawUnits, parseLawUnitsFromRis, type LawUnit } from '../server/utils/lawtext/lawUnits'
 import { parseParliamentHtml } from '../server/utils/lawtext/parliamentHtml'
 import { parseRisXml } from '../server/utils/lawtext/risXml'
@@ -1222,5 +1222,63 @@ describe('a heading only the earlier text gives its §', () => {
     expect(forward).toMatchObject({ change: 'unchanged', heading: null })
     expect(diffLawPackage(vorlage, draft).units.find((u) => u.id === '§75')?.heading).toBe('Verfahren')
     expect(diffLawPackage(draft, []).units.find((u) => u.id === '§75')).toMatchObject({ change: 'removed', heading: 'Verfahren' })
+  })
+})
+
+/*
+ * A § whose heading changed (30.12.2026). The heading stands in its own
+ * paragraph above the § and is no part of the unit's text, so the comparison
+ * never read it: 36/ME XXVII § 173 „Stillende Mütter" became
+ * „Beschäftigungsverbote für stillende Mütter" under „unverändert".
+ */
+describe('a § heading both texts print and print differently', () => {
+  const doc = (heading: string, text = 'Stillende Mütter dürfen keinesfalls mit Arbeiten beschäftigt werden, bei denen sie gefährdet sind.', id = '173') => parseLawUnits(`<html><body><p class=11Titel>Landarbeitsgesetz 2021</p>
+    <p class=45UeberschrPara>${heading}</p>
+    <p class=51Abs><span class=991GldSymbol>&sect;&nbsp;${id}.</span> (1) ${text}</p></body></html>`)
+  const unitOf = (from: ReturnType<typeof doc>, to: ReturnType<typeof doc>) => diffLawPackage(from, to).units[0]!
+
+  it('is a changed §, its text unmarked and the heading marked', () => {
+    const u = unitOf(doc('Stillende Mütter'), doc('Beschäftigungsverbote für stillende Mütter'))
+    expect(u).toMatchObject({ change: 'changed', editorial: false, heading: 'Beschäftigungsverbote für stillende Mütter' })
+    expect(u.segments!.every((s) => s.type === 'equal')).toBe(true)
+    expect(u.headingSegments).toEqual([
+      { type: 'removed', text: 'Stillende' },
+      { type: 'inserted', text: 'Beschäftigungsverbote für stillende' },
+      { type: 'equal', text: 'Mütter' },
+    ])
+  })
+
+  it('makes a § whose text changed only in a sign „geändert", not „redaktionell"', () => {
+    const text = 'Der Plattformbetreiber hat der Behörde gemäß § 7 oder 23 zu berichten.'
+    const later = text.replace('oder 23', 'oder § 23')
+    expect(unitOf(doc('Berichtspflicht', text), doc('Berichtspflicht', later))).toMatchObject({ change: 'changed', editorial: true })
+    expect(unitOf(doc('Berichtspflicht wegen Missbrauchs', text), doc('Berichtspflicht wegen Umgehung', later))).toMatchObject({ change: 'changed', editorial: false })
+  })
+
+  it('leaves the same heading, one only typeset differently, and one only a single text prints alone', () => {
+    expect(unitOf(doc('Stillende Mütter'), doc('Stillende  Mütter')).change).toBe('unchanged')
+    expect(unitOf(doc('Mindeststeuer-Gewinn'), doc('Mindeststeuergewinn')).change).toBe(unitOf(doc('X', 'Der Mindeststeuer-Gewinn ist zu ermitteln.'), doc('X', 'Der Mindeststeuergewinn ist zu ermitteln.')).change)
+    const none = doc('Stillende Mütter').map((u) => ({ ...u, heading: null }))
+    expect(unitOf(doc('Stillende Mütter'), none)).toMatchObject({ change: 'unchanged' })
+    expect(unitOf(none, doc('Stillende Mütter'))).toMatchObject({ change: 'unchanged' })
+  })
+
+  it('names both headings, unmarked, where another text stands at the §', () => {
+    // 36/ME XXVII § 13, between two §§ that kept their numbers.
+    const beside = (id: string) => doc(`Überschrift ${id}`, `Der § ${id} regelt die Dienstzeugnisse der Praktikanten und Lehrlinge.`, id)
+    const at13 = (heading: string, text: string) => [...beside('12'), ...doc(heading, text, '13'), ...beside('14')]
+    const before = at13('Allgemeine Pflichten der Arbeitgeberinnen und Arbeitgeber', 'Die Arbeitgeberin hat das Entgelt pünktlich auszuzahlen und für gesunde Wohnräume zu sorgen.')
+    const after = at13('Homeoffice', 'Arbeit außerhalb des Betriebes ist schriftlich zu vereinbaren; digitale Mittel stellt der Betrieb bereit.')
+    const u = diffLawPackage(before, after).units.find((x) => x.id === '§13')!
+    expect(u).toMatchObject({ change: 'changed', otherText: true, segments: null, heading: 'Homeoffice' })
+    expect(u.headingSegments).toEqual([
+      { type: 'removed', text: 'Allgemeine Pflichten der Arbeitgeberinnen und Arbeitgeber' },
+      { type: 'inserted', text: 'Homeoffice' },
+    ])
+    expect(changesOf(u).inserted).not.toHaveProperty('headingSegments')
+  })
+
+  it('stays out of the comparison the Länder run', () => {
+    expect(diffLawUnits(doc('Stillende Mütter'), doc('Beschäftigungsverbote für stillende Mütter'))[0]).toMatchObject({ change: 'unchanged' })
   })
 })

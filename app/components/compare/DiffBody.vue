@@ -30,6 +30,8 @@ const props = defineProps<{
   change: LawUnitChange
   /** The word diff; null where it stopped at its ceiling (`NO_WORD_DIFF_DE`) or another text stands at the place. */
   segments: LawDiffSegment[] | null
+  /** The § heading's own word diff, where the two texts print two (`LawDiffUnit.headingSegments`). */
+  headingSegments?: LawDiffSegment[]
   /** The two columns (`splitSegments`). */
   from: LawDiffSegment[]
   to: LawDiffSegment[]
@@ -94,6 +96,12 @@ const GONE_TEXT_CLASS = 'rounded bg-status-critical/10 px-2 py-1'
     </div>
 
     <slot name="lead" />
+
+    <!-- The heading as law text of its own, over the § it heads, as the
+         Lesefassung sets it: the row above names the § by the later one. -->
+    <p v-if="headingSegments" class="mb-1.5 hyphens-auto text-sm font-semibold text-ink">
+      <DiffText :segments="headingSegments" removed-normal-weight />
+    </p>
 
     <!-- An unchanged one only reaches a block of its own while a search is
          running; both versions hold the same text, so it reads as the one

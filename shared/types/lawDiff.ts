@@ -347,6 +347,13 @@ export interface LawDiffUnit {
   /** Word-level diff for changed units; null when unchanged, inserted, removed, too long, or another text at the place (`otherText`) */
   segments: LawDiffSegment[] | null
   /**
+   * The word diff of the § heading, set only where both texts print one and
+   * they differ (30.12.2026). `heading` is the later one, and `segments` never
+   * holds it: without this a § whose heading alone changed read „unverändert".
+   * Of a § alone; an instruction's quoted headings are part of its text.
+   */
+  headingSegments?: LawDiffSegment[]
+  /**
    * A Land's Textgegenüberstellung: the heading of a division the draft
    * changes, printed at the start of `toText` (`tguUnits`, 03.12.2026). The
    * draft check reads its words as no text of the § (`landTguGuard.ts`),

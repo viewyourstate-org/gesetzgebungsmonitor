@@ -26,7 +26,7 @@
  * closely (`laender/agreeingPlace.ts`), and last, two other texts at one place
  * (`pairOtherTexts`).
  */
-import type { LawDiffStats, LawDiffUnit, LawPackageEntry, LawUnitChange } from '../../../shared/types'
+import type { LawDiffSegment, LawDiffStats, LawDiffUnit, LawPackageEntry, LawUnitChange } from '../../../shared/types'
 import type { LawUnit } from '../lawtext/lawUnits'
 import { compareKey, normalizeText } from '../lawtext/normalize'
 import { articleNameTokens, jaccardSimilarity } from '../lawtext/lawNames'
@@ -656,12 +656,41 @@ function removedUnit(u: LawUnit, articles: ReadonlyMap<string | null, string | n
   return unit
 }
 
+/** What a comparison of units may do beyond the word diff's own options. */
+export interface UnitDiffOptions extends DiffOptions {
+  /**
+   * Compare the § headings too (`headingDiff`). For the Bund's stations, whose
+   * documents set a § heading in a class of its own; the Länder's drafts come
+   * out of a PDF's lines and their Textgegenüberstellungen carry the heading
+   * apart (`landTgu.ts`).
+   */
+  paraHeadings?: boolean
+}
+
+/**
+ * The word diff of a § heading the two texts print differently, or null.
+ *
+ * A § heading is law, and this comparison left it out: `text` starts behind
+ * the § sign, and the page named the § by its later heading alone. „Stillende
+ * Mütter" → „Beschäftigungsverbote für stillende Mütter" stood under
+ * „unverändert" (36/ME XXVII § 173, 30.12.2026).
+ *
+ * Only where both texts have one. A heading only one text gives its § is as
+ * often a heading the other sets in another class (XXVI 76/ME § 75, XXVII
+ * 4095/A § 1), and that is no change of the law.
+ */
+function headingDiff(from: LawUnit, to: LawUnit): LawDiffSegment[] | null {
+  if (isInstruction(from) || isInstruction(to) || !from.heading || !to.heading) return null
+  if (compareKey(from.heading) === compareKey(to.heading)) return null
+  return diffTokens(from.heading, to.heading).segments
+}
+
 // --- Measured surface: exported for tests and harness scripts, not for the app. ---
 /**
  * Units of both texts → one list in reading order of the LATER version, with
  * removed units placed where they stood in the earlier one.
  */
-export function diffLawUnits(from: readonly LawUnit[], to: readonly LawUnit[], words: DiffOptions = {}): LawDiffUnit[] {
+export function diffLawUnits(from: readonly LawUnit[], to: readonly LawUnit[], words: UnitDiffOptions = {}): LawDiffUnit[] {
   const { pairs, onlyFrom, onlyTo, articles } = alignUnits(from, to)
   const toPartner = new Map(pairs.map((p) => [p.to, p.from]))
   // The renumbering THIS comparison established (`renumberingOf`).
@@ -691,11 +720,17 @@ export function diffLawUnits(from: readonly LawUnit[], to: readonly LawUnit[], w
     }
     const m = toPartner.get(r)!
     flushRemovedBefore(m)
-    if (compareKey(m.text) === compareKey(r.text)) {
+    const sameText = compareKey(m.text) === compareKey(r.text)
+    const headingSegments = words.paraHeadings ? headingDiff(m, r) : null
+    if (sameText && !headingSegments) {
       out.push(toUnit('unchanged', m, r, null))
-    } else {
-      out.push(toUnit('changed', m, r, diffTokens(m.text, r.text, words), renumbered.get(r.article ?? '')))
+      continue
     }
+    const moved = renumbered.get(r.article ?? '')
+    const unit = toUnit('changed', m, r, diffTokens(m.text, r.text, words), moved)
+    out.push(headingSegments
+      ? { ...unit, headingSegments, editorial: (sameText || unit.editorial) && isEditorialChange(headingSegments, { renumbered: moved }) }
+      : unit)
   }
   flushRemovedBefore(null)
   return out
@@ -803,7 +838,7 @@ export function diffLawPackage(
   to: readonly LawUnit[],
   { keepAddedLaws = false, keepDroppedLaws = false, beyondCeiling = false }: { keepAddedLaws?: boolean; keepDroppedLaws?: boolean; beyondCeiling?: boolean } = {},
 ): LawPackageDiff {
-  const words: DiffOptions = { beyondCeiling }
+  const words: UnitDiffOptions = { beyondCeiling, paraHeadings: true }
   const map = pairArticles(from, to)
   if (map.size === 0) return { units: diffAtSamePlace(from, to, words), lawsOnlyInTo: [], lawsOnlyInFrom: [], addedLaws: [], droppedLaws: [], unpaired: from.length > 0 && to.length > 0 }
   const pairedFrom = new Set(map.keys())
@@ -821,7 +856,7 @@ export function diffLawPackage(
   const keepFrom = (u: LawUnit) => keepDroppedLaws || u.article === null || pairedFrom.has(u.article) || shownCommencement(u)
   const keepTo = (u: LawUnit) => keepAddedLaws || u.article === null || pairedTo.has(u.article) || shownCommencement(u)
   return {
-    units: pairOtherTexts(pairSameInstruction(diffAtSamePlace(from.filter(keepFrom), to.filter(keepTo), words), words)),
+    units: pairOtherTexts(pairSameInstruction(diffAtSamePlace(from.filter(keepFrom), to.filter(keepTo), words), words), words),
     lawsOnlyInTo: keepAddedLaws ? [] : onlyInTo,
     lawsOnlyInFrom: keepDroppedLaws ? [] : onlyInFrom,
     addedLaws: keepAddedLaws ? onlyInTo : [],
@@ -866,7 +901,7 @@ export function wordContainment(a: readonly string[], b: readonly string[]): num
  * heading) pairs. Measured on the Länder first, then for
  * the Bund.
  */
-export function diffAtSamePlace(from: readonly LawUnit[], to: readonly LawUnit[], words: DiffOptions = {}): LawDiffUnit[] {
+export function diffAtSamePlace(from: readonly LawUnit[], to: readonly LawUnit[], words: UnitDiffOptions = {}): LawDiffUnit[] {
   const first = diffLawUnits(from, to, words)
   const key = (u: LawDiffUnit, address: string) => `${u.articleKey ?? u.fromArticleKey ?? ''}|${address}`
   const removed = new Map<string, LawDiffUnit[]>()
@@ -1116,20 +1151,20 @@ function keepsItsPlace(units: readonly LawDiffUnit[], article: string | null, at
  * Last of all passes, over what no other could read; for a Land behind
  * `joinSplitInstructions`, which puts one instruction against two.
  */
-export function pairOtherTexts(units: readonly LawDiffUnit[]): LawDiffUnit[] {
+export function pairOtherTexts(units: readonly LawDiffUnit[], options: UnitDiffOptions = {}): LawDiffUnit[] {
   const textOf = (u: LawDiffUnit) => (u.change === 'removed' ? u.fromText : u.toText)
   // First by what an instruction puts in, then what is left by its address.
-  const byPutIn = pairAtPlace(units, (u) => (isInstructionId(u.id) ? placePutIn(textOf(u)) ?? exactPlaceOf(textOf(u)) : null))
+  const byPutIn = pairAtPlace(units, (u) => (isInstructionId(u.id) ? placePutIn(textOf(u)) ?? exactPlaceOf(textOf(u)) : null), options)
   return pairAtPlace(byPutIn, (u) => {
     if (isInstructionId(u.id)) return exactPlaceOf(textOf(u))
     const id = u.change === 'removed' ? u.fromId ?? u.id : u.id
     const at = paragraphOrder(id)
     return at !== null && keepsItsPlace(units, u.article, at) ? id : null
-  })
+  }, options)
 }
 
 /** Each dropped and each new unit that are alone at one place, as one unit of two other texts. */
-function pairAtPlace(units: readonly LawDiffUnit[], placeOf: (u: LawDiffUnit) => string | null): LawDiffUnit[] {
+function pairAtPlace(units: readonly LawDiffUnit[], placeOf: (u: LawDiffUnit) => string | null, options: UnitDiffOptions): LawDiffUnit[] {
   const at = new Map<string, { removed: LawDiffUnit[]; inserted: LawDiffUnit[] }>()
   for (const u of units) {
     if (u.change !== 'removed' && u.change !== 'inserted') continue
@@ -1145,13 +1180,18 @@ function pairAtPlace(units: readonly LawDiffUnit[], placeOf: (u: LawDiffUnit) =>
   const gone = new Set(pairs.values())
   return units.filter((u) => !gone.has(u)).map((u) => {
     const r = pairs.get(u)
-    return r ? otherTextAt(r, u) : u
+    return r ? otherTextAt(r, u, options) : u
   })
 }
 
-function otherTextAt(r: LawDiffUnit, i: LawDiffUnit): LawDiffUnit {
+function otherTextAt(r: LawDiffUnit, i: LawDiffUnit, { paraHeadings }: UnitDiffOptions): LawDiffUnit {
+  // Each § heading stands whole like its text, no word of it marked (`headingDiff`).
+  const headings = paraHeadings && !isInstructionId(i.id) && r.heading && i.heading && compareKey(r.heading) !== compareKey(i.heading)
+    ? [{ type: 'removed' as const, text: r.heading }, { type: 'inserted' as const, text: i.heading }]
+    : null
   return {
     ...i,
+    ...(headings ? { headingSegments: headings } : {}),
     fromArticleKey: r.fromArticleKey,
     ...(r.fromArticle ? { fromArticle: r.fromArticle } : {}),
     fromId: r.fromId,
@@ -1166,7 +1206,7 @@ function otherTextAt(r: LawDiffUnit, i: LawDiffUnit): LawDiffUnit {
 
 /** The two changes a unit of two other texts was read from, each without the other's side. */
 export function changesOf(u: LawDiffUnit): { removed: LawDiffUnit; inserted: LawDiffUnit } {
-  const { otherText: _, fromArticle, ...rest } = u
+  const { otherText: _, headingSegments: _headings, fromArticle, ...rest } = u
   return {
     removed: { ...rest, ...(fromArticle ? { fromArticle } : {}), id: u.fromId ?? u.id, articleKey: u.fromArticleKey, heading: null, quotedHeading: null, change: 'removed', toText: null },
     inserted: { ...rest, fromId: null, fromArticleKey: null, change: 'inserted', fromText: null },

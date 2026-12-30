@@ -41,6 +41,11 @@ function pushTo(map: Map<string, string[]>, key: string, value: string): void {
   else map.set(key, [value])
 }
 
+/** The § heading of the earlier text, where the comparison shows that it changed (`LawDiffUnit.headingSegments`); the row prints the later one as the §'s name. */
+export function earlierHeading(u: Pick<LawDiffUnit, 'headingSegments'>): string | null {
+  return u.headingSegments?.filter((s) => s.type !== 'inserted').map((s) => s.text).join(' ') || null
+}
+
 /**
  * A § comparison's units. `comparison`: what names this comparison in a
  * fingerprint (the draft and the pair), before the unit's key and both its
@@ -60,7 +65,8 @@ export function lawUnitIndex(units: readonly LawDiffUnit[], anchor: string, comp
   units.forEach((u, i) => {
     const group = u.article ?? ''
     const foldKey = diffUnitKey(u)
-    const fingerprint = readFingerprint([...comparison, foldKey, u.fromText, u.toText])
+    // The earlier heading only where the row shows it changed, so that no other mark lapses.
+    const fingerprint = readFingerprint([...comparison, foldKey, u.fromText, u.toText, ...(u.headingSegments ? [earlierHeading(u), u.heading] : [])])
     // The units that fold in the sections.
     const changed = lawUnitBadge(u) !== 'unchanged'
     const id = changed ? ids[i]! : null
