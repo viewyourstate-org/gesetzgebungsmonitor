@@ -41,8 +41,10 @@
  * title really does change between Entwurf and Vorlage (Sammelnovellen,
  * renamings). For rows WITH a pointer that costs nothing — those are never
  * checked. For a row without one it means: roughly one in ten prior
- * histories that do exist would not be found by this check. And it sees its
- * own GP only; a draft from the previous period falls through.
+ * histories that do exist would not be found by this check. And it sees the
+ * drafts it is given: the open Vorlagen and the Vorlage's page pass their own
+ * GP's only, the law classification the period before's leftovers too
+ * (`skippedLaws.leftOverDraft`).
  *
  * A DRAFT THAT WENT ITS OWN WAY (10.12.2026). A caller that knows the
  * drafts' chains may pass `skip`: a draft whose own record already links a

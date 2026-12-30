@@ -199,6 +199,27 @@ describe('classifySkippedLaws — unknown', () => {
     expect(classOf(input({ drafts }))[0]).toEqual({ kind: 'unknown', reason: 'preceding-draft' })
   })
 
+  /* 30.12.2026: 353/ME XXVII began on 11.10.2024 and found no Vorlage; its
+   * text came as 1/A of the next Nationalrat, BGBl. I Nr. 151/2024. */
+  describe('where a draft the period before left over began within a year', () => {
+    const title = 'FM-GwG-Anpassungsgesetz'
+    const law = record({ id: 'BGBLA_2024_I_151', nummer: 'BGBl. I Nr. 151/2024', initiativantraege: [1] })
+    const run = (before: SkippedLawsInput['before'], filed = '2024-10-24') =>
+      classOf(input({ records: [law], antraege: [antrag(1, title, filed)], before }))[0]
+    const left = draftSummary({ gp: 'XXVII', inr: 353, title, arrivedAt: '2024-10-11' })
+    const open = { 353: { rvLinks: [], bgblNumber: null } }
+
+    it('says nothing about the law', () => {
+      expect(run({ drafts: [left], chains: open })).toEqual({ kind: 'unknown', reason: 'preceding-draft' })
+    })
+
+    it('but not by a draft that became a law, and not after the year', () => {
+      expect(run({ drafts: [left], chains: { 353: { rvLinks: [], bgblNumber: 'Bundesgesetzblatt I Nr. 90/2024' } } })?.kind).toBe('none')
+      expect(run({ drafts: [left], chains: open }, '2025-10-11')?.kind).toBe('unknown')
+      expect(run({ drafts: [left], chains: open }, '2025-10-12')?.kind).toBe('none')
+    })
+  })
+
   /* 10.12.2026: 561/A against 64/ME, which is 296 d.B. and BGBl. I Nr.
    * 116/2025. The title matched; the draft's own record says it went
    * elsewhere, and the wording check read both texts and found no

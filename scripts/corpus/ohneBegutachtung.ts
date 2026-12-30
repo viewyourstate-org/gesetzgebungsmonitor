@@ -194,21 +194,21 @@ const chains = await pool(unique, CONCURRENCY, async (me) => {
 // 2. The production classification
 // ---------------------------------------------------------------------------
 
-// The period's own drafts by number, for the title check (`wentElsewhere`,
-// 10.12.2026), each with the Kundmachung of the last Vorlage its record
-// links, in whichever period: the Vorlage the station map follows
-// (`stationMap.chainOf`, `rvLinks.at(-1)`), looked up in RIS, which keys a
-// law by its Vorlage (`bgblVorlage.ts`). What the map reads besides (the
-// Vorlage's own link, a successor Antrag, a year this run did not load) is
-// the difference the header names.
+// A period's drafts by number, for the title check (`wentElsewhere`,
+// 10.12.2026; for the period before, `leftOverDraft`), each with the
+// Kundmachung of the last Vorlage its record links, in whichever period: the
+// Vorlage the station map follows (`stationMap.chainOf`, `rvLinks.at(-1)`),
+// looked up in RIS, which keys a law by its Vorlage (`bgblVorlage.ts`); else
+// of the Antrag that carried it. What the map reads besides (the Vorlage's own
+// link, a year this run did not load) is the difference the header names.
 const lawOfVorlage = new Map(records.flatMap((r) => r.regierungsvorlagen.map((inr) => [`${r.gp}/${inr}`, r.nummer] as const)))
-const draftChains = Object.fromEntries(unique.flatMap((m, i) => {
-  if (m.gp !== gp) return []
+const chainsOfPeriod = (period: string) => Object.fromEntries(unique.flatMap((m, i) => {
+  if (m.gp !== period) return []
   const rvLinks = chains[i]!.rvLinks
   const last = rvLinks.at(-1)
-  return [[m.inr, { rvLinks, bgblNumber: last ? lawOfVorlage.get(`${last.gp}/${last.inr}`) ?? null : null }]]
+  return [[m.inr, { rvLinks, bgblNumber: (last ? lawOfVorlage.get(`${last.gp}/${last.inr}`) : ANTRAG_PATHS[period]?.[m.inr]?.motion.bgblNumber) ?? null }]]
 }))
-const firstPass = classifySkippedLaws({ gp, records, chains, motionPaths: ANTRAG_PATHS, antragPartial: ANTRAG_PARTIAL, vorlagen, antraege, drafts, draftChains, antragWording: ANTRAG_WORDING, ausschussantraege })
+const firstPass = classifySkippedLaws({ gp, records, chains, motionPaths: ANTRAG_PATHS, antragPartial: ANTRAG_PARTIAL, vorlagen, antraege, drafts, ...(prev ? { before: { drafts: draftsBefore, chains: chainsOfPeriod(prev) } } : {}), draftChains: chainsOfPeriod(gp), antragWording: ANTRAG_WORDING, ausschussantraege })
 
 // The committee check (10.11.2026): every `none` against its carrying item's
 // Verlauf, as the endpoint does it (`refineByCommittee`).

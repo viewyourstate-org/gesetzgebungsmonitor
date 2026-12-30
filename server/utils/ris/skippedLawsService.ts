@@ -21,7 +21,7 @@
  * Either way the answer is incomplete and stays in the cache for minutes,
  * not hours (`keepIncompleteFor`).
  */
-import type { CommitteeConsultation, FederalLawsOfPeriod, FederalLawsGap } from '#shared/types'
+import type { CommitteeConsultation, DraftSummary, FederalLawsOfPeriod, FederalLawsGap } from '#shared/types'
 import { ANTRAG_PARTIAL, ANTRAG_PATHS } from '#shared/utils/antragPathTable'
 import { ANTRAG_WORDING } from '#shared/utils/antragWording'
 import { getRoutePaths } from '../parliament/routePathsService'
@@ -73,7 +73,7 @@ const COMMITTEE_CONCURRENCY = 4
 
 /** The chains of a period, or why there are none: still building (`pending`) or failed. */
 async function chainsOf(gp: string): Promise<
-  | { ok: true; chains: Awaited<ReturnType<typeof getStationMapForGp>>; complete: boolean }
+  | { ok: true; chains: Awaited<ReturnType<typeof getStationMapForGp>>; drafts: DraftSummary[]; complete: boolean }
   | { ok: false; pending: boolean }
 > {
   const [map, drafts] = await Promise.all([
@@ -85,7 +85,7 @@ async function chainsOf(gp: string): Promise<
   const chains = map.value
   // A draft without a chain is a record that could not be read — and could
   // be the very draft behind a law (`stationMap.chainOf`).
-  return { ok: true, chains, complete: drafts.every((d) => chains[d.inr] !== undefined) }
+  return { ok: true, chains, drafts, complete: drafts.every((d) => chains[d.inr] !== undefined) }
 }
 
 function unavailable(gp: string, gap: FederalLawsGap, complete: boolean): Gathered<FederalLawsOfPeriod> {
@@ -214,6 +214,7 @@ const buildSkippedLaws = defineCachedFunction(
       vorlagen,
       antraege,
       drafts,
+      ...(before?.ok ? { before: { drafts: before.drafts, chains: before.chains } } : {}),
       draftChains: own.chains,
       antragWording: ANTRAG_WORDING,
       ausschussantraege,

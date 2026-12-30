@@ -31,7 +31,7 @@
  *    Antrag in which a part of a consulted draft's text stands
  *    (`ANTRAG_PARTIAL`, below the table's „belegt" step), a
  *    plausible preceding draft by title (`findPrecedingDraft`, the open
- *    Vorlagen' check), a check that could not run (a list unread, an item
+ *    Vorlagen' check, and the period before's: `leftOverDraft`), a check that could not run (a list unread, an item
  *    Parliament's list does not hold), a committee's motion whose „Bezug
  *    zu" parent was consulted (`related-consulted`), or no carrying item at
  *    all. Says nothing, counts nowhere.
@@ -45,7 +45,7 @@
  * WHAT IT CANNOT: a draft whose title changed beyond the threshold and whose
  * text took a route the stage records do not link (roughly one in ten such
  * histories, the calibration in `precedingDraft.ts`), or a draft of the
- * period before that the title check does not see. Neither the title nor the
+ * period before that began more than a year earlier (`leftOverDraft`). Neither the title nor the
  * wording gives a safe join for a draft rewritten before its Vorlage: of the
  * 64 laws through an unlinked Vorlage in GP XXVII and XXVIII none carries a
  * draft and three hold a part of one (04.12.2026).
@@ -57,6 +57,7 @@ import { GP_STARTS, gpEndedOn, periodAgainstSource } from '../../../shared/utils
 import { findPrecedingDraft } from '../parliament/precedingDraft'
 import type { BgblRecord } from './bgblJoin'
 import { committeeMotionsOfRecord } from './bgblVorlage'
+import { daysBetween } from './titleSimilarity'
 
 /**
  * The first day the authentic Bundesgesetzblatt in RIS (`BgblAuth`) holds.
@@ -166,6 +167,12 @@ export interface SkippedLawsInput {
   antraege: readonly ParliamentItem[] | null
   /** List 81 of `gp`; null where unread. */
   drafts: readonly DraftSummary[] | null
+  /**
+   * List 81 of the period before, with its drafts' chains, for the title
+   * check (`leftOverDraft`, 30.12.2026). Optional: absent means there is no
+   * such period, or the caller did not look.
+   */
+  before?: { drafts: readonly DraftSummary[]; chains: Readonly<Record<number, DraftChainLinks | undefined>> }
   /**
    * The chains of `drafts`, by draft number (10.12.2026): what each draft's
    * own record says it became. For an Initiativantrag, a draft whose chain
@@ -293,7 +300,34 @@ function precedingDraftOf(item: { title: string; date: string | null }, input: S
   const skip = antrag !== null && chains
     ? (d: DraftSummary) => d.gp === input.gp && wentElsewhere(chains[d.inr], input.gp, vorlagen, lawNumber) && wordingClears(wording, antrag, d.inr)
     : undefined
-  return findPrecedingDraft(item, input.drafts ?? [], skip)
+  return findPrecedingDraft(item, input.drafts ?? [], skip) ?? leftOverDraft(item, input.before)
+}
+
+/** How long before an item's Einlangen a draft of the period before may have begun to stand behind it (`leftOverDraft`). */
+const LEFT_OVER_DAYS = 365
+
+/**
+ * A draft the period before left without a law, taken up again under a like
+ * title within a year (30.12.2026). The Anträge and Vorlagen of a new
+ * Nationalrat's first months are often its predecessor's last drafts: 353/ME
+ * XXVII of October 2024 came as 1/A two weeks later and holds 87 % of its
+ * text, and the law (BGBl. I Nr. 151/2024) read „ohne Begutachtung"; so did
+ * 5/2025, 157/2024 and 159/2024, and BGBl. I Nr. 11/2020 a period earlier.
+ *
+ * WITHOUT THE YEAR the check silences by generic titles: „Einkommensteuergesetz,
+ * Änderung" finds a draft in every period. Over GP XXVI–XXVIII it then moves
+ * 44 laws, most of them against a draft years older on other content; with it
+ * nine, six of them the same law again and three on the title alone (161/A
+ * XXVII, 14/A and 16/A XXVI). A draft that reached the Bundesgesetzblatt is no
+ * candidate: its record says where it went.
+ */
+function leftOverDraft(item: { title: string; date: string | null }, before: SkippedLawsInput['before']): DraftSummary | null {
+  const filed = (item.date ?? '').slice(0, 10)
+  if (!before || !filed) return null
+  return findPrecedingDraft(item, before.drafts, (d) => {
+    const began = (d.arrivedAt ?? '').slice(0, 10)
+    return !began || daysBetween(began, filed) > LEFT_OVER_DAYS || Boolean(before.chains[d.inr]?.bgblNumber)
+  })
 }
 
 /** Is this record a federal law of period `gp`? The corpus, before anything is classified. */
@@ -401,7 +435,7 @@ function relatedReason(bua: AusschussantragItem, input: SkippedLawsInput, idx: C
     const own = rel.gp === input.gp ? (rel.ityp === 'I' ? maps.vorlagen : maps.antraege)?.get(rel.inr) ?? null : null
     if (!own || !input.drafts) return 'unchecked'
     // The title alone, as for every committee's motion (`precedingDraftOf`).
-    if (findPrecedingDraft(own, input.drafts) !== null) return 'preceding-draft'
+    if ((findPrecedingDraft(own, input.drafts) ?? leftOverDraft(own, input.before)) !== null) return 'preceding-draft'
   }
   return null
 }
@@ -422,7 +456,7 @@ function classifyAusschussantrag(r: BgblRecord, bua: AusschussantragItem, input:
   // A part of a consulted draft's text in the motion: neither (04.12.2026).
   if ((input.ausschussPartial?.[input.gp] ?? []).includes(bua.inr)) return { kind: 'unknown', reason: 'partial-text', ...carrying }
   if (!input.drafts) return { kind: 'unknown', reason: 'unchecked', ...carrying }
-  if (findPrecedingDraft(bua, input.drafts) !== null) return { kind: 'unknown', reason: 'preceding-draft', ...carrying }
+  if ((findPrecedingDraft(bua, input.drafts) ?? leftOverDraft(bua, input.before)) !== null) return { kind: 'unknown', reason: 'preceding-draft', ...carrying }
   return { kind: 'none', ...carrying }
 }
 
