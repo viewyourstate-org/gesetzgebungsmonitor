@@ -73,6 +73,17 @@ describe('resolveBoundaries', () => {
 
   // One annex prints the draft's Artikel 3 and 4 the other way round. No rule
   // inside the annex can see that; the title can.
+  // RIS 10F438E3: the draft amends the „Energie-Control-Gesetz", its annex heads it „E-Control-Gesetz".
+  it('gives the one heading left over to the one law left over, in its place and where the names agree in part', () => {
+    const two = draft({ n: 'I', title: 'Änderung des Preisgesetzes 1992' }, { n: 'II', title: 'Änderung des Energie-Control-Gesetzes' })
+    const open = (...lines: string[]) => [...resolveBoundaries(cands(...lines), two).accepted.values()].map((a) => a.numeral)
+    expect(open('Änderung des Preisgesetzes 1992', 'Änderung des E-Control-Gesetzes')).toEqual(['I', 'II'])
+    // Another name, another place, or a second heading left over: refused as before.
+    expect(open('Änderung des Preisgesetzes 1992', 'Änderung der Beteiligungsverhältnisse')).toEqual([])
+    expect(open('Änderung des E-Control-Gesetzes', 'Änderung des Preisgesetzes 1992')).not.toContain('II')
+    expect(open('Änderung des Preisgesetzes 1992', 'Änderung des E-Control-Gesetzes', 'Änderung der Beteiligungsverhältnisse')).toEqual([])
+  })
+
   it('follows the title when the number points at the wrong law', () => {
     const swapped = cands('Artikel 2 Änderung des Bankwesengesetzes', 'Artikel 3 Änderung des GmbH-Gesetzes')
     const { accepted } = resolveBoundaries(swapped, pkg)

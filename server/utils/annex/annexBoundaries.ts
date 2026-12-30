@@ -34,7 +34,7 @@
  */
 import { normalizeText } from '../lawtext/normalize'
 import type { DraftArticle } from '../lawtext/draftArticles'
-import { lawNameScore } from '../lawtext/lawNames'
+import { lawNameScore, namesCompatible } from '../lawtext/lawNames'
 import { pickClearWinner } from '../text/clearWinner'
 
 /**
@@ -187,6 +187,19 @@ export function resolveBoundaries(candidates: readonly BoundaryCandidate[], arti
       continue
     }
     furthest = Math.max(furthest, article.index)
+  }
+
+  // One law without a heading and one „Änderung des …" that names none of the
+  // draft's: „Änderung des E-Control-Gesetzes" over what the draft calls the
+  // Energie-Control-Gesetz (RIS 10F438E3), and the annex was refused for
+  // skipping it. The heading is that law's where it stands in the law's place
+  // among the others and the two names share a part of a word.
+  const unopened = amending.filter((a) => !opened.has(a.index))
+  const unanswered = candidates.flatMap((c, i) => (c.numeral === null && c.title !== null && LAW_TITLE_RE.test(c.title) && bestByTitle(c.title, articles) === null ? [i] : []))
+  if (accepted.size > 0 && unopened.length === 1 && unanswered.length === 1) {
+    const [law] = unopened as [DraftArticle]
+    const [at] = unanswered as [number]
+    if (namesCompatible(candidates[at]!.title!, law.title ?? '') && [...accepted].every(([i, a]) => (i < at) === (a.index < law.index))) accepted.set(at, law)
   }
 
   if (accepted.size > 0) {
