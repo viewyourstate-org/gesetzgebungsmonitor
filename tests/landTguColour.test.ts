@@ -338,6 +338,12 @@ describe('headings that stand over the next §', () => {
     expect(b).toMatchObject({ number: '3', division: { old: 'Vertrauenswürdigkeit' } })
   })
 
+  it('opens a § on „§ 44 a", the letter set apart from the number (Steiermark 17-353c38f3)', () => {
+    const [a, b] = read(line(CENTRE, 640, '§ 44'), ...body(625), centred(560, '§ 44 a'), centred(548, 'Übergangsbestimmung'), ...body(530))
+    expect(a!.neu.join(' ')).toMatch(/entscheiden,$/)
+    expect(b).toMatchObject({ number: '44a', neu: expect.arrayContaining(['Übergangsbestimmung']) })
+  })
+
   it('knows a heading over the next § that is too wide for the centre’s indent (Steiermark 94033248, Ortsbildgesetz)', () => {
     const wide = 'II. Stadt- und Ortsbildsachverständige und Ortsbildkommission'
     const [a, b] = read(line(CENTRE, 640, '§ 10a'), ...body(625), centred(560, wide), centred(548, '§ 11'), ...body(536))

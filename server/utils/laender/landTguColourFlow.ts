@@ -39,8 +39,14 @@ import { CENTRED_INDENT, HEADING_OFFSET, headedLines, isTitleLine, joinLines, tg
 import type { ColourLine } from './landTguColourLines'
 import type { LawDiffSegment } from '../../../shared/types'
 
-/** „§ 4", „§ 22*)" — a heading with Vorarlberg's footnote mark. */
-export const PARA_RE = /^§\s*(\d+[a-z]*)\.?(?:\s*\*\))?$/
+/**
+ * „§ 4", „§ 22*)" — a heading with Vorarlberg's footnote mark — and „§ 28 a",
+ * as three laws of Steiermark print the letter (30.12.2026): not known for a
+ * heading, the § was the end of the § above it, and that § fell with it.
+ */
+export const PARA_RE = /^§\s*(\d+(?:[a-z]*|\s+[a-z]))\.?(?:\s*\*\))?$/
+/** The number a § heading names, „28a"; undefined where the line is none. */
+const paraNumber = (line: string): string | undefined => PARA_RE.exec(line)?.[1]!.replace(/\s+/g, '')
 /** „§§ 1 bis 3 unverändert.", „§ 6 unverändert.", „Art. II unverändert.", „[§§ 6 bis 13 unverändert]" — what the document leaves out. */
 const ELIDED_RE = /^\[?(?:§§?|Art(?:ikel|\.)?)\s[^.\]]{0,60}?\bunverändert\.?\]?$/
 /** „4. Abschnitt", „II. Teil", „I. HAUPTSTÜCK": a division's designation, without anchors (`landTguColour.ts` reads what opens a law's text by it too). */
@@ -216,7 +222,7 @@ export function colourFlow(pages: readonly FlowPage[], laws: readonly string[]):
       if (open) open.bad = true
       for (const heading of page.headings) {
         close()
-        open = { law, article, number: PARA_RE.exec(heading)![1]!, from: null, side: 'both', old: [], neu: [], marked: false, bad: true, foreign: false, titled: { old: 0, neu: 0, done: true }, marks: null }
+        open = { law, article, number: paraNumber(heading)!, from: null, side: 'both', old: [], neu: [], marked: false, bad: true, foreign: false, titled: { old: 0, neu: 0, done: true }, marks: null }
       }
       continue
     }
@@ -262,7 +268,7 @@ export function colourFlow(pages: readonly FlowPage[], laws: readonly string[]):
         }
         // A renumbered heading reads „§ 72 74" whole — 72 struck, 74
         // underlined (Tirol 723/2026) — so the two readings are asked as well.
-        const para = centred ? PARA_RE.exec(raw) ?? (line.marked ? PARA_RE.exec(line.old) ?? PARA_RE.exec(line.neu) : null) : null
+        const para = centred ? paraNumber(raw) ?? (line.marked ? paraNumber(line.old) ?? paraNumber(line.neu) : undefined) : undefined
         // The contents end at the law's first § heading, „§ 1" alone on its line, centred — or at the next Artikel
         // of a package, where the law whose contents these were has no § of its own: its §§ are another law's.
         if (contents && !para && !(centred && FLOW_ARTICLE_RE.test(raw))) continue
@@ -270,13 +276,13 @@ export function colourFlow(pages: readonly FlowPage[], laws: readonly string[]):
         if (para) {
           middle = (line.x0 + line.x1) / 2
           close(middle)
-          let number = para[1]!
+          let number = para
           let side: Open['side'] = 'both'
           let bad = line.unsure
           let from: string | null = null
           if (line.marked) {
-            const o = PARA_RE.exec(line.old)?.[1]
-            const nu = PARA_RE.exec(line.neu)?.[1]
+            const o = paraNumber(line.old)
+            const nu = paraNumber(line.neu)
             if (o && nu && o !== nu) {
               // „§ 72 74": the § in force as § 72 is § 74 now
               number = nu
