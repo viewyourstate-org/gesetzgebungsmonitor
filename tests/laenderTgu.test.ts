@@ -420,6 +420,12 @@ describe('tguUnits and joinLines', () => {
   it('keeps the space before „und" after a hyphen', () => {
     expect(joinLines(['Kinder-', 'und Jugendhilfe'])).toBe('Kinder- und Jugendhilfe')
   })
+
+  it('sets the punctuation that opens a line at the word above it: „vorzulegen" struck, „zu | übermitteln" new, then the full stop (Steiermark 94033248, 30.12.2026)', () => {
+    const old = joinLines(['Jeder Bescheid ist der Landesregierung unverzüglich vorzulegen', '. (5) Die Frist beginnt neu'])
+    expect(old).toBe('Jeder Bescheid ist der Landesregierung unverzüglich vorzulegen. (5) Die Frist beginnt neu')
+    expect([joinLines(['(1) bis (6)', '...']), joinLines(['im Maßstab 1', ': 500']), joinLines(['(Schutzgebiet', ') und'])]).toEqual(['(1) bis (6) ...', 'im Maßstab 1 : 500', '(Schutzgebiet) und'])
+  })
 })
 
 describe('strikesOmitted — an omission of the new side is no deletion (29.12.2026)', () => {

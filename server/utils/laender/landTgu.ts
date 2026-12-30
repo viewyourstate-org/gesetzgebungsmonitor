@@ -28,7 +28,7 @@ import type { LawUnit } from '../lawtext/lawUnits'
 import type { DraftArticle } from '../lawtext/draftArticles'
 import { articleNumberKey, romanOf } from '../text/designation'
 import type { LawDiffSegment, LawDiffUnit } from '../../../shared/types'
-import { lineSegments, withOwnMarks } from './landTguMarks'
+import { lineSegments, runsOn, withOwnMarks } from './landTguMarks'
 
 /** One text run of a page, upright, in PDF user space (y upwards). */
 export interface TguItem {
@@ -705,18 +705,10 @@ export function mergeParagraphs(paragraphs: readonly TguParagraph[]): TguParagra
   return [...byKey.values()]
 }
 
-/**
- * Lines into running text. A line ending in a hyphen continues the word on
- * the next — „Gemeinde-" „Bezügegesetzes" — unless the next one starts a word
- * of its own: „Kinder-" „und Jugendhilfe".
- */
+/** Lines into running text, with a space between two of them unless the lower one runs on in the upper one's last word (`runsOn`). */
 export function joinLines(lines: readonly string[]): string {
   let out = ''
-  for (const line of lines) {
-    if (!out) out = line
-    else if (/\p{L}-$/u.test(out) && !/^(?:und|oder|bzw\.|sowie)\b/.test(line)) out += line
-    else out += ` ${line}`
-  }
+  for (const line of lines) out += !out || runsOn(out, line) ? line : ` ${line}`
   return out.trim()
 }
 

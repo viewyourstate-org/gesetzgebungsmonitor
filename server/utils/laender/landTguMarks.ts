@@ -102,8 +102,18 @@ export function lineSegments(chars: readonly MarkedChar[], old: string, neu: str
 
 interface Token { type: LawDiffSegment['type']; text: string }
 
-/** A line that continues the word above it, as `joinLines` reads one. */
-const continues = (before: string | undefined, next: string | undefined) => !!before && /\p{L}-$/u.test(before) && !!next && !/^(?:und|oder|bzw\.|sowie)\b/.test(next)
+/**
+ * Whether a line runs on in the word above it (`joinLines`). A word broken at
+ * the line's end does — „Gemeinde-" „Bezügegesetzes" — unless the next line
+ * starts a word of its own: „Kinder-" „und Jugendhilfe". So does the
+ * punctuation of a side whose words before it stand on the line above
+ * (30.12.2026): the document strikes „vorzulegen" and sets „zu
+ * übermitteln." after it, across the line's end, and the text in force
+ * begins the lower line with the full stop alone — „vorzulegen .". Not the
+ * „..." of an omission, nor the colon of „1 : 500".
+ */
+export const runsOn = (before: string, next: string) => (/\p{L}-$/u.test(before) && !/^(?:und|oder|bzw\.|sowie)\b/.test(next)) || /^(?:[.,;)](?!\.)|:(?!\s*\d))/.test(next)
+const continues = (before: string | undefined, next: string | undefined) => !!before && !!next && runsOn(before, next)
 
 /**
  * A §'s marked lines as one run of words, joined as `joinLines` joins its
@@ -128,12 +138,21 @@ function joined(lines: readonly (readonly LawDiffSegment[])[]): Token[] | null {
     }
     // Both sides break the same equal word, or one side a word only it holds.
     const same = joinOld && joinNeu && lastOld === lastNeu && firstOld === firstNeu && out[lastOld]!.type === 'equal' && next[firstOld]!.type === 'equal'
-    const oneSide = joinOld !== joinNeu && (joinOld
-      ? out[lastOld]!.type === 'removed' && next[firstOld]!.type === 'removed' && lastOld === out.length - 1 && firstOld === 0
-      : out[lastNeu]!.type === 'inserted' && next[firstNeu]!.type === 'inserted' && lastNeu === out.length - 1 && firstNeu === 0)
-    if (!(same && lastOld === out.length - 1 && firstOld === 0) && !oneSide) return null
-    out[out.length - 1]!.text += next[0]!.text
-    out.push(...next.slice(1))
+    if (same) {
+      if (lastOld !== out.length - 1 || firstOld !== 0) return null
+      out[lastOld]!.text += next.shift()!.text
+    } else {
+      // What the other side holds between the two stays where it is: struck „vorzulegen", new „zu | übermitteln.", struck „.".
+      for (const [side, joins, last, first] of [['removed', joinOld, lastOld, firstOld], ['inserted', joinNeu, lastNeu, firstNeu]] as const) {
+        if (!joins) continue
+        if (out[last]!.type !== side || next[first]!.type !== side) return null
+        out[last]!.text += next[first]!.text
+      }
+      const gone = new Set([joinOld ? next[firstOld] : null, joinNeu ? next[firstNeu] : null])
+      out.push(...next.filter((t) => !gone.has(t)))
+      continue
+    }
+    out.push(...next)
   }
   // Each word in the page's words (`displayTokens`); one that is not one word there is not traced.
   const shown = out.map((t) => ({ ...t, words: displayTokens(t.text) }))

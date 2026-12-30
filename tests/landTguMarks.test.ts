@@ -52,6 +52,19 @@ describe('ownSegments', () => {
     ])
   })
 
+  it('joins one side’s word across the line’s end past what the other side holds there, as joinLines does', () => {
+    const lines = [
+      [{ type: 'equal' as const, text: 'Er ist' }, { type: 'removed' as const, text: 'vorzulegen' }, { type: 'inserted' as const, text: 'zu' }],
+      [{ type: 'removed' as const, text: '.' }, { type: 'inserted' as const, text: 'übermitteln.' }, { type: 'equal' as const, text: '(5) Neu.' }],
+    ]
+    expect(ownSegments(lines, 'Er ist vorzulegen. (5) Neu.', 'Er ist zu übermitteln. (5) Neu.')).toEqual([
+      { type: 'equal', text: 'Er ist' },
+      { type: 'removed', text: 'vorzulegen.' },
+      { type: 'inserted', text: 'zu übermitteln.' },
+      { type: 'equal', text: '(5) Neu.' },
+    ])
+  })
+
   it('is null where the marks do not say the compared texts word for word', () => {
     expect(ownSegments([heading, body], '(1) Die alte Regel.', '(1) Die andere Regel.')).toBeNull()
   })
