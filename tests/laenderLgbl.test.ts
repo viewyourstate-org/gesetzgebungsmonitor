@@ -201,6 +201,23 @@ describe('matchLgbl — the rule', () => {
     })
   })
 
+  it('gives a draft no Landesgesetzblatt the Land itself names at another', () => {
+    const verordnung = (o: Partial<LandConsultation>) => draft({ land: 'bgld', kind: 'verordnung', startedAt: null, ...o })
+    const of2024 = verordnung({ id: 'bgld-2024', deadline: '2024-06-05', title: 'Entwurf einer Verordnung, mit der die Bemessungsgrundlage für die Berechnung der Windkraft- und Photovoltaikabgabe festgelegt wird' })
+    const of2025 = verordnung({
+      id: 'bgld-2025', deadline: '2025-07-04',
+      title: 'Entwurf einer Verordnung, mit der die Verordnung, mit der die Bemessungsgrundlage für die Berechnung der Windkraft- und Photovoltaikabgabe festgelegt wird, geändert wird',
+      stage: { station: 'bgbl', label: 'Kundgemacht', detail: 'LGBl. Nr. 76/2025', date: '2025-10-10', url: null },
+    })
+    const amendment = lgbl({
+      nr: 'LGBl. Nr. 76/2025', typ: 'Verordnung', datum: '2025-10-10',
+      titel: 'Verordnung der Burgenländischen Landesregierung vom 7. Oktober 2025, mit der die Verordnung, mit der die Bemessungsgrundlage für die Berechnung der Windkraft- und Photovoltaikabgabe festgelegt wird, geändert wird',
+    })
+    expect(match([of2024, of2025], [amendment]).get('bgld-2024')).toEqual({ state: 'nicht-gefunden' })
+    // Where the Land names none, the find stands.
+    expect(match([of2024, { ...of2025, stage: undefined }], [amendment]).get('bgld-2024')).toMatchObject({ stage: { detail: 'LGBl. Nr. 76/2025' } })
+  })
+
   it('takes no law the Landtag passed before the draft’s Begutachtung ended', () => {
     // Steiermark, measured 04.12.2026: LGBl. Nr. 53/2026 was passed four days
     // after its draft's Begutachtung opened; 116/2025 16 days before it closed.

@@ -28,6 +28,11 @@
  * - A draft „für das Jahr 2017" is carried out by the Landesgesetzblatt of
  *   that year, never by the next one's (30.12.2026, `draftYear`): the same
  *   Verordnung comes every year, and years are no distinctive words.
+ * - A Landesgesetzblatt the Land itself names at a draft is no other
+ *   draft's (30.12.2026). Burgenland writes the number at both drafts of a
+ *   second round (four numbers), so one it names at a later draft alone
+ *   says the earlier one did not become it: the Verordnung on the
+ *   Photovoltaikabgabe of 2024 took its amendment's of 2025.
  * - Where the Land says so little that a wrong find cannot be told
  *   (Oberösterreich's Verordnungen, 26.12.2026), one Landesgesetzblatt
  *   carries out one draft (`ONE_DRAFT_PER_LGBL`).
@@ -377,11 +382,12 @@ export function matchLgbl(
   const index: IndexedEntry[] = lgbl.map((entry) => ({ entry, words: lgblWords(entry.titel), years: titleYears(entry.titel), decidedAt: lawDecidedAt(entry) }))
   const risSince = lgbl.reduce((min, e) => (e.datum < min ? e.datum : min), lgbl[0]!.datum)
 
+  const recorded = drafts.flatMap((d) => (d.stage && d.stage !== 'unknown' && d.stage.station === 'bgbl' && d.stage.detail ? [d.stage.detail] : []))
   const searched: Searched[] = []
   for (const draft of drafts) {
     const ref = lgblSearchDay(draft, today)
     if (!ref) continue
-    const taken = new Set<string>()
+    const taken = new Set(recorded)
     searched.push({ draft, ref, claim: bestFor(draft, index, ref, taken), taken })
   }
   settleDoubleClaims(searched.filter((s) => oneDraftPerLgbl(s.draft)), index)
