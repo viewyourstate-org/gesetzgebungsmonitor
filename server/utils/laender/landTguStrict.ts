@@ -137,6 +137,7 @@ import { segmentUnits, type LawUnit, type TextBlock } from '../lawtext/lawUnits'
 import { normalizeText } from '../lawtext/normalize'
 import { designationKey } from '../annex/annexText'
 import { draftUnits, type DraftUnit } from '../annex/annexDraft'
+import { withoutHeadingOfRepealed } from '../kons/novao'
 import { RUNS_ON_RE } from './landTgu'
 
 const JOINERS = 'und|oder|bzw|sowie|beziehungsweise'
@@ -1190,7 +1191,7 @@ function subjectUnits(before: string, context: (at: number) => AddressPart[] = (
  * Absätze, not the §.
  */
 function repealedOf(raw: string): AddressUnit[] {
-  const line = withoutResidue(raw).replace(QUOTE_RE, ' „“ ')
+  const line = withoutHeadingOfRepealed(withoutResidue(raw).replace(QUOTE_RE, ' „“ '))
   const verbs = [...line.matchAll(ANY_VERB_RE)]
   return verbs.flatMap((v, i) => (new RegExp(`^(?:${REMOVING})$`).test(v[0]) ? unitsOf(line, verbs, i) : [])).filter((u) => u.ids.length)
 }

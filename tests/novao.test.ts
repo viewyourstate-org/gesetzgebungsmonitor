@@ -241,6 +241,16 @@ describe('parseInstruction', () => {
     expect(op('5. Die § 9 betreffende Zeile samt Überschrift und Eintrag zu § 10 im Inhaltsverzeichnis entfällt.')).toMatchObject({ kind: 'toc' })
   })
 
+  it('reads a § repealed beside the heading that stands before it (30.12.2026)', () => {
+    const paras = (line: string) => parseInstruction(line).ops.map((o) => (o.kind === 'delete' ? [o.target.para, ...o.target.siblings] : o.kind))
+    expect(paras('1. Die Überschrift vor § 288 und § 288 entfallen.')).toEqual([['§ 288']])
+    expect(paras('20. Die Überschrift vor §197 und die §§197 und 198 entfallen.')).toEqual([['§ 197', '198']])
+    expect(paras('49. Die Überschrift vor § 311 sowie die §§ 311 und 311a entfallen.')).toEqual([['§ 311', '311a']])
+    // Headings alone, and a heading before another § than the one that goes.
+    expect(parseInstruction('7. Die Überschriften vor § 53 und jene nach § 73 entfallen.').ops).toHaveLength(0)
+    expect(parseInstruction('3. Die Überschrift vor § 5 und § 7 entfallen.').ops).toHaveLength(0)
+  })
+
   it('refuses with a reason instead of guessing', () => {
     const parsed = parseInstruction('In § 5 Abs. 4 wird nach "§ 2 Abs. 1" ein Leerzeichen entfernt.')
     expect(parsed.ops).toHaveLength(0)

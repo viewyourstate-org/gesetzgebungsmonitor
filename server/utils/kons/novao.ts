@@ -82,9 +82,26 @@ function withoutTocEntry(t: string): string {
     .join('"')
 }
 
-/** A line as the grammar reads it: `normalizeText`, one spelling of the designators (`spellDesignators`), a § without the table's entry that goes with it (`withoutTocEntry`), and a mark with a word as one operand (`joinMarkAndWord`). */
+/**
+ * „Die Überschrift vor § 288 und § 288 entfallen.", „Die Überschrift vor
+ * § 311 sowie die §§ 311 und 311a entfallen.": the BAO's heading stands
+ * before its §, and the line names both (30.12.2026). It repeals the § with
+ * its heading, as „samt Überschrift" does; read as written it was a heading
+ * and no whole unit, and § 288 was repealed by nobody. Only where the § the
+ * heading stands before is the first one that follows: „Die Überschriften
+ * vor § 53 und jene nach § 73 entfallen" strikes headings alone.
+ *
+ * Exported for the word-for-word check, which reads the line itself
+ * (`laender/landTguStrict.ts`).
+ */
+const HEADING_OF_REPEALED_RE = /(?<![\p{L}])Die\s+Überschrift\s+(?:vor|zu)\s+§\s*(\d+[a-z]*)\s+(?:und|sowie)\s+(?=(?:die\s+)?§§?\s*\1(?![\p{L}\d])[^"„“;:]*\sentfallen(?![\p{L}]))/gu
+export function withoutHeadingOfRepealed(line: string): string {
+  return line.replace(HEADING_OF_REPEALED_RE, '')
+}
+
+/** A line as the grammar reads it: `normalizeText`, one spelling of the designators (`spellDesignators`), a § without the table's entry and the heading that go with it (`withoutTocEntry`, `withoutHeadingOfRepealed`), and a mark with a word as one operand (`joinMarkAndWord`). */
 function readText(raw: string): string {
-  return joinMarkAndWord(withoutTocEntry(spellDesignators(normalizeText(raw))))
+  return joinMarkAndWord(withoutHeadingOfRepealed(withoutTocEntry(spellDesignators(normalizeText(raw)))))
 }
 
 // ---------------------------------------------------------------------------
