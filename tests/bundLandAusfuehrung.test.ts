@@ -50,6 +50,15 @@ describe('Grundsatzgesetz: a sentence (medium)', () => {
     expect(a?.act).toEqual({ name: 'Anstellungserfordernisse-Grundsatzgesetz', bgbl: { number: 44, year: 2025 }, partial: false })
   })
 
+  it('names no act the text says another law of the Land carries out (ooe-2024-16085)', () => {
+    const elsewhere = 'Mit dem Vereinbarungsumsetzungsgesetz 2024, BGBl. I Nr. 191/2023, wurde dies geändert. Die grundsatzgesetzlichen Bestimmungen des Bundesgesetzes über Krankenanstalten und Kuranstalten (KAKuG) werden im Oö. Krankenanstaltengesetz 1997 ausgeführt.'
+    const own = ' Mit diesem Entwurf sollen die grundsatzgesetzlichen Bestimmungen des Gesundheits-Zielsteuerungs-Gesetzes (G-ZG) sowie die sich ergebenden Änderungen umgesetzt werden.'
+    const draft = (law: string) => pdf(`Landesgesetz, mit dem das ${law} geändert wird`)
+    expect(readAusfuehrung([draft('Oö. Gesundheitsfonds-Gesetz 2013'), erl(elsewhere)])).toEqual([])
+    expect(readAusfuehrung([draft('Oö. Gesundheitsfonds-Gesetz 2013'), erl(elsewhere + own)])[0]?.act).toEqual({ name: null, bgbl: null, partial: false })
+    expect(readAusfuehrung([draft('Oö. Krankenanstalten- gesetz 1997'), erl(elsewhere)])[0]?.act.name).toBe('Krankenanstalten- und Kuranstaltengesetz')
+  })
+
   it('takes the citation before the name where the sentence leads with it (ktn-23057)', () => {
     const [a] = readAusfuehrung([erl('Im Zuge der mit BGBl. I Nr. 2/2026 bewirkten Novelle des Schulorganisationsgesetzes wurden unter anderem die grundsatzgesetzlichen Rahmenbedingungen für die Durchführung der Deutschförderklassen geändert.')])
     expect(a?.act).toMatchObject({ name: 'Schulorganisationsgesetz', bgbl: { number: 2, year: 2026 } })

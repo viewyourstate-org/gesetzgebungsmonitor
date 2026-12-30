@@ -224,6 +224,26 @@ export function carriesOutInSentence(s: string): boolean {
   return !NORM_QUOTATION.test(s)
 }
 
+/** The Land's own law a sentence says the Grundsätze are carried out in: „… werden im Oö. Krankenanstaltengesetz 1997 ausgeführt“. */
+const CARRIED_OUT_IN = /(?<![\p{L}\p{N}_])im\s+((?:\p{Lu}[\p{L}.-]*\s+){0,3}?\p{Lu}[\p{L}-]*(?:gesetz|ordnung)(?:\s+\d{4})?)\s+(?:näher\s+)?(?:ausgeführt|umgesetzt)/u
+/** A draft's own title: „Landesgesetz, mit dem das Oö. Gesundheitsfonds-Gesetz 2013 geändert wird“. */
+const DRAFT_TITLE = /esetz,?\s+mit\s+dem\s+(.{5,600}?)\s+(?:geändert|erlassen)/gu
+
+/**
+ * Whether the sentence speaks of another law of the Land (30.12.2026): the
+ * Oö. Gesundheitsfonds-Gesetz-Novelle 2025 says of the KAKuG only where it is
+ * carried out, „im Oö. Krankenanstaltengesetz 1997“, a law it does not touch,
+ * and was shown as carrying it out. Judged only where a title of the draft
+ * was read, and by every title in its texts.
+ */
+function isCarriedOutElsewhere(s: string, titles: readonly string[]): boolean {
+  const law = CARRIED_OUT_IN.exec(s)?.[1]
+  if (!law || !titles.length) return false
+  const key = lawKey(law)
+  return !titles.some((t) => lawKey(t).includes(key))
+}
+const lawKey = (name: string): string => name.toLowerCase().replace(/[\s-]+/g, '')
+
 /** How much of a sentence travels as evidence. */
 const EVIDENCE_CHARS = 400
 
@@ -316,6 +336,7 @@ const PARTIAL = /teilweise/iu
 
 function grundsatzSignal(texts: readonly Text[]): Ausfuehrung | null {
   let best: Omit<Ausfuehrung, 'kind'> | null = null
+  const titles = texts.flatMap(({ text }) => [...text.matchAll(DRAFT_TITLE)].map((m) => m[1]!))
   for (const { kind, text, document } of texts) {
     const m = kind === 'pdf' ? ENACT_GG.exec(text.slice(0, 6000)) : null
     if (m) {
@@ -335,7 +356,7 @@ function grundsatzSignal(texts: readonly Text[]): Ausfuehrung | null {
       let take = false
       if (close && !NEG.test(ctx)) take = true
       else if (hasChange && hasExec && hasAct && !(COMPETENCE_ONLY.test(s) && !cited)) take = true
-      if (!take || !carriesOutInSentence(s)) continue
+      if (!take || !carriesOutInSentence(s) || isCarriedOutElsewhere(s, titles)) continue
       const act = grundsatzActOf(s)
       const cand = { strength: 'medium' as const, sentence: s.slice(0, EVIDENCE_CHARS), document, inExplanations: kind === 'erl', act: { ...act, partial: PARTIAL.test(s) } }
       // The first finding stands, unless a later one cites the act and it did not.
