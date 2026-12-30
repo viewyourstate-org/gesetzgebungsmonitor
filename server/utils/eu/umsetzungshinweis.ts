@@ -446,6 +446,12 @@ export function withoutNegatedSignals(text: string): string {
  * 2024/1275 … umgesetzt werden soll" (bgld-7652ffc5…), whose page said
  * „Setzt EU-Recht um" for the draft that leaves it to the next. „in einem
  * eigenen Gesetz" is not in the list: that may be the draft itself.
+ *
+ * And EU law that overlaid the old law (31.12.2026): „… in Teilen bereits
+ * durch unmittelbar anwendbare Verordnungen der Europäischen Union überlagert
+ * war" is why the old Kulturpflanzenschutzgesetz went (sbg-31874, sbg-34612),
+ * and the two drafts, which only repeal its Verordnungen, were said to flank
+ * EU regulations.
  */
 const ERL_ELSEWHERE = new RegExp([
   // „… wurden … umgesetzt", „wurde in Umsetzung … erlassen"
@@ -454,6 +460,8 @@ const ERL_ELSEWHERE = new RegExp([
   String.raw`\b(?:Das|Der|Die)\s+(?:[A-ZÄÖÜ][\wäöüß-]*\s+){0,2}?(?:[A-ZÄÖÜ]{2,}[\wäöüß-]*|[\wäöüß-]+-?(?:gesetz|verordnung)(?:es)?)\s+(?:dient|diente)\b[^.;]*`,
   // „mit der nachfolgenden Novelle, mit der die Richtlinie … vom 24. April 2024 … umgesetzt werden soll", „in einem gesonderten Gesetzentwurf umgesetzt"
   String.raw`\b(?:nachfolgende|gesonderte|separate)[nrm]?\s+(?:Novelle|(?:Gesetz|Verordnungs)?[Ee]ntwurf)\b(?:[^.;]|(?<=\d)\.(?=\s)){0,400}?\bumgesetzt\b`,
+  // „durch unmittelbar anwendbare Verordnungen der Europäischen Union überlagert"
+  String.raw`\bdurch\s+unmittelbar\s+anwendbare[ns]?\s+(?:EU-Verordnung(?:en)?|Verordnung(?:en)?|Unionsrecht)\b[^.;]{0,120}?\s(?:überlagert|verdrängt)\b`,
 ].join('|'), 'g')
 
 /** A paragraph with its negated clauses and its clauses about other texts blanked. */

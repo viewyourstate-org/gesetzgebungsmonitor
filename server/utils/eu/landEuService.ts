@@ -212,7 +212,8 @@ export const readLandEuRecht = defineCachedFunction(
     // -6 (31.12.2026): Burgenland's EU section ends at its next heading (`vorblatt.ts`).
     // -7 (31.12.2026): „Der Entwurf berührt keine unionsrechtlichen Normen" is a no (`vorblatt.ts`).
     // -8 (31.12.2026): what the Novelle after this one implements is not this draft's (`umsetzungshinweis.ts`).
-    name: 'land-eu-recht-8',
+    // -9 (31.12.2026): EU regulations that overlaid the law before are not what a draft flanks (`umsetzungshinweis.ts`).
+    name: 'land-eu-recht-9',
     base: DERIVED_CACHE,
     getKey: landDraftCacheKey,
     maxAge: DERIVED_ANALYSIS_TTL_S,
