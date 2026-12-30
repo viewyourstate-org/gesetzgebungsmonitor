@@ -12,7 +12,8 @@
  * Landtag's motions are not in the monitor, and why, took a dozen lines of a
  * phone above every list of all nine. That list's lede names the exceptions
  * in a few words (`laenderListedDe`, `LAND_ANTRAEGE_READ`), so `headGaps`,
- * what the page draws, leaves these sentences out over several Länder. A
+ * what the page draws, leaves these sentences out over several Länder and
+ * names the Land in the line of those it does not hold in full. A
  * feed and a calendar have no lede: `gaps` carries them still. Nor has the
  * search, whose `unreadGaps` name such a Land too.
  *
@@ -347,12 +348,17 @@ export function listNotesOf(list: ListRows, filters: ListRowsFilters, sources: L
     : null
 
   const coverageOfOne = oneLandGapsDe(applyingLaender, laenderData?.undated)
-  const coverage = coverageOfOne.length ? null : listCoverageParts(applyingLaender, laenderData?.undated)
+  /* `withReasons`: whether the sentences beside the line say why a Land is never read. */
+  const coverageWith = (withReasons: boolean): ListGap[] => {
+    const lands = withReasons ? applyingLaender.filter((land) => !LAND_DRAFTS_MISSING.includes(land)) : applyingLaender
+    const parts = coverageOfOne.length ? null : listCoverageParts(lands, laenderData?.undated)
+    return parts ? [listGapOf('coverage', null, parts.map((p): ListGapPart => (p.href ? { text: p.text, link: { href: p.href, regular: true } } : { text: p.text })))] : []
+  }
   const beyondReachNote = registerReachNote(landLawsBeyondReach)
   const draftsClosedNote = draftsClosedNoteDe(landLawsDraftsClosed)
   const ohneSilentNote = ohneSilentNoteDe(ohneSilentLaender)
   const texts = (prefix: string, notes: readonly string[]) => notes.map((n, i) => listGapOfText(`${prefix}-${i}`, n))
-  const noteGapsWith = (landAntragNotes: readonly string[]): ListGap[] => [
+  const noteGapsWith = (withReasons: boolean): ListGap[] => [
     /* A value of „Art", „Entwurf" or the route a link asked for that cannot apply here (`appliedViewOf`). */
     ...list.applied.notes.map((n, i) => listGapOf(`facet-${i}`, null, [n])),
     ...(carriedOverFrom ? [listGapOf('carriedOver', null, [carriedOverDe(carriedOverFrom)])] : []),
@@ -362,14 +368,12 @@ export function listNotesOf(list: ListRows, filters: ListRowsFilters, sources: L
     ...(ohneUnreadNote ? [listGapOfText('ohneUnread', ohneUnreadNote)] : []),
     ...(routeUnknownNote ? [listGapOfText('routeUnknown', routeUnknownNote)] : []),
     ...texts('antrag', antragNotes),
-    ...texts('landAntrag', landAntragNotes),
+    ...texts('landAntrag', landAntragNotesWith(withReasons)),
     ...texts('treaty', treatyNotes),
     ...(withoutDraftGap ? [listGapOfText('withoutDraft', withoutDraftGap)] : []),
     /* What the list of one Land lacks; of several, the Länder it does not hold in full, each linked to its own list. */
     ...texts('coverage', coverageOfOne),
-    ...(coverage
-      ? [listGapOf('coverage', null, coverage.map((p): ListGapPart => (p.href ? { text: p.text, link: { href: p.href, regular: true } } : { text: p.text })))]
-      : []),
+    ...coverageWith(withReasons),
     ...(stationsUnavailable ? [listGapOf('stationsUnavailable', 'unavailable', stationsUnavailableParts(stations.length > 0, statusFilter === 'closed'))] : []),
     ...(euUnavailable ? [listGapOf('euUnavailable', 'unavailable', euUnavailableParts(euUnavailable))] : []),
     ...(list.euUnknown ? [listGapOf('euUnknown', null, [euUnknownDe(list.euUnknown)])] : []),
@@ -388,17 +392,17 @@ export function listNotesOf(list: ListRows, filters: ListRowsFilters, sources: L
   ]
 
   // One place, the box's head, so each lead word stands once in it (25.12.2026).
-  const gapsWith = (ofLands: readonly ListGap[], landAntragNotes: readonly string[]) =>
-    mergeListGaps([...sourceGapsWith(ofLands), ...spanGaps, ...noteGapsWith(landAntragNotes)])
-  const gaps = gapsWith(landGaps, landAntragNotesWith(true))
+  const gapsWith = (withReasons: boolean) => {
+    const ofLands = withReasons ? landGaps : landGapsOf(unreadLands.filter((s) => s.state !== 'outOfScope'))
+    return mergeListGaps([...sourceGapsWith(ofLands), ...spanGaps, ...noteGapsWith(withReasons)])
+  }
+  const gaps = gapsWith(true)
 
   return {
     gaps,
     /* What the page draws: over several Länder without what is never read of
      * one, which its own list says (see the module's head). */
-    headGaps: chosenLaender.length > 1
-      ? gapsWith(landGapsOf(unreadLands.filter((s) => s.state !== 'outOfScope')), landAntragNotesWith(false))
-      : gaps,
+    headGaps: chosenLaender.length > 1 ? gapsWith(false) : gaps,
     euUnavailable,
     unreadStageCount,
     unreadableLaender,

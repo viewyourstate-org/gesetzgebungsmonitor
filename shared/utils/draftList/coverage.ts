@@ -38,11 +38,12 @@ export function coverageParts(incomplete: readonly LandCode[], opening: string, 
  * anything (`landListGapsDe`): the list holds every station and every
  * period, so a gap anywhere is a gap in it. A Land's live count of undated
  * drafts where the page has it: they have no period, and the list is cut by
- * one. Null with only complete Länder. A Land whose drafts are not read has a
- * sentence of its own (`landDraftsClosedDe`) and is not named here too.
+ * one. Null with only complete Länder. A Land whose drafts are not read is
+ * named like the others (maintainer, 30.12.2026); a caller that says why it
+ * is not read beside the line leaves it out (`listNotesOf`'s `gaps`).
  */
 export function listCoverageParts(lands: readonly LandCode[], undated?: UndatedCounts): CoverageNotePart[] | null {
-  const incomplete = lands.filter((land) => landListGapsDe(land).length && !LAND_DRAFTS_MISSING.includes(land))
+  const incomplete = lands.filter((land) => LAND_DRAFTS_MISSING.includes(land) || landListGapsDe(land).length)
   return incomplete.length ? coverageParts(incomplete, 'Nicht vollständig in der Liste: ', undated) : null
 }
 

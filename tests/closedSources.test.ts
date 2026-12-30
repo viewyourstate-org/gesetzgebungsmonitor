@@ -319,13 +319,21 @@ describe('Kärnten, whose drafts are not read', () => {
 
   /* 29.12.2026, maintainer: over several Länder the page's lede names what is never read, and each Land's own list says why. A feed
    * and a calendar have no lede and keep the sentences (`gaps`, above). */
-  it('is explained above its own list, and above the list of several Länder not at all', () => {
+  it('is explained above its own list, and above the list of several Länder named alone', () => {
     for (const query of [{}, { status: 'open' }, { station: 'bgbl' }] as Record<string, string>[]) {
       const texts = (laender: LandCode[]) => listOf(laender, query).notes.headGaps.map((g) => g.text).join('\n')
       expect(texts(['ktn'])).toContain(`${REASON} – beim Land nachsehen.`)
       expect(texts(['t'])).toContain('Gesetzesentwürfe aus Tirol')
       const all = texts([...LAND_CODES])
-      for (const word of ['Kärnten', 'Tirol', 'Wien lesen darf']) expect(all, `${word} ${JSON.stringify(query)}`).not.toContain(word)
+      // Named among the Länder it does not hold in full (30.12.2026), and nowhere else.
+      const INCOMPLETE_RE = /Nicht vollständig in der Liste: .*/
+      expect(all.match(INCOMPLETE_RE)?.[0]).toMatch(/: Kärnten, .*Steiermark, Tirol, Vorarlberg und Wien\.$/)
+      const rest = all.replace(INCOMPLETE_RE, '')
+      for (const word of ['Kärnten', 'Tirol', 'Wien lesen darf']) expect(rest, `${word} ${JSON.stringify(query)}`).not.toContain(word)
+      // A feed says why, and so names the Land in that sentence alone.
+      const inFeed = listOf([...LAND_CODES], query).notes.gaps.find((g) => INCOMPLETE_RE.test(g.text))
+      expect(inFeed?.text).toMatch(/Steiermark, Vorarlberg und Wien\.$/)
+      expect(inFeed?.text).not.toContain('Kärnten')
       expect(listOf(['ktn'], query).notes.headGaps).toEqual(listOf(['ktn'], query).notes.gaps)
     }
   })

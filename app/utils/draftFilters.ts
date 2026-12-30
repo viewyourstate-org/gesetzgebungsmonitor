@@ -228,8 +228,7 @@ export function unionMinistries(
  *
  *  - `laufend` (the open list, „Stellung nehmen zu einem Entwurf"): the drafts a Land lists while
  *    their Begutachtung runs — every Land lists its running
- *    Gesetzesentwürfe, so only the Verordnungsentwürfe decide. (One whose
- *    list of them is not read has its own sentence, `landDraftsClosedDe`.) `partial`
+ *    Gesetzesentwürfe, so only the Verordnungsentwürfe decide. `partial`
  *    counts as whole HERE: the partial cell (Tirol „ohne Fristfeld") lacks
  *    a date, not a running draft, which stands as long as it is listed
  *    (`withLandActiveOn`).
@@ -238,7 +237,9 @@ export function unionMinistries(
  *    Kundmachung found (`kundmachung`; `derived` is our finding, and counts).
  *
  * Every other mark — partial, not published, (partly) not read, not
- * surveyed — is a gap: the list never claims more than the data shows.
+ * surveyed — is a gap: the list never claims more than the data shows. So is
+ * a Land whose drafts, or Gesetzesentwürfe, are not read
+ * (`LAND_DRAFTS_MISSING`), whatever its cells say.
  *
  * A third scope, `beschlossen`, served the homepage's „Beschlossen, noch
  * nicht kundgemacht" until that list left it; removed with it on 16.11.2026.
@@ -249,10 +250,11 @@ const HOME_LIST_STEPS: Record<HomeListScope, { steps: readonly CoverageRow[]; wh
   kundgemacht: { steps: ['verordnungen', 'archive', 'kundmachung'], whole: ['published', 'derived'] },
 }
 
-/** The given Länder that do not give this homepage list every row it could hold, in their order; one whose drafts are not read has its own sentence (`landDraftsClosedDe`). */
+/** The given Länder that do not give this homepage list every row it could hold, in their order. */
 export function landsIncompleteFor(lands: readonly LandCode[], list: HomeListScope): LandCode[] {
   const { steps, whole } = HOME_LIST_STEPS[list]
-  return lands.filter((land) => !LAND_DRAFTS_MISSING.includes(land)).filter((land) => {
+  return lands.filter((land) => {
+    if (LAND_DRAFTS_MISSING.includes(land)) return true
     const cells = DATENLAGE_SOURCES.find((s) => s.key === land)!.cells
     // What the monitor finds itself counts where `derived` does, also beside a source that
     // names most of it (Burgenland's Kundmachung): the list holds what the monitor has.

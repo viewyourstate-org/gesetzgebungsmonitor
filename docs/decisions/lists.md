@@ -107,7 +107,8 @@ and the search answer. How a list loads and words its notes:
   list of several** (maintainer; `headGaps`, `landsNamedHere`): Kärnten's
   drafts, Tirol's Gesetzesentwürfe, the Landtage whose motions are not read.
   Over all nine, those reasons took a dozen lines of a phone before the first
-  row. There the lede or the sentence above the box names the exceptions, and
+  row. There the lede or the sentence above the box names the exceptions, the
+  line of the Länder a list does not hold in full names the Land with them, and
   the chip carries no number. A feed, a calendar, the search and the
   homepage's tile have no such line and keep the sentences. A Land that failed
   just now is named everywhere.
