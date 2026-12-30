@@ -2669,6 +2669,14 @@ function eachUnitOccurrence(head: string): boolean {
   return JEWEILS_OUTSIDE_RE.test(maskQuotes(head))
 }
 
+/**
+ * „in der jeweils grammatikalisch richtigen Form", and as often „in der
+ * jeweils richtigen grammatikalischen Form", „in der grammatikalisch jeweils
+ * zutreffenden Form", „… verwendeten …", „gramatikalisch": in whatever order
+ * its words stand, the clause says the text is to be declined.
+ */
+const INFLECTED_RE = /(?<![\p{L}])gram{1,2}a?tikalisch\p{L}*\s+(?:\p{L}+\s+){0,2}(?:Form|Schreibweise|Fall)(?![\p{L}])/iu
+
 const JEWEILS_OUTSIDE_RE = /\bjeweils\b(?!\s+(?:geltend|gültig|in\s+der\s+Fassung|grammatikalisch))|\bjedes Mal\b/i
 
 /**
@@ -3563,7 +3571,7 @@ function readClause(raw: string, inherited: NovaoAddress | null | undefined, who
     // Bundesministers". A literal substitution wrote "der Bundesminister"
     // into the Bundesstraßen-Mautgesetz (BGBl. I Nr. 83/2025, 2026-09-09).
     // Not a text operation; refused.
-    if (/grammatikalisch (?:richtigen|korrekten) Form/i.test(said)) return fail('Ersetzung in der grammatikalisch richtigen Form — nicht mechanisch')
+    if (INFLECTED_RE.test(said)) return fail('Ersetzung in der grammatikalisch richtigen Form — nicht mechanisch')
     if (/\bersetzt\b|\ban (?:die )?Stelle\b/i.test(said)) {
       // One operand quoted and one named in words, because a single character
       // carries no quotation of its own: "wird das Wort „oder" durch einen

@@ -2744,3 +2744,17 @@ describe('a unit and a sentence named beside each other (30.12.2026)', () => {
     ]) expect(parseInstruction(line), line).toMatchObject({ reason: null })
   })
 })
+
+describe('„in der grammatikalisch richtigen Form", in any order of its words (30.12.2026)', () => {
+  it('is no replacement the engine carries out letter by letter', () => {
+    for (const form of [
+      'in der jeweils grammatikalisch richtigen Form',
+      'in der jeweils richtigen grammatikalischen Form',
+      'in der grammatikalisch jeweils richtigen Form',
+      'in der jeweils verwendeten grammatikalischen Form',
+      'in der jeweils grammatikalisch zutreffenden Form',
+      'in der jeweiligen grammatikalischen Form',
+      'in der gramatikalisch richtigen Form',
+    ]) expect(parseInstruction(`In § 46 Abs. 3 wird die Wortfolge "der Beamte" durch die Wortfolge "die Beamtin oder der Beamte" ${form} ersetzt.`), form).toMatchObject({ ops: [], reason: 'Ersetzung in der grammatikalisch richtigen Form — nicht mechanisch' })
+  })
+})
