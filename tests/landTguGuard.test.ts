@@ -64,13 +64,25 @@ describe('refusedAddress — the § an instruction opens with, where the draft r
     expect(refusedAddress(draftUnit('Nach § 13 wird eingefügt: „§ 13a Text“'))).toEqual([])
   })
 
-  it('holds the § word for word against the instruction (Oö. 2026-16123 § 41)', () => {
+  it('holds a § the grammar still refuses word for word against its instruction (Salzburg 35597 § 55)', () => {
+    const draft = lawBlocksFromPdfPages([[
+      'Der Salzburger Landtag hat beschlossen:', 'Die Salzburger Landtagswahlordnung 1998 wird geändert wie folgt:',
+      '1. Im § 55 Abs 1 werden die beiden ersten Sätze durch folgende Bestimmungen ersetzt: „In jedes Wahllokal kann jede Partei zwei Wahlzeugen entsenden.“',
+    ].join('\n')])!
+    expect(draftUnits(draft)[0]!.paras).toEqual([])
+    const shown = unit({ id: '§55', fromId: '§55', fromText: 'x', toText: 'y', segments: [
+      { type: 'equal', text: '(1) In jedes Wahllokal ' }, { type: 'removed', text: 'können Wahlzeugen entsendet werden. Je Partei sind es zwei.' }, { type: 'inserted', text: 'kann jede Partei zwei Wahlzeugen entsenden.' },
+    ] })
+    expect(guardTguUnits([shown], draft).strict.get(0)!.state).toBe('holds')
+  })
+
+  it('and one whose later places the grammar reads since 30.12.2026 (Oö. 2026-16123 § 41)', () => {
     const draft = lawBlocksFromPdfPages([[
       'Landesgesetz, mit dem das Oö. Jagdgesetz 2024 geändert wird', 'Der Oö. Landtag hat beschlossen:', 'Artikel I',
       'Das Oö. Jagdgesetz 2024, LGBl. Nr. 1/2024, wird wie folgt geändert:',
       '1. Im § 41 wird im Abs. 1 das Zitat „BGBl. I Nr. 135/2023“ durch das Zitat „BGBl. I Nr. 50/2025“, im Abs. 5 Z 2 erster Satz das Wort „Tiere“ durch das Wort „Katzen“ und im Abs. 7 das Zitat „BGBl. I Nr. 88/2023“ durch das Zitat „BGBl. I Nr. 50/2025“ ersetzt.',
     ].join('\n')])!
-    expect(draftUnits(draft)[0]!.paras).toEqual([])
+    expect(draftUnits(draft)[0]!.paras).toEqual(['§ 41'])
     const shown = unit({ id: '§41', fromId: '§41', fromText: 'x', toText: 'y', segments: [
       { type: 'equal', text: '(1) Es gilt das Tierschutzgesetz, BGBl. I Nr. 118/2004, zuletzt geändert durch das Bundesgesetz BGBl. I Nr. ' },
       { type: 'removed', text: '135/2023' }, { type: 'inserted', text: '50/2025' },

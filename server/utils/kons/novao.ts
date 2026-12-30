@@ -4001,7 +4001,7 @@ function readClause(raw: string, inherited: NovaoAddress | null | undefined, who
     const places = oneUnitEach(head, targets)
     if (!places) return fail(ONE_PLACE_SEVERAL_UNITS)
     // Handed on from „in der Überschrift … ersetzt", a new Absatz is the §'s.
-    const unit = child === 'para' || child === 'abs' || child === 'z' || child === 'lit'
+    const unit = child === 'abs' || child === 'z' || child === 'lit'
     return { ops: places.map((t) => ({ kind: 'append' as const, target: unit && t.heading ? { ...t, heading: false } : t, child, childIds: childIds(payload, child) })), reason: null, line }
   }
 

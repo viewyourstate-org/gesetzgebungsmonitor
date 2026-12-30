@@ -118,8 +118,8 @@ describe('composeWording', () => {
   })
 
   it('refuses a line the grammar reads only in part: a clause with no verb of its own lost', () => {
-    // „der Punkt gesetzt" is no clause the grammar reads: two operations for three verbs.
-    expect(compose(HANGING, ['In § 5 Abs. 1 entfällt das Wort „Land“; das Wort „Anlagen“ wird durch „Werke“ ersetzt und der Punkt gesetzt.'])).toEqual({ refused: expect.stringMatching(/^Anweisung nur zum Teil gelesen/) })
+    // „der Punkt gesetzt" is no clause the grammar reads, and it says so itself (30.12.2026).
+    expect(compose(HANGING, ['In § 5 Abs. 1 entfällt das Wort „Land“; das Wort „Anlagen“ wird durch „Werke“ ersetzt und der Punkt gesetzt.'])).toEqual({ refused: 'Anweisung nicht gelesen: Teil nicht gelesen: „Punkt" von keiner Operation getragen' })
   })
 
   it('refuses the lines the guards were written for, now in the grammar itself: a comma set beside an insertion (38532/2024, § 89), a numbered Litera (1248/2020, § 18)', () => {
@@ -146,11 +146,14 @@ describe('composeWording', () => {
     expect(compose(three, [['§ 5 Abs. 2 wird durch folgende Abs. 2 bis 4 ersetzt:', ['(2) Zwei neu.', '(3) Drei neu.', '(4) Vier neu.']]])).toHaveProperty('neu')
   })
 
-  it('refuses a punctuation mark the line names and no operation acts on (11834/2023, § 37 K-BO 1996)', () => {
-    const body = [line(20, '(1) Soweit dies der Raumordnung, der Erhaltung des Landschaftsbildes oder des Ortsbildes dient.')]
-    expect(compose(body, ['In § 5 Abs. 1 entfallen nach dem Wort „Raumordnung“ der Beistrich und die Wortfolge „der Erhaltung des Landschaftsbildes“.'])).toEqual({ refused: expect.stringMatching(/^Satzzeichen der Anweisung nicht gelesen/) })
+  it('strikes the Beistrich a line names in words together with the text it stands before (11834/2023, § 37 K-BO 1996)', () => {
+    // Until 30.12.2026 the grammar read the words alone, and the § was withheld. Both §§ now stand as RIS prints them
+    // since: „der Raumordnung oder des Ortsbildes", „vom Wild an Grund und Boden".
+    const roomPlan = '(1) Soweit dies der Raumordnung oder des Ortsbildes dient.'
+    expect(compose([line(20, '(1) Soweit dies der Raumordnung, der Erhaltung des Landschaftsbildes oder des Ortsbildes dient.')], ['In § 5 Abs. 1 entfallen nach dem Wort „Raumordnung“ der Beistrich und die Wortfolge „der Erhaltung des Landschaftsbildes“.'])).toEqual({ neu: ['Begriffe', roomPlan], body: [roomPlan] })
     // The Wortfolge's own comma is not the Beistrich the line names before it: „vom Wild, an Grund" stood (38532/2024, § 74 K-JG).
-    expect(compose([line(20, '(1) Schaden vom Wild, ausgenommen ganzjährig geschonte Wildarten, an Grund und Boden.')], ['In § 5 Abs. 1 entfallen nach dem Wort „Wild“ der Beistrich und die Wortfolge „ausgenommen ganzjährig geschonte Wildarten,“.'])).toEqual({ refused: expect.stringMatching(/^Satzzeichen der Anweisung nicht gelesen/) })
+    const game = '(1) Schaden vom Wild an Grund und Boden.'
+    expect(compose([line(20, '(1) Schaden vom Wild, ausgenommen ganzjährig geschonte Wildarten, an Grund und Boden.')], ['In § 5 Abs. 1 entfallen nach dem Wort „Wild“ der Beistrich und die Wortfolge „ausgenommen ganzjährig geschonte Wildarten,“.'])).toEqual({ neu: ['Begriffe', game], body: [game] })
     // A mark the operation does hold passes, named or quoted.
     expect(compose([line(20, '(1) Es gilt dies; und das.')], ['In § 5 Abs. 1 wird der Strichpunkt durch einen Punkt ersetzt.'])).toHaveProperty('neu')
     expect(compose([line(20, '(1) Es gilt dies; und das.')], ['In § 5 Abs. 1 wird das Satzzeichen „;“ durch das Satzzeichen „.“ ersetzt.'])).toHaveProperty('neu')
