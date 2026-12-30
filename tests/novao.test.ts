@@ -2339,3 +2339,42 @@ describe('schedules and their owners, third round (14.12.2026)', () => {
     refused('53. Die Anlage 2 zu Artikel I, § 30 Formblatt A Vermögensaufstellung einer Veranlagungs- und Risikogemeinschaft, Aktiva, lautet:', /^Bezug einer Anlage nicht gelesen: Anlage 2 zu Artikel I, § 30 Formblatt$/)
   })
 })
+
+describe('a mark named in words beside a quoted text (30.12.2026)', () => {
+  const phrases = (line: string) => {
+    const parsed = parseInstruction(line)
+    expect(parsed.reason, line).toBeNull()
+    return parsed.ops.map((o) => (o.kind === 'deletePhrase' ? `-${o.text}` : o.kind === 'insertPhrase' ? `${o.anchor} ${o.where} +${o.text}` : o.kind))
+  }
+  const refused = (line: string, reason: RegExp) => expect(parseInstruction(line), line).toMatchObject({ ops: [], reason: expect.stringMatching(reason) })
+
+  // „Mittelschulen, , Sonderschulen": the word went and its comma stayed.
+  it('takes the mark away with the text it stands beside', () => {
+    expect(phrases('In § 60 Abs. 3 Z 2 und in § 61c Abs. 1 Z 2 entfallen nach dem Wort "Mittelschulen" jeweils der Beistrich sowie das Wort "Hauptschulen".')).toEqual(['-, Hauptschulen', '-, Hauptschulen'])
+    expect(phrases('Im § 15 Abs. 2 entfällt der Beistrich sowie die anschließende Wortfolge "geschützte Landschaftsteile (§ 12)".')).toEqual(['-, geschützte Landschaftsteile (§ 12)'])
+    expect(phrases('In § 48n Abs. 2 Z 3 entfallen die Wortfolge "der Verbrauch der Urlaubsstunden ist nur in ganzen Tagen zulässig" sowie der nachfolgende Beistrich.')).toEqual(['-der Verbrauch der Urlaubsstunden ist nur in ganzen Tagen zulässig,'])
+    expect(phrases('In § 365 Abs. 2 zweiter Satz entfällt das Wort "Verkehrs-Arbeitsinspektorat" samt dem darauf folgenden Beistrich.')).toEqual(['-Verkehrs-Arbeitsinspektorat,'])
+  })
+
+  it('does not double a mark the quotation already carries', () => {
+    expect(phrases('In § 5 Abs. 2 entfällt die Wortfolge "Vorschreibung besonderer Maßnahmen," samt nachfolgendem Beistrich.')).toEqual(['-Vorschreibung besonderer Maßnahmen,'])
+  })
+
+  it('sets the mark in front of an inserted text whatever its noun', () => {
+    expect(phrases('In § 5 Abs. 3b wird nach dem Wort "Setting" ein Beistrich und das Wort "Alter" eingefügt.')).toEqual(['Setting after +, Alter'])
+    expect(phrases('In § 86i Abs. 9 wird nach dem Wort "Zahlungsinstituts" ein Beistrich und danach die Wortgruppe "eines E-Geld-Instituts" eingefügt.')).toEqual(['Zahlungsinstituts after +, eines E-Geld-Instituts'])
+  })
+
+  it('refuses a mark no operation carries', () => {
+    refused('In § 2 Abs. 4 wird nach dem Wort "Maßnahmen" und nach dem Wort "berühren" jeweils ein Beistrich eingefügt.', /^„Beistrich" von keiner Operation getragen$/)
+    refused('Am Ende des § 5 Abs. 1 Z 2 werden der Punkt entfernt und das Wort "oder" angefügt.', /^„Punkt" von keiner Operation getragen$/)
+    refused('In § 103 Abs. 4 werden vor dem Wort "Selbstmord" das Wort "Selbstverletzung" sowie ein Beistrich eingefügt.', /^„Beistrich" von keiner Operation getragen$/)
+    refused('Im § 77 Abs. 3 entfällt nach der Wortfolge "gemäß § 74" der Beistrich und die nachfolgende Wortfolge "die auch bei einem Ruhen möglich ist" sowie der dieser Wortfolge nachfolgende Beistrich.', /^„Beistrich" von keiner Operation getragen$/)
+  })
+
+  // „vor dem Beistrich" says where behind the word, and turned the side round.
+  it('reads the side from the preposition of the quoted anchor', () => {
+    expect(phrases('In § 104a Abs. 2 wird nach dem Wort "Vorhaben" vor dem Beistrich die Wortfolge "gemäß Abs. 1" eingefügt.')).toEqual(['Vorhaben after +gemäß Abs. 1'])
+    expect(phrases('In § 5 Abs. 2 wird vor dem Wort "Vorhaben" die Wortfolge "geplante" eingefügt.')).toEqual(['Vorhaben before +geplante'])
+  })
+})

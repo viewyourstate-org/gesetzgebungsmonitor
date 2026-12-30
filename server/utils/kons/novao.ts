@@ -2036,6 +2036,9 @@ function insertionSeries(line: string): { anchor: string; where: 'before' | 'aft
   return out
 }
 
+/** „ein Beistrich gesetzt und die Wortfolge ‚…'", „ein Beistrich und das Wort ‚…'": a mark in front of the inserted text. */
+const PUNCT_FIRST_RE = new RegExp(String.raw`\b(?:ein|der|das)\s+(Beistrich|Strichpunkt|Punkt|Doppelpunkt)\s+(?:gesetzt\s+(?:und|sowie)\s+(?:danach\s+)?(?=(?:die|das|der|den)\s)|(?:und|sowie)\s+(?:(?:danach|anschließend)\s+)?(?:(?:die|das|der|den|folgende[rsn]?)\s+)${PHRASE_OBJECT}\s*(?:auf\s*)?"")`, 'i')
+
 /** A quotation of the instruction line that is an operand, not an anchor. */
 interface QuoteMark {
   /** Where it opens in the line — the fronted forms are told apart by position. */
@@ -2071,6 +2074,19 @@ function operandQuotes(line: string): QuoteMark[] {
   })
   return out
 }
+
+/**
+ * **A mark named beside a deleted text goes with it** (30.12.2026). „In § 60
+ * Abs. 3 Z 2 entfallen nach dem Wort ‚Mittelschulen' der Beistrich und das
+ * Wort ‚Hauptschulen'": the mark carries no quotation, and read by the
+ * quotations alone the word went and its comma stayed, „Mittelschulen, ,
+ * Sonderschulen". Joined to the text on the side the words give, it is one
+ * stretch the standing text must carry as such.
+ */
+const MARK_WITH_TEXT = String.raw`(Punkt|Strichpunkt|Beistrich|Doppelpunkt)`
+const NEXT_TO_IT = String.raw`(?:(?:daran\s+|darauf\s+)?(?:anschließende|nachfolgende|folgende)[rnm]?\s+)`
+const MARK_BEFORE_TEXT_RE = new RegExp(String.raw`(?<![\p{L}])der\s+${MARK_WITH_TEXT}\s+(?:und|sowie)\s+(?:die|das|der)\s+${NEXT_TO_IT}?${PHRASE_OBJECT}\s*$`, 'u')
+const MARK_BEHIND_TEXT_RE = new RegExp(String.raw`^\s*(?:(?:und|sowie)\s+der|samt(?:\s+dem)?)\s+${NEXT_TO_IT}${MARK_WITH_TEXT}(?![\p{L}])`, 'u')
 
 /**
  * „und wird nach § 17 eingereiht", „, wird nach § 323 eingereiht": the place
@@ -3007,6 +3023,13 @@ function placeEverywhere(parsed: ParsedInstruction): string | null {
 
 /** „ein Beistrich gesetzt": a mark the clause sets, unquoted, named in words. */
 const MARK_SET_RE = /\b(?:ein|einen)\s+(Beistrich|Strichpunkt|Punkt|Doppelpunkt)\s+gesetzt\b/gi
+/**
+ * A mark named in words as what the clause acts on: „ein Beistrich", „der
+ * nachfolgende Punkt", „samt dem Strichpunkt". Not the anchor „vor dem
+ * Punkt", and not the noun of a quotation or a number („der Punkt ‚Zucker'",
+ * „der Punkt 2.3").
+ */
+const MARK_OBJECT_RE = /(?<![\p{L}])(?:ein(?:en)?|de[rn]|samt(?:\s+dem)?)\s+(?:dieser\s+\p{Lu}\p{Ll}+\s+)?(?:\p{Ll}+\s+){0,2}?((?:Satz)?[Pp]unkt|Beistrich|Strichpunkt|Doppelpunkt)(?![\p{L}])(?!\s*(?:""|[\p{Lu}\p{N}]+[.)\s]))/gu
 const PHRASE_KINDS: ReadonlySet<NovaoOp['kind']> = new Set(['replacePhrase', 'deletePhrase', 'insertPhrase'])
 /** Spacing, quotation marks, brackets, full stops and § signs: a quotation of nothing else names no text. */
 const OPERAND_KEY_RE = /[\s"\\.()§„“”‚‘’']/g
@@ -3062,6 +3085,12 @@ function unaccounted(parsed: ParsedInstruction, took: Took): string | null {
   const masked = maskQuotes(head)
   for (const m of masked.matchAll(MARK_SET_RE)) {
     if (!took.marks.has(m.index + m[0].indexOf(m[1]!))) return `„${m[1]} gesetzt" von keiner Operation getragen`
+  }
+  if (!parsed.ops.some((op) => op.kind === 'toc')) {
+    const written = new Set(parsed.ops.flatMap((op) => (op.kind === 'replacePhrase' ? [op.from, op.to] : op.kind === 'insertPhrase' ? [op.anchor, op.text] : op.kind === 'deletePhrase' ? [op.text] : [])).map((t) => t.trim()))
+    for (const m of masked.matchAll(MARK_OBJECT_RE)) {
+      if (!took.marks.has(m.index + m[0].lastIndexOf(m[1]!)) && !written.has(PUNCT_WORD[m[1]!.toLowerCase()] ?? '')) return `„${m[1]}" von keiner Operation getragen`
+    }
   }
   if (!parsed.ops.some((op) => op.kind === 'toc')) {
     const { scope } = splitPayloadScope(head)
@@ -3348,7 +3377,10 @@ function readClause(raw: string, inherited: NovaoAddress | null | undefined, who
       return { ops: places.map((t) => ({ kind: 'replacePhrase' as const, target: t, from: from.text, to: to.text, everywhere, eachUnit, wordBound: wordOperand(line, from.ord), ...(beside && !everywhere ? { beside } : {}), ...endWord })), reason: null, line }
     }
     if (/\beingefügt\b|\bergänzt\b|\bangefügt\b|\bvorangestellt\b|\beinzufügen\b|\bgesetzt\b/i.test(head)) {
-      const before = BEFORE_ANCHOR_RE.test(head) || /vorangestellt/i.test(head)
+      // The side is the one in front of the anchor's quotation: „nach dem
+      // Wort ‚Vorhaben' vor dem Beistrich die Wortfolge ‚…' eingefügt" stands
+      // behind the word (30.12.2026).
+      const before = (besideAnchor(line)?.where ?? (BEFORE_ANCHOR_RE.test(head) ? 'before' : 'after')) === 'before' || /vorangestellt/i.test(head)
       // „vor dem Punkt am Ende der Halbsatz ‚ , sofern …' eingefügt": the
       // anchor is a mark named in words, and „am Ende" says which of the
       // unit's marks it is — Zahnärztegesetz § 22 Abs. 2 carries six full
@@ -3443,7 +3475,10 @@ function readClause(raw: string, inherited: NovaoAddress | null | undefined, who
       // eingefügt" — the Wortfolge has no anchor of its own, so it follows
       // the mark (Kärntner Jagdgesetz § 81, Waffengesetz § 55). Behind „vor
       // dem Wort" the words do not say on which side of the mark it goes.
-      const punctFirst = /\b(?:ein|der|das)\s+(Beistrich|Strichpunkt|Punkt|Doppelpunkt)\s+(?:gesetzt\s+(?:und|sowie)\s+(?:danach\s+)?(?=(?:die|das|der|den)\s)|(?:und|sowie)\s+die\b)/i.exec(maskQuotes(head))
+      // „und das Wort ‚…'", „sowie der Verweis auf ‚…'", „und danach die
+      // Wortfolge ‚…'" as well as „und die Wortfolge" (30.12.2026): 80 lines
+      // lost their comma to the article.
+      const punctFirst = PUNCT_FIRST_RE.exec(maskQuotes(head))
       if (punctFirst && before) return fail('Satzzeichen vor dem Anker gesetzt und Text eingefügt — Reihenfolge nicht eindeutig')
       take(0, 1)
       if (punctFirst) takeMark(punctFirst)
@@ -3468,10 +3503,21 @@ function readClause(raw: string, inherited: NovaoAddress | null | undefined, who
       const bracketsAround = (q: QuoteMark): boolean => BRACKETS_AROUND_RE.test(line.slice(0, q.at))
       if (/\bKlammern?\b/i.test(maskQuotes(head)) && !objects.some(bracketsAround)) return fail('Klammern genannt, aber nicht „um das Wort …" — Stelle nicht abgebildet')
       take(...objects.map((q) => q.ord))
+      // The mark beside it, joined to the text (`MARK_BEFORE_TEXT_RE`).
+      const withMark = objects.map((q) => {
+        const behindAt = line.indexOf('"', q.at + 1) + 1
+        const before = MARK_BEFORE_TEXT_RE.exec(line.slice(0, q.at))
+        const behind = MARK_BEHIND_TEXT_RE.exec(line.slice(behindAt))
+        for (const [m, from] of [[before, 0], [behind, behindAt]] as const) if (m) took.marks.add(maskQuotes(line.slice(0, from + m.index + m[0].indexOf(m[1]!))).length)
+        if (!before && !behind) return q.text
+        const text = q.text.trim()
+        const [lead, tail] = [before, behind].map((m) => (m ? PUNCT_WORD[m[1]!.toLowerCase()]! : ''))
+        return `${lead && !text.startsWith(lead) ? `${lead} ` : ''}${text}${tail && !text.endsWith(tail) ? tail : ''}`
+      })
       return {
-        ops: places.flatMap((t) => objects.map((q) => (bracketsAround(q)
+        ops: places.flatMap((t) => objects.map((q, i) => (bracketsAround(q)
           ? { kind: 'replacePhrase' as const, target: t, from: `(${q.text.trim()})`, to: q.text.trim(), everywhere: false, eachUnit, wordBound: false }
-          : { kind: 'deletePhrase' as const, target: t, text: q.text, eachUnit, wordBound: wordOperand(line, q.ord), ...(objects.length === 1 && END_WORD_RE.test(maskQuotes(head)) ? { endWord: true as const } : {}) }))),
+          : { kind: 'deletePhrase' as const, target: t, text: withMark[i]!, eachUnit, wordBound: wordOperand(line, q.ord), ...(objects.length === 1 && END_WORD_RE.test(maskQuotes(head)) ? { endWord: true as const } : {}) }))),
         reason: null,
         line,
       }
