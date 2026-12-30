@@ -246,9 +246,18 @@ describe('welche Jahrgänge gefragt werden', () => {
    * Jahr. */
   it('reicht bis ins übernächste Jahr und nicht weiter', async () => {
     pin('2029-06-01')
-    getRisConsultation.mockResolvedValue(detail())
+    getRisConsultation.mockResolvedValue(detail({ deadline: '2026-12-04' }))
     await getBgblOutcome('BEGUT_1')
     expect(yearsAsked()).toEqual([2026, 2027, 2028])
+  })
+
+  /* 540 days from 13.06.2026 end on 05.12.2027: no Kundmachung of 2028 can
+   * be this draft's, and its Jahrgang is eight to eleven requests. */
+  it('lässt das übernächste Jahr weg, wo das Fenster vorher endet', async () => {
+    pin('2029-06-01')
+    getRisConsultation.mockResolvedValue(detail())
+    await getBgblOutcome('BEGUT_1')
+    expect(yearsAsked()).toEqual([2026, 2027])
   })
 
   /* A made-up id is not a state: it throws, and an error is never cached,

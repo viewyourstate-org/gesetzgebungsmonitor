@@ -16,7 +16,7 @@
  * the kind of rule that still changes.
  */
 import type { BgblOutcome, RisConsultation } from '#shared/types'
-import { bgblRecordOf, bgblVerdictAmong, bgblVerdictState, isRunningYear, type BgblJoinDraft, type BgblRecord, type BgblVerdict, type BgblVerdictSources } from './bgblJoin'
+import { BGBL_WINDOW_DAYS, bgblRecordOf, bgblVerdictAmong, bgblVerdictState, isRunningYear, type BgblJoinDraft, type BgblRecord, type BgblVerdict, type BgblVerdictSources } from './bgblJoin'
 import { bgblIRecordsOfItem, pickBgblForTreaty } from './bgblVorlage'
 import { DERIVED_CACHE, DOCUMENT_CACHE } from '../cache/base'
 import { BGBL_RUNNING_STALE_S, PUBLISHED_DOCUMENT_TTL_S, UNFOUND_MS } from '../cache/ttl'
@@ -438,20 +438,25 @@ export async function findBgblForTreaty(
   }
 }
 
-/** The years a Frist's Kundmachung can fall into. */
+/**
+ * The years a Frist's Kundmachung can fall into: from the Frist's own to the
+ * one its window ends in (`BGBL_WINDOW_DAYS`), never past the running one,
+ * where nothing stands yet. The year after next is asked only for a Frist
+ * from about 10 July on; before 30.12.2026 every page read it, and for 1,403
+ * of 3,038 drafts that was a Jahrgang no verdict could come from.
+ *
+ * The window also reaches 30 days back, into the year before for a Frist in
+ * January. That year is not asked: over the same drafts it changes nothing.
+ *
+ * The grace period of `isRunningYear` has no business here. This is the list
+ * of years ASKED, and January's extra year is already in it: on 15.01.2027 a
+ * Frist from 2026 yields [2026, 2027], and the grace only decides that the
+ * 2026 half of that pair is still read on the short lifetime.
+ */
 function yearsFor(ende: string): number[] {
-  const y = Number(ende.slice(0, 4))
-  const now = currentYear()
-  // The window reaches 540 days forward, so at most into the year after
-  // next — and never past the running one, where nothing stands yet.
-  //
-  // The grace period of `isRunningYear` has no business here. This is the
-  // list of years ASKED, and January's extra year is already in it: on
-  // 15.01.2027 a Frist from 2026 yields [2026, 2027], and the grace only
-  // decides that the 2026 half of that pair is still read on the short
-  // lifetime. Stretching the ceiling instead would ask RIS for 2028, where
-  // by construction nothing can stand yet.
-  return [y, y + 1, y + 2].filter((v) => v <= now)
+  const first = Number(ende.slice(0, 4))
+  const last = Math.min(currentYear(), new Date(Date.parse(ende) + BGBL_WINDOW_DAYS[1] * 86_400_000).getUTCFullYear())
+  return Array.from({ length: Math.max(0, last - first + 1) }, (_, i) => first + i)
 }
 
 /**
