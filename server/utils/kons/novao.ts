@@ -2287,8 +2287,16 @@ const VERB_ALL_RE = new RegExp(VERB_RE.source, 'gi')
  * Abs. 2 → (1), where the line renumbers the § 's one Absatz and appends a
  * second (Notarversorgungsgesetz, 27.09.2026). A full stop separates where
  * the next sentence opens the way an instruction does and both carry a verb.
+ *
+ * And behind a finished instruction, however the next one opens
+ * (30.12.2026): „§ 10 Abs. 2 entfällt. § 10 Abs. 3 erhält die
+ * Absatzbezeichnung ‚2'" renumbered Abs. 2 to itself, „Nach § 14 wird ein
+ * neuer § 14a eingefügt. § 14a lautet:" replaced § 14, and „… ersetzt.
+ * Folgende Z 6 wird angefügt:" lost its Z 6.
  */
-const SENTENCE_SPLIT = /\s*\.\s+(?=(?:Als|Dem|Den|Der|Die|Das|In|Im|Nach|Vor)\s)/g
+const SENTENCE_SPLIT = /\s*\.\s+(?=[\p{Lu}§])/gu
+const SENTENCE_OPENS_RE = /^(?:Als|Dem|Den|Der|Die|Das|In|Im|Nach|Vor)\s/
+const SENTENCE_ENDED_RE = /(?<![\p{L}])(?:ersetzt|eingefügt|angefügt|entfällt|entfallen|gestrichen|aufgehoben)$/u
 
 /**
  * „das Wort ‚A' im ersten und letzten Satz wird jeweils durch die Wortfolge
@@ -2389,7 +2397,8 @@ function splitInstructionSentences(line: string): string[] {
   for (const m of masked.matchAll(SENTENCE_SPLIT)) {
     const left = line.slice(start, m.index)
     const right = line.slice(m.index! + m[0].length)
-    if (!VERB_RE.test(left.replace(/"[^"]*"/g, '""')) || !(VERB_RE.test(right) || /:\s*$/.test(right))) continue
+    const ended = SENTENCE_ENDED_RE.test(masked.slice(start, m.index))
+    if (!ended && (!SENTENCE_OPENS_RE.test(right) || !VERB_RE.test(left.replace(/"[^"]*"/g, '""')) || !(VERB_RE.test(right) || /:\s*$/.test(right)))) continue
     out.push(left.trim())
     start = m.index! + m[0].length
   }

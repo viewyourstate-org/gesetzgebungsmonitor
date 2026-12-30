@@ -55,6 +55,12 @@ describe('resolveTarget', () => {
 })
 
 describe('applyNovelle — unit operations', () => {
+  it('takes a § out and gives its number to the next one (30.12.2026)', () => {
+    const { law: out, results } = run(law(), instr('§ 5 samt Überschrift entfällt. § 6 erhält die Bezeichnung § 5 .'))
+    expect(results.map((r) => r.applied)).toEqual([true, true])
+    expect(out.paragraphs.map((p) => `${p.id} ${p.heading}`)).toEqual(['5 Zuständigkeit'])
+  })
+
   it('replaces an Absatz and keeps the rest of the §', () => {
     const { law: out, results } = run(law(), instr('§ 5 Abs. 1 lautet:', ['(1) Dieses Bundesgesetz gilt nur für Verwaltungsverfahren.']))
     expect(results[0]!.applied).toBe(true)

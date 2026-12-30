@@ -1299,10 +1299,8 @@ describe('a § renumbered with its new designation written out (26.10.2026)', ()
     expect(ops.at(-1)).toMatchObject({ kind: 'insertAfter', anchor: { para: '§ 16', abs: '1' } })
   })
 
-  it('refuses what is not one § named alone: a unit below it, a second sentence, a § of two versions, a count that does not match', () => {
+  it('refuses what is not one § named alone: a unit below it, a § of two versions, a count that does not match', () => {
     for (const line of [
-      // Read as one sentence it renamed § 74 to itself and lost the deletion.
-      '§ 74 samt Überschrift entfällt. § 74a erhält die Bezeichnung § 74 .',
       '§ 622 in der Fassung des Bundesgesetzes BGBl. I Nr. 45/2005 erhält die Bezeichnung § 623 .',
       'Die bisherigen §§ 4 und 5 erhalten die Bezeichnungen §§ 12 bis 14.',
     ]) expect(parseInstruction(line).ops, line).toEqual([])
@@ -2564,5 +2562,21 @@ describe('a quotation that says where is no text that goes (30.12.2026)', () => 
     expect(gone('In § 59b Abs. 4 entfallen die Wortfolgen "oder an einer Hauptschule", "oder an Hauptschulen" und jeweils "oder je Hauptschule".')).toEqual(['oder an einer Hauptschule', 'oder an Hauptschulen', 'oder je Hauptschule'])
     expect(gone('In § 188 Abs. 2 dritter Satz entfällt der Verweis auf "88".')).toEqual(['88'])
     expect(gone('Im § 4 Abs. 1 Z 3 entfällt der Ausdruck: "lit. a, b oder c".')).toEqual(['lit. a, b oder c'])
+  })
+})
+
+describe('a full stop behind a finished instruction ends it (30.12.2026)', () => {
+  const read = (line: string) => parseInstruction(line).ops.map((o) => ('target' in o ? `${o.kind} ${addressKey(o.target)}` : o.kind === 'insertAfter' ? `insertAfter ${addressKey(o.anchor)} ${o.childIds}` : o.kind))
+
+  it('reads the next one with its own address', () => {
+    expect(read('§ 10 Abs. 2 entfällt. § 10 Abs. 3 erhält die Absatzbezeichnung "2".')).toEqual(['delete § 10 Abs. 2', 'renumber § 10 Abs. 3'])
+    expect(read('Nach § 14 wird ein neuer § 14a eingefügt. § 14a lautet:')).toEqual(['insertAfter § 14 14a', 'replace § 14a'])
+    // Read as one sentence it renamed § 74 to itself and lost the deletion.
+    expect(read('§ 74 samt Überschrift entfällt. § 74a erhält die Bezeichnung § 74 .')).toEqual(['delete § 74', 'renumber § 74a'])
+  })
+
+  it('carries what a sentence of any opening says', () => {
+    expect(read('In § 21 wird am Ende der Z 5 der Punkt durch das Wort "und" ersetzt. Folgende Z 6 wird angefügt:')).toEqual(['replacePhrase § 21 Z 5', 'append § 21'])
+    expect(read('In § 5a Abs. 4 wird die Wortfolge "A und B" durch die Wortfolge "C und D" ersetzt. Außerdem wird in § 29b Abs. 1 die Wortfolge "E und F" durch die Wortfolge "G und H" ersetzt.')).toEqual(['replacePhrase § 5a Abs. 4', 'replacePhrase § 29b Abs. 1'])
   })
 })
