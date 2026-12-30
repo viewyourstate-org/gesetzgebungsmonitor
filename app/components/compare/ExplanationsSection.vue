@@ -51,7 +51,7 @@ const { data, status } = useExplanations(() => ({ gp: props.gp, inr: props.inr, 
 /* Read from RIS (CC BY) — or, for a Vorlage without a Begutachtung, from
  * Parliament's copy, which is a freies Werk and claims no licence. */
 const sources = computed<SourceEntry[]>(() =>
-  !data.value?.available
+  !data.value?.available && !data.value?.paragraphs.length
     ? []
     : [data.value.publisher === 'parlament' ? parliamentDocumentSource('Erläuterungen', 'rv') : risSource('Erläuterungen')],
 )
@@ -128,7 +128,13 @@ const loadAnnouncement = computed(() => {
     <!-- What we cannot read, a human can: the gap and the document, one
          row (`ExplanationsGapRow`), the document linked even when nothing
          stands here. -->
-    <ExplanationsGapRow v-else-if="!data.available" :reason="data.unavailableReason ?? NO_REASON_DE" :document="data.document" />
+    <template v-else-if="!data.available">
+      <ExplanationsGapRow :reason="data.unavailableReason ?? NO_REASON_DE" :document="data.document" />
+      <!-- A document without an Allgemeiner Teil still explains its §§, and
+           they are shown at the comparison below: credited here, as for
+           every draft (30.12.2026). -->
+      <SectionCredits v-if="data.paragraphs.length" :sources="sources" :marked="false" />
+    </template>
 
     <template v-else>
       <!-- The caveat stands ABOVE the text, the source below it: one says how

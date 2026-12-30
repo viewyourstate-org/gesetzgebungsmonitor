@@ -179,17 +179,30 @@ async function read(
   if (!hasReadableText(parsed)) {
     return whole(empty(gapDe('unreadable', 'Die Erläuterungen liegen als Scan vor; im RIS-Dokument stehen Bilder statt Text.'), documentLink(formats)))
   }
-  if (!parsed.general) {
-    return whole(empty(
-      gapDe('unreadable', 'Die Erläuterungen dieses Entwurfs heben keinen Allgemeinen Teil hervor. Was das Ministerium schreibt, steht im Dokument selbst.'),
-      documentLink(formats),
-    ))
-  }
   const articles = parsed.special ? await articlesOf(draftText) : []
   // Without the Artikel, no passage at a Paragraph — and the page then says
   // that the rest stands in the document, which is true (`paragraphsAtAnnex`).
   const paragraphs = articles ? explanationsByParagraph(parsed, articles) : []
   const enactedLaws = (articles ?? []).flatMap((a) => (!a.amends && a.key ? [a.key] : []))
+  if (!parsed.general) {
+    // The refusal is about the general part alone. The Begründung of each §
+    // is there and stands at its § (30.12.2026): until then a draft whose
+    // Erläuterungen are a Besonderer Teil and nothing else (90C297D5), or
+    // head their parts „Allgemeines" and „Zu den einzelnen Bestimmungen"
+    // (FE49FAAD), showed no reasoning anywhere.
+    return {
+      value: {
+        ...empty(
+          gapDe('unreadable', 'Die Erläuterungen dieses Entwurfs heben keinen Allgemeinen Teil hervor. Was das Ministerium schreibt, steht im Dokument selbst.'),
+          documentLink(formats),
+        ),
+        paragraphs,
+        paragraphsAtAnnex: paragraphs.length > 0 && (await annexOf()),
+        enactedLaws,
+      },
+      complete: articles !== null,
+    }
+  }
   return {
     value: view(parsed.general, formats, !parsed.generalInferred, parsed, paragraphs, paragraphs.length > 0 && (await annexOf()), enactedLaws),
     complete: articles !== null,

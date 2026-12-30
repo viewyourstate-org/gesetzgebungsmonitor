@@ -130,6 +130,31 @@ describe('a Ministerialentwurf whose own text does not arrive', () => {
   })
 })
 
+describe('Erläuterungen without an Allgemeiner Teil (30.12.2026)', () => {
+  // KLRV Universitäten (BEGUT_90C297D5): „Besonderer Teil" and nothing before
+  // it. Until then the refusal took the Begründung of every § with it.
+  const ONLY_SPECIAL = doc(part('Erläuterungen') + part('Besonderer Teil') + head('Zu Z 1 (§ 12 Abs. 3):') + para('Die Bestimmung entfällt.'))
+
+  it('says so, and still places the Begründung of each §', async () => {
+    getText.mockResolvedValue(ONLY_SPECIAL)
+    getDraftArticles.mockResolvedValue(DRAFT)
+    const out = await getExplanations('XXVIII', 5)
+    expect(out.available).toBe(false)
+    expect(out.unavailableReason).toContain('keinen Allgemeinen Teil')
+    expect(out.passages).toEqual([])
+    expect(out.paragraphs.map((p) => [p.law, p.para, p.text])).toEqual([['Aktiengesetz', '12', ['Die Bestimmung entfällt.']]])
+    expect(out.paragraphsAtAnnex).toBe(true)
+  })
+
+  it('is not stored while the draft\'s Artikel are missing', async () => {
+    getText.mockResolvedValue(ONLY_SPECIAL)
+    getDraftArticles.mockImplementationOnce(unreachable)
+    expect((await getExplanations('XXVIII', 5)).paragraphs).toEqual([])
+    getDraftArticles.mockResolvedValue(DRAFT)
+    expect((await getExplanations('XXVIII', 5)).paragraphs).toHaveLength(1)
+  })
+})
+
 describe('a Begutachtung without a Gegenstand, the same way', () => {
   function record(): RisConsultationDetail {
     const formats = { html: null, xml: XML_URL, pdf: null }

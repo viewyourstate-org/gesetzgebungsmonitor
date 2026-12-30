@@ -332,6 +332,13 @@ describe('parseExplanations — wo der Besondere Teil anders gesetzt ist (30.12.
     expect(parsed.general?.passages.map((p) => p.heading)).toEqual(['Kompetenzgrundlage:'])
   })
 
+  it('liest den Allgemeinen Teil auch mit einem Tippfehler in der Überschrift', () => {
+    // BEGUT_529A9F4B: „Allgemeinter Teil".
+    const parsed = parseExplanations(doc(head('erlz', 'Allgemeinter Teil') + text('Ziel.') + head('erlz', 'Besonderer Teil') + head('erll', 'Zu § 1:') + text('Zweck.')))
+    expect(parsed.general?.passages.map((p) => p.text)).toEqual([['Ziel.']])
+    expect(parsed.generalInferred).toBe(false)
+  })
+
   it('liest einen Besonderen Teil je Artikel als einen', () => {
     // BEGUT_0F9A8F06, 6E101FAC; 8A3D27A1 names the Artikel in brackets.
     expect(

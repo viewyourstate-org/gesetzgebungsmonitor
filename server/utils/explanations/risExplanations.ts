@@ -140,8 +140,10 @@ function squeeze(heading: string): string {
  * prose often enough that a loose search would open a part mid-sentence.
  */
 const PART_PREFIX = String.raw`(?:[ivxlc]+|[a-h]|\d+)?[.)]?`
-const GENERAL_RE = new RegExp(`^${PART_PREFIX}allgemeinerteil`)
-const SPECIAL_RE = new RegExp(`^${PART_PREFIX}besondererteil`)
+// „Allgemeinter Teil" (529A9F4B, 30.12.2026): one letter more hid the
+// Begründung of all 60 §§ — the ending is read as whatever the ressort typed.
+const GENERAL_RE = new RegExp(`^${PART_PREFIX}allgemein[a-z]{1,3}teil`)
+const SPECIAL_RE = new RegExp(`^${PART_PREFIX}besonder[a-z]{1,3}teil`)
 
 /**
  * The document's own title line („Erläuterungen", „ERLÄUTERUNGEN",
