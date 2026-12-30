@@ -416,6 +416,14 @@ describe('a table of contents whose heading is misspelt', () => {
   })
 })
 
+describe('an Artikel whose numeral is typed with a small L', () => {
+  it('opens its law (the Vorlage to Oberösterreich LGBl. Nr. 92/2018)', () => {
+    const units = landDraftUnits([page('Der Landtag hat beschlossen:', 'Artikel I', 'Änderung des X-Gesetzes', 'Das X-Gesetz, LGBl. Nr. 1/2020, wird wie folgt geändert:', '1. § 1 entfällt.',
+      'Artikel lI', 'Änderung des Y-Gesetzes', 'Das Y-Gesetz, LGBl. Nr. 2/2020, wird wie folgt geändert:', '1. § 5 entfällt.')])!
+    expect(units.map((u) => [u.article, u.id])).toEqual([['Artikel I Änderung des X-Gesetzes', 'Z1'], ['Artikel II Änderung des Y-Gesetzes', 'Z1']])
+  })
+})
+
 describe('a list of what comes into force that names the Inhaltsverzeichnis', () => {
   it('keeps the line that begins with a §, also where it says what falls away (Burgenland LGBl. Nr. 61/2025, Z 53; 27.12.2026)', () => {
     const units = landDraftUnits([page('Der Landtag hat beschlossen:', 'Das X-Gesetz, LGBl. Nr. 1/2020, wird wie folgt geändert:', '1. Dem § 29 wird folgender Abs. 6 angefügt:', '„(6) In der Fassung des Gesetzes LGBl. Nr. xx/xxxx treten in Kraft:', '1. der Titel, das Inhaltsverzeichnis und § 27 mit 1. Jänner 2024; gleichzeitig entfallen §§ 17 und 18,', '§ 20 Abs. 4, das 2. Hauptstück samt Überschrift sowie § 24 Z 5;', '2. § 5 Abs. 1 mit 1. Jänner 2025.“')])!

@@ -217,3 +217,20 @@ describe('the words', () => {
     }
   })
 })
+
+describe('an Artikel whose heading RIS sets unlike the others', () => {
+  const first = article('I', 'Änderung des Ersten Gesetzes') + changes('Erste Gesetz') + abs('1. § 1 entfällt.', 'novao1')
+
+  it('opens its law where its numeral is typed with a small L (Oberösterreich LGBl. Nr. 92/2018)', () => {
+    const units = read(first, article('lI', 'Änderung des Zweiten Gesetzes'), changes('Zweite Gesetz'), abs('1. § 5 entfällt.', 'novao1'))
+    expect(units.map(([number, id]) => [number, id])).toEqual([['Artikel I', 'Z1'], ['Artikel II', 'Z1']])
+  })
+
+  it('opens it where the heading is typed as one of an Inhaltsverzeichnis, above its clause (Oberösterreich LGBl. Nr. 55/2018)', () => {
+    const contents = (number: string) => `<inhaltsvz typ="ueberschrift" ct="text" halign="c">Artikel ${number}<br />Änderung des Zweiten Gesetzes</inhaltsvz>`
+    const units = read(first, contents('II'), changes('Zweite Gesetz').replace('promkleinlsatz', 'abs'), abs('1. § 5 entfällt.', 'novao1'))
+    expect(units.map(([number, id]) => [number, id])).toEqual([['Artikel I', 'Z1'], ['Artikel II Änderung des Zweiten Gesetzes', 'Z1']])
+    // An entry of the package's own contents stands above no clause.
+    expect(read(contents('I'), contents('II'), first).map(([number, id]) => [number, id])).toEqual([['Artikel I', 'Z1']])
+  })
+})

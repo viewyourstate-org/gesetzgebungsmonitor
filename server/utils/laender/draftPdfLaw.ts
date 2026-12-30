@@ -105,9 +105,13 @@ const NUMBER_STOP_RE = /^(\d+[a-z]?)(?: \.|\.\.)\s?(?=(?:\p{Lu}\p{Ll}+ )?§)/u
 /** The heading over a law's list of its §§, „Inhaltsverzeicnis" in the Vorlage to Salzburg LGBl. Nr. 95/2022 (30.12.2026). */
 const CONTENTS_RE = /^Inhaltsverzeich?nis$/i
 
+/** An Artikel's numeral typed with a small L, „Artikel lI" (Oberösterreich LGBl. Nr. 92/2018 and its Vorlage; 30.12.2026). */
+export const romanNumeral = (numeral: string): string => numeral.replaceAll('l', 'I')
+const ARTICLE_WITH_L_RE = /^Artikel [IVXl]*l[IVXl]*(?=\.?$)/
+
 /** A page's lines of law text: without its running head and footer (`headLines` too), a session stamp at its head, and a bare number at its edge (`BARE_NUMBER_RE`). */
 function pageLines(page: string): string[] {
-  const all = page.split('\n').map((l) => l.replace(/\s+/g, ' ').trim().replace(NUMBER_STOP_RE, '$1. '))
+  const all = page.split('\n').map((l) => l.replace(/\s+/g, ' ').trim().replace(NUMBER_STOP_RE, '$1. ').replace(ARTICLE_WITH_L_RE, (line) => `Artikel ${romanNumeral(line.slice(8))}`))
     .filter((l) => l && !RUNNING_HEAD_RE.test(l) && (BARE_NUMBER_RE.test(l) || !NOISE_RE.test(l)))
   const stamped = SESSION_STAMP_RE.test(all[0] ?? '') ? all.slice(1) : all
   const lines = stamped.filter((l, k) => !BARE_NUMBER_RE.test(l) || (k > 0 && k < stamped.length - 1))

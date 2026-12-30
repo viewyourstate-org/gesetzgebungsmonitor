@@ -15,7 +15,7 @@ import { segmentUnits, type LawUnit, type TextBlock } from '../lawtext/lawUnits'
 import { parseRisXml } from '../lawtext/risXml'
 import { leadingArticleKey } from '../text/designation'
 import { withAmendedLaws } from './amendedLaw'
-import { AMENDING_RE } from './draftPdfLaw'
+import { AMENDING_RE, romanNumeral } from './draftPdfLaw'
 import { withoutSignature } from './lgblSignature'
 import { openQuotes, risPlainText } from './lgblXml'
 import { raisedPowers } from './raisedPowers'
@@ -84,6 +84,18 @@ function mistypedParagraphs(xml: string): string {
 
 /** „Artikel II" of the heading „Artikel II Änderung des …": what an Artikel is told by. */
 export const articleDesignation = (heading: string): string | null => /^Artikel\s+(?:\d+|[IVXLC]+)[a-z]?(?![\p{L}\d])/u.exec(heading)?.[0] ?? null
+
+/**
+ * Two headings of an Artikel no reader knew for one, whose instructions stood
+ * with the law above them, each beside that law's own of the same number
+ * (Oberösterreich, 30.12.2026): „Artikel lI" with a small L for its numeral
+ * (LGBl. Nr. 92/2018 and 16/2019), and „Artikel 31" set as the heading of an
+ * Inhaltsverzeichnis, right above its clause (LGBl. Nr. 55/2018).
+ */
+const strayArticleHeadings = (xml: string): string => xml
+  .replace(/(<ueberschrift typ="(?:art|g1|g1min|g2)"[^>]*>\s*Artikel(?:\s|\u00a0|<nbsp\s*\/>)+)([IVXl]*l[IVXl]*)(?![\p{L}\d])/gu, (_, above: string, numeral: string) => above + romanNumeral(numeral))
+  .replace(/<inhaltsvz typ="ueberschrift"([^>]*)>(\s*Artikel\s(?:(?!<\/inhaltsvz>)[\s\S])*)<\/inhaltsvz>(?=\s*<absatz\b[^>]*>((?:(?!<\/absatz>)[\s\S])*)<\/absatz>)/g,
+    (entry: string, attrs: string, inner: string, below: string) => (AMENDING_RE.test(risPlainText(below)) ? `<ueberschrift typ="g1"${attrs}>${inner}</ueberschrift>` : entry))
 
 /** The types RIS gives an Artikel's heading, and a division's: which one it is, its text says. */
 const DIVISION_TYPES: ReadonlySet<string> = new Set(['art', 'g1', 'g1min', 'g2'])
@@ -354,7 +366,7 @@ function mistypedInstructions(xml: string): string {
  * document).
  */
 export function lgblBlocks(xml: string): TextBlock[] {
-  const words = raisedPowers(inOnePiece(closedUpWords(quotedHeadings(formulasSetAsHeadings(statedHeadings(mistypedInstructions(instructionsInTurn(withoutSignature(xml)))))))))
+  const words = raisedPowers(inOnePiece(closedUpWords(quotedHeadings(formulasSetAsHeadings(statedHeadings(mistypedInstructions(instructionsInTurn(strayArticleHeadings(withoutSignature(xml))))))))))
   const headings = joinedTitles(restoreLostSigns(notesOnHeadings(otherArtHeadings(markOwnArticles(paragraphHeadings(mistypedParagraphs(words)))))))
   return parseRisXml(atArticles(headings).map((part) => {
     const from = amendsFrom(part)
@@ -379,7 +391,7 @@ const holdsText = (xml: string): boolean => risPlainText(xml.replace(HEADING_RE,
  * LGBl. Nr. 61/2024, Z 38 to 40).
  */
 export function namedInHeadings(xml: string): { article: string | null; paragraphs: string[] }[] {
-  return atArticles(markOwnArticles(withoutSignature(xml))).flatMap((part) => {
+  return atArticles(markOwnArticles(strayArticleHeadings(withoutSignature(xml)))).flatMap((part) => {
     const instruction = part.search(INSTRUCTION_RE)
     const headings = [...part.matchAll(HEADING_RE)].map((m) => ({ lines: m[3]!.split(LINE_BREAK_RE).map(risPlainText), at: m.index }))
     const numbered = headings.flatMap(({ lines, at }) => {
