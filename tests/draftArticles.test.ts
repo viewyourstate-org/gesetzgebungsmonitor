@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { articleBlocks, clauseNameOf, draftArticles, isAmendmentClause, promulgationByArticle } from '../server/utils/lawtext/draftArticles'
-import { segmentUnits } from '../server/utils/lawtext/lawUnits'
+import { segmentUnits, type TextBlock } from '../server/utils/lawtext/lawUnits'
 import { parseRisXml } from '../server/utils/lawtext/risXml'
 
 /** A package Artikel with its Promulgationsklausel, in RIS's element vocabulary. */
@@ -11,6 +11,7 @@ function article(nr: string, title: string, clause: string, instructions: string
     instructions.map((t, i) => `<absatz typ="novao1">${i + 1}. ${t}</absatz>`).join('')
   )
 }
+const b = (kind: TextBlock['kind'], text: string): TextBlock => ({ kind, text, cls: '', gld: null })
 const doc = (body: string) => `<risdok><nutzdaten><abschnitt>${body}</abschnitt></nutzdaten></risdok>`
 
 describe('promulgationByArticle', () => {
@@ -161,15 +162,15 @@ describe('draftArticles', () => {
   // „Änderung des Universitätsgesetzes 2002" and changes nothing there.
   it('reads an Artikel without a clause as amending where its title says so and an instruction follows', () => {
     const [enacts, noted, amends] = draftArticles([
-      { kind: 'article', text: 'Artikel 1' },
-      { kind: 'section', text: 'Bundesgesetz über die Änderung der Ordnung' },
-      { kind: 'abs', text: '(1) Es gilt.' },
-      { kind: 'article', text: 'Artikel 2' },
-      { kind: 'section', text: 'Änderung des Universitätsgesetzes 2002' },
-      { kind: 'other', text: '(Dazu wurde bereits ein Begutachtungsverfahren durchgeführt.)' },
-      { kind: 'article', text: 'Artikel 3' },
-      { kind: 'section', text: 'Änderung des Normverbrauchsabgabegesetzes' },
-      { kind: 'novao', text: '1. In § 1 Z 3 lit. a wird der Verweis „§ 12" durch den Verweis „§ 12 Abs. 1" ersetzt.' },
+      b('article', 'Artikel 1'),
+      b('section', 'Bundesgesetz über die Änderung der Ordnung'),
+      b('abs', '(1) Es gilt.'),
+      b('article', 'Artikel 2'),
+      b('section', 'Änderung des Universitätsgesetzes 2002'),
+      b('other', '(Dazu wurde bereits ein Begutachtungsverfahren durchgeführt.)'),
+      b('article', 'Artikel 3'),
+      b('section', 'Änderung des Normverbrauchsabgabegesetzes'),
+      b('novao', '1. In § 1 Z 3 lit. a wird der Verweis „§ 12" durch den Verweis „§ 12 Abs. 1" ersetzt.'),
     ])
     expect([enacts!.amends, noted!.amends, amends!.amends]).toEqual([false, false, true])
     expect(amends).toMatchObject({ title: 'Änderung des Normverbrauchsabgabegesetzes', bgbl: null, clause: null })
@@ -179,10 +180,10 @@ describe('draftArticles', () => {
   // changes the GTelG 2012; the B-VG's „Art. 10 Abs. 1 Z 1" is law.
   it('knows an Artikel that changes a Novelle by the place of its first instruction', () => {
     const first = (instruction: string) => draftArticles([
-      { kind: 'article', text: 'Artikel 1' },
-      { kind: 'section', text: 'Änderung des Bundesgesetzes BGBl. I Nr. 82/2023' },
-      { kind: 'other', text: 'Das Bundesgesetz BGBl. I Nr. 82/2023 wird wie folgt geändert:' },
-      { kind: 'novao', text: instruction },
+      b('article', 'Artikel 1'),
+      b('section', 'Änderung des Bundesgesetzes BGBl. I Nr. 82/2023'),
+      b('other', 'Das Bundesgesetz BGBl. I Nr. 82/2023 wird wie folgt geändert:'),
+      b('novao', instruction),
     ])[0]!.changesNovelle
     expect(first('1. In Art. 2 Z 5 entfällt die Wendung "und § 28 Abs. 2".')).toBe(true)
     expect(first('Art. I Z 11d lautet:')).toBe(true)
