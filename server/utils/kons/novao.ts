@@ -61,9 +61,30 @@ function spellDesignators(t: string): string {
     .join('"')
 }
 
-/** A line as the grammar reads it: `normalizeText`, one spelling of the designators (`spellDesignators`), and a mark with a word as one operand (`joinMarkAndWord`). */
+/**
+ * „§ 1 samt Überschrift und Eintrag im Inhaltsverzeichnis entfällt." takes a
+ * whole § out of the law (30.12.2026). The entry goes along with it, as the
+ * heading does, and the table of contents is derived and never applied. Read
+ * as written, the clause named the table and was an instruction to it alone
+ * (`isTocClause`): thirteen repealed §§ of one draft were none to the
+ * Lesefassung and to the annex's gate (`annex/repeals.ts`). So the entry is
+ * left out behind the „samt" that lists it, and the § stays the target. An
+ * entry with a § of its own („samt dem Eintrag zu § 5 …") is left as written.
+ *
+ * Outside the quotations only (`spellDesignators`).
+ */
+const TOC_ENTRY = String.raw`(?:(?:dem|den|ihrem|ihren|jeweiligem|jeweiligen|zugehörigem|zugehörigen)\s+){0,2}(?:Eintrag|Einträgen)\s+im\s+Inhalts?verzeichnis(?![\p{L}])`
+const HEADING_AND_TOC_ENTRY_RE = new RegExp(String.raw`(?<![\p{L}])(samt\s+(?:(?:der|den|ihrer|ihren|jeweiliger|jeweiligen)\s+)?Überschrift(?:en)?)\s+und\s+${TOC_ENTRY}`, 'gu')
+function withoutTocEntry(t: string): string {
+  return t
+    .split('"')
+    .map((part, i) => (i % 2 ? part : part.replace(HEADING_AND_TOC_ENTRY_RE, '$1')))
+    .join('"')
+}
+
+/** A line as the grammar reads it: `normalizeText`, one spelling of the designators (`spellDesignators`), a § without the table's entry that goes with it (`withoutTocEntry`), and a mark with a word as one operand (`joinMarkAndWord`). */
 function readText(raw: string): string {
-  return joinMarkAndWord(spellDesignators(normalizeText(raw)))
+  return joinMarkAndWord(withoutTocEntry(spellDesignators(normalizeText(raw))))
 }
 
 // ---------------------------------------------------------------------------

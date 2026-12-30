@@ -231,6 +231,16 @@ describe('parseInstruction', () => {
     expect(op('Im Inhaltsverzeichnis wird nach dem Eintrag zu § 5 folgender Eintrag eingefügt:')).toMatchObject({ kind: 'toc' })
   })
 
+  it('reads a § repealed together with its entry in the table of contents (30.12.2026)', () => {
+    // Read as an instruction to the table alone: § 1 of five laws and eight §§ of the ElWG were no repealed §§.
+    expect(op('1. (Verfassungsbestimmung) § 1 samt Überschrift und Eintrag im Inhaltsverzeichnis entfällt.')).toMatchObject({ kind: 'delete', target: { para: '§ 1', level: 'para' }, withHeading: true })
+    const list = parseInstruction('3. § 73, § 80 und § 85 entfallen jeweils samt Überschrift und Eintrag im Inhaltsverzeichnis.')
+    expect(list.ops.map((o) => (o.kind === 'delete' ? o.target.para : o.kind))).toEqual(['§ 73', '§ 80', '§ 85'])
+    // The entry alone, and an entry with a § of its own, stay the table's.
+    expect(op('4. Der Eintrag zu § 85 im Inhaltsverzeichnis entfällt.')).toMatchObject({ kind: 'toc' })
+    expect(op('5. Die § 9 betreffende Zeile samt Überschrift und Eintrag zu § 10 im Inhaltsverzeichnis entfällt.')).toMatchObject({ kind: 'toc' })
+  })
+
   it('refuses with a reason instead of guessing', () => {
     const parsed = parseInstruction('In § 5 Abs. 4 wird nach "§ 2 Abs. 1" ein Leerzeichen entfernt.')
     expect(parsed.ops).toHaveLength(0)

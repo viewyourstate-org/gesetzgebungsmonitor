@@ -392,6 +392,7 @@ describe('what an instruction strikes (22.11.2026)', () => {
     expect(units('1. In § 5 entfallen die Absatzbezeichnung „(1)“ sowie Abs. 2.')).toEqual(['1:2'])
     expect(units('1. In § 5 wird am Ende der Z 5 der Strichpunkt durch einen Beistrich ersetzt und die Z 6 entfällt.')).toEqual(['2:6'])
     expect(units('1. § 5 samt Überschrift entfällt.')).toEqual(['0:5'])
+    expect(units('1. § 5 samt Überschrift und Eintrag im Inhaltsverzeichnis entfällt.')).toEqual(['0:5'])
     // The next clause's subject is no object of the verb; a place is no unit; a position counted is no designation.
     expect(units('1. § 5 Abs. 2 entfällt und die Abs. 3 und 4 erhalten die Absatzbezeichnungen „(2)“ und „(3)“.')).toEqual(['1:2'])
     expect(units('1. In § 5 Abs. 3 entfällt Z 13 und in Z 13a entfällt die Wortfolge „oder“.')).toEqual(['2:13'])

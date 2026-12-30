@@ -1154,8 +1154,8 @@ function unitsOf(line: string, verbs: readonly RegExpMatchArray[], i: number): A
   return subjectUnits(before, (at) => contextAt(line, beforeAt + at))
 }
 
-/** What may stand between a subject's address and its verb, or between two addresses of one subject: „samt Überschrift", „wird", „sowie die", „bis", and an Anhang the list names besides, which is no unit of the § („… sowie Anhang XIII entfallen"). */
-const SUBJECT_FILLER_RE = /samt\s+(?:der\s+|den\s+)?Überschrift(?:en)?|(?:,|und|sowie)\s*(?:die\s+|der\s+)?(?:Anlagen?|Anh(?:ang|änge))\s+[\dIVXLC]+[a-z]?|(?<![\p{L}])(?:wird|werden|ersatzlos|und|sowie|bis|die|der)(?![\p{L}])|[,;]/gu
+/** What may stand between a subject's address and its verb, or between two addresses of one subject: „samt Überschrift", also „samt Überschrift und Eintrag im Inhaltsverzeichnis", „wird", „sowie die", „bis", and an Anhang the list names besides, which is no unit of the § („… sowie Anhang XIII entfallen"). */
+const SUBJECT_FILLER_RE = /samt\s+(?:der\s+|den\s+)?Überschrift(?:en)?(?:\s+und\s+(?:dem\s+|den\s+)?Eintr(?:ag|ägen)\s+im\s+Inhaltsverzeichnis)?|(?:,|und|sowie)\s*(?:die\s+|der\s+)?(?:Anlagen?|Anh(?:ang|änge))\s+[\dIVXLC]+[a-z]?|(?<![\p{L}])(?:wird|werden|ersatzlos|und|sowie|bis|die|der)(?![\p{L}])|[,;]/gu
 
 /** An address of another law: its parts and the law's name after „des" or „der" („§ 5 des Zustellgesetzes"), not „Z 3 der Anlage". */
 const FOREIGN_PART_RE = new RegExp(String.raw`(?:${UNIT_PART}\s*)+(?:des|der)\s+(?!Anlage|Anhang)\p{Lu}[\p{L}\d-]*`, 'gu')

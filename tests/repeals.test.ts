@@ -34,6 +34,11 @@ describe('draftRepeals', () => {
     expect(after.ranges).toEqual([['Anl 1', 'Anl 27']])
   })
 
+  it('reads §§ repealed with their entries in the table of contents (30.12.2026)', () => {
+    const r = draftRepeals(draftOf('1. § 1 samt Überschrift und Eintrag im Inhaltsverzeichnis entfällt.', '3. § 73, § 80 entfallen jeweils samt Überschrift und Eintrag im Inhaltsverzeichnis.'), article())
+    expect([...r.paragraphs]).toEqual(['§ 1', '§ 73', '§ 80'])
+  })
+
   it('reads a Roman Anhang by its name', () => {
     const r = draftRepeals(draftOf('16. § 4 Abs. 4 sowie die §§ 94 und 182 samt Überschriften sowie Anhang XIII entfallen.'), article())
     expect(r.paragraphs.has(repealKey('Anhang XIII'))).toBe(true)
