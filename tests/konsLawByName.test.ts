@@ -132,3 +132,22 @@ describe('a label two documents share names neither (14.12.2026)', () => {
     expect(law!.shared).toBeUndefined()
   })
 })
+
+// 16838866 amends „Art. 1a" of the UStG, which RIS files under 10004929; the
+// page said RIS did not carry it.
+describe('a law whose Anhang RIS files as a law of its own (31.12.2026)', () => {
+  const at = (gesetzesnummer: string, kurztitel: string, ...labels: string[]) =>
+    labels.map((label) => ({ ref: konsRefOf(record(gesetzesnummer, label, kurztitel, 'UStG 1994'))!, kurztitel, abkuerzung: 'UStG 1994' }))
+  const resolve = (...records: ReturnType<typeof at>[]) => resolveLawByBgbl({ organ: 'BGBl. Nr.', nummer: '1/1981' }, '2026-01-01', 'Änderung des Umsatzsteuergesetzes 1994', null, async () => records.flat())
+
+  it('carries the Artikel of the Anhang beside its own §§', async () => {
+    const law = await resolve(at('10004873', 'Umsatzsteuergesetz 1994', '§ 1', '§ 21'), at('10004929', 'Umsatzsteuergesetz 1994 – Anhang (Binnenmarkt)', 'Art. 1a', 'Art. 21'))
+    expect(law).toMatchObject({ gesetzesnummer: '10004873', kurztitel: 'Umsatzsteuergesetz 1994' })
+    expect(Object.keys(law!.paragraphs).sort()).toEqual(['Art. 1a', 'Art. 21', '§ 1', '§ 21'])
+  })
+
+  it('takes nothing from another law of the same Bundesgesetzblatt', async () => {
+    const law = await resolve(at('10004873', 'Umsatzsteuergesetz 1994', '§ 1'), at('2', 'Umsatzsteuergesetz 1994 Übergangsrecht', 'Art. 1'), at('3', 'Bundesgesetz über den Anhang', 'Art. 2'))
+    expect(Object.keys(law!.paragraphs)).toEqual(['§ 1'])
+  })
+})

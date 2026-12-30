@@ -260,9 +260,21 @@ export async function resolveLawByBgbl(
   const chosen = choose(name) ?? (clause ? (choose(clause.name) ?? (clause.abbreviation ? choose(clause.abbreviation) : null)) : null)
   if (chosen) {
     const [gesetzesnummer, entry] = chosen
-    return { gesetzesnummer, kurztitel: entry.kurztitel, paragraphs: entry.paragraphs, ...sharedField(entry.shared) }
+    const annex = [...byLaw.values()].filter((l) => isAnnexOf(l.kurztitel, entry.kurztitel))
+    return { gesetzesnummer, kurztitel: entry.kurztitel, paragraphs: Object.assign({}, ...annex.map((l) => l.paragraphs), entry.paragraphs), ...sharedField(entry.shared) }
   }
   return clause ? misquotedStammnorm(bgbl, date, clause, read) : null
+}
+
+/**
+ * „Umsatzsteuergesetz 1994 – Anhang (Binnenmarkt)" beside „Umsatzsteuergesetz
+ * 1994": RIS files a law's Anhang under a Gesetzesnummer of its own, and the
+ * draft amends both as one law. Without it the UStG held no „Art. 1a" and the
+ * page said RIS did not carry it (16838866, 31.12.2026). The Anhang's labels
+ * are its own; where one were the law's too, the law's stands.
+ */
+function isAnnexOf(kurztitel: string, of: string): boolean {
+  return kurztitel.startsWith(of) && /^\s*[–-]\s*Anhang\b/.test(kurztitel.slice(of.length))
 }
 
 /** One consolidated § version as `resolveLawByBgbl` weighs it: the ref, and the law's names as RIS prints them on it. */
