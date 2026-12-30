@@ -98,7 +98,8 @@ const AMENDMENT_CLAUSE_RE = /\b(?:wird|werden)\s+(?:wie\s+folgt\s+)?geändert\s*
 /** A law's title at the head of a text: „Bundesgesetz, mit dem …", „Verordnung …", with the „XX." number placeholder. */
 const LAW_TITLE_RE = /^(?:XX\.\s*)?(?:Bundes(?:verfassungs)?gesetz|Verordnung)\b/
 
-const LETTER_SPACED_RE = /^A r t i k e l(?=\s)/
+/** The word as a ressort typed it wrong: letter-spaced (292/ME), or „Artike 10" (XXVI 12/ME), which filed two instructions for the Truppenaufenthaltsgesetz under the law above it. */
+const MISTYPED_ARTICLE_RE = /^(?:A r t i k e l|Artike)(?=\s)/
 
 const textOf = (b: TextBlock): string => normalizeText(b.text).trim()
 const isArticleLine = (b: TextBlock): boolean => ARTICLE_LINE_RE.test(textOf(b))
@@ -211,7 +212,7 @@ function missingArticleLines(blocks: readonly TextBlock[]): TextBlock[] {
 /**
  * Blocks → the same blocks with the package's Artikel headings, their names
  * and a missing law title marked. Changes `kind` only — and, for a
- * letter-spaced line, the text to the word it spells — never order; the
+ * mistyped line, the text to the word it stands for — never order; the
  * count only where an Artikel line is missing altogether
  * (`missingArticleLines`).
  */
@@ -236,8 +237,8 @@ export function refineArticleHeadings(input: readonly TextBlock[]): TextBlock[] 
       guillemets = 0
       continue
     }
-    if (b.kind === 'section' && LETTER_SPACED_RE.test(b.text)) {
-      const text = b.text.replace(LETTER_SPACED_RE, 'Artikel')
+    if (b.kind === 'section' && MISTYPED_ARTICLE_RE.test(b.text)) {
+      const text = b.text.replace(MISTYPED_ARTICLE_RE, 'Artikel')
       if (ARTICLE_RE.test(text)) {
         b.text = text
         b.kind = 'article'

@@ -143,6 +143,22 @@ describe('Artikel lines the class mapping cannot see', () => {
     )
     expect(blocks[0]).toMatchObject({ kind: 'article', text: 'Artikel 2' })
   })
+
+  it('reads „Artike 10" as the Artikel line it is, so the law below it has its own instructions (XXVI 12/ME)', () => {
+    const units = parseLawUnits(
+      html([
+        ['41UeberschrG1', 'Artikel 9'],
+        ['43UeberschrG2', 'Änderung des Verwundetenmedaillengesetzes'],
+        ['12PromKlEinlSatz', 'Das Verwundetenmedaillengesetz, BGBl. Nr. 371/1975, wird wie folgt geändert:'],
+        ['21NovAo1', '1. § 6 lautet:'],
+        ['41UeberschrG1', 'Artike 10'],
+        ['43UeberschrG2', 'Änderung des Truppenaufenthaltsgesetzes'],
+        ['12PromKlEinlSatz', 'Das Truppenaufenthaltsgesetz, BGBl. I Nr. 57/2001, wird wie folgt geändert:'],
+        ['21NovAo1', '1. Nach § 5 wird folgender § 5a eingefügt:'],
+      ]),
+    )
+    expect(units.map((u) => [u.article, u.id])).toEqual([['Änderung des Verwundetenmedaillengesetzes', 'Z1'], ['Änderung des Truppenaufenthaltsgesetzes', 'Z1']])
+  })
 })
 
 describe('the name under an Artikel line', () => {
