@@ -188,6 +188,19 @@ function zuDenParagraphen(text: string): string | null {
   return address.every((word) => /^[§\dA-ZÄÖÜ]/.test(word) || ADDRESS_WORD_RE.test(word) || word === 'allgemein') ? line : null
 }
 
+/**
+ * „Zum Entfall des § 20a:", „Zu Entfall § 14 Abs. 3:" — the heading of a §
+ * that goes, read as „Zu § 20a:" (30.12.2026), or null. As text it stood
+ * under the § before, and the page said the ressort had given no Begründung
+ * for the repeal (48/ME XXVI, 176/ME XXVII). Only a line that ends in its one
+ * colon: „Zum Entfall des bisherigen § 265 siehe die Erläuterungen …"
+ * (58/ME XXVIII) is a sentence, and „Zum Entfall des Abs. 2 Z 2:" names no §.
+ */
+function zumEntfall(text: string): string | null {
+  const m = /^Zum?\s+Entfall\s+(?:(?:des|der|von)\s+)?(?=§[^:]{1,200}:$)/i.exec(text)
+  return m ? `Zu ${text.slice(m[0].length)}` : null
+}
+
 /** „Zu Art. X1 (Änderung des …):" — an Artikel heading whatever its number, with the law in brackets. */
 const LAW_HEADING_RE = /^(?:zu\s+)?art(?:ikel)?\b\.?\s*[^\s(]+\s*\(/i
 
@@ -339,8 +352,9 @@ export function parseExplanationBlocks(blocks: readonly TextBlock[], options: Ex
     }
 
     // „Zu den Z 22 und 102 (…):" is read as „Zu Z 22 und 102 (…):", and
-    // printed as the ressort typed it (`zuDenZiffern`, `zuDenParagraphen`).
-    const plural = zuDenZiffern(text) ?? zuDenParagraphen(text)
+    // printed as the ressort typed it (`zuDenZiffern`, `zuDenParagraphen`,
+    // `zumEntfall`).
+    const plural = zuDenZiffern(text) ?? zuDenParagraphen(text) ?? zumEntfall(text)
     const line = plural ?? text
     if (isAddressHeading(line)) {
       // „Zu Z 5 (Aggregierung): Durch die Wortfolge …" — the reasoning on

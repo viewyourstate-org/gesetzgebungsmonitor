@@ -1100,6 +1100,16 @@ describe('parseExplanationsHtml — „Zu den Z …" als Überschrift', () => {
     expect(out.gaps).toEqual({})
   })
 
+  it('liest „Zum Entfall des § 20a:" als Überschrift dieses § (48/ME XXVI, 176/ME XXVII)', () => {
+    const doc = () => erl('Zu § 20 Abs. 3:', 'Zum dritten Absatz.', 'Zum Entfall des § 20a:', 'Die Regelung ist überholt.', 'Zum Entfall des Abs. 2 Z 2:', 'Ein Absatz.', 'Zum Entfall des bisherigen § 265 siehe die Erläuterungen zu den §§ 4 und 94.')
+    expect(doc().special.map((p) => [p.heading, p.paragraphs, p.text.length])).toEqual([['Zu § 20 Abs. 3:', ['§ 20'], 1], ['Zum Entfall des § 20a:', ['§ 20a'], 4]])
+
+    // „keine Begründung" stood here, though both documents give one.
+    const out = compareReasoning([z('Z40', 'Z38', '§ 20a samt Überschrift entfällt.')], doc(), doc())
+    expect(out.gaps).toEqual({})
+    expect(out.entries[out.units['Gesetz|Z40|changed']!]).toMatchObject({ changed: false })
+  })
+
   it('nimmt sie als Unterpassage einer Ziffer nur, wo die Ziffer ihre §§ nennt (322/ME XXVII)', () => {
     const units = [z('Z7', 'Z7', 'Nach § 341 werden folgende §§ 342 und 343 samt Überschriften eingefügt: …')]
     const doc = (own: string, other: string) => erl('Zu Z 7 (§§ 342 und 343):', 'Zu den §§ 342 und 343 allgemein:', own, 'Zu den §§ 350 und 351:', other)
