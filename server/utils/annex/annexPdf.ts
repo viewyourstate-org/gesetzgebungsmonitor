@@ -1159,8 +1159,22 @@ const SENTENCE_MARK = /[.;:!?…]/
  * A Roman numeral alone opens no division: read as one, the Bankwesengesetz's
  * „XIII. …" moved from § 64 to § 69, also wrong, and six other §§ took a
  * wrong heading.
+ *
+ * A Kapitel and a Titel are divisions too, and a law may count in words or set
+ * the line in capitals (30.12.2026): „3. Kapitel", „Zweites Hauptstück",
+ * „3. TEIL INSTITUTIONELLE MASSNAHMEN", „TEIL B Zusatzvorschriften für
+ * Schiffe". Unread, such a line stayed at the end of the § above, whose left
+ * column the law in force then did not account for. Not a line that closes
+ * with a full stop („II. Abschnitt.", Notariatsordnung): „nach dem / 6. Teil."
+ * ends a sentence.
  */
-const DIVISION_LINE_RE = /^(?:(?:\d+[a-z]?|[IVXL]+)\.\s*(?:Teil|Abschnitt|Hauptstück|Unterabschnitt):?|(?:Teil|Abschnitt|Hauptstück|Unterabschnitt)\s+(?:\d+[a-z]?|[IVXL]+))(?:\s+\p{Lu}\p{Ll}[^.;:!?]*)?$/u
+const DIVISION = 'Teil|Abschnitt|Hauptstück|Unterabschnitt|Kapitel|Titel'
+const DIVISION_ORDINAL = 'Erst|Zweit|Dritt|Viert|Fünft|Sechst|Siebent|Siebt|Acht|Neunt|Zehnt|Elft|Zwölft'
+const DIVISION_LINE_RE = new RegExp(
+  `^(?:(?:(?:\\d+[a-z]?|[IVXL]+)\\.|(?:${DIVISION_ORDINAL})(?:er|es)|(?:${DIVISION_ORDINAL.toUpperCase()})(?:ER|ES))\\s*(?:${DIVISION}|${DIVISION.toUpperCase()}):?` +
+  `|(?:Teil|Abschnitt|Hauptstück|Unterabschnitt|TEIL|ABSCHNITT)\\s+(?:\\d+[a-z]?|[IVXL]+)|TEIL\\s+[A-Z])(?:\\s+(?:\\p{Lu}\\p{Ll}|\\p{Lu}{3})[^.;:!?]*)?$`,
+  'u',
+)
 
 /**
  * Where a division heading starts in the lines a unit ends with, or null.

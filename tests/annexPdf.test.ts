@@ -565,6 +565,29 @@ describe('a division heading between two provisions', () => {
     expect(fourteen.proposed.startsWith('3. Hauptstück')).toBe(true)
   })
 
+  // The Integrationspflichten-Gesetz, the GESG, the UGB, the Wasserstraßen- and
+  // the Seeschifffahrts-Verordnung (30.12.2026): the division stayed at the
+  // end of the § above, which was withheld or shown as changed for it.
+  it.each([
+    ['3. TEIL', 'INSTITUTIONELLE MASSNAHMEN'],
+    ['3. TEIL INSTITUTIONELLE MASSNAHMEN', 'Rat und Beirat'],
+    ['Zweites Hauptstück', 'Einrichtung des Bundesamtes'],
+    ['VIERTER ABSCHNITT', 'Vorschriften über die Prüfung'],
+    ['5. Kapitel Schifffahrtszeichen', '6. Kapitel Fahrregeln'],
+    ['TEIL B', 'Zusatzvorschriften für Schiffe'],
+  ])('reads „%s" as a division', (division, name) => {
+    const rows = parse([page([
+      { y: 700, left: '§ 13. (1) Die Dokumente sind festzulegen.', right: '§ 13. (1) Die Dokumente sind festzulegen.' },
+      { y: 686, left: division, right: division },
+      { y: 672, left: name, right: name },
+      { y: 658, left: '1. Abschnitt', right: '1. Abschnitt' },
+      { y: 644, left: 'Allgemeines', right: 'Allgemeines' },
+      { y: 630, left: 'Pflichten', right: 'Pflichten' },
+      { y: 616, left: '§ 14. (1) Eine Genehmigung ist erforderlich.', right: '§ 14. (1) Keine Genehmigung ist erforderlich.' },
+    ])])
+    expect(rows.map((r) => r.current)).toEqual(['§ 13. (1) Die Dokumente sind festzulegen.', `${division} ${name} 1. Abschnitt Allgemeines Pflichten § 14. (1) Eine Genehmigung ist erforderlich.`])
+  })
+
   // A reference to a division ends its sentence, so it is no heading.
   it('leaves a reference to a division in its sentence', () => {
     const rows = parse([page([
