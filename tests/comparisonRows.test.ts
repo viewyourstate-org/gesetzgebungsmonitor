@@ -439,6 +439,24 @@ describe('the laws of a package', () => {
     expect(foreign.rows.some((r) => line(r) && r.current.startsWith('Artikel 7'))).toBe(true)
   })
 
+  // RIS 25C952A9 heads its two laws „Veterinärbehördliche Einfuhrverordnung
+  // 2022" in each column and nothing else, and was refused for not dividing
+  // them. A cell of law text with the same words is no heading.
+  it('opens a law at its bare name, set as a heading in both columns', () => {
+    const two = draft({ n: '1', title: 'Änderung der Veterinärbehördlichen Binnenmarktverordnung 2022' }, { n: '2', title: 'Änderung der Veterinärbehördlichen Einfuhrverordnung 2022' })
+    const read = (tag: string) => {
+      const name = (t: string) => pair(`<${tag} typ="titel">${t}</${tag}>`, `<${tag} typ="titel">${t}</${tag}>`)
+      return parseTextComparison(annex([
+        name('Veterinärbehördliche Binnenmarktverordnung 2022'), pair('<gldsym>§ 9.</gldsym>Alt.', '<gldsym>§ 9.</gldsym>Neu.'),
+        name('Veterinärbehördliche Einfuhrverordnung 2022'), pair('<gldsym>§ 9.</gldsym>Früher.', '<gldsym>§ 9.</gldsym>Später.'),
+      ]), two)
+    }
+    const { rows, refusal } = read('ueberschrift')
+    expect(refusal).toBeNull()
+    expect(rows.filter((r) => r.kind === 'pair').map((r) => [r.law, r.gld, r.proposed])).toEqual([[two[0]!.key, '§ 9.', 'Neu.'], [two[1]!.key, '§ 9.', 'Später.']])
+    expect(read('absatz').refusal).toContain('2 Gesetze')
+  })
+
   it('attributes nothing when a package leaves its laws unmarked', () => {
     const { rows, refusal } = parseTextComparison(annex([pair('<gldsym>§ 5.</gldsym>Alt.', '<gldsym>§ 5.</gldsym>Neu.')]), pkg)
     expect(refusal).toContain('2 Gesetze')

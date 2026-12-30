@@ -24,7 +24,7 @@
  * so everything downstream is the same for both (docs/api-exploration.md, „The Textgegenüberstellung").
  */
 
-import { candidateOf, headingOf, resolveBoundaries, type BoundaryCandidate } from './annexBoundaries'
+import { candidateByName, candidateOf, headingOf, resolveBoundaries, type BoundaryCandidate } from './annexBoundaries'
 import { designationKey, notationOnly } from './annexText'
 import { diffTokens, isEditorialChange } from '../diff/wordDiff'
 import type { DraftArticle } from '../lawtext/draftArticles'
@@ -512,7 +512,10 @@ export function parseTextComparison(xml: string | readonly string[], articles: r
     if (candidateAt.has(i) || titleOf.has(i)) continue
     const text = p.heading ?? p.mirrored ?? p.straddling
     if (!text) continue
-    const candidate = candidateOf(text)
+    // „Veterinärbehördliche Einfuhrverordnung 2022" across the width, or as a
+    // heading in both columns (RIS 25C952A9): the law's name and no „Artikel 2".
+    const headed = p.heading !== null || (p.mirrored !== null && p.cells.every((c) => cellText(c.html) === '' || headingOnly(c.html)))
+    const candidate = candidateOf(text) ?? (headed ? candidateByName(text, articles) : null)
     if (!candidate) continue
     const at = candidates.length
     // The law's name sits on the line below its Artikel number.

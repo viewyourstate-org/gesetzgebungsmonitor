@@ -34,7 +34,7 @@
  */
 import { normalizeText } from '../lawtext/normalize'
 import type { DraftArticle } from '../lawtext/draftArticles'
-import { lawNameScore, namesCompatible } from '../lawtext/lawNames'
+import { articleNameTokens, jaccardSimilarity, lawNameScore, namesCompatible } from '../lawtext/lawNames'
 import { pickClearWinner } from '../text/clearWinner'
 
 /**
@@ -91,7 +91,12 @@ export function candidateByName(line: string, articles: readonly DraftArticle[])
   const title = text.replace(BEFORE_NAME_RE, '')
   const amending = articles.filter((a) => a.title && a.amends)
   if (amending.length < 2 || !/^\p{Lu}/u.test(title) || /\b(?:geändert|aufgehoben|erlassen)\b/.test(title)) return null
-  return pickClearWinner(amending, title, (a) => a.title!, 1) ? { text, numeral: null, title } : null
+  // Read as `pairArticles` reads them, whatever the case an adjective stands
+  // in: „Veterinärbehördliche Einfuhrverordnung 2022" is what the draft calls
+  // „Änderung der Veterinärbehördlichen Einfuhrverordnung 2022" (25C952A9).
+  const name = articleNameTokens(title)
+  const same = amending.filter((a) => jaccardSimilarity(name, articleNameTokens(a.title)) === 1)
+  return same.length === 1 ? { text, numeral: null, title: same[0]!.title } : null
 }
 
 export interface BoundaryResolution {
