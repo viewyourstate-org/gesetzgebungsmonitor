@@ -2292,11 +2292,13 @@ const VERB_ALL_RE = new RegExp(VERB_RE.source, 'gi')
  * (30.12.2026): „§ 10 Abs. 2 entfällt. § 10 Abs. 3 erhält die
  * Absatzbezeichnung ‚2'" renumbered Abs. 2 to itself, „Nach § 14 wird ein
  * neuer § 14a eingefügt. § 14a lautet:" replaced § 14, and „… ersetzt.
- * Folgende Z 6 wird angefügt:" lost its Z 6.
+ * Folgende Z 6 wird angefügt:" lost its Z 6. A renumbering is finished with
+ * its new designation: „Der bisherige § 79 erhält die Absatzbezeichnung
+ * ‚(1)'. Folgender Abs. 2 wird angefügt:" lost the Abs. 2.
  */
 const SENTENCE_SPLIT = /\s*\.\s+(?=[\p{Lu}§])/gu
 const SENTENCE_OPENS_RE = /^(?:Als|Dem|Den|Der|Die|Das|In|Im|Nach|Vor)\s/
-const SENTENCE_ENDED_RE = /(?<![\p{L}])(?:ersetzt|eingefügt|angefügt|entfällt|entfallen|gestrichen|aufgehoben)$/u
+const SENTENCE_ENDED_RE = /(?<![\p{L}])(?:ersetzt|eingefügt|angefügt|entfällt|entfallen|gestrichen|aufgehoben|\p{L}*bezeichnung(?:en)?[\s\uE000,]*(?:(?:und|bis)\s*)?\uE000+)$/u
 
 /**
  * „das Wort ‚A' im ersten und letzten Satz wird jeweils durch die Wortfolge

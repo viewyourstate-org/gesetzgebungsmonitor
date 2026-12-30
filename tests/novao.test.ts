@@ -2579,6 +2579,13 @@ describe('a full stop behind a finished instruction ends it (30.12.2026)', () =>
     expect(read('In § 21 wird am Ende der Z 5 der Punkt durch das Wort "und" ersetzt. Folgende Z 6 wird angefügt:')).toEqual(['replacePhrase § 21 Z 5', 'append § 21'])
     expect(read('In § 5a Abs. 4 wird die Wortfolge "A und B" durch die Wortfolge "C und D" ersetzt. Außerdem wird in § 29b Abs. 1 die Wortfolge "E und F" durch die Wortfolge "G und H" ersetzt.')).toEqual(['replacePhrase § 5a Abs. 4', 'replacePhrase § 29b Abs. 1'])
   })
+
+  it('ends a renumbering with its new designation', () => {
+    // The Abs. 2 was left out, the renumbering carried out.
+    expect(read('Der bisherige § 79 erhält die Absatzbezeichnung "(1)". Folgender Abs. 2 wird angefügt:')).toEqual(['renumber § 79', 'append § 79'])
+    expect(read('Der bisherige Text des § 12 erhält die Absatzbezeichnung "(1)" . Folgende Abs. 2 bis 5 werden angefügt:')).toEqual(['renumber § 12', 'append § 12'])
+    expect(read('In § 71 erhalten die bisherigen Abs. 2 und 3 die Absatzbezeichnungen "(3)" und "(4)". Folgender Abs. 2 wird eingefügt:')).toEqual(['renumber § 71 Abs. 2', 'renumber § 71 Abs. 3', 'insertAfter § 71 Abs. 2 2'])
+  })
 })
 
 describe('a replacement that restates a part of the unit (30.12.2026)', () => {
