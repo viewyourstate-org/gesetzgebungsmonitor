@@ -718,16 +718,23 @@ function reachedEdge(end: number, edge: number): boolean {
  * most common position either: where a law is mostly lists, as the
  * Wasserstraßen-Verkehrsordnung is (RIS 707EA278), most lines start at a
  * list's indent, and the column's own margin is the outermost position that
- * many lines still share. Rounded to the point.
+ * many lines still share. Lines are counted to the point, and the margin is
+ * where they really stand: rounded, the start of a column at 88.58 was 89, and
+ * a heading as wide as the column, centred from 91.46, kept too little on its
+ * left to be one (Vergaberechtsgesetz 2026, § 251 BVergG, RIS A47AAFCB).
  */
 const MARGIN_SHARE = 0.02
 const MARGIN_LINES = 3
 
 function columnMargin(xs: readonly number[], side: 'start' | 'end'): number | null {
-  const counts = new Map<number, number>()
-  for (const x of xs) if (Number.isFinite(x) && x > 0) counts.set(Math.round(x), (counts.get(Math.round(x)) ?? 0) + 1)
+  const points = new Map<number, { n: number; sum: number }>()
+  for (const x of xs) {
+    if (!Number.isFinite(x) || x <= 0) continue
+    const point = points.get(Math.round(x)) ?? { n: 0, sum: 0 }
+    points.set(Math.round(x), { n: point.n + 1, sum: point.sum + x })
+  }
   const enough = Math.max(MARGIN_LINES, MARGIN_SHARE * xs.length)
-  const common = [...counts].filter(([, n]) => n >= enough).map(([x]) => x)
+  const common = [...points.values()].filter(({ n }) => n >= enough).map(({ n, sum }) => sum / n)
   if (common.length === 0) return null
   return side === 'start' ? Math.min(...common) : Math.max(...common)
 }
@@ -740,7 +747,7 @@ function columnMargin(xs: readonly number[], side: 'start' | 'end'): number | nu
  */
 const CENTRE_TOLERANCE = 3
 const CENTRE_TOLERANCE_SHARE = 0.06
-const CENTRE_MARGIN = 2.5
+const CENTRE_MARGIN = 2
 
 /**
  * Does this line keep the same margin on both sides of its column — the shape

@@ -1294,6 +1294,27 @@ describe('what looks like a provision but is not', () => {
     expect(rows[0]!.proposed).toContain('(2) Die FMA hat die Einstufung jährlich zu überprüfen.')
   })
 
+  // Vergaberechtsgesetz 2026 (RIS A47AAFCB, § 251 BVergG): the heading is as
+  // wide as the column and starts 2.88 pt inside it. With the margin rounded
+  // from 88.58 to 89 it was the end of § 250 in the left column.
+  it('gives a centred heading as wide as the column to the § below it', () => {
+    const at = (x: number, y: number, text: string, width: number): AnnexItem => ({ x, y, width, text })
+    const both = (y: number, text: string, inset: number, width: number) => [at(88.58 + inset, y, text, width), at(424.51 + inset, y, text, width)]
+    const heading = 'Eigenerklärung, Verlangen der Nachweise durch den Sektorenauftraggeber'
+    const rows = parse([pageOf([
+      ...both(714, '§ 250. (1) Die Eignung muss spätestens zu dem Zeitpunkt vorliegen, den der', 0, 328.65),
+      ...[700, 686, 672, 658, 644].flatMap((y) => both(y, 'Sektorenauftraggeber in der Ausschreibung für das gewählte Verfahren als den', 0, 328.65)),
+      ...both(630, 'maßgeblichen nennt.', 0, 80),
+      at(424.51, 616, 'Das gilt nicht für das offene Verfahren.', 170),
+      ...both(600, heading, 2.88, 322.73),
+      ...both(586, '§ 251. (1) Der Auftraggeber legt die Nachweise fest.', 20, 230),
+    ])])
+    expect(rows.map((r) => [r.gld, r.current.startsWith(heading), r.proposed.startsWith(heading)])).toEqual([
+      ['§ 250.', false, false],
+      ['§ 251.', true, true],
+    ])
+  })
+
   // Patentamtsgebührengesetz (RIS 5C1E82D6): the left column drops the full
   // stop of § 11's last Ziffer, and both its Ziffern headed § 12.
   it('leaves a Ziffer without its full stop to the § above', () => {
