@@ -50,6 +50,15 @@ describe('instructions', () => {
     expect([...lgblInstructedParagraphs([z('Im § 18 werden folgende Änderungen vorgenommen', text)]).get(null)!].sort()).toEqual(['§12e', '§18', '§41'])
     expect(subInstructionHeads('Im § 5 tritt mit 1.1.2026 in Kraft.')).toEqual([])
   })
+  it('leaves out the § an insertion goes behind, where only what an instruction changes counts (30.12.2026)', () => {
+    const changed = (text: string) => [...lgblInstructedParagraphs(lgblUnits(`<risdok><nutzdaten><absatz typ="novao1">1. ${text}</absatz></nutzdaten></risdok>`), true).get(null)!]
+    for (const place of ['Nach § 7 wird eingefügt:', 'Nach § 50 wird folgender Abschnitt IIIa eingefügt:', 'Nach dem § 28 werden folgender 2. und 3. Abschnitt eingefügt:', 'Im Inhaltsverzeichnis wird nach dem Eintrag zu § 88 folgender Eintrag eingefügt:', 'Im Inhaltsverzeichnis wird nach der den § 64 betreffenden Zeile eingefügt:']) expect(changed(place), place).toEqual([])
+    expect(changed('Nach § 63a wird folgender § 63b eingefügt:')).toEqual(['§63b'])
+    // A part of the § behind which something goes is a change of that §.
+    expect(changed('Nach § 2 Z 6 wird folgende Z 6a eingefügt:')).toEqual(['§2'])
+    expect(changed('Nach § 121 Abs. 1 wird folgender Abs. 1a eingefügt:')).toEqual(['§121'])
+    expect(changed('§ 7 wird aufgehoben.')).toEqual(['§7'])
+  })
   it('names every § of a list with their Absätze, however long the instruction (Vorarlberg LGBl. Nr. 45/2018, Artikel VII Z 3; 30.12.2026)', () => {
     const list = 'In den §§ 8 Abs. 2, 14 Abs. 5, 15 Abs. 1, 17 Abs. 1, 18, 19 Abs. 3, 20 Abs. 4, 22 Abs. 3, 23 Abs. 7, 25 Abs. 2 und 3, 26 Abs. 2 bis 7, 27 Abs. 4 und 88 Abs. 1'
     // „18" may be an Absatz of § 17 and „3" one of § 25: neither is named.

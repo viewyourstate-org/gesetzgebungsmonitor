@@ -168,7 +168,7 @@ export async function compareLandLawChanges(land: LandCode, nr: string, lgblXmlU
   })
 
   // Instructions that name a § RIS ties to no version of this Landesgesetzblatt: counted, never dropped.
-  for (const [lawKey, keys] of instructions) {
+  for (const [lawKey, keys] of lgblInstructedParagraphs(lgbl, true)) {
     const law = laws.find((l) => lawKeys.get(l) === lawKey) ?? (lawKey ?? laws[0] ?? null)
     for (const key of keys) {
       // A range names what RIS has in it; nothing to count of its own.

@@ -169,6 +169,19 @@ describe('compareLandLawChanges — a part of the Landesgesetzblatt not read (26
   })
 })
 
+describe('compareLandLawChanges — a § a Landesgesetzblatt inserts (30.12.2026)', () => {
+  it('shows it as new, and says nothing of the § it stands behind (Salzburg LGBl. Nr. 42/2019, Z 3)', async () => {
+    XML['nach.xml'] = '<risdok><nutzdaten><absatz typ="novao1">1. Nach § 7 wird eingefügt:</absatz><ueberschrift typ="para">„Ziel</ueberschrift><ueberschrift typ="para">§ 7a</ueberschrift><absatz typ="abs">(1) Dieses Gesetz regelt das Beispiel.“</absatz></nutzdaten></risdok>'
+    const neu = ref('§ 7a', 'p1.xml')
+    Object.assign(neu.Data.Metadaten.Landesrecht.LrKons, { Kundmachungsorgan: 'LGBl. Nr. 91/1990 zuletzt geändert durch LGBl. Nr. 56/2026', StammnormBgblnummer: '91/1990' })
+    konsRefsOfLgbl.mockResolvedValue({ refs: [neu], complete: true })
+    konsParagraphHistory.mockResolvedValue([neu])
+    const { value } = await compareLandLawChanges('ooe', 'LGBl. Nr. 56/2026', 'nach.xml', null, '2026-06-30')
+    expect(value.units.map((u) => [u.id, u.change])).toEqual([['§7a', 'inserted']])
+    expect(value.withheld).toEqual([])
+  })
+})
+
 describe('compareLandLawChanges — Artikel titled with their number alone (22.11.2026)', () => {
   it('finds each Artikel’s law in its promulgation clause, never withholds its §§ as unmatched (Wien LGBl. Nr. 42/2019)', async () => {
     XML['wien42.xml'] = '<risdok><nutzdaten>' +

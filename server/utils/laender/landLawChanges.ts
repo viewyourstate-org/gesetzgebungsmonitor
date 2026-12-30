@@ -355,16 +355,25 @@ function enactedParagraphs(u: Pick<LawUnit, 'blocks'>): string[] {
 }
 
 /**
+ * The § an insertion goes behind or before, which it does not change: „Nach
+ * § 50 wird … eingefügt", „nach dem Eintrag zu § 88", „Nach der den § 51b
+ * betreffenden Zeile". One with an Absatz, a Ziffer or a word of its own
+ * behind it („Nach § 2 Z 6 wird folgende Z 6a eingefügt") is changed.
+ */
+const PLACE_RE = /(?<!\p{L})(?:nach|vor|hinter)\s+(?:dem\s+(?:Eintrag\s+zu\s+)?|der\s+den\s+)?(?:(?:nunmehrigen|bisherigen|neuen)\s+)?§\s*\d+[a-z]*(?=\s+(?:\((?:neu|alt)\)\s+)?(?:wird|werden|folgende[rns]?|betreffenden)(?!\p{L}))/giu
+
+/**
  * The §§ the Landesgesetzblatt's instructions name, per law — the law as
  * its Artikel names it („Änderung des Salzburger …"), null where the
- * Landesgesetzblatt changes one law without Artikel.
+ * Landesgesetzblatt changes one law without Artikel. `changedOnly` leaves
+ * out a § named only as the place of an insertion (`PLACE_RE`).
  */
-export function lgblInstructedParagraphs(units: readonly LawUnit[]): Map<string | null, Set<string>> {
+export function lgblInstructedParagraphs(units: readonly LawUnit[], changedOnly = false): Map<string | null, Set<string>> {
   const out = new Map<string | null, Set<string>>()
   for (const u of units) {
     if (!/^Z/.test(u.id)) continue
     const set = out.get(u.article) ?? new Set<string>()
-    for (const head of [u.blocks[0]?.text ?? u.text, ...subInstructionHeads(u.text)]) for (const k of lgblNamedParagraphs(head)) set.add(k)
+    for (const head of [u.blocks[0]?.text ?? u.text, ...subInstructionHeads(u.text)]) for (const k of lgblNamedParagraphs(changedOnly ? head.replace(PLACE_RE, '') : head)) set.add(k)
     for (const k of enactedParagraphs(u)) set.add(k)
     out.set(u.article, set)
   }
