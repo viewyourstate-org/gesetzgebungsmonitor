@@ -173,7 +173,7 @@ export function groupAnnexRows(
       continue
     }
     const id = paragraphIdOf(row, index)
-    if (run?.id !== id) run = { id, kinds: new Set() }
+    if (!run || run.id !== id) run = { id, kinds: new Set() }
     if (row.elided) {
       if (keepsStandingText(row)) run.kinds.add('unchanged')
       continue
