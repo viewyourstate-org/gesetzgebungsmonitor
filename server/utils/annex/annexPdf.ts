@@ -828,9 +828,11 @@ const UNIT_RE = new RegExp(String.raw`^(?:\[\s*(?:\.\.\.|…)\s*\]\s*|(?:\.\.\.|
  * (the Wasserstraßen-Verkehrsordnung's „§ 3.14 Z u s ä t z l i c h e
  * Bezeichnung …", RIS 707EA278). „Anhang 6 Punkt 3, Anhang 7 Punkt 2 …"
  * opened an Anhang 6 of its own in the Verordnung über Geräuschemissionen
- * (RIS 571847EF, 19.11.2026).
+ * (RIS 571847EF, 19.11.2026). „Anlage 1 zu § 40 BMSVG, Formblatt B, …" is
+ * another law's Anlage, cited; a law's own is „zu § 40 Formblatt A" (the
+ * BMSVG and its amendment of the BWG, XXVIII/592 d.B., 30.12.2026).
  */
-const CITATION_TAIL_RE = /^\s*(?:Abs(?:\.|atz\b)|Satz\b|Z\s+\d|Ziffer\b|Punkte?\s+\d|Buchstabe|Unterabsatz|Teil\s+\d+\s+(?:und|bis|der|des)\b|Nr\.|Nummer|,|(?!zu\b)[a-zäöüß]|[\wÄÖÜäöüß-]*(?:[Rr]ichtlinie|[Vv]erordnung|-VO)\b|\((?:EU|EG|EWG)\)|(?:EMRK|B-VG|AEUV|EUV|GRC|DSGVO|StGG)\b)/
+const CITATION_TAIL_RE = /^\s*(?:zu\s+§\s*\d+[a-z]*\s+[A-ZÄÖÜ][\w-]*,|Abs(?:\.|atz\b)|Satz\b|Z\s+\d|Ziffer\b|Punkte?\s+\d|Buchstabe|Unterabsatz|Teil\s+\d+\s+(?:und|bis|der|des)\b|Nr\.|Nummer|,|(?!zu\b)[a-zäöüß]|[\wÄÖÜäöüß-]*(?:[Rr]ichtlinie|[Vv]erordnung|-VO)\b|\((?:EU|EG|EWG)\)|(?:EMRK|B-VG|AEUV|EUV|GRC|DSGVO|StGG)\b)/
 /** Behind „Art. 1.": „ bis 25. …", „ und 27. …". */
 const ARTICLES_ELIDED_RE = /^\s+(?:bis|und)\s+\d+[a-z]*\.\s*(?:\.\.\.|…)$/
 /** "Artikel 3" with nothing else on the line. */
@@ -1334,8 +1336,8 @@ function divisionStart(parts: readonly { text: string; wrapped: boolean }[], ope
   return null
 }
 
-/** A line ending on a word no heading ends on — the next line continues it. */
-const CONTINUED_RE = /(?:^|\s)(?:bis|und|oder|sowie|bzw\.|des|der|dem|den|die|das|im|in|zum|zur|vom|von|für|mit|nach|gemäß|über|auf|aus|bei|an|gegen|ohne)$/
+/** A line ending on a word no heading ends on — the next line continues it, „(siehe" and „(iVm" with their bracket. */
+const CONTINUED_RE = /(?:^|[\s(])(?:siehe|iVm|bis|und|oder|sowie|bzw\.|des|der|dem|den|die|das|im|in|zum|zur|vom|von|für|mit|nach|gemäß|über|auf|aus|bei|an|gegen|ohne)$/
 
 /**
  * A designation, a title, and nothing else, in one column only: the annex's

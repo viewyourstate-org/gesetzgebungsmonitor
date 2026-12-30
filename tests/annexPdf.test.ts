@@ -1205,6 +1205,24 @@ describe('what looks like a provision but is not', () => {
     expect(rows[0]!.proposed).toContain('(2) Die FMA hat die Einstufung jährlich zu überprüfen.')
   })
 
+  // Trinkwasserverordnung (RIS 7921ED1D): „… Pestizide (siehe" over „Anhang I
+  // Teil B Anmerkung 13) ist nur zulässig, …" ended Anhang II in the middle
+  // of a lit. h, and an Absatz the draft adds below it was in no row.
+  // XXVIII/592 d.B. cites the BMSVG's „Anlage 1 zu § 40 BMSVG, Formblatt B".
+  it('does not open an Anlage on a citation of one', () => {
+    const rows = parse([page([
+      { y: 714, left: 'Anhang II', right: 'Anhang II' },
+      { y: 700, left: 'h) Die Streichung eines Pestizids (siehe', right: 'h) Die Streichung eines Pestizids (siehe' },
+      { y: 686, left: 'Anhang I Teil B Anmerkung 6) ist zulässig.', right: 'Anhang I Teil B Anmerkung 13) ist zulässig.' },
+      { y: 672, left: 'i) Zur Ermittlung der Betriebsaufwendungen ist', right: 'i) Zur Ermittlung der Betriebsaufwendungen ist' },
+      { y: 658, left: 'Anlage 1 zu § 40 BMSVG, Formblatt B, heranzuziehen.', right: 'Anlage 1 zu § 40 BMSVG, Formblatt B, heranzuziehen.' },
+      { y: 644, left: 'Anlage 1 zu § 40 Formblatt A', right: 'Anlage 1 zu § 40 Formblatt A' },
+    ])])
+    expect(rows.map((r) => r.gld)).toEqual(['Anhang II', 'Anlage 1'])
+    expect(rows[0]!.proposed).toContain('(siehe Anhang I Teil B Anmerkung 13) ist zulässig.')
+    expect(rows[0]!.proposed).toMatch(/Formblatt B, heranzuziehen\.$/)
+  })
+
   // GAP-Strategieplan-Anwendungsverordnung (RIS C3F4E0AD): an
   // Inkrafttretensbestimmung's list of citations wrapped to „§ 223b., § 4
   // Abs. 6, …" and beat the real new § 223b.
