@@ -680,11 +680,19 @@ export interface StandingSources {
   lawOn?: (date: string) => Promise<KonsLawAtDate | null>
 }
 
-/** „BGBl. I Nr. 84/2026" behind „zuletzt geändert durch", else the version's own Kundmachung („BGBl. Nr. 367/1991"). */
+/**
+ * „BGBl. I Nr. 84/2026" behind „zuletzt geändert durch", else the version's own Kundmachung („BGBl. Nr. 367/1991").
+ *
+ * Never the BGBl behind „aufgehoben durch": RIS writes the repeal over the
+ * maker of the version it ended, and in a law older than the
+ * Bundesgesetzblatt it is the only BGBl on the line. Read as the maker, the
+ * repeal of 2021 („RGBl. Nr. 79/1896 aufgehoben durch BGBl. I Nr. 86/2021")
+ * put EO § 118 in the text of 1989 for a draft of 2020 (30.12.2026).
+ */
 function madeBy(organ: string | null): { cite: string; year: number; teil: string; nr: number } | null {
   const [amendment] = amendmentsOf([organ])
   if (amendment) return amendment
-  const own = /(BGBl\.\s+(?:(I{1,3})\s+)?Nr\.\s*(\d+)\/(\d{4}))/.exec(organ ?? '')
+  const own = /(BGBl\.\s+(?:(I{1,3})\s+)?Nr\.\s*(\d+)\/(\d{4}))/.exec((organ ?? '').replace(/\saufgehoben durch\s.*$/i, ''))
   return own ? { cite: own[1]!.replace(/\s+/g, ' '), teil: own[2] ?? '', nr: Number(own[3]), year: Number(own[4]) } : null
 }
 

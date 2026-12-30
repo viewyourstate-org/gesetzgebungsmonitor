@@ -259,6 +259,17 @@ describe('standingOnDay — a version promulgated after the reference date did n
     expect((await standingOnDay(lawOf(retro), '2026-10-20', sources(flag))).superseded).toBeUndefined()
   })
 
+  it('does not take the BGBl that later repealed a § of a law older than the Bundesgesetzblatt for the one that made it (GREx, EO § 118)', async () => {
+    // RIS as it stands: the version in force on 26.11.2020 names no maker,
+    // only the repeal of May 2021. It is the text of that day.
+    const eo = (nor: string, from: string, to: string, organ: string): KonsParagraphRef => ({ ...ref(nor, '§ 118', from, to, null), kundmachungsorgan: organ })
+    const older = eo('NOR12021041', '1989-08-01', '2008-02-29', 'RGBl. Nr. 79/1896 zuletzt geändert durch BGBl. Nr. 343/1989')
+    const standing = eo('NOR40096425', '2008-03-01', '2021-06-30', 'RGBl. Nr. 79/1896 aufgehoben durch BGBl. I Nr. 86/2021')
+    const out = await standingOnDay(lawOf(standing), '2020-11-26', sources([version(older), version(standing)]))
+    expect(out.paragraphs['§ 118']?.nor).toBe('NOR40096425')
+    expect(out.superseded).toBeUndefined()
+  })
+
   it('never takes a repeal, nor a predecessor promulgated after the day itself', async () => {
     const repealed = ref('REP', '§ 3', '2025-11-01', '2026-06-11', null)
     repealed.kundmachungsorgan = 'BGBl. Nr. 376/1967 aufgehoben durch BGBl. I Nr. 64/2025'
