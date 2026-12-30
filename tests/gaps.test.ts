@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { GAP_LEAD_DE, gapDe, gapLabelDe, splitGap } from '../shared/utils/gaps'
+import { GAP_LEAD_DE, gapDe, gapLabelDe, risEntryGapDe, splitGap } from '../shared/utils/gaps'
 
 describe('gap sentences — four lead words, by whose gap it is', () => {
   it('writes the sentence form and the label form', () => {
@@ -15,6 +15,12 @@ describe('gap sentences — four lead words, by whose gap it is', () => {
     expect(splitGap('Es liegt noch keine Regierungsvorlage vor.')).toBeNull()
     expect(splitGap('Nicht veröffentlicht')).toBeNull()
     expect(splitGap(null)).toBeNull()
+  })
+
+  // 177/ME XXVIII (30.12.2026): two RIS entries of one day fit it, and its page said that RIS did not have it.
+  it('says that RIS lacks a draft only where no entry fits it', () => {
+    expect(risEntryGapDe('unmatched')).toBe('Nicht veröffentlicht: Diesen Entwurf führt das RIS nicht.')
+    expect(risEntryGapDe('ambiguous')).toBe('Nicht lesbar: Mehrere Einträge im RIS kommen für diesen Entwurf infrage.')
   })
 
   // The account of the sources uses the lead words' own word: a cell whose

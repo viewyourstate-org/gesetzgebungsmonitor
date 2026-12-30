@@ -26,6 +26,8 @@
  * `GapNote.vue`).
  */
 
+import type { RisJoinStatus } from '../types'
+
 export type GapKind = 'notPublished' | 'unavailable' | 'unreadable' | 'outOfScope'
 
 export const GAP_LEAD_DE: Readonly<Record<GapKind, string>> = {
@@ -38,6 +40,18 @@ export const GAP_LEAD_DE: Readonly<Record<GapKind, string>> = {
 /** „Nicht veröffentlicht: Einen Gesetzestext … führt das Parlament nicht." */
 export function gapDe(kind: GapKind, text: string): string {
   return `${GAP_LEAD_DE[kind]}: ${text}`
+}
+
+/**
+ * Where a Ministerialentwurf stands without its RIS entry. „Führt das RIS
+ * nicht" is a claim of absence and holds only where nothing in RIS fits it.
+ * Where two entries fit and neither could be chosen, the draft is in RIS and
+ * the gap is ours (177/ME XXVIII beside the DiGA-Gesetz, both of 23.12.2026).
+ */
+export function risEntryGapDe(status: RisJoinStatus): string {
+  return status === 'ambiguous'
+    ? gapDe('unreadable', 'Mehrere Einträge im RIS kommen für diesen Entwurf infrage.')
+    : gapDe('notPublished', 'Diesen Entwurf führt das RIS nicht.')
 }
 
 /** The short form for a chip or a label, object first: „Kundmachung: gerade nicht abrufbar". */

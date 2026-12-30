@@ -34,6 +34,7 @@ import { ministryLinkFor } from '~/components/draft/MinistryLinks.vue'
 import { aliasesFor } from '#shared/utils/draftAliases'
 import { citeLineDe, draftCitationDe } from '#shared/utils/citations'
 import { countLabelDe, formatDateDe, todayIso } from '#shared/utils/format'
+import { risEntryGapDe } from '#shared/utils/gaps'
 import { GP_RE, parseInr } from '#shared/utils/gp'
 import { PUBLISHER_NAME_DE, mixedPublishers, risSource, sourceItemsDe, type SourceEntry } from '#shared/utils/provenance'
 
@@ -762,7 +763,7 @@ const ministryLinks = computed(() => {
                 :href="data.risDraft.risUrl"
                 class="link-nav"
               >Derselbe Entwurf im RIS</ExternalLink>
-              <GapNote v-else as="span" kind="notPublished" text="Diesen Entwurf führt das RIS nicht." />
+              <GapNote v-else as="span" :text="risEntryGapDe(data.risDraft.status)" />
             </p>
           </div>
         </FoldSection>
