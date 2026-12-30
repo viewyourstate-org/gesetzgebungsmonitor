@@ -1,10 +1,10 @@
 {
   "changes": [
     {
-      "id": "gefilterte-liste-als-kalender",
+      "id": "gefilterte-liste-abonnieren",
       "day": "2026-12-27",
-      "title": "Kalender für gefilterte Listen",
-      "text": "Gefilterte Listen der Entwürfe des Bundes und der Länder bekamen einen eigenen Kalender ihrer Fristen, etwa zu einem einzelnen Thema. Wird eine Frist verlängert, rückt der Termin darin nach.",
+      "title": "Gefilterte Listen als RSS-Feed und Kalender",
+      "text": "Gefilterte Listen der Entwürfe des Bundes und der Länder bekamen einen eigenen RSS-Feed und einen eigenen Kalender ihrer Fristen, etwa zu einem einzelnen Thema, sofern ihr Zeitraum bis heute reicht. Die Links dazu erscheinen über der Liste, sobald ein Filter gesetzt ist.",
       "where": "/bund/entwuerfe"
     },
     {
@@ -13,13 +13,6 @@
       "title": "Umbenennung in Gesetzgebungsmonitor",
       "text": "Aus dem Begutachtungs-Monitor wurde der Gesetzgebungsmonitor, erreichbar unter gesetzgebungsmonitor.at. Auch die Seiten der einzelnen Entwürfe, Gesetze und Anliegen bekamen neue Adressen, die mit Bund, Land oder EU beginnen; frühere Links führen weiter ans Ziel. „Gelesen“-Markierungen im Browser gingen dabei nicht mit.",
       "where": "/"
-    },
-    {
-      "id": "gefilterte-liste-als-feed",
-      "day": "2026-12-22",
-      "title": "RSS-Feed für gefilterte Listen",
-      "text": "Gefilterte Listen der Entwürfe des Bundes und der Länder bekamen einen eigenen RSS-Feed, sofern ihr Zeitraum bis heute reicht. Er bringt die zuletzt hinzugekommenen Einträge der Liste. Der Link dazu erscheint über der Liste, sobald ein Filter gesetzt ist.",
-      "where": "/bund/entwuerfe"
     }
   ]
 }
