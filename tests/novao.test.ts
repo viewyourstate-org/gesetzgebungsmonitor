@@ -2489,3 +2489,34 @@ describe('a heading named beside its § (30.12.2026)', () => {
     for (const line of ['§ 5 lautet einschließlich der Überschrift:', '§ 5, dessen Überschrift unverändert bleibt, lautet:']) expect(read(line), line).toEqual(['replace § 5'])
   })
 })
+
+describe('a later place behind the verb (30.12.2026)', () => {
+  const read = (line: string) => parseInstruction(line).ops.map((o) => ('target' in o ? `${o.kind} ${addressKey(o.target)}` : o.kind === 'insertAfter' ? `insertAfter ${addressKey(o.anchor)}` : o.kind))
+
+  // Both amounts were sought in Z 1 and 2.
+  it('opens a clause of its own behind a whole one', () => {
+    expect(read('In § 465 Z 1 und 2 wird jeweils der Betrag "20 Euro" durch den Betrag "25 Euro" und in Z 3 der Betrag "4,50 Euro" durch den Betrag "25 Euro" ersetzt.')).toEqual(['replacePhrase § 465 Z 1', 'replacePhrase § 465 Z 3'])
+    expect(read('In § 111 Abs. 2 wird die Wortfolge "mit einem Luftfahrzeug" durch die Wortfolge "über die Außengrenze" sowie im Schlussteil der Ausdruck "48" durch den Ausdruck "24" ersetzt.')).toEqual(['replacePhrase § 111 Abs. 2', 'replacePhrase § 111 Abs. 2 Schlussteil'])
+    expect(read('In § 48 Abs. 1 Einleitung werden das Wort "Beschwerdeführer" durch das Wort "Revisionswerber" und in Z 2 das Wort "Beschwerde" durch das Wort "Revision" ersetzt.')).toEqual(['replacePhrase § 48 Abs. 1 Einleitungssatz', 'replacePhrase § 48 Abs. 1 Z 2'])
+    expect(read('In § 189 Abs. 2 wird der Verweis "Abs. 1 Z 2" durch "Abs. 1 Z 3" und in Abs. 4 wird der Verweis "Abs. 1 Z 1" durch "Abs. 1 Z 2" ersetzt.')).toEqual(['replacePhrase § 189 Abs. 2', 'replacePhrase § 189 Abs. 4'])
+  })
+
+  it('reads the mark at the end of the next unit', () => {
+    expect(read('In § 19b Abs. 3 wird der Punkt am Ende der Z 4 durch einen Strichpunkt und der Strichpunkt am Ende der Z 5 durch einen Punkt ersetzt.')).toEqual(['replacePhrase § 19b Abs. 3 Z 4', 'replacePhrase § 19b Abs. 3 Z 5'])
+    expect(read('In § 15 Abs. 4 Z 2 wird der Beistrich am Ende der lit. a durch das Wort "sowie" und das Wort "sowie" am Ende der lit. b durch einen Beistrich ersetzt; die lit. c entfällt.')).toEqual(['replacePhrase § 15 Abs. 4 Z 2 lit. a', 'replacePhrase § 15 Abs. 4 Z 2 lit. b', 'delete § 15 Abs. 4 Z 2 lit. c'])
+  })
+
+  it('takes several places in the later clause', () => {
+    expect(read('In § 28a Abs. 1 wird die Wortfolge "Die Abgabenbehörde" durch die Wortfolge "Das Amt" sowie im ersten Satz und in Abs. 2 jeweils die Wortfolge "die Abgabenbehörde" durch die Wortfolge "das Amt" ersetzt.')).toEqual(['replacePhrase § 28a Abs. 1', 'replacePhrase § 28a Abs. 1 erster Satz', 'replacePhrase § 28a Abs. 2'])
+  })
+
+  it('refuses a later clause that shares an operand', () => {
+    for (const line of ['Im § 14 Abs. 4 wird der Ausdruck "Hauptverband der Träger" im ersten Satz durch den Ausdruck "Dachverband der Träger" und im zweiten Satz durch den Ausdruck "Dachverband" ersetzt.', 'In Art. 2 Z 23 wird der Beistrich am Ende der Z 1 und 7 jeweils durch die Wortfolge "und auf Daten," , der Beistrich am Ende der Z 4 durch die Wortfolge "und auf andere," ersetzt.']) {
+      expect(parseInstruction(line), line).toMatchObject({ ops: [], reason: expect.stringMatching(/^Spätere Stelle hinter dem Verb/) })
+    }
+  })
+
+  it('is no clause of its own behind half an operation', () => {
+    expect(parseInstruction('In § 5 wird das Wort "A" in Abs. 1 und in Abs. 2 durch das Wort "B" ersetzt.')).toMatchObject({ ops: [], reason: 'keine auflösbare Adresse' })
+  })
+})

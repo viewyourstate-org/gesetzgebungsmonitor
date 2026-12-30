@@ -4042,6 +4042,83 @@ function splitParagraphClauses(line: string): string[] | null {
 }
 
 /**
+ * **A later place behind an operand opens a clause of its own, with or
+ * without a §** (30.12.2026). „In § 465 Z 1 und 2 wird jeweils der Betrag ‚20
+ * Euro' durch den Betrag ‚25 Euro' und in Z 3 der Betrag ‚4,50 Euro' durch
+ * den Betrag ‚25 Euro' ersetzt": the place in front of the verb held for the
+ * whole line, both amounts were sought in Z 1 and 2, and „in Z 3" was read
+ * past without a word. `splitPlaces` cuts only where the first place stands
+ * behind the verb too, `splitParagraphClauses` only at a §.
+ *
+ * A piece inherits what lies above its own place from the piece in front of
+ * it, as a clause with a verb of its own always has (`parseAddress`), and
+ * takes the line's verb and participle where it has none.
+ *
+ * Cut only behind a piece that is whole („durch" and its two operands), so
+ * that „das Wort ‚A' in Z 1 und in Z 2 durch das Wort ‚B'" stays one
+ * replacement in two places, and only in front of one that names an operand
+ * („… durch das Wort ‚B' in Abs. 1 und in Abs. 2 ersetzt"). Where that one is
+ * not whole, null: which operand it shares is not in the words.
+ */
+const LATER_PLACE = String.raw`(?:im|in)\s+(?:(?:der|dem|den)\s+)?(?:${PLACE_UNIT}|(?:Ziffern|Absätzen|S(?:atz|ätzen))\s*\d|litera\s+[a-z]{1,2}(?![\p{L}]))`
+const LATER_MARK = String.raw`(?:(?:der|den|das|die)\s+(?:Punkt|Strichpunkt|Beistrich|Doppelpunkt|(?:Wort|Wortfolge|Ausdruck)\s+\uE000+)\s+)?am\s+(?:Ende|Schluss)\s+(?:der|des)\s+(?:(?:Z(?:iffer)?|Abs(?:\.|atzes))\s*\d|lit\.\s*[a-z]{1,2}(?![\p{L}]))`
+const LATER_CLAUSE_RE = new RegExp(String.raw`(?:[,;]|\s(?:und|sowie))\s+(?=${LATER_PLACE}|${LATER_MARK})`, 'gu')
+const LATER_VERB_RE = /(?<![\p{L}])(?:wird|werden|entfällt|entfallen|tritt|treten)(?![\p{L}])/u
+const LATER_CLAUSE_UNCLEAR = 'Spätere Stelle hinter dem Verb — Zuordnung der Operanden unklar'
+
+/** Has a clause everything its verb asks for? `participle` is the line's where it has none. */
+function clauseIsWhole(masked: string, verb: string, participle: string | null): boolean {
+  const operands = (masked.match(OPERAND_ALL_RE) ?? []).length
+  if (/^(?:tritt|treten)$/.test(verb)) return operands >= 2
+  if (/^entf/.test(verb) || participle === 'gestrichen') return operands >= 1
+  if (participle === 'ersetzt') return operands >= 2 && /(?<![\p{L}])durch(?![\p{L}])/u.test(masked)
+  return operands >= 2 || (operands === 1 && /(?<![\p{L}])am\s+(?:Ende|Schluss)(?![\p{L}])/u.test(masked))
+}
+
+function splitLaterPlaces(line: string): string[] | null {
+  const masked = line.replace(/"[^"]*"/g, (m) => '\uE000'.repeat(m.length))
+  const verb = LATER_VERB_RE.exec(masked)
+  const afterVerb = verb ? verb.index + verb[0].length : 0
+  const closing = CLAUSE_PARTICIPLE_RE.exec(masked.slice(afterVerb))?.[1] ?? null
+  const cuts: { at: number; next: number }[] = []
+  let from = afterVerb
+  for (const m of masked.matchAll(LATER_CLAUSE_RE)) {
+    if (m.index < from) continue
+    const next = m.index + m[0].length
+    const left = masked.slice(from, m.index)
+    const ownVerb = cuts.length > 0 ? LATER_VERB_RE.exec(left)?.[0] : undefined
+    if (!clauseIsWhole(left, ownVerb ?? verb?.[0] ?? '', CLAUSE_PARTICIPLE_RE.exec(left)?.[1] ?? closing)) continue
+    if (!OPERAND_RE.test(masked.slice(next))) continue
+    cuts.push({ at: m.index, next })
+    from = next
+  }
+  if (cuts.length === 0) return [line]
+  const pieces = cuts.map((c, i) => ({ start: i === 0 ? 0 : cuts[i - 1]!.next, end: c.at }))
+  pieces.push({ start: cuts.at(-1)!.next, end: line.length })
+  const out: string[] = []
+  for (const [i, p] of pieces.entries()) {
+    const m = masked.slice(p.start, p.end)
+    let text = line.slice(p.start, p.end).trim().replace(/[\s;.]+$/, '')
+    const own = LATER_VERB_RE.exec(m)?.[0]
+    const participle = CLAUSE_PARTICIPLE_RE.exec(m)?.[1] ?? null
+    const finite = own ?? verb?.[0] ?? ''
+    if (!clauseIsWhole(i === 0 ? m.slice(afterVerb) : m, finite, participle ?? closing)) return null
+    // „im zweiten Halbsatz" is one of the sentence before, which no clause inherits.
+    if (i > 0 && /^im\s+\p{Ll}+\s+Halbsatz/u.test(m.trim()) && /\sSatz(?![\p{L}])/u.test(masked.slice(0, p.start))) return null
+    // „In Art. 2 Z 23 wird der Beistrich am Ende der Z 1 und 7 …": Ziffern of Ziffer 23.
+    const numbers = [...m.matchAll(/(?<![\p{L}])Z(?:iffer)?\s*(\d+[a-z]*)/gu)]
+    if (i === 0 && /am\s+(?:Ende|Schluss)\s+der\s+Z/u.test(m) && numbers.length === 2 && numbers[0]!.index < afterVerb && numbers[0]![1] !== numbers[1]![1]) return null
+    if (!own && finite) text = `${finite} ${text}`
+    if (!participle && !/^(?:entf|tr)/.test(finite)) {
+      if (!closing) return null
+      text = `${text} ${closing}`
+    }
+    out.push(text)
+  }
+  return out
+}
+
+/**
  * One Novellierungsanordnung line → its operations, or a reason why not.
  *
  * `inherited` carries the address of an enclosing container instruction, so
@@ -4058,7 +4135,12 @@ export function parseInstruction(raw: string, inherited?: NovaoAddress | null): 
   if (clauses.some((c) => c === null)) return { ops: [], reason: OWN_PARAGRAPH_CLAUSE_UNCLEAR, line }
   const placed = clauses.flatMap((c) => c!).map(splitPlaces)
   if (placed.some((c) => c === null)) return { ops: [], reason: PLACES_UNCLEAR, line }
-  const parts = placed.flatMap((c) => c!)
+  const later = placed.flatMap((c) => c!).map(splitLaterPlaces)
+  if (later.some((c) => c === null)) return { ops: [], reason: LATER_CLAUSE_UNCLEAR, line }
+  // „… und in Z 1 und in Abs. 2 jeweils …": a piece may name several places itself.
+  const again = later.flatMap((c) => (c!.length === 1 ? [c!] : c!.map((piece, i) => (i === 0 ? [piece] : splitPlaces(piece)))))
+  if (again.some((c) => c === null)) return { ops: [], reason: PLACES_UNCLEAR, line }
+  const parts = again.flatMap((c) => c!)
   if (parts.length === 1) return parseOne(parts[0]!, inherited, line)
   // A later clause that inherits an open Ziffer and names a unit („… zu § 22
   // Z 1 lit. j wird … ersetzt und folgende lit. k angefügt") is the same
