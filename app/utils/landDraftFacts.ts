@@ -87,13 +87,15 @@ export const LAND_GAP_ROWS_DE = {
   /** A Landesgesetzblatt from before RIS's authentic ones (`LandStage.older`): `year` is the first of those. */
   routeNotInOlder: (year: string) => `ob das Gesetz als Regierungsvorlage oder als Initiativantrag in den Landtag kam. Bei Landesgesetzblättern von vor ${year} nennt es das Rechtsinformationssystem nicht.`,
   routeNotNamed: (land: LandCode) => `ob das Gesetz als Regierungsvorlage oder als Initiativantrag in den Landtag kam. Das Rechtsinformationssystem nennt es ${land === 'w' ? 'nur bei Initiativanträgen' : 'für dieses Gesetz nicht'}.`,
-  olderNotCompared: (year: string) => `der Vergleich mit dem Entwurf. Mit Landesgesetzblättern von vor ${year} vergleicht der Monitor nicht.`,
+  olderNotCompared: (year: string) => `mit Landesgesetzblättern von vor ${year} vergleicht der Monitor nicht.`,
   /** A Landesgesetzblatt the Land names and RIS does not hold: what the page then lacks, each in its place. */
   routeNotInRis: 'ob das Gesetz als Regierungsvorlage oder als Initiativantrag in den Landtag kam. Der Monitor liest es im Rechtsinformationssystem, und dort steht dieses Landesgesetzblatt nicht.',
   lgblDayNotInRis: 'der Tag der Kundmachung. Der Monitor liest ihn im Rechtsinformationssystem, und dort steht dieses Landesgesetzblatt nicht.',
-  lgblTextNotInRis: 'der Vergleich mit dem Entwurf. Den Text eines Landesgesetzblatts liest der Monitor im Rechtsinformationssystem, und dort steht dieses nicht.',
-  /** The same while RIS does not answer. */
-  lgblTextUnread: 'der Vergleich mit dem Entwurf. Das Rechtsinformationssystem, in dem der Monitor den Text liest, hat nicht geantwortet.',
+  lgblTextNotInRis: 'den Text eines Landesgesetzblatts liest der Monitor im Rechtsinformationssystem, und dort steht dieses nicht.',
+  /** A find by the title that no text confirms. */
+  lgblNotConfirmed: 'der Monitor vergleicht nur eine Kundmachung, deren Zuordnung die Texte bestätigen; diese ist nicht bestätigt.',
+  /** Why the Landesgesetzblatt's text is not at hand while RIS does not answer. */
+  lgblTextUnread: 'das Rechtsinformationssystem, in dem der Monitor den Text liest, hat nicht geantwortet.',
   decisionDay: 'Tag des Beschlusses',
   decisionDayUnread: 'der Tag des Beschlusses. Das Rechtsinformationssystem, in dem der Monitor ihn liest, hat nicht geantwortet.',
   documentReplaced: DOCUMENT_REPLACED_DE,
@@ -115,6 +117,8 @@ export const LAND_GAP_ROWS_DE = {
   fristWithoutLetter: 'Beginn und Frist. Das Register des Landtags nennt sie nicht, und ein Begutachtungsschreiben liegt dem Entwurf dort nicht bei.',
   listedByOnlyDay: ' In der Liste steht der Entwurf bei dem einzigen Tag, den das Register nennt.',
   stageUnknown: 'was aus dem Entwurf wurde.',
+  /** The row that says why a Landesgesetzblatt is not held against the draft; its title names what is missing, its reasons (`olderNotCompared`, `lgblTextNotInRis`, `lgblNotConfirmed`, `lgblTextUnread`) do not repeat it. */
+  comparison: 'Vergleich mit dem Entwurf',
   furtherLaw: 'Weiteres Gesetz aus diesem Entwurf',
   furtherLawNotCompared: 'der Vergleich mit diesem Gesetz. Der Monitor vergleicht den Entwurf nur mit dem ersten.',
   furtherLawStageUnknown: 'wie weit dieses Gesetz ist.',

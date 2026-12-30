@@ -146,9 +146,14 @@ const enactedRow = computed(() => landEnactedRow(props.enacted))
 const lgblFacts = computed<Fact[]>(() => [
   ...(enactedRow.value ? [enactedRow.value] : []),
   { key: 'kundmachung', title: 'Kundgemacht' },
+  ...(comparisonGap.value ? [{ key: 'vergleich', title: LAND_GAP_ROWS_DE.comparison }] : []),
   ...(furtherLgbls.value.length ? [{ key: 'weiteres', title: LAND_GAP_ROWS_DE.furtherLaw }] : []),
 ])
 const lgblCertainDe = computed(() => (kundmachung.value ? landLgblCertainDe(props.land, kundmachung.value) : null))
+/* Whose finding the Landesgesetzblatt is, where the Land does not name it: ours, and on what it rests; or by the title alone, and that it can be wrong. */
+const lgblFoundDe = computed(() => (kundmachung.value?.via === 'suche'
+  ? lgblCertainDe.value ?? landLgblFoundDe(kundmachung.value, LAND_NAMES_LGBL.includes(props.land), props.kind)
+  : null))
 /* Vorarlberg's own file, where RIS was not read or does not hold the number yet (`LandStage.from`). */
 const lgblAtLand = computed(() => kundmachung.value?.from === 'land')
 /* RIS did not answer: what only it could say is „gerade nicht abrufbar", never the Land's gap. */
@@ -164,16 +169,17 @@ const decisionDayUnread = computed(() => risUnread.value && !!kundmachung.value)
 const lgblLandCreditDe = computed(() => {
   if (lgblNotInRis.value) return landCreditDe.value
   if (ofProject.value) return lgblAtLand.value ? recordCreditDe.value : `Zuordnung: Land ${props.landName}`
-  // A find of the monitor's own has its sentence below (`landLgblFoundDe`).
+  // A find of the monitor's own has its sentence in the row (`lgblFoundDe`).
   return props.enacted && kundmachung.value?.via !== 'suche' ? `${enactedRow.value ? 'Erlassung und Zuordnung' : 'Zuordnung'}: Land ${props.landName}` : null
 })
-/* Why nothing on a draft's page is held against its Kundmachung, where that is not a matter of how certain it is. */
-const lgblNotCompared = computed((): LandGap | null => {
+/* Why nothing on a draft's page is held against its Kundmachung: a row of its own, for beside other drafts, which have the comparison below, its absence would read as a gap of the page. */
+const comparisonGap = computed((): LandGap | null => {
   if (lgblAtLand.value && risUnread.value) return { kind: 'unavailable', text: LAND_GAP_ROWS_DE.lgblTextUnread }
   if (lgblOlder.value) return { kind: 'outOfScope', text: LAND_GAP_ROWS_DE.olderNotCompared(authenticFrom.value) }
-  return lgblNotInRis.value || lgblAtLand.value ? { kind: 'outOfScope', text: LAND_GAP_ROWS_DE.lgblTextNotInRis } : null
+  if (lgblNotInRis.value || lgblAtLand.value) return { kind: 'outOfScope', text: LAND_GAP_ROWS_DE.lgblTextNotInRis }
+  return lgblFoundDe.value && !lgblCertainDe.value ? { kind: 'outOfScope', text: LAND_GAP_ROWS_DE.lgblNotConfirmed } : null
 })
-const FURTHER_LAW_ROWS: Fact[] = [{ key: 'gesetz', title: 'Gesetz' }, { key: 'stand', title: 'Stand' }, { key: 'vergleich', title: 'Vergleich mit dem Entwurf' }]
+const FURTHER_LAW_ROWS: Fact[] = [{ key: 'gesetz', title: 'Gesetz' }, { key: 'stand', title: 'Stand' }, { key: 'vergleich', title: LAND_GAP_ROWS_DE.comparison }]
 const further = computed(() => landFurtherLaws(props.land, props.furtherLaws))
 const furtherLgbls = computed(() => further.value.filter((l) => l.lgbl))
 /* Why nobody can say what became of the draft (`LandConsultation.stageGap`). */
@@ -472,7 +478,9 @@ function withheldLinkDe(to: 'zur Regierungsvorlage' | 'zum Initiativantrag'): st
         <span>{{ recordCreditDe }}</span>
       </SectionCredits>
     </div>
-    <!-- The frame and the sentence that says whose finding it is are one block. -->
+    <!-- Whose finding it is stands under the find, and why nothing is
+         compared in a row of its own (30.12.2026): below the frame, after its
+         credit line, both sentences belonged to nothing. -->
     <div v-else>
       <FactList :facts="lgblFacts">
         <template v-if="enactedRow?.gap" #after-erlassen>
@@ -492,6 +500,12 @@ function withheldLinkDe(to: 'zur Regierungsvorlage' | 'zum Initiativantrag'): st
           </p>
           <GapNote v-if="lgblNotInRis" kind="outOfScope" :text="LAND_GAP_ROWS_DE.lgblDayNotInRis" class="text-ink-secondary" />
         </template>
+        <template v-if="lgblFoundDe" #after-kundmachung>
+          <p class="mt-1 text-ink-secondary">{{ lgblFoundDe }}</p>
+        </template>
+        <template v-if="comparisonGap" #value-vergleich>
+          <GapNote :kind="comparisonGap.kind" :text="comparisonGap.text" />
+        </template>
         <!-- The draft's other laws have a chapter of their own below. -->
         <template v-if="furtherLgbls.length" #value-weiteres>
           <template v-for="(l, i) in furtherLgbls" :key="l.id"><template v-if="i">, </template><a :href="`#${l.id}`" class="link-inline">{{ l.lgbl!.nr }}</a></template>
@@ -503,27 +517,6 @@ function withheldLinkDe(to: 'zur Regierungsvorlage' | 'zum Initiativantrag'): st
       <SectionCredits :sources="lgblNotInRis || lgblAtLand ? [] : [risSource('Landesgesetzblatt')]" :marked="false">
         <span v-if="lgblLandCreditDe">{{ lgblLandCreditDe }}</span>
       </SectionCredits>
-      <!-- Whose finding it is, where the Land does not name it: ours. -->
-      <template v-if="kundmachung.via === 'suche'">
-        <p v-if="lgblCertainDe" class="mt-3 text-sm text-ink-secondary">{{ lgblCertainDe }}</p>
-        <!-- By title alone, no text confirms it: why the Land does not say
-             it (`landLgblFoundDe`), and that it can be wrong where the same
-             law changed twice within two years.
-             And why nothing is compared against it (23.10.2026): the
-             comparisons below it on other drafts would otherwise make its
-             absence here read as a gap. -->
-        <p v-else class="mt-3 text-sm text-ink-secondary">
-          {{ landLgblFoundDe(kundmachung, LAND_NAMES_LGBL.includes(land), kind) }}
-          <!-- The missing comparison is the monitor's rule, for every
-               Kundmachung of its kind: its gap, by the lead word. -->
-          <GapNote v-if="!lgblNotCompared" as="span" kind="outOfScope">
-            der Vergleich mit dem Entwurf. Der Monitor vergleicht nur eine
-            Kundmachung, deren Zuordnung die Texte bestätigen; diese ist nicht
-            bestätigt.
-          </GapNote>
-        </p>
-      </template>
-      <GapNote v-if="lgblNotCompared" :kind="lgblNotCompared.kind" :text="lgblNotCompared.text" class="mt-3 text-sm text-ink-secondary" />
     </div>
     <!-- What became of the draft, § by § — only where the Kundmachung is
          certain (`landLawDiffService`): named by the Land, or for Salzburg
