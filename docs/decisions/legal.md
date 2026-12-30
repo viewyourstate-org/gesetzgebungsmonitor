@@ -97,6 +97,9 @@ What an entry holds, and the other areas: `docs/decisions.md`.
     (`stmkBeilageOf`); any other keeps its title to the Land's page. More
     spellings alone were not enough: some submitters stood there without the
     word Stellungnahme at all. The archive job uses the same word rule.
+    Before June 2015 the label can be the submitter's own, so the file's name
+    has to agree (`stmkEarlyBeilageOf`), and a file named as a Stellungnahme
+    is never opened as the Land's letter.
 - **What is stored is held against today's classifier too:** a record
   outlives the rules that wrote it. The last list of Stellungnahmen of each
   draft stays on the server as a file (`parliament/lastgood.ts`). A name in
@@ -200,12 +203,13 @@ What an entry holds, and the other areas: `docs/decisions.md`.
   and what the letter showed is said in the decision file, not on a page.
 - **A Land's own letter that sends out or dates a Begutachtung is read for
   its date and span only** (maintainer). The rule above is written for the
-  covering letters on Parliament's side. Meant are Kärnten's cover letters of
-  Verordnungsentwürfe (`ktnVoLetter`; the page often names no Frist) and the
-  Landtag president's letter (`ktnLandtagLetter`, the day the committee
-  decided). Nothing else is kept, the text is not stored, and no name leaves
-  the parser. Neither is read while Kärnten's site is closed
-  (`foundations.md`).
+  covering letters on Parliament's side. Meant are the cover letters
+  of Steiermark's drafts before June 2015 (`stmkLetterDays`; the register
+  names no Frist), those of Kärnten's Verordnungsentwürfe (`ktnVoLetter`; the
+  page often names none) and the letter of the president of Kärnten's Landtag
+  (`ktnLandtagLetter`, the day the committee decided). Nothing else is kept,
+  the text is not stored, and no name leaves the parser. Neither of Kärnten's
+  is read while its site is closed (`foundations.md`).
 - **A file a Land lists without saying what it is may be opened to tell
   whether it is the draft** (maintainer). Tirol's Informationsregister lists
   the whole file of a Verordnungsentwurf, often each document as „Dokument".
