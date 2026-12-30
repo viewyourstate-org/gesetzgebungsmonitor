@@ -327,6 +327,16 @@ const INLINE_MARKUP_RE = /<\/?(?:i|b|u|em|strong|span|font|sub|gs)\b[^>]*>/gi
  * itself, before this, and this pair joins it at the one common place.
  */
 const RIS_SIGN_RE = /<(gt|lt)\s*\/>/g
+/**
+ * RIS's soft hyphen, the place where a word may break and no character of it:
+ * „Erdgas<bdash />händler". As a word boundary it stood in the law in force as
+ * „Erdgas händler" (§§ 2 and 7 Gaswirtschaftsgesetz 2011, § 1
+ * Bundeshaftungsobergrenzengesetz), and in 325 cached drafts and Land laws
+ * (30.12.2026). `<gdash/>` is the hyphen that prints; each reader maps it.
+ */
+const RIS_SOFT_HYPHEN_RE = /<bdash\s*\/>/g
+/** A character RIS gives by its number: „Konz. <uchar code="8805" /> 0,025 %" is „≥ 0,025 %". An entity for the reason `RIS_SIGN_RE` gives. */
+const RIS_CHARACTER_RE = /<uchar\s+code="(\d+)"\s*\/>/g
 
 /**
  * Markup → text, with the one distinction the comparison depends on: a block
@@ -371,7 +381,7 @@ const RIS_SIGN_RE = /<(gt|lt)\s*\/>/g
  * joins it, and the footnote stays apart.
  */
 export function stripMarkup(html: string): string {
-  return html.replace(RIS_SIGN_RE, '&$1;').replace(INLINE_MARKUP_RE, '').replace(/<[^>]*>/g, ' ')
+  return html.replace(RIS_SIGN_RE, '&$1;').replace(RIS_CHARACTER_RE, '&#$1;').replace(RIS_SOFT_HYPHEN_RE, '').replace(INLINE_MARKUP_RE, '').replace(/<[^>]*>/g, ' ')
 }
 
 /** Parliament's image element — inside a law text a figure, a formula or a traffic sign. */

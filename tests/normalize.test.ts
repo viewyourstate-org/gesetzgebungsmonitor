@@ -18,6 +18,13 @@ describe('stripMarkup', () => {
     expect(stripMarkup('Hypertonie (<gt /> 140/90mmHg) und <lt/> 5')).toBe('Hypertonie (&gt; 140/90mmHg) und &lt; 5')
   })
 
+  it('joins a word at RIS’s soft hyphen, and prints a character RIS gives by its number (30.12.2026)', () => {
+    // § 7 Gaswirtschaftsgesetz 2011 stood as „Erdgas händler", „Verteilergebiets manager".
+    expect(stripTags('Versorger, Erdgas<bdash />händler, Verteilergebiets<bdash/>manager')).toBe('Versorger, Erdgashändler, Verteilergebietsmanager')
+    // A footnote's threshold lost its sign: „Konz. 0,025 %".
+    expect(stripTags('Konz. <uchar code="8805" /> 0,025 % und <uchar code="60"/> 5')).toBe('Konz. ≥ 0,025 % und < 5')
+  })
+
   it('makes nothing of RIS letter-spacing, which sits on letters inside a word (19.11.2026)', () => {
     // 61/ME, BGBl. I Nr. 97/2025: „beträ g t 2 0 Prozent".
     expect(stripMarkup('beträ<gs>g</gs>t 2<gs>0 </gs>Prozent')).toBe('beträgt 20 Prozent')
