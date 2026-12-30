@@ -114,6 +114,29 @@ describe('resolveBoundaries', () => {
     expect(open('Änderung des Preisgesetzes 1992', 'Änderung des E-Control-Gesetzes', 'Änderung der Beteiligungsverhältnisse')).toEqual([])
   })
 
+  // Constructed: the annex skips Artikel 2, and a heading inside Artikel 1 shares a part of its law's name.
+  it('takes no heading inside a law for the law the annex skips', () => {
+    const three = (b: string) => draft({ n: '1', title: 'Änderung des Einkommensteuergesetzes 1988' }, { n: '2', title: b }, { n: '3', title: 'Änderung des Umsatzsteuergesetzes 1994' })
+    const open = (b: string, inside: string) => resolveBoundaries(cands('Artikel 1 Änderung des Einkommensteuergesetzes 1988', inside, 'Artikel 3 Änderung des Umsatzsteuergesetzes 1994'), three(b))
+    for (const [law, inside] of [
+      ['Änderung des Körperschaftsteuergesetzes 1988', 'Änderung der Körperschaftsbesteuerung'],
+      ['Änderung des Altlastensanierungsgesetzes', 'Änderung der Altlastenbeitragsbestimmungen'],
+      ['Änderung des Gebührengesetzes 1957', 'Änderung der Gebührenanteile'],
+    ] as const) expect(open(law, inside).accepted.size, inside).toBe(0)
+    expect(open('Änderung des Energie-Control-Gesetzes', 'Änderung des E-Control-Gesetzes').accepted.size).toBe(3)
+  })
+
+  it('reads no Kurztitel in a bracket that closes no Langtitel', () => {
+    const three = draft({ n: '1', title: 'Änderung des Zahlungsdienstegesetzes 2018' }, { n: '2', title: 'Änderung des E-Geldgesetzes 2010' }, { n: '3', title: 'Änderung des Verbraucherzahlungskontogesetzes' })
+    const { accepted } = resolveBoundaries(cands(
+      'Artikel 1 Änderung des Zahlungsdienstegesetzes 2018',
+      'Änderung des Anhangs (Verbraucherzahlungskontogesetz)',
+      'Artikel 2 Änderung des E-Geldgesetzes 2010',
+      'Artikel 3 Änderung des Verbraucherzahlungskontogesetzes',
+    ), three)
+    expect([...accepted].map(([i, a]) => [i, a.numeral])).toEqual([[0, '1'], [2, '2'], [3, '3']])
+  })
+
   it('follows the title when the number points at the wrong law', () => {
     const swapped = cands('Artikel 2 Änderung des Bankwesengesetzes', 'Artikel 3 Änderung des GmbH-Gesetzes')
     const { accepted } = resolveBoundaries(swapped, pkg)

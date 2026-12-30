@@ -34,7 +34,7 @@
  */
 import { normalizeText } from '../lawtext/normalize'
 import type { DraftArticle } from '../lawtext/draftArticles'
-import { articleNameTokens, jaccardSimilarity, lawNameScore, namesCompatible } from '../lawtext/lawNames'
+import { articleNameTokens, jaccardSimilarity, lawNameScore, nameWithin } from '../lawtext/lawNames'
 import { pickClearWinner } from '../text/clearWinner'
 
 /**
@@ -125,6 +125,10 @@ const TITLE_AGREE = 0.34
 
 /** „… (Zahlungsdienstegesetz 2018 – ZaDiG 2018)": the Kurztitel a Langtitel closes with, its abbreviation left out. */
 const KURZTITEL_RE = /\(([^()]*?)(?:\s+[–-]\s+[^()]*)?\)\s*$/
+/** „Änderung des Bundesgesetzes über …": the Langtitel a Kurztitel may stand behind. A law in brackets behind anything else is a reference. */
+const LANGTITEL_RE = /\b(?:Bundes(?:verfassungs)?gesetz(?:es)?|Verordnung)\b.*\s(?:über|betreffend|zur)\s/
+/** „Änderung des E-Control-Gesetzes": the heading closes with a law's name, not with what a provision is about („Änderung der Gebührenanteile"). */
+const NAMES_LAW_RE = /(?:gesetz(?:buch)?(?:es)?|ordnung|statuts?)(?:\s+\d{4})?$/i
 
 function bestByTitle(title: string, articles: readonly DraftArticle[], amendingOnly = false): DraftArticle | null {
   const named = articles.filter((a) => a.title && (!amendingOnly || a.amends))
@@ -132,7 +136,7 @@ function bestByTitle(title: string, articles: readonly DraftArticle[], amendingO
   // Artikel 3 „Änderung des Bundesgesetz über die Erbringung von
   // Zahlungsdiensten 2018 (Zahlungsdienstegesetz 2018 – ZaDiG 2018)", the
   // draft's Artikel 4: two words in five are the draft's title.
-  const kurztitel = KURZTITEL_RE.exec(title)?.[1]
+  const kurztitel = LANGTITEL_RE.test(title) ? KURZTITEL_RE.exec(title)?.[1] : undefined
   return pickClearWinner(named, title, (a) => a.title!, TITLE_MATCH) ?? (kurztitel ? pickClearWinner(named, kurztitel, (a) => a.title!, TITLE_MATCH) : null)
 }
 
@@ -209,13 +213,16 @@ export function resolveBoundaries(candidates: readonly BoundaryCandidate[], arti
   // draft's: „Änderung des E-Control-Gesetzes" over what the draft calls the
   // Energie-Control-Gesetz (RIS 10F438E3), and the annex was refused for
   // skipping it. The heading is that law's where it stands in the law's place
-  // among the others and the two names share a part of a word.
+  // among the others, is a law's name itself and names nothing the draft's
+  // name lacks: „Änderung der Altlastenbeitragsbestimmungen" between Artikel 1
+  // and 3 heads a passage of Artikel 1 and no Altlastensanierungsgesetz.
   const unopened = amending.filter((a) => !opened.has(a.index))
   const unanswered = candidates.flatMap((c, i) => (c.numeral === null && c.title !== null && LAW_TITLE_RE.test(c.title) && bestByTitle(c.title, articles) === null ? [i] : []))
   if (accepted.size > 0 && unopened.length === 1 && unanswered.length === 1) {
     const [law] = unopened as [DraftArticle]
     const [at] = unanswered as [number]
-    if (namesCompatible(candidates[at]!.title!, law.title ?? '') && [...accepted].every(([i, a]) => (i < at) === (a.index < law.index))) accepted.set(at, law)
+    const { title } = candidates[at]!
+    if (NAMES_LAW_RE.test(title!) && nameWithin(title!, law.title ?? '') && [...accepted].every(([i, a]) => (i < at) === (a.index < law.index))) accepted.set(at, law)
   }
 
   if (accepted.size > 0) {

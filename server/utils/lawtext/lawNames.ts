@@ -206,9 +206,23 @@ function longestSharedRun(a: string, b: string): number {
  * Bundesvergabegesetz and the Bundesverwaltungsgerichtsgesetz share „ver".
  */
 export function namesCompatible(a: string, b: string): boolean {
-  // Years are left out: a shared „1975" is no evidence two laws are one.
-  const core = (t: string) => [...titleNameTokens(t)].map((w) => w.replace(NAME_AFFIX_RE, '')).filter((w) => w.length >= SHARED_RUN && !/^\d+$/.test(w))
-  const x = core(a)
-  const y = core(b)
-  return x.some((w) => y.some((v) => longestSharedRun(w, v) >= SHARED_RUN))
+  const y = nameCores(b)
+  return nameCores(a).some((w) => y.some((v) => longestSharedRun(w, v) >= SHARED_RUN))
+}
+
+/**
+ * Whether every word core of the first name stands in part in the second:
+ * „E-Control-Gesetz" in „Energie-Control-Gesetz". `namesCompatible` asks for
+ * one shared core, which is enough to keep a candidate and too little to
+ * choose one.
+ */
+export function nameWithin(name: string, of: string): boolean {
+  const x = nameCores(name)
+  const y = nameCores(of)
+  return x.length > 0 && x.every((w) => y.some((v) => longestSharedRun(w, v) >= SHARED_RUN))
+}
+
+/** The words of a law's name without their generic ends. Years are left out: a shared „1975" is no evidence two laws are one. */
+function nameCores(title: string): string[] {
+  return [...titleNameTokens(title)].map((w) => w.replace(NAME_AFFIX_RE, '')).filter((w) => w.length >= SHARED_RUN && !/^\d+$/.test(w))
 }
