@@ -2651,12 +2651,9 @@ describe('every unit a line names is one of its operations\' (30.12.2026)', () =
       ['In § 23 Abs. 2 wird am Ende der Z 2 lit. c das Wort "oder" und folgende lit. d eingefügt:', 'lit. d'],
       ['In § 6 Abs. 2 entfällt im Schlussteil der letzte Satz.', 'letzter Satz'],
       ['In § 360 Abs. 5 wird im Schlussteil nach dem ersten Satz folgender Satz eingefügt:', 'erster Satz'],
-      ['§ 12 Abs. 1 Z 7 wird entfernt; der letzte Satz des § 12 Abs. 3 lautet:', 'Abs. 3'],
       ['Der bisherige § 8a Abs. 4 wird nach § 8 Abs. 3 eingereiht; § 8a Abs. 4 lautet:', 'Abs. 3'],
       ['Im § 17 Abs. 1 (zweimal) und 2 wird das Wort "a" jeweils durch die Wendung "b" ersetzt.', 'Abs. 2'],
       ['§ 90 Abs. 4 Z 4 wird gestrichen; die bisherigen Z 5, 6 und 7 werden zu Z 4, 5 und 6.', 'Z 5'],
-      ['§ 12 entfällt. der bisherige § 13 erhält die Paragraphenbezeichnung "12.".', '§ 13'],
-      ['§ 88 samt Überschrift entfällt.92. § 90 Abs. 1 lautet:', '§ 90'],
       ['Nach § 21 wird folgender § 21a samt Überschrift lautet:', '§ 21a'],
       ['In § 5a Abs. 7 wird nach dem zweiten Satz, in § 5b Abs. 2 nach dem ersten Satz und in § 5b Abs. 5 nach dem zweiten Satz folgender Satz eingefügt:', 'Abs. 2'],
       ['Die §§ 258, 259, 261a in der Fassung des Bundesgesetzes BGBl. I Nr. 238/2021 und 273 samt Überschriften entfallen.', '§ 273'],
@@ -2687,5 +2684,39 @@ describe('every unit a line names is one of its operations\' (30.12.2026)', () =
     expect(announced('In § 1 werden nach Abs. 5e (neu) folgende Abs. 5f (neu) und 5g angefügt:')).toEqual([['5f', '5g']])
     // A run no reader can count: its two ends.
     expect(announced('Nach § 17 werden folgende §§ 18 bis 21a eingefügt:')).toEqual([['18', '21a']])
+  })
+})
+
+describe('every verb of a clause has its operation (30.12.2026)', () => {
+  it('refuses the clause whose second verb no operation carries out', () => {
+    for (const [line, verb] of [
+      // „; sowie" was set behind the word.
+      ['Im § 7 Abs. 2 Z 3 wird nach dem Wort "wäre" ein Strichpunkt gesetzt und das Wort "sowie" entfällt.', 'entfällt'],
+      ['In § 37 Abs. 2 wird im vierten Satz nach der Wortfolge "gemeldet worden ist" ein Punkt gesetzt; der restliche Satzteil entfällt.', 'entfällt'],
+      ['In § 40f ist in Abs. 1 vor dem Wort "Informationen" das Wort "erforderlichen" einzufügen und entfällt der letzte Satz.', 'entfällt'],
+      ['In § 49 Abs. 3 wird der Verweis "a" durch den Verweis "b" ersetzt und am Ende folgender Satz hinzugefügt:', 'hinzugefügt'],
+      ['In § 288 Abs. 3 tritt an die Stelle der Wortfolge "a" die Wortfolge "b" und wird folgender Satz angefügt:', 'angefügt'],
+      ['In § 8 Abs. 1 wird im Einleitungssatz nach dem Wort "Wählern" ein Beistrich gesetzt und die Z 1 lautet:', 'lautet'],
+      ['Der bisherige § 32 erhält die Bezeichnung "§ 32a"; ihm wird folgender § 32 samt Überschrift vorangestellt:', 'vorangestellt'],
+      ['§ 12 Abs. 1 Z 7 wird entfernt; der letzte Satz des § 12 Abs. 3 lautet:', 'entfernt'],
+      ['§ 12 entfällt. der bisherige § 13 erhält die Paragraphenbezeichnung "12.".', 'entfällt'],
+      ['§ 88 samt Überschrift entfällt.92. § 90 Abs. 1 lautet:', 'lautet'],
+      // The Abs. 2 lost its number and stayed.
+      ['In § 6 entfallen die Absatzbezeichnung (1) und der Abs. 2.', 'entfallen'],
+      ['§ 69 Abs. 2 und die Absatzbezeichnung (1) entfallen.', 'entfallen'],
+    ] as const) expect(parseInstruction(line), line).toMatchObject({ ops: [], reason: `„${verb}" von keiner Operation getragen` })
+  })
+
+  it('knows the operations a verb may stand for', () => {
+    const kinds = (line: string) => parseInstruction(line).ops.map((o) => o.kind)
+    expect(kinds('In § 1 Z 2 lit. d wird das Wort "sowie" gestrichen und durch einen Beistrich ersetzt.')).toEqual(['replacePhrase'])
+    expect(kinds('In § 3 Abs. 1 wird an Stelle der Wortfolge "a" folgende Wortfolge eingefügt: "b"')).toEqual(['replacePhrase'])
+    expect(kinds('In § 5 entfällt die Absatzbezeichnung "(1)".')).toEqual(['renumber'])
+    expect(kinds('Dem Text des § 23 wird die Absatzbezeichnung "(1)" vorangestellt.')).toEqual(['renumber'])
+    expect(kinds('In § 27 Abs. 2 letzter Satz wird der Strichpunkt durch einen Punkt ersetzt; der nachfolgende Halbsatz entfällt.')).toEqual(['replacePhrase'])
+  })
+
+  it('reads the sentence behind „erhält die Bezeichnung"', () => {
+    expect(parseInstruction('In § 3 erhält Abs. 3 die Bezeichnung "(4)". Folgender Abs. 3 wird eingefügt:').ops).toMatchObject([{ kind: 'renumber', to: '(4)' }, { kind: 'insertAfter', childIds: ['3'] }])
   })
 })

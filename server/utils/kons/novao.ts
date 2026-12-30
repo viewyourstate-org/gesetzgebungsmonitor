@@ -2308,7 +2308,7 @@ const VERB_ALL_RE = new RegExp(VERB_RE.source, 'gi')
  */
 const SENTENCE_SPLIT = /\s*\.\s+(?=[\p{Lu}§])/gu
 const SENTENCE_OPENS_RE = /^(?:Als|Dem|Den|Der|Die|Das|In|Im|Nach|Vor)\s/
-const SENTENCE_ENDED_RE = /(?<![\p{L}])(?:ersetzt|eingefügt|angefügt|entfällt|entfallen|gestrichen|aufgehoben|\p{L}*bezeichnung(?:en)?[\s\uE000,]*(?:(?:und|bis)\s*)?\uE000+)$/u
+const SENTENCE_ENDED_RE = /(?<![\p{L}])(?:ersetzt|eingefügt|angefügt|entfällt|entfallen|gestrichen|aufgehoben|\p{L}*[Bb]ezeichnung(?:en)?[\s\uE000,]*(?:(?:und|bis)\s*)?\uE000+)$/u
 
 /**
  * „das Wort ‚A' im ersten und letzten Satz wird jeweils durch die Wortfolge
@@ -3234,6 +3234,35 @@ const NUMBERED_SENTENCE_RE = /(?<![\p{N}])\d{1,2}\.\s*(?=(?:Halb)?S(?:atz|ätze)
 /** A sentence named by its text, behind or before which another one goes. */
 const AFTER_QUOTED_SENTENCE_RE = /\b((?:nach|vor)\s+(?:dem|den)\s+(?:Satz|Halbsatz|Sätzen|Halbsätzen))\s*"/i
 
+/** A verb that takes something away; „gestrichen und durch … ersetzt" is a replacement. */
+const STRIKES_RE = /(?<![\p{L}])(?:entfällt|entfallen|gestrichen|aufgehoben|entfernt|gelöscht)(?![\p{L}])(?!\s+und\s+(?:\p{L}+\s+){0,2}durch(?![\p{L}]))/u
+/** A verb that brings something new; „an Stelle der Wortfolge ‚…' … eingefügt" is a replacement. */
+const ADDS_RE = /(?<![\p{L}])(?:angefügt|hinzugefügt|ergänzt|vorangestellt|anzufügen|(?<!(?<![\p{L}])an\s*(?:die\s+)?stelle(?![\p{L}])[^;.]*)(?:eingefügt|einzufügen))(?![\p{L}])/iu
+const READS_RE = /(?<![\p{L}])laute[nt](?![\p{L}])/u
+/** „In § 6 entfallen die Absatzbezeichnung (1) und der Abs. 2." takes a mark from one Absatz and the whole of another. */
+const MARK_AND_UNIT_RE = /(?<![\p{L}])Absatzbezeichnung\s*(?:\(\d+[a-z]*\)|"")?\s*(?:und|sowie)\s+(?:der\s+)?Abs|(?<![\p{L}])Abs\.?\s*\d+[a-z]*\s+(?:und|sowie)\s+die\s+Absatzbezeichnung/u
+/**
+ * **A clause does what its verb says, or it is refused** (30.12.2026). Two
+ * verbs in one clause gave one operation, and the other one was lost without
+ * a word: „Im § 7 Abs. 2 Z 3 wird nach dem Wort ‚wäre' ein Strichpunkt gesetzt
+ * und das Wort ‚sowie' entfällt" set „; sowie" behind the word, „… wird durch
+ * den Verweis ‚…' ersetzt und am Ende folgender Satz hinzugefügt:" never got
+ * its sentence. Which text the verb stands with it does not ask: that is
+ * what the quotations and units are held for (`unaccounted`,
+ * `unitWithoutOperation`).
+ */
+function verbWithoutOperation(masked: string, ops: readonly NovaoOp[]): string | null {
+  const has = (...kinds: NovaoOp['kind'][]): boolean => ops.some((op) => kinds.includes(op.kind))
+  if (ops.length === 0 || has('toc', 'container')) return null
+  const strikes = STRIKES_RE.exec(masked)
+  const unmarks = ops.some((op) => op.kind === 'renumber' && op.to === '' && (op.target.level !== 'z' || !/Absatzbezeichnung/.test(masked)))
+  if (strikes && !has('delete', 'deletePhrase') && (!unmarks || MARK_AND_UNIT_RE.test(masked))) return strikes[0]
+  const adds = ADDS_RE.exec(masked)
+  if (adds && !has('append', 'insertAfter', 'insertPhrase') && (!has('renumber') || /(?<![\p{L}])folgende/iu.test(masked))) return adds[0]
+  const reads = READS_RE.exec(masked)
+  return reads && !has('replace', 'replaceHeading', 'append', 'insertAfter') ? reads[0] : null
+}
+
 /**
  * **What a clause names is used by its reading, or the clause is refused**
  * (13.12.2026; one check since 14.12.2026). A reading that passes part of a
@@ -3312,6 +3341,8 @@ function unaccounted(parsed: ParsedInstruction, took: Took): string | null {
     const unread = [...new Set(signedParagraphs(address, true))].filter((p) => !carried.has(p))
     if (unread.length > 0) return `Adresse nur zum Teil gelesen: ${unread.join(', ')} ohne Operation`
   }
+  const verb = verbWithoutOperation(masked, parsed.ops)
+  if (verb) return `„${verb}" von keiner Operation getragen`
   if (parsed.ops.every((op) => PHRASE_KINDS.has(op.kind))) {
     for (const [ord, m] of [...head.matchAll(QUOTED)].entries()) {
       if (took.quotes.has(ord) || ANCHOR_BEFORE_QUOTE_RE.test(head.slice(0, m.index))) continue
