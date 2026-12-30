@@ -41,6 +41,15 @@ describe('tguLines', () => {
     expect(l!.neu).toBe('Mitwirkung der Landes')
   })
 
+  it('sets a raised digit into the line it stands at, with that line\'s marks (Oö. 2026-16119, § 9)', () => {
+    const text = 'von mehr als 5 m'
+    const items = [run(text, 0, 202.3), { s: '2', x: 80.5, y: 206.3, w: 3.9, h: 7 }, run('; oder', 84.4, 202.3), run('die Entfernung', 0, 189.7)]
+    const glyphs = glyphsOf(text, '2', '; oder', 'die Entfernung')
+    expect(tguLines({ items, rules: [], glyphs }).map((l) => l.raw)).toEqual(['von mehr als 5 m2; oder', 'die Entfernung'])
+    // Underlined with its line: the rule stands under the line's baseline, not under the digit's.
+    expect(tguLines({ items, rules: [[0, 200.3, 115, 200.8]], glyphs })[0]).toMatchObject({ old: '', neu: 'von mehr als 5 m2; oder' })
+  })
+
   it('gives a hyphen that breaks a word at the line\'s end the marks of that word (Oö. 2026-16120, 2023-16043)', () => {
     // „Gleichbehandlungs-" struck, the rule stopping short of its hyphen.
     const struck = 'Stelle;die Gleichbehandlungs-'

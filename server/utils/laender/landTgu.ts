@@ -203,23 +203,32 @@ export function tguLines(page: TguPage): TguLine[] {
     const estimated = centres(it, glyphs, cursor)
     return { it, cx: (page.boxes ? placedCentres(it, boxesAt(it.y)) : null) ?? estimated }
   })
-  const byLine = new Map<number, typeof placed>()
+  // The „2" of „5 m²" is a run of its own, smaller and 4 pt over its line: a
+  // line by itself, it passed for a page number (`NOISE_RE`), and § 9 of the
+  // Oö. NSchG read „mehr als 5 m" (2026-16119). It goes into the line it
+  // stands at, and is marked by the rules at that line's baseline.
+  const lineOf = ({ it }: (typeof placed)[number]) => {
+    const beside = placed.filter((q) => it.h < 0.8 * q.it.h && Math.abs(q.it.y - it.y) <= 0.6 * q.it.h).sort((a, b) => Math.abs(a.it.y - it.y) - Math.abs(b.it.y - it.y))[0]
+    return (beside ?? { it }).it
+  }
+  const byLine = new Map<number, (typeof placed[number] & { line: TguItem })[]>()
   for (const p of placed) {
-    const key = Math.round(p.it.y / 2) * 2
-    byLine.set(key, [...(byLine.get(key) ?? []), p])
+    const line = lineOf(p)
+    const key = Math.round(line.y / 2) * 2
+    byLine.set(key, [...(byLine.get(key) ?? []), { ...p, line }])
   }
   const lines: TguLine[] = []
   for (const [, runs] of [...byLine].sort((a, b) => b[0] - a[0])) {
     runs.sort((a, b) => a.it.x - b.it.x)
     const chars: Char[] = []
     let lastEnd = -1
-    for (const { it, cx } of runs) {
+    for (const { it, cx, line } of runs) {
       if (lastEnd >= 0 && it.x - lastEnd > 1 && chars.length && chars.at(-1)!.c !== ' ' && !it.s.startsWith(' ')) {
         chars.push({ c: ' ', ins: false, del: false })
       }
-      const h = it.h || 10
+      const h = line.h || 10
       const under = (x: number, [lo, hi]: readonly [number, number]) =>
-        page.rules.some((r) => r[0] <= x && r[2] >= x && r[1] >= it.y + lo * h && r[1] <= it.y + hi * h)
+        page.rules.some((r) => r[0] <= x && r[2] >= x && r[1] >= line.y + lo * h && r[1] <= line.y + hi * h)
       ;[...it.s].forEach((c, k) => chars.push({ c, ins: under(cx[k]!, UNDERLINE), del: under(cx[k]!, STRIKE) }))
       lastEnd = it.x + it.w
     }
