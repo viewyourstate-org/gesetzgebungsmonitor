@@ -1,48 +1,6 @@
 {
   "changes": [
     {
-      "id": "steiermark-entwuerfe-seit-2008",
-      "day": "2026-12-30",
-      "title": "Steiermark: Gesetzesentwürfe seit Juni 2008",
-      "text": "Die Liste der Steiermark reichte bis Juni 2015 zurück. Dazu kamen 115 Gesetzesentwürfe von Juni 2008 bis Juni 2015 mit ihren Dokumenten, der Frist aus dem Begutachtungsschreiben und der Regierungsvorlage, wo sie sich zuordnen ließ.",
-      "where": "/laender/steiermark"
-    },
-    {
-      "id": "vorschaubild-geteilter-links",
-      "day": "2026-12-29",
-      "title": "Geteilte Links: Vorschaubild mit dem Titel",
-      "text": "Links zu Entwürfen, Gesetzen, Petitionen und EU-Rechtsakten bekamen in Messengern und sozialen Netzwerken ein Vorschaubild mit ihrem Titel. Bis dahin hatten alle Links dasselbe Bild.",
-      "where": "/bund/entwuerfe"
-    },
-    {
-      "id": "stationen-in-den-listen",
-      "day": "2026-12-28",
-      "title": "Listen: der Weg eines Entwurfs als Reihe von Punkten",
-      "text": "In den Listen bekamen die Zeilen über dem Titel ihre Stationen als Reihe von Punkten, mit dem Namen der Station, an der der Entwurf steht; Stationen, die sich nicht belegen lassen, wurden als unbekannt gezeichnet. Auf breiten Bildschirmen bekamen die Seiten der Entwürfe am linken Rand ihre Stationen und Abschnitte, sobald die Karte mit dem Stand aus dem Bild ist.",
-      "where": "/bund/entwuerfe"
-    },
-    {
-      "id": "antraege-bei-und-seit-der-einbringung",
-      "day": "2026-12-28",
-      "title": "Anträge: Änderungen bei und seit der Einbringung",
-      "text": "Beschlossene Anträge bekamen in der Liste zwei Zeilen mit den Vermerken der Vergleiche: „Bei der Einbringung“, was der Antrag am geltenden Recht ändert (mit Vermerken bisher für die XXVIII. Gesetzgebungsperiode), und „Seit der Einbringung“, was seither an seinem Gesetzestext geändert wurde; der Filter „Gesetzestext seit der Einbringung“ entfiel. Die Textgegenüberstellung der Parlamentsdirektion ließ sich bei weiteren Initiativanträgen auslesen.",
-      "where": "/bund/entwuerfe"
-    },
-    {
-      "id": "burgenland-entwurf-landesgesetzblatt",
-      "day": "2026-12-27",
-      "title": "Burgenland: vom Entwurf zum Landesgesetzblatt",
-      "text": "Die Seiten der burgenländischen Entwürfe bekamen den Vergleich mit dem Landesgesetzblatt: was sich seit der Begutachtung am Text geändert hat, bei Gesetzen und Verordnungen. Verglichen wird mit Landesgesetzblättern ab 2015.",
-      "where": "/laender/burgenland"
-    },
-    {
-      "id": "anderer-text-an-derselben-stelle",
-      "day": "2026-12-27",
-      "title": "Vergleiche: früherer und neuer Text an derselben Stelle",
-      "text": "Steht in der späteren Fassung an der Stelle eines entfallenen Textes ein anderer, zeigt der Vergleich beide zusammen als „geändert“: den früheren auf Rot, den neuen auf Grün. Bis dahin standen sie getrennt als „entfallen“ und „neu“. Das gilt beim Bund, bei den Ländern und für die Zählung bei den Anträgen.",
-      "where": "/bund/entwuerfe"
-    },
-    {
       "id": "gefilterte-liste-als-kalender",
       "day": "2026-12-27",
       "title": "Kalender für gefilterte Listen",
@@ -50,67 +8,11 @@
       "where": "/bund/entwuerfe"
     },
     {
-      "id": "fassungen-ausschuss-nationalrat",
-      "day": "2026-12-27",
-      "title": "Fassungen von Ausschuss und Nationalrat aus 2020 und 2021",
-      "text": "Berichtigt: Bei vielen Vorlagen und Anträgen aus diesen Jahren stand, das Parlament führe die Fassungen des Gesetzestexts nach Ausschuss und Nationalrat nicht. Es veröffentlicht sie, nur an anderer Stelle: beim Bericht des Ausschusses und beim Beschluss. Die Seiten bekamen die Fassungen von dort und zeigen, was Ausschuss und Nationalrat am Text geändert haben.",
-      "where": "/bund/entwuerfe"
-    },
-    {
-      "id": "abstimmungen-abaenderungsantraege",
-      "day": "2026-12-27",
-      "title": "Abstimmungen über Abänderungsanträge",
-      "text": "Auf den Seiten der Vorlagen und Anträge kam dazu, wie im Ausschuss und im Nationalrat über Abänderungsanträge abgestimmt wurde. Wo der Nationalrat einen Gesetzesvorschlag abgelehnt hat, stehen meist auch die Klubs dabei. Berichtigt: Bei den Budgetgesetzen 2025 stand, der Nationalrat habe den Text der Regierungsvorlage unverändert beschlossen. Der Budgetausschuss hatte ihn geändert.",
-      "where": "/bund/entwuerfe"
-    },
-    {
-      "id": "salzburg-abaenderungsantraege",
-      "day": "2026-12-27",
-      "title": "Salzburg: worum es in den Abänderungsanträgen ging",
-      "text": "Bei Salzburger Gesetzen kam zu den Abänderungsanträgen im Ausschuss und im Landtag meist dazu, welche Paragraphen sie ändern sollten und wie die Klubs abgestimmt haben. Rund 20 weitere Gesetze bekamen solche Anträge, vier die Abstimmung des Landtags.",
-      "where": "/laender/salzburg"
-    },
-    {
-      "id": "salzburg-regierungsvorlagen",
-      "day": "2026-12-27",
-      "title": "Salzburg: Regierungsvorlagen und ihre Session",
-      "text": "Berichtigt: Bei 18 Salzburger Gesetzen stand die Regierungsvorlage unter der falschen Session des Landtags. Und verweist eine Regierungsvorlage auf die Stellungnahmen zu einem Entwurf, erkennt der Monitor daran, welches Gesetz aus ihm wurde.",
-      "where": "/laender/salzburg"
-    },
-    {
-      "id": "burgenland-landtag",
-      "day": "2026-12-27",
-      "title": "Burgenland: der Weg durch den Landtag",
-      "text": "Die Seiten der meisten Gesetzesentwürfe aus dem Burgenland, die seit 2022 in den Landtag kamen, bekamen die Regierungsvorlage, den Bericht des Ausschusses, den Beschluss und die Abstimmung dazu. Auf der Seite eines Entwurfs steht auch, was sich nach der Begutachtung und im Landtag an seinem Text geändert hat.",
-      "where": "/laender/burgenland"
-    },
-    {
-      "id": "vorarlberg-gesetzesvorhaben",
-      "day": "2026-12-26",
-      "title": "Abgeschlossene Gesetzesvorhaben aus Vorarlberg",
-      "text": "Bei Vorarlberg kamen die Entwürfe kürzlich abgeschlossener Gesetzesvorhaben dazu, mit den veröffentlichten Stellungnahmen, der Regierungsvorlage, dem Beschluss des Landtags und dem Landesgesetzblatt. Auf der Seite eines Entwurfs steht auch, was sich nach der Begutachtung und im Landtag an seinem Text geändert hat.",
-      "where": "/laender/vorarlberg"
-    },
-    {
-      "id": "oberoesterreich-verordnungsentwuerfe-seit-2017",
-      "day": "2026-12-26",
-      "title": "Verordnungsentwürfe aus Oberösterreich seit 2017",
-      "text": "Aus Oberösterreich kamen die abgeschlossenen Verordnungsentwürfe dazu, bis ins Jahr 2017 zurück, mit den Dokumenten des Landes. Zu den meisten steht auch das Landesgesetzblatt dabei, das der Monitor im RIS gefunden hat.",
-      "where": "/laender/oberoesterreich"
-    },
-    {
       "id": "gesetzgebungsmonitor",
       "day": "2026-12-25",
       "title": "Umbenennung in Gesetzgebungsmonitor",
       "text": "Aus dem Begutachtungs-Monitor wurde der Gesetzgebungsmonitor, erreichbar unter gesetzgebungsmonitor.at. Auch die Seiten der einzelnen Entwürfe, Gesetze und Anliegen bekamen neue Adressen, die mit Bund, Land oder EU beginnen; frühere Links führen weiter ans Ziel. „Gelesen“-Markierungen im Browser gingen dabei nicht mit.",
       "where": "/"
-    },
-    {
-      "id": "steiermark-textgegenueberstellungen",
-      "day": "2026-12-23",
-      "title": "Steiermark: Vergleich mit dem geltenden Recht",
-      "text": "Gesetzesentwürfe der Steiermark bekamen einen Vergleich mit dem geltenden Recht, Paragraph für Paragraph, sofern das Land eine Textgegenüberstellung beigelegt hat. Paragraphen, die sich nicht prüfen ließen, sind mit dem Grund genannt.",
-      "where": "/laender/steiermark"
     },
     {
       "id": "gefilterte-liste-als-feed",
