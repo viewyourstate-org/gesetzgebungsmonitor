@@ -409,6 +409,13 @@ describe('a draft that skips more than one number', () => {
   })
 })
 
+describe('a table of contents whose heading is misspelt', () => {
+  it('is no list of §§ of the law (the Vorlage to Salzburg LGBl. Nr. 95/2022)', () => {
+    const units = landDraftUnits([page('Der Landtag hat beschlossen:', 'Artikel I', 'Gesetz über X', 'Inhaltsverzeicnis', '§ 1', 'Ziele', '§ 2', 'Mittel', '§ 1', 'Ziele', 'Text.', '§ 2', 'Mittel', 'Text.')])!
+    expect(units.map((u) => [u.article, u.id, u.text])).toEqual([['Artikel I Gesetz über X', '§1', 'Text.'], ['Artikel I Gesetz über X', '§2', 'Text.']])
+  })
+})
+
 describe('a list of what comes into force that names the Inhaltsverzeichnis', () => {
   it('keeps the line that begins with a §, also where it says what falls away (Burgenland LGBl. Nr. 61/2025, Z 53; 27.12.2026)', () => {
     const units = landDraftUnits([page('Der Landtag hat beschlossen:', 'Das X-Gesetz, LGBl. Nr. 1/2020, wird wie folgt geändert:', '1. Dem § 29 wird folgender Abs. 6 angefügt:', '„(6) In der Fassung des Gesetzes LGBl. Nr. xx/xxxx treten in Kraft:', '1. der Titel, das Inhaltsverzeichnis und § 27 mit 1. Jänner 2024; gleichzeitig entfallen §§ 17 und 18,', '§ 20 Abs. 4, das 2. Hauptstück samt Überschrift sowie § 24 Z 5;', '2. § 5 Abs. 1 mit 1. Jänner 2025.“')])!

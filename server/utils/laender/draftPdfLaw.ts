@@ -102,6 +102,9 @@ export function withoutLandtagStamp(page: string): string {
  */
 const NUMBER_STOP_RE = /^(\d+[a-z]?)(?: \.|\.\.)\s?(?=(?:\p{Lu}\p{Ll}+ )?§)/u
 
+/** The heading over a law's list of its §§, „Inhaltsverzeicnis" in the Vorlage to Salzburg LGBl. Nr. 95/2022 (30.12.2026). */
+const CONTENTS_RE = /^Inhaltsverzeich?nis$/i
+
 /** A page's lines of law text: without its running head and footer (`headLines` too), a session stamp at its head, and a bare number at its edge (`BARE_NUMBER_RE`). */
 function pageLines(page: string): string[] {
   const all = page.split('\n').map((l) => l.replace(/\s+/g, ' ').trim().replace(NUMBER_STOP_RE, '$1. '))
@@ -872,7 +875,7 @@ export function lawBlocksFromPdfPages(pages: readonly string[]): TextBlock[] | n
       // up to its first §, division or clause.
       const titled = article.text !== article.text.replace(/^(Artikel\s+\S+).*$/, '$1')
       const continues = titled && !OPENS_RE.test(line) && !isDivision(line) && !BARE_PARAGRAPH_RE.test(line) &&
-        !/^Inhaltsverzeichnis$/i.test(line) &&
+        !CONTENTS_RE.test(line) &&
         !/^(?:Das|Die|Der|Dieses|Diese)\s/.test(line) && !line.endsWith(':')
       // Or the bare name of the law its clause goes on to change: „Flurverfassungs-Landesgesetz" (Burgenland LGBl. Nr. 63/2018, Artikel II; 27.12.2026).
       const isName = /^(?:Das|Die|Der) /.test(body[i + 1] ?? '') && body[i + 1]!.slice(4).startsWith(`${line}, `)
@@ -888,7 +891,7 @@ export function lawBlocksFromPdfPages(pages: readonly string[]): TextBlock[] | n
     // Only a contents list of §§ or divisions — a package's list of Artikel
     // is followed by no § to wait for, and skipping it swallowed whole
     // Novellen (16072, 16060, 2021-16023).
-    if (!amending && /^Inhaltsverzeichnis$/i.test(line) && /^(?:§|\d+\.\s*(?:Abschnitt|Teil|Hauptstück))/i.test(body[i + 1] ?? '')) {
+    if (!amending && CONTENTS_RE.test(line) && /^(?:§|\d+\.\s*(?:Abschnitt|Teil|Hauptstück))/i.test(body[i + 1] ?? '')) {
       flush()
       inContents = true
       firstInContents = null
