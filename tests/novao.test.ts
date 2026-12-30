@@ -2647,7 +2647,6 @@ describe('every unit a line names is one of its operations\' (30.12.2026)', () =
   it('refuses the line and names the unit', () => {
     for (const [line, unit] of [
       ['In § 101 Abs. 1 entfallen in Z 4 das Wort "oder" und die Z 5.', 'Z 5'],
-      ['In § 135 Abs. 1 entfallen im ersten Satz das Wort "laufenden" und der zweite Satz.', 'zweiter Satz'],
       ['In § 23 Abs. 2 wird am Ende der Z 2 lit. c das Wort "oder" und folgende lit. d eingefügt:', 'lit. d'],
       ['In § 6 Abs. 2 entfällt im Schlussteil der letzte Satz.', 'letzter Satz'],
       ['In § 360 Abs. 5 wird im Schlussteil nach dem ersten Satz folgender Satz eingefügt:', 'erster Satz'],
@@ -2756,5 +2755,30 @@ describe('„in der grammatikalisch richtigen Form", in any order of its words (
       'in der jeweiligen grammatikalischen Form',
       'in der gramatikalisch richtigen Form',
     ]) expect(parseInstruction(`In § 46 Abs. 3 wird die Wortfolge "der Beamte" durch die Wortfolge "die Beamtin oder der Beamte" ${form} ersetzt.`), form).toMatchObject({ ops: [], reason: 'Ersetzung in der grammatikalisch richtigen Form — nicht mechanisch' })
+  })
+})
+
+describe('a phrase and a sentence struck together (31.12.2026)', () => {
+  it('does not read the sentence as the place of the phrase', () => {
+    for (const line of [
+      'In § 12 Abs. 3 entfällt die Wortfolge "und einen Auszug anfordern" sowie der letzte Satz.',
+      'In § 49 Abs. 7 entfallen die Wortfolge "entsprechend den technischen Voraussetzungen" und der Schlusssatz.',
+      'In § 138 Abs. 8 entfallen die Wortfolge "und Konzernlagebericht" und die letzten beiden Sätze.',
+      'In § 135 Abs. 1 entfallen im ersten Satz das Wort "laufenden" und der zweite Satz.',
+    ]) expect(parseInstruction(line), line).toMatchObject({ ops: [], reason: 'Wortfolge und Satz in einer Streichung — der Satz ist kein Ort' })
+    expect(parseInstruction('In § 387 Abs. 3 wird das Zitat "§ 382 Abs. 1 Z 8" durch das Zitat "§ 382 Z 8" ersetzt; die Wendung "oder nach § 382b" und der letzte Satz entfallen.')).toMatchObject({ ops: [{ kind: 'replacePhrase' }], reason: 'Teil nicht gelesen: Wortfolge und Satz in einer Streichung — der Satz ist kein Ort' })
+  })
+
+  it('still strikes a phrase in the sentence that is named as its place', () => {
+    for (const line of [
+      'Im letzten Satz des § 12 Abs. 3 entfällt die Wortfolge "und einen Auszug anfordern".',
+      'In § 12 Abs. 3 letzter Satz entfällt die Wortfolge "und einen Auszug anfordern".',
+    ]) expect(op(line), line).toMatchObject({ kind: 'deletePhrase', target: { satz: 'letzter' } })
+  })
+})
+
+describe('replacements in several headings (31.12.2026)', () => {
+  it('does not carry every pair out at every heading', () => {
+    expect(parseInstruction('In der Überschrift zu § 23 wird das Wort "Verwenden" durch das Wort "Verarbeitung", in der Überschrift zu § 27 das Wort "Datenverwendung" durch das Wort "Datenverarbeitung" und in der Überschrift zu § 32 das Wort "Verwendung" durch das Wort "Verarbeitung" ersetzt.')).toMatchObject({ ops: [], reason: 'Ersetzungen in mehreren Überschriften — Zuordnung nicht abgebildet' })
   })
 })

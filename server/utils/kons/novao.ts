@@ -2191,6 +2191,14 @@ const EINGEREIHT_RE = /\s*,?\s*(?:und\s+)?wird\s+nach\s+§\s*(\d+[a-z]*)\s+einge
  */
 const END_WORD_RE = /\bam\s+Ende(?:\s+(?:der|des)\s+(?:Z|Ziffer|lit\.?|Abs\.?)\s*\d+[a-z]*)?\s+(?:das|die|der)\s+(?:Wort|Wortfolge|Ausdruck)\s*""|\b(?:das|die|der)\s+(?:Wort|Wortfolge|Ausdruck)\s*""\s*am\s+Ende\b/i
 
+/**
+ * „entfallen die Wortfolge ‚A' und der letzte Satz" (WiEReG § 12 Abs. 3,
+ * Ärztegesetz § 49 Abs. 7, 31.12.2026): the sentence goes as well. Read as the
+ * place to look for the words, it stayed in the law, and where the words
+ * stand in another sentence they were not found.
+ */
+const SENTENCE_AS_OBJECT_RE = /""\s*(?:und|sowie|,)\s*(?:der|die|das)\s+(?:\p{L}+(?:e|er|en)\s+){0,2}(?:Satz|Sätze|Schlusssatz|Schlußsatz|Schlussteil|Halbsatz|Teilsatz)\b(?!\s*"")/iu
+
 /** „die Klammern um das Wort", directly in front of the quotation it names. */
 const BRACKETS_AROUND_RE = /\b(?:die\s+)?Klammern?\s+um\s+(?:das|den|die)\s+(?:Wort|Ausdruck|Wortfolge|Zitat|Wendung)\s*$/i
 
@@ -3603,6 +3611,11 @@ function readClause(raw: string, inherited: NovaoAddress | null | undefined, who
       if (operands.length > 2) {
         const pairs = (said.match(/\bdurch\b/gi) ?? []).length
         if (operands.length % 2 !== 0 || pairs !== operands.length / 2) return fail(`${operands.length} Operanden, Paarbildung unklar`)
+        // „in der Überschrift zu § 23 das Wort A durch B, in der Überschrift zu
+        // § 27 das Wort C durch D": each heading has its own pair, and every
+        // pair at every heading rewrites one that holds two of the words
+        // twice (31.12.2026).
+        if ((said.match(/\bin\s+der\s+Überschrift\b/gi) ?? []).length > 1) return fail('Ersetzungen in mehreren Überschriften — Zuordnung nicht abgebildet')
         const everywhere = everyOccurrence(head, targets)
         const many: NovaoOp[] = []
         take(...operands.map((q) => q.ord))
@@ -3755,6 +3768,7 @@ function readClause(raw: string, inherited: NovaoAddress | null | undefined, who
       // Brackets named any other way are refused, not guessed.
       const place = placeQuotation(line, objects)
       if (place) return fail(`Stelle „${place}" nicht gelesen`)
+      if (SENTENCE_AS_OBJECT_RE.test(said)) return fail('Wortfolge und Satz in einer Streichung — der Satz ist kein Ort')
       const bracketsAround = (q: QuoteMark): boolean => BRACKETS_AROUND_RE.test(line.slice(0, q.at))
       if (/\bKlammern?\b/i.test(said) && !objects.some(bracketsAround)) return fail('Klammern genannt, aber nicht „um das Wort …" — Stelle nicht abgebildet')
       take(...objects.map((q) => q.ord))
