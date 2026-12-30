@@ -139,7 +139,7 @@ import { hasTgu } from './landTguService'
 import { resolveKundmachung } from './texts/kundmachung'
 import { listVerdictOf, withListVerdicts, withVerdict, type VerdictsRead } from './verdicts'
 import { comparisonsOf, type LandDraftRecord } from './texts/stations'
-import { checkedFinds } from './lgblChecked'
+import { checkedFinds, checkedNumbers } from './lgblChecked'
 import { lawDecidedAt, lgblSearchDay, matchLgbl, oneDraftPerLgbl, type LgblEntry, type LgblResult } from './lgblSearch'
 import { landJoinsOf, registerCoversFrom, wayOfFind } from './landLaws'
 
@@ -2011,7 +2011,7 @@ const lgblAssignment = defineCachedFunction(
     const reader = readerOf(land)
     const [drafts, unread, index] = await Promise.all([reader.all(), reader.unreadEntries?.() ?? [], fetchDraftLgblIndex(land)])
     const searched = drafts.filter((d) => !(oneDraftPerLgbl(d) && unread.some((e) => e.archiveOf === d.kind)))
-    const bySearch = matchLgbl(searched, index, searchedUntil())
+    const bySearch = matchLgbl(searched, index, searchedUntil(), checkedNumbers(land))
     return { value: { ...Object.fromEntries(bySearch), ...checkedFinds(land, index, bySearch) }, complete: !unread.length }
   },
   // The shape changed on 26.12.2026 (a bare record before), and with it the name.

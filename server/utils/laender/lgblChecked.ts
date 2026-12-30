@@ -21,6 +21,9 @@ import { entryFind, type LgblEntry, type LgblResult } from './lgblSearch'
 
 const CHECKED: Partial<Record<LandCode, Readonly<Record<string, string>>>> = { sbg: checked }
 
+/** The checked numbers of a Land's drafts, for the search to give none of them to another draft. */
+export const checkedNumbers = (land: LandCode): Readonly<Record<string, string>> => CHECKED[land] ?? {}
+
 /**
  * A Land's checked drafts with their Landesgesetzblatt, as the search gives
  * a find; one the index does not hold is left to the search. `bySearch`: what
@@ -29,7 +32,7 @@ const CHECKED: Partial<Record<LandCode, Readonly<Record<string, string>>>> = { s
 export function checkedFinds(land: LandCode, index: readonly LgblEntry[], bySearch: ReadonlyMap<string, LgblResult>): Record<string, LgblResult> {
   const byNr = new Map(index.map((e) => [e.nr, e]))
   const finds: Record<string, LgblResult> = {}
-  for (const [id, nr] of Object.entries(CHECKED[land] ?? {})) {
+  for (const [id, nr] of Object.entries(checkedNumbers(land))) {
     const entry = byNr.get(nr)
     if (!entry) continue
     const search = bySearch.get(id)

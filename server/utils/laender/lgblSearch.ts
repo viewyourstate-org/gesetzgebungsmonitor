@@ -36,6 +36,9 @@
  * - Where the Land says so little that a wrong find cannot be told
  *   (Oberösterreich's Verordnungen, 26.12.2026), one Landesgesetzblatt
  *   carries out one draft (`ONE_DRAFT_PER_LGBL`).
+ * - Of two Salzburg Verordnungsentwürfe months apart, the later one's
+ *   Landesgesetzblatt is not the earlier's too (30.12.2026,
+ *   `LATER_ROUND_HOLDS`).
  *
  * Two guards were built and taken out again the same day, each refuted by
  * the oracle:
@@ -271,10 +274,26 @@ const ONE_DRAFT_PER_LGBL: readonly LandCode[] = ['ooe']
 /** Whether a draft's Landesgesetzblatt is no other draft's (`ONE_DRAFT_PER_LGBL`), so that a search without all of its kind can give it another's. */
 export const oneDraftPerLgbl = (d: Pick<LandConsultation, 'land' | 'kind'>): boolean => d.kind === 'verordnung' && ONE_DRAFT_PER_LGBL.includes(d.land)
 
+/**
+ * The Länder whose Verordnungen come again every year or so under one title,
+ * with no word of the Land's on what became of a draft: one of them that was
+ * never kundgemacht, or under a title RIS words otherwise, took the next
+ * one's (30.12.2026: sbg-22825 of September 2020 the Kehrtarif of November
+ * 2021, for which sbg-25030 was sent out in October 2021). Burgenland, which
+ * names the numbers itself, has six such pairs: the later draft's is right in
+ * all six, the earlier's in one, a second round; that one then says „keine
+ * Kundmachung gefunden", the weaker claim. Not for a Gesetz: a second round
+ * is as frequent there, and the Regierungsvorlage tells.
+ */
+const LATER_ROUND_HOLDS: readonly LandCode[] = ['sbg']
+
+/** Two drafts filed no further apart are one, filed twice: Salzburg's pairs lie 0 to 43 days apart, or 90 and more. */
+const ONE_ROUND_DAYS = 60
+
 interface Claim { entry: LgblEntry; f1: number; candidates: number }
 
-/** A draft in the search: its reference day, its claim, and the Landesgesetzblätter another draft holds (`settleDoubleClaims`). */
-interface Searched { draft: LandConsultation; ref: string; claim: Claim | null; taken: Set<string> }
+/** A draft in the search: its reference day, its claim, the Landesgesetzblätter another draft holds (`settleDoubleClaims`), and its own where that is certain already. */
+interface Searched { draft: LandConsultation; ref: string; claim: Claim | null; taken: Set<string>; certain: string | null }
 
 /** A search's best candidate, and whether one the words matched was set aside: passed too early, or another draft's. */
 interface Search { best: Claim | null; setAside: boolean }
@@ -352,26 +371,40 @@ function heldBetter(a: Searched, b: Searched): number {
   return Math.abs(f1) > 1e-4 ? f1 : b.ref.localeCompare(a.ref)
 }
 
+/** One Landesgesetzblatt, one draft (`ONE_DRAFT_PER_LGBL`): the better holder keeps it, and where nothing tells two apart, neither. */
+function oneHolder(claimants: readonly Searched[]): readonly Searched[] {
+  const [best, second] = [...claimants].sort(heldBetter)
+  return second && heldBetter(best!, second) === 0 ? [] : [best!]
+}
+
+/** The draft whose own it certainly is keeps it, else the latest, with those filed in the same weeks (`LATER_ROUND_HOLDS`). */
+function laterRound(claimants: readonly Searched[]): readonly Searched[] {
+  const day = (s: Searched) => Date.parse(s.ref)
+  const certain = claimants.filter((s) => s.certain)
+  const last = Math.max(...(certain.length ? certain : claimants).map(day))
+  return claimants.filter((s) => s.certain || Math.abs(last - day(s)) <= ONE_ROUND_DAYS * DAY_MS)
+}
+
 /**
- * One Landesgesetzblatt, one draft (`ONE_DRAFT_PER_LGBL`): of several that
- * claim one, the better holder keeps it and the others search on without
- * it, until no two claim the same. Where nothing tells two apart, neither
- * keeps it. Ends, since each round takes a candidate from a draft for good.
+ * Of the drafts that claim one Landesgesetzblatt, those `holders` names keep
+ * it and the others search on without it, until none has to. Ends, since
+ * each round takes a candidate from a draft for good.
  */
-function settleDoubleClaims(searched: readonly Searched[], index: readonly IndexedEntry[]): void {
+function settleDoubleClaims(searched: readonly Searched[], index: readonly IndexedEntry[], holders: (claimants: readonly Searched[]) => readonly Searched[]): void {
   for (;;) {
-    const holders = new Map<string, Searched[]>()
-    for (const s of searched) if (s.claim) holders.set(s.claim.entry.nr, [...(holders.get(s.claim.entry.nr) ?? []), s])
-    const doubles = [...holders].filter(([, claimants]) => claimants.length > 1)
-    if (!doubles.length) return
-    for (const [nr, claimants] of doubles) {
-      const [best, second] = claimants.sort(heldBetter)
-      const keeper = heldBetter(best!, second!) === 0 ? null : best
-      for (const s of claimants) {
-        if (s === keeper) continue
-        s.taken.add(nr)
-        s.claim = bestFor(s.draft, index, s.ref, s.taken)
-      }
+    const claims = new Map<string, Searched[]>()
+    for (const s of searched) {
+      const nr = s.certain ?? s.claim?.entry.nr
+      if (nr) claims.set(nr, [...(claims.get(nr) ?? []), s])
+    }
+    const losing = [...claims].flatMap(([nr, claimants]) => {
+      const keep = claimants.length > 1 ? holders(claimants) : claimants
+      return claimants.filter((s) => !keep.includes(s)).map((s) => ({ nr, s }))
+    })
+    if (!losing.length) return
+    for (const { nr, s } of losing) {
+      s.taken.add(nr)
+      s.claim = bestFor(s.draft, index, s.ref, s.taken)
     }
   }
 }
@@ -399,12 +432,15 @@ export const entryFind = (e: LgblEntry): LandStage => searchFind({ detail: e.nr,
 
 /**
  * Every closed draft of one Land against that Land's Landesgesetzblatt;
- * those no search can answer are left out (`lgblSearchDay`).
+ * those no search can answer are left out (`lgblSearchDay`). `certain`: the
+ * numbers known without it, by draft (`checkedNumbers`); such a draft holds
+ * its own against the others, and its answer stays what the titles say.
  */
 export function matchLgbl(
   drafts: readonly LandConsultation[],
   lgbl: readonly LgblEntry[],
   today: string,
+  certain: Readonly<Record<string, string>> = {},
 ): Map<string, LgblResult> {
   const results = new Map<string, LgblResult>()
   if (!lgbl.length) return results
@@ -417,9 +453,10 @@ export function matchLgbl(
     const ref = lgblSearchDay(draft, today)
     if (!ref) continue
     const taken = new Set(recorded)
-    searched.push({ draft, ref, claim: bestFor(draft, index, ref, taken), taken })
+    searched.push({ draft, ref, claim: bestFor(draft, index, ref, taken), taken, certain: certain[draft.id] ?? null })
   }
-  settleDoubleClaims(searched.filter((s) => oneDraftPerLgbl(s.draft)), index)
+  settleDoubleClaims(searched.filter((s) => oneDraftPerLgbl(s.draft)), index, oneHolder)
+  settleDoubleClaims(searched.filter(({ draft: d }) => d.kind === 'verordnung' && LATER_ROUND_HOLDS.includes(d.land)), index, laterRound)
 
   for (const { draft, ref, claim } of searched) {
     if (claim) {

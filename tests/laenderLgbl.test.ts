@@ -226,8 +226,52 @@ describe('matchLgbl — the rule', () => {
         const r = match(both.map((d) => ({ ...d, ...o })), [{ ...voLgbl('31/2020', title, '2020-03-31'), typ }])
         return both.map((d) => found(r, d.id)?.[0])
       }
-      expect(shared({ land: 'sbg' }, 'Verordnung')).toEqual(['LGBl. Nr. 31/2020', 'LGBl. Nr. 31/2020'])
+      expect(shared({ land: 'bgld' }, 'Verordnung')).toEqual(['LGBl. Nr. 31/2020', 'LGBl. Nr. 31/2020'])
       expect(shared({ kind: 'gesetz' }, 'Landesgesetz')).toEqual(['LGBl. Nr. 31/2020', 'LGBl. Nr. 31/2020'])
+    })
+  })
+
+  describe('the later of two Verordnungsentwürfe months apart holds the Landesgesetzblatt (Salzburg)', () => {
+    const vo = (n: number, title: string, startedAt: string, o: Partial<LandConsultation> = {}) => draft({ id: `sbg-${n}`, kind: 'verordnung', title, startedAt, ...o })
+    const voLgbl = (nr: string, titel: string, datum: string) => lgbl({ nr: `LGBl. Nr. ${nr}`, typ: 'Verordnung', titel, datum })
+    const said = (r: ReturnType<typeof matchLgbl>, n: number) => {
+      const x = r.get(`sbg-${n}`)
+      return x?.state === 'gefunden' ? x.stage.detail : x?.state
+    }
+    const kehrtarif = 'Verordnung des Landeshauptmannes von Salzburg zur Änderung des Kehrtarifs'
+    const of2021 = voLgbl('89/2021', 'Verordnung des Landeshauptmannes von Salzburg vom 15. November 2021 zur Änderung des Kehrtarifs', '2021-11-15')
+
+    it('says of last year\'s that none was found, never this year\'s', () => {
+      const r = match([vo(22825, kehrtarif, '2020-09-08'), vo(25030, kehrtarif, '2021-10-07')], [of2021])
+      expect([said(r, 22825), said(r, 25030)]).toEqual(['nicht-gefunden', 'LGBl. Nr. 89/2021'])
+    })
+
+    it('finds the earlier one its own, under a title that fits less well', () => {
+      const r = match([
+        vo(28460, 'Verordnung der Salzburger Landesregierung, mit der die Bau-Delegierungsverordnung 1998 für den Bezirk Zell am See und die Bau-Delegierungsverordnung für den politischen Bezirk Zell am See geändert werden', '2023-07-03'),
+        vo(29498, 'Verordnung der Salzburger Landesregierung, mit der die Bau-Delegierungsverordnung für den politischen Bezirk Zell am See geändert wird', '2024-01-22'),
+      ], [
+        voLgbl('29/2024', 'Verordnung der Salzburger Landesregierung vom 5. März 2024, mit der die Bau-Delegierungsverordnung für den politischen Bezirk Zell am See geändert wird', '2024-03-11'),
+        voLgbl('65/2023', 'Verordnung der Salzburger Landesregierung vom 21. September 2023, mit der die Bau-Delegierungsverordnung 1998 für den Bezirk Zell am See – Pinzgau und die Bau-Delegierungsverordnung für den politischen Bezirk Zell am See geändert werden', '2023-09-27'),
+      ])
+      expect([said(r, 28460), said(r, 29498)]).toEqual(['LGBl. Nr. 65/2023', 'LGBl. Nr. 29/2024'])
+    })
+
+    it('leaves it to both where one draft was filed twice, and to two Gesetzesentwürfe, whose Vorlage tells', () => {
+      const twice = match([vo(1, kehrtarif, '2021-09-27'), vo(2, kehrtarif, '2021-10-07')], [of2021])
+      expect([said(twice, 1), said(twice, 2)]).toEqual(['LGBl. Nr. 89/2021', 'LGBl. Nr. 89/2021'])
+      const laws = match([vo(1, kehrtarif, '2020-09-08', { kind: 'gesetz' }), vo(2, kehrtarif, '2021-10-07', { kind: 'gesetz' })], [{ ...of2021, typ: 'Landesgesetz' }])
+      expect([said(laws, 1), said(laws, 2)]).toEqual(['LGBl. Nr. 89/2021', 'LGBl. Nr. 89/2021'])
+    })
+
+    it('knows a number checked once and for all: that draft holds it, and nothing its title found', () => {
+      const drafts = [vo(1, kehrtarif, '2020-09-08'), vo(2, kehrtarif, '2021-10-07')]
+      const next = voLgbl('73/2022', kehrtarif, '2022-09-15')
+      // The later draft became the next one: the earlier keeps its find, and the later's answer stays the title's.
+      const r = matchLgbl(drafts, [FIRST_IN_RIS, of2021, next], TODAY, { 'sbg-2': 'LGBl. Nr. 73/2022' })
+      expect([said(r, 1), said(r, 2)]).toEqual(['LGBl. Nr. 89/2021', 'LGBl. Nr. 89/2021'])
+      const earlier = matchLgbl(drafts, [FIRST_IN_RIS, of2021], TODAY, { 'sbg-1': 'LGBl. Nr. 89/2021' })
+      expect([said(earlier, 1), said(earlier, 2)]).toEqual(['LGBl. Nr. 89/2021', 'nicht-gefunden'])
     })
   })
 
