@@ -123,6 +123,8 @@ describe('an act inside another act\'s title is none of its own (titleSpanEnd)',
     expect(celexes('Mit diesem Gesetz werden begleitende Maßnahmen zur Durchführung der Durchführungsverordnung (EU) 2023/564 der Kommission vom 10. März 2023 betreffend den Inhalt und das Format der gemäß der Verordnung (EG) Nr. 1107/2009 des Europäischen Parlaments und des Rates von den beruflichen Verwendern geführten Aufzeichnungen über Pflanzenschutzmittel, ABl. Nr. L 74 vom 13.03.2023 S. 4, getroffen.', true)).toEqual(['32023R0564'])
     expect(celexes('Mit dem Entwurf wird die Richtlinie (EU) 2023/2413 des Europäischen Parlaments und des Rates vom 18. Oktober 2023 zur Änderung der Richtlinie (EU) 2018/2001, der Verordnung (EU) 2018/1999 und der Richtlinie 98/70/EG im Hinblick auf die Förderung von Energie aus erneuerbaren Quellen umgesetzt.', true)).toEqual(['32023L2413'])
     expect(celexes('die Verordnung (EU) 2019/1020 über Marktüberwachung sowie zur Änderung der Richtlinie 2004/42/EG und der Verordnungen (EG) Nr. 765/2008 und (EU) Nr. 305/2011, ABl. Nr. L 169 vom 25.06.2019 S. 1, und die Verordnung (EU) 2024/573', true)).toEqual(['32019R1020', '32024R0573'])
+    // „zu" before a noun opens a title too (BEGUT_F6255308, the ElWG).
+    expect(celexes('2. Verordnung (EU) 2022/869 zu Leitlinien für die transeuropäische Energieinfrastruktur, zur Änderung der Verordnungen (EG) Nr. 715/2009, (EU) 2019/942 und (EU) 2019/943 sowie der Richtlinien 2009/73/EG und (EU) 2019/944 und zur Aufhebung der Verordnung (EU) Nr. 347/2013, ABl. L 152 vom 3.6.2022 S. 45; 3. Richtlinie (EU) 2021/1187 über die Straffung von Maßnahmen', true)).toEqual(['32022R0869', '32021L1187'])
   })
 
   it('ends the title at the next item, the amendment phrase and a short name', () => {

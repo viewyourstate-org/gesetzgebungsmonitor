@@ -156,9 +156,10 @@ const REFERENCE_PHRASE = /(?<![\p{L}])(?:nach|gemäß|im\s+Sinne?|entsprechend|a
 /**
  * An act's title begins right after its citation: „… des Europäischen
  * Parlaments und des Rates", „vom 10. März 2023", „über …", „zur …",
+ * „zu Leitlinien für …" (a noun follows; „zu entsprechen" is no title),
  * „betreffend …". A citation followed by anything else has no title here.
  */
-const TITLE_OPENER = /^\s*,?\s*(?:des\s+(?:Europäischen|Rates)|der\s+Kommission|des\s+Rates|vom\s+\d|über\s|zur\s|zum\s|betreffend\s|hinsichtlich\s|mit\s|für\s)/u
+const TITLE_OPENER = /^\s*,?\s*(?:des\s+(?:Europäischen|Rates)|der\s+Kommission|des\s+Rates|vom\s+\d|über\s|zu\s+(?=[A-ZÄÖÜ])|zur\s|zum\s|betreffend\s|hinsichtlich\s|mit\s|für\s)/u
 /** An act's kind word ahead, an adjective allowed: „die delegierte RL (EU) 2022/2100". */
 const ACT_AHEAD = String.raw`(?=(?:[Dd]elegierte[nr]?\s+)?(?:[\p{L}-]*(?:[Rr]ichtlinie|[Vv]erordnung|[Bb]eschluss|[Ee]ntscheidung)|RL\b|VO\b))`
 const MONTH = String.raw`(?:Januar|Jänner|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember)`
