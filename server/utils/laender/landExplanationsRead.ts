@@ -25,7 +25,7 @@ import type { LandCode, LandDraftDetail, LandExplanationsResponse } from '#share
 import { LAND_NAME } from '#shared/utils/laender'
 import { DOCUMENT_REPLACED_DE, landReplaced } from '#shared/utils/landReplaced'
 import { safeExternalUrl } from '#shared/utils/safeExternalUrl'
-import { paragraphAddressed } from '../diff/instructionPlace'
+import { isAboutContents, paragraphsOf } from '../diff/instructionPlace'
 import { landDraftUnits } from './landLawDiff'
 import { headingZiffern, parseLandExplanations, type LandExplanationsParse } from './landExplanations'
 import type { LawUnit } from '../lawtext/lawUnits'
@@ -38,6 +38,18 @@ import type { LandDraftRecord } from './texts/stations'
 const OTHER_VERB_RE = /\b(?:erlassen|aufgehoben|aufgelöst)\b/
 /** „II" → 2, „2" → 2. */
 const articleValue = (numeral: string) => (/^\d+$/.test(numeral) ? Number(numeral) : romanToInt(numeral) ?? 0)
+
+/**
+ * The §§ an instruction changes, not the one it names for the place: „Nach
+ * § 44 wird folgender § 44a eingefügt:" is § 44a's, and „Im
+ * Inhaltsverzeichnis wird nach der Eintragung zu § 44 …" is no §'s. A
+ * heading is cut short (`segmentUnits`): a quote the cut leaves open holds
+ * another law's § as often as not.
+ */
+function paragraphsChanged(heading: string): string[] {
+  const closed = heading.split('"').length % 2 ? heading : heading.slice(0, heading.lastIndexOf('"'))
+  return isAboutContents(heading) ? [] : [...paragraphsOf(closed)].map((p) => p.slice(2))
+}
 
 /**
  * Each „Zu …" entry with the §§ it explains: from its brackets, or — where it
@@ -58,14 +70,14 @@ const articleValue = (numeral: string) => (/^\d+$/.test(numeral) ? Number(numera
  */
 export function explainedParagraphs(parse: LandExplanationsParse, units: readonly LawUnit[] | null, title: string, draftText: string | null = null): LandExplanationsResponse['particular'] {
   const laws = amendedLawsOf(title)
-  const byZiffer = new Map<string, string>()
+  const byZiffer = new Map<string, string[]>()
   for (const u of units ?? []) {
     // „Z11a" under „11a", never under „11": a lettered instruction is its own (`segmentUnits`, 19.11.2026).
     const n = /^Z(\d+[a-z]*)$/.exec(u.id)?.[1]
-    const para = paragraphAddressed(u.heading)
+    const paras = paragraphsChanged(u.heading ?? '')
     // „Artikel II" or — in the Land's own PDFs — „Artikel 2".
     const article = articleValue(/Artikel\s+([IVXL]+|\d+)/.exec(u.articleNumber ?? '')?.[1] ?? 'I')
-    if (n && para) byZiffer.set(`${article}|${n}`, para)
+    if (n && paras.length) byZiffer.set(`${article}|${n}`, paras)
   }
   /** The Ziffern the draft's instructions number in one Artikel, for a range („Z 3 bis 5" holds „3a"). */
   const zifferOf = (article: number) => [...byZiffer.keys()].filter((k) => k.startsWith(`${article}|`)).map((k) => k.slice(k.indexOf('|') + 1))
@@ -84,7 +96,7 @@ export function explainedParagraphs(parse: LandExplanationsParse, units: readonl
   }
   return parse.particular.map((e) => {
     const article = e.article ? articleValue(e.article) : zifferArticles.size > 1 ? null : 1
-    const paras = e.paras.length || article === null ? e.paras : [...new Set(headingZiffern(e.heading, zifferOf(article)).map((z) => byZiffer.get(`${article}|${z}`)).filter((p): p is string => Boolean(p)))]
+    const paras = e.paras.length || article === null ? e.paras : [...new Set(headingZiffern(e.heading, zifferOf(article)).flatMap((z) => byZiffer.get(`${article}|${z}`) ?? []))]
     return { law: lawOf(e.article ? article : null, e.article !== null), paras, heading: e.heading, text: e.text }
   })
 }

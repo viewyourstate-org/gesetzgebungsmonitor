@@ -82,6 +82,21 @@ describe('a bare „Zu Z n:" stands under the Artikel heading above it', () => {
     // One Artikel with Ziffern — the Novelle and its Inkrafttreten: the Ziffer is that Artikel's.
     expect(explainedParagraphs(parse, [units[0]!, unit('Artikel II', '§1', '§ 1')], '')[0]!.paras).toEqual(['3'])
   })
+
+  // Oberösterreich 16119: „Das Inhaltsverzeichnis ist anzupassen" stood at § 44, whose line the new one goes behind; a Burgenland draft's reasons for §§ 3a and 3b stood at § 3.
+  it('gives an instruction to the §§ it changes, not to one it names for the place', () => {
+    const headings: [string, string[]][] = [
+      ['Im Inhaltsverzeichnis wird nach der Eintragung zu § 44 folgende Eintragung eingefügt', []],
+      ['Nach § 44 wird folgender § 44a eingefügt', ['44a']],
+      ['§§ 3, 4 und 5 Abs. 1 entfallen.', ['3', '4', '5']],
+      ['Dem § 5 wird folgender Abs. 3 angefügt', ['5']],
+      // The heading of a unit is cut short, here in a quote of another law.
+      ['In § 3 wird das Zitat "§ 53a Raumplanungsgesetz" durch das Zitat "§ 22d …', ['3']],
+    ]
+    const parse = { general: [], labelled: true, particular: headings.map((_, i) => ({ article: null, paras: [], heading: `Zu Z ${i + 1}:`, text: ['Text.'] })) }
+    const own = headings.map(([heading], i) => unit(null, `Z${i + 1}`, heading))
+    expect(explainedParagraphs(parse, own, '').map((e) => e.paras)).toEqual(headings.map(([, paras]) => paras))
+  })
 })
 
 /*
