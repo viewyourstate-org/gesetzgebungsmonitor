@@ -857,6 +857,11 @@ export function comparableWords(text: string, keepParagraphNumbers = false): str
     .toLowerCase()
     .replace(/\(anm\.?:[^)]*\)/g, ' ')
     .replace(/-\s*/g, '')
+    // A blank before a full stop or behind a bracket is no word: „Abs. 7 ." and
+    // „( GSVG)" beside RIS's „Abs. 7." and „(GSVG)" — and RIS's own „Z 3). ." (30.12.2026).
+    .replace(/\s+(?=[.,;:)]+(?:\s|$))/g, '')
+    .replace(/([.,;:])\1+/g, '$1')
+    .replace(/(?<=\()\s+/g, '')
     .split(/\s+/)
     .filter(Boolean)
 }

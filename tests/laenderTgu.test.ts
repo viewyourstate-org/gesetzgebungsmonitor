@@ -615,6 +615,14 @@ describe('two-column Textgegenüberstellung (Wien)', () => {
     expect(standsInRis('(1) a) … … für je drei Gruppen ein Bewegungsraum mit 60 Quadratmeter Bodenfläche.', inForce)).toBe(true)
   })
 
+  // Steiermark 41497f29, § 35b; 94033248, § 34; Salzburg 35597, § 90 (30.12.2026).
+  it('counts no blank before a full stop or behind a bracket as a difference, in either text', () => {
+    expect(comparableWords('gemäß Abs. 7 . Das Gesetz ( GSVG), (2 ) gilt')).toEqual(comparableWords('gemäß Abs. 7. Das Gesetz (GSVG), (2) gilt'))
+    expect(comparableWords('(Sofortmeldung, Abs 1 Z 3)<i>. </i>.')).toEqual(['(sofortmeldung,', 'abs', '1', 'z', '3).'])
+    expect(standsInRis('5. Ermöglichung der Vermittlungstätigkeit durch die Stadt gemäß Abs. 7 .', 'Text 5. Ermöglichung der Vermittlungstätigkeit durch die Stadt gemäß Abs. 7.')).toBe(true)
+    expect(standsInRis('5. Ermöglichung der Vermittlungstätigkeit durch die Stadt gemäß Abs. 8 .', 'Text 5. Ermöglichung der Vermittlungstätigkeit durch die Stadt gemäß Abs. 7.')).toBe(false)
+  })
+
   // Salzburg 32848, § 10 and Vorarlberg 33862546, § 34 (30.12.2026).
   it('takes a row of dots before a figure or for a name to fill in as no omission, and asks for the figure', () => {
     const inForce = 'Text § 10. Der Zuschlag beträgt a) für die erste minderjährige Person ........... 12 % b) für die zweite .......... 9 % c) für jede weitere minderjährige Person ..... 3 %;'
