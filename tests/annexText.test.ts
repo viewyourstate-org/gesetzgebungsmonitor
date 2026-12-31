@@ -77,6 +77,10 @@ describe('designationKey', () => {
     expect(designationKey('Anhang XVIII')).toBe(designationKey('Anl. 18'))
     expect(designationKey('Anlage II')).toBe('Anl 2')
     expect(designationKey('Artikel I')).toBe(designationKey('Art. 1'))
+    // A part is not the whole: „Anhang I/2021" (RIS 13786C37). A title behind the number is no part.
+    expect(designationKey('Anhang I/2021')).toBe(designationKey('Anl. 1/2021'))
+    expect(designationKey('Artikel I § 3.')).toBe(designationKey('Art. 1 § 3'))
+    expect(designationKey('Anlage III Kommission gemäß § 38 Abs. 5 VBG')).toBe('Anl 3')
     expect(designationKey('Artikel IV.')).toBe('Art 4')
     // A numeral that is none, and a word that begins like one.
     expect(designationKey('Anhang IVX')).toBeNull()

@@ -142,7 +142,7 @@ export function annexParagraphKey(law: string | null, para: string): string {
  */
 const DESIGNATION_PART_RE = /(§|Art|Anl|Anh)[a-zäöüß.]*\s*(\d+(?:\.\d+)?[a-z]*\d*(?:\/[\da-z]+(?:\.\d+)*)?)/gi
 /** „Artikel I", „Anlage II", „Anhang IV" as the law prints them; RIS's label is „Art. 1", „Anl. 2" (none of its labels carries a Roman numeral, 30.12.2026). */
-const ROMAN_DESIGNATION_RE = /^\s*(Art|Anl|Anh)[a-zäöüß.]*\s+([IVXL]+)(?![\p{L}\d])/u
+const ROMAN_DESIGNATION_RE = /^\s*(Art|Anl|Anh)[a-zäöüß.]*\s+([IVXL]+)(?![\p{L}\d])(\/[\da-z]+)?(?:\.?\s*§\s*(\d+[a-z]*))?/u
 /** A Gliederungssymbol that dropped its sign: "5.", "12a". */
 const BARE_NUMERAL_RE = /^\s*(\d+(?:\.\d+)?[a-z]*\d*)\s*\.?\s*$/i
 /**
@@ -211,7 +211,8 @@ const SCHEDULE_OF_PARAGRAPH_RE = /^\s*(?:Anlage|Anhang|Anl\.)\s+\(?zu\b/i
 export function designationKey(text: string): string | null {
   const roman = ROMAN_DESIGNATION_RE.exec(text)
   const value = roman && romanToInt(roman[2]!)
-  if (value) return `${roman[1] === 'Art' ? 'Art' : 'Anl'} ${value}`
+  // With the part right behind it, as below: „Anhang I/2021" is not „Anhang I", nor „Artikel I § 3" its Artikel.
+  if (value) return `${roman[1] === 'Art' ? 'Art' : 'Anl'} ${value}${roman[3] ?? ''}${roman[4] ? ` § ${roman[4]}` : ''}`
   if (SCHEDULE_OF_PARAGRAPH_RE.test(text)) return null
   const parts: string[] = []
   let end = 0
