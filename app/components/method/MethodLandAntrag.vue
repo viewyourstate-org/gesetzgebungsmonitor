@@ -40,16 +40,17 @@ defineProps<{
         Das Rechtsinformationssystem nennt beim Landesgesetzblatt den Bericht
         des Ausschusses, den auch das Register bei diesem Antrag nennt; über
         ihn verbindet der Monitor beide. Wo zwei Anträge denselben Bericht
-        nennen, ordnet er keinen zu.
+        nennen, ordnet er über ihn keinen zu.
       </dd>
     </div>
     <div v-else-if="by === 'title'">
       <dt>Das Landesgesetzblatt hat der Monitor zugeordnet</dt>
       <dd>
-        Eine Nummer, die das Rechtsinformationssystem und das Register beide
-        nennen, gibt es hier nicht. Der Monitor verbindet die beiden, weil der
-        ganze Titel und der Tag des Beschlusses übereinstimmen und auf kein
-        zweites Landesgesetz und keinen zweiten Antrag zutreffen.
+        Über eine Nummer, die das Rechtsinformationssystem und das Register
+        beide nennen, ließ es sich hier nicht zuordnen. Der Monitor verbindet
+        die beiden, weil der ganze Titel und der Tag des Beschlusses
+        übereinstimmen und auf kein zweites Landesgesetz und keinen zweiten
+        Antrag zutreffen.
       </dd>
     </div>
   </dl>

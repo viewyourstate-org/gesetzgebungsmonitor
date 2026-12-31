@@ -118,8 +118,8 @@ const copy = computed(() => COPY[props.kind])
         </ul>
         Einem neuen Paragraphen steht links nichts gegenüber; bei ihm zählen nur
         der dritte und der vierte Punkt. Ließ sich etwas davon nicht prüfen, steht beim
-        Paragraphen „nicht geprüft“. Weicht in der linken Spalte eine Zahl vom RIS ab, fehlt dort ein
-        „nicht“, oder geht der vierte oder der fünfte Punkt nicht auf, steht „nicht bestätigt“;
+        Paragraphen „nicht geprüft“. Weicht in der linken Spalte eine Zahl, ein „nicht“ oder ein „kein“ vom RIS ab,
+        oder geht der vierte oder der fünfte Punkt nicht auf, steht „nicht bestätigt“;
         gezeigt wird der Paragraph trotzdem.
         <!-- A draft only: the Lesefassung's word, and the two cases in which it does not lift the Vermerk
              (`overrules` in `annexMark.ts`: wording the draft names is missing, or the objection is about struck
