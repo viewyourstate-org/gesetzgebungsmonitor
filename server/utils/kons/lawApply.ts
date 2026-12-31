@@ -2111,6 +2111,20 @@ function decidedInstruction(law: StandingLaw, instruction: Instruction): Instruc
   return { ...instruction, op: ('target' in op ? { ...op, target: decided } : { ...op, anchor: decided }) as NovaoOp }
 }
 
+const MAY_HOLD_CLOSING = 'Unter der letzten Ziffer steht Text, der auch der Schlussteil des Absatzes sein kann'
+
+/**
+ * Whether the text between a Ziffer and its Literae (`takeLeadIn` in
+ * `lawtext/konsTree.ts`) may close the Absatz instead, which RIS's markup
+ * does not tell: „Der Ausschluß vom Vorsteuerabzug tritt nicht ein, wenn die
+ * Umsätze a) …" stands behind UStG § 12 Abs. 3 Z 4, and „Z 4 entfällt" would
+ * take it along. Behind the last Ziffer only: before another it cannot close.
+ */
+function mayHoldClosing(law: StandingLaw, node: LawNode): boolean {
+  if (node.level !== 'z' || !node.children.some((c) => c.id === 'zwischentext')) return false
+  return parentOf(law, node)?.children.findLast((c) => c.level === 'z') === node
+}
+
 function applyOne(law: StandingLaw, instruction: Instruction, renamed: Renaming[]): string | null {
   const { op, line } = instruction
   // Reassigned below, where a payload is read anew.
@@ -2435,6 +2449,7 @@ function applyOne(law: StandingLaw, instruction: Instruction, renamed: Renaming[
           if (!slot) return `Satz ${op.target.satz} nicht auffindbar`
           slot.write(payload.map((p) => plainText(p)).join(' '))
         } else {
+          if (mayHoldClosing(law, node)) return MAY_HOLD_CLOSING
           // The unit's own text, and its list as its children — never the
           // list's text a second time. A payload without markers arrives as
           // a § node that carries its words in `heading` (`parsePayload`):
@@ -2500,6 +2515,7 @@ function applyOne(law: StandingLaw, instruction: Instruction, renamed: Renaming[
         if (!node) return `Nicht im geltenden Text: ${op.target.raw.slice(0, 60)}`
         const parent = parentOf(law, node)
         if (!parent) return 'Elternknoten nicht gefunden'
+        if (mayHoldClosing(law, node)) return MAY_HOLD_CLOSING
         parent.children.splice(parent.children.indexOf(node), 1)
       }
       return null

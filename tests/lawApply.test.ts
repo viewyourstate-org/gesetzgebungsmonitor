@@ -68,6 +68,23 @@ describe('applyNovelle — unit operations', () => {
     expect(out.paragraphs[0]!.heading).toBe('Anwendungsbereich')
   })
 
+  // UStG § 12 Abs. 3 closes with „Der Ausschluß vom Vorsteuerabzug tritt nicht ein, wenn die Umsätze a) …", behind Z 4.
+  it('leaves the last Ziffer alone where the Absatz\'s closing sentence may hang on it', () => {
+    const between = (): LawNode => makeNode('schluss', 'zwischentext', '', 'Der Ausschluss tritt nicht ein, wenn die Umsätze')
+    const standing = (): StandingLaw => {
+      const l = law()
+      for (const z of l.paragraphs[0]!.children[1]!.children) z.children = [between(), makeNode('lit', 'a', 'a)', 'befreit sind.')]
+      return l
+    }
+    for (const last of [instr('§ 5 Abs. 2 Z 2 entfällt.'), instr('§ 5 Abs. 2 Z 2 lautet:', ['2. Verfahren vor Ämtern.'])]) {
+      const { law: out, results } = run(standing(), last)
+      expect(results[0]).toMatchObject({ applied: false, reason: expect.stringContaining('Schlussteil') })
+      expect(plainText(out.paragraphs[0]!)).toContain('Der Ausschluss tritt nicht ein')
+    }
+    // Before another Ziffer the text cannot close the Absatz.
+    expect(run(standing(), instr('§ 5 Abs. 2 Z 1 lautet:', ['1. Verfahren vor Ämtern,'])).results[0]!.applied).toBe(true)
+  })
+
   it('replaces a § with its heading only when the instruction says so', () => {
     const keep = run(law(), instr('§ 5 lautet:', ['§ 5. (1) Neuer Text.'])).law
     expect(keep.paragraphs[0]!.heading).toBe('Anwendungsbereich')
