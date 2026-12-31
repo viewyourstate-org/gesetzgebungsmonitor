@@ -312,6 +312,8 @@ describe('assembling the map', () => {
     // Asked, and no document says it; and listed without a stored fact: no entry.
     expect(markersOf(map).has(meKey('XXVIII', 91))).toBe(false)
     expect(markersOf(map).has(meKey('XXVIII', 100))).toBe(false)
+    // Its fact names an act, and no list had the draft when the map was put together: a list that has it since must not say „no EU matter".
+    expect(markersOf(map).has(meKey('XXVIII', 999))).toBe(false)
   })
 
   it('joins the lists for path, citation, kind, dates and stand', () => {

@@ -65,7 +65,9 @@ export interface EuMap {
    * `eu` at all): a draft whose fact failed, came back partial or found no
    * document that says it is not in here. Until 23.12.2026 every stored
    * fact was, and 42 of 814 drafts passed for no EU matter that nobody
-   * knew it of (store of 23.11.2026).
+   * knew it of (store of 23.11.2026). Nor is one whose fact has a marker
+   * while its draft is missing from this assembly's lists (31.12.2026): a
+   * Land that did not read here may stand in a list from its last reading.
    */
   read: string[]
   /**
@@ -221,13 +223,14 @@ export function assembleEuMap(inputs: EuMapInputs): EuMap {
   }
 
   const incomplete = new Set<EuPublisher>([...store.incomplete, ...inputs.unavailableLands])
+  const placed = new Set(drafts.map((d) => d.key))
   return {
     gp: inputs.gp,
     window: inputs.window,
     builtAt: store.builtAt ?? today,
     drafts,
     acts,
-    read: Object.entries(store.entries).filter(([, e]) => e.fact.available).map(([key]) => key),
+    read: Object.entries(store.entries).filter(([key, e]) => e.fact.available && (!e.fact.marker || placed.has(key))).map(([key]) => key),
     incomplete: (['bund', ...LAND_CODES] as EuPublisher[]).filter((p) => incomplete.has(p)),
   }
 }
