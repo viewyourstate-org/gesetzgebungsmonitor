@@ -1,7 +1,8 @@
 /**
- * The drafts of Steiermark's closed Landtag periods on disk, one file per
- * period (`<stateDir>/stmk-perioden/<period>.json`), through the store the
- * maps use (`cache/factStore.ts`).
+ * The drafts of Steiermark's Landtag periods on disk, one file per closed
+ * period (`<stateDir>/stmk-perioden/<period>.json`) and the running one's
+ * last whole list (`aktuell.json`), through the store the maps use
+ * (`cache/factStore.ts`).
  *
  * WHY (30.11.2026): they were held in memory, so every restart read some
  * 170 pages of PALLAST again, and the refusals of 18. and 19.11. came five
@@ -17,6 +18,16 @@
  * document PALLAST withdraws does not stay linked for good and no day asks
  * for all of them at once.
  *
+ * THE LAST WHOLE READING of a period stands while it is read again
+ * (31.12.2026, `stmkHeldDrafts`). The memory gives an entry's room away, and
+ * a restart empties it; until PALLAST had answered again, at one request
+ * every ten seconds, the whole Land was gone from the lists: a quarter of
+ * an hour after a deploy, and for up to a minute several times a day. A
+ * file's `builtAt` says when its period was last read whole; a file that a
+ * read is still filling has none. The running period is kept for this
+ * alone: its drafts are always asked for, and never taken from here where
+ * the read is in.
+ *
  * AND THE LANDTAG'S DOCUMENTS (17.12.2026, the second store below): every
  * Begutachtung's Geschäftszahl and every law's Vorlage the chain reads
  * (`stmkLandtag.ts`), a closed period's for good. Apart from the drafts'
@@ -25,6 +36,7 @@
  */
 import type { LandConsultation } from '#shared/types'
 import { createFactStore, type FactStore, type StoreFile } from '../cache/factStore'
+import { UPSTREAM_LIST_TTL_S } from '../cache/ttl'
 import { stmkNumber, type StmkPeriod } from './steiermark'
 import type { StmkBeschluss, StmkEntwurf, StmkLandtagRow, StmkVorlage } from './stmkLandtag'
 
@@ -43,7 +55,7 @@ export const stmkPastStore = createFactStore<LandConsultation>({
   shape: 1,
   readerVersion: STMK_PAST_READER_VERSION,
   label: 'stmk-perioden',
-  keyPattern: /^\d{2}$/,
+  keyPattern: /^(?:\d{2}|aktuell)$/,
 })
 
 /** How long a stored draft is trusted: 90 days and up to 89 more, spread by its id: by digits 9 to 12, since the first eight are the same for a whole one of the oldest archives. */
@@ -55,7 +67,8 @@ export function stmkPastMaxAgeMs(ref: string): number {
  * A closed period's drafts in the list's order: those stored and still
  * trusted as they are, the rest through `read`, each saved as it arrives,
  * so a read a block breaks off goes on where it stopped. A draft the list
- * no longer holds leaves the file — but an empty list clears nothing.
+ * no longer holds leaves the file — but an empty list clears nothing. Read
+ * to the end, the file is whole (`builtAt`) and in the list's order.
  */
 export async function stmkPastDrafts(
   refs: readonly string[],
@@ -85,7 +98,51 @@ export async function stmkPastDrafts(
     await store.save(period.key, file)
     out.push(fact)
   }
+  if (refs.length) {
+    file.entries = Object.fromEntries(refs.map((ref) => [ref, file.entries[ref]!]))
+    file.builtAt = new Date(now()).toISOString()
+    await store.save(period.key, file)
+  }
   return out
+}
+
+/** The file of a period's drafts: the running one's has no number. */
+const draftsFile = (period: StmkPeriod): string => period.key || 'aktuell'
+
+/** An entry of the running period names it, so a period closed since is not taken for the next one's. */
+const draftFingerprint = (id: string, period: StmkPeriod): string => (period.key ? id : `${period.gp}:${id}`)
+
+/** How often the running period's list is written where no draft came or went: as often as its search is asked for. */
+const KEEP_RUNNING_MS = UPSTREAM_LIST_TTL_S * 1000
+
+/** Keeps the running period's drafts, read whole, as `stmkHeldDrafts` gives them back. */
+export async function keepStmkRunning(
+  drafts: readonly LandConsultation[],
+  period: StmkPeriod,
+  store: FactStore<LandConsultation> = stmkPastStore,
+  now: () => number = Date.now,
+): Promise<void> {
+  if (!drafts.length) return
+  const held = await store.load(draftsFile(period))
+  const isSame = held !== null && Object.keys(held.entries).join() === drafts.map((d) => d.id).join()
+  if (isSame && held.builtAt && now() - Date.parse(held.builtAt) < KEEP_RUNNING_MS) return
+  const readAt = new Date(now()).toISOString()
+  const entries = Object.fromEntries(drafts.map((fact) => [fact.id, { fingerprint: draftFingerprint(fact.id, period), readAt, fact }]))
+  await store.save(draftsFile(period), { ...store.empty(), builtAt: readAt, entries })
+}
+
+/** A period's drafts as they were last read whole, no longer than `maxAgeMs` ago; null where there is no such reading. */
+export async function stmkHeldDrafts(
+  period: StmkPeriod,
+  maxAgeMs: number,
+  store: FactStore<LandConsultation> = stmkPastStore,
+  now: () => number = Date.now,
+): Promise<LandConsultation[] | null> {
+  const file = await store.load(draftsFile(period))
+  const age = file?.builtAt ? now() - Date.parse(file.builtAt) : Number.NaN
+  if (!file || !(age >= 0 && age < maxAgeMs)) return null
+  const entries = Object.values(file.entries)
+  return entries.length && entries.every((e) => e.fact && e.fingerprint === draftFingerprint(e.fact.id, period)) ? entries.map((e) => e.fact) : null
 }
 
 /* ------------------------------------------------------------------ *

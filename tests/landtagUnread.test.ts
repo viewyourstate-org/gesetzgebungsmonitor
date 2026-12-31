@@ -5,8 +5,10 @@
  * reader asks its register so: `bgldReader.test.ts` for Burgenland, here for
  * Steiermark, its caches answered by name and nothing fetched.
  */
-import { readFileSync } from 'node:fs'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LandConsultation, LandStage } from '../shared/types'
 import { isLandWayUnread, landtagUnreadDe } from '../shared/utils/landtagUnread'
 import { bgldListUnread } from '../server/utils/laender/bgldLandtag'
@@ -83,6 +85,10 @@ const DETAIL = json('steiermark-api-41497f29-2026-12-16.json')
 const VORLAGE = parseStmkVorlage(json('steiermark-api-vorlage-e2df5292-2026-12-16.json'), 'e2df5292-7cf4-4f06-8c0c-a159fcd3126b', STMK_PERIODS[0]!)
 const SEARCH = [{ ...(json('steiermark-api-suche-2026-12-07.json') as object[])[0], uuid: REF }]
 
+/** The running list is kept on disk (`keepStmkRunning`): never in this checkout's own data. */
+const stateDir = mkdtempSync(join(tmpdir(), 'stmk-unread-'))
+vi.stubEnv('BM_STATE_DIR', stateDir)
+afterAll(() => rmSync(stateDir, { recursive: true, force: true }))
 /** What each of Steiermark's caches gives; the index is the test's. */
 const landtagIndex = vi.fn<() => Promise<unknown>>()
 const ANSWERS: Record<string, () => Promise<unknown>> = {

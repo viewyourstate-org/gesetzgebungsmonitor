@@ -141,7 +141,8 @@ Bund-zu-Land map's beside them (`bund-land/<GP>.json`,
 `server/utils/bund-land/bundLandStore.ts`, read in the same build), the
 Landtag Steiermark's periods (`stmk-perioden/`, `stmk-landtag/`,
 `server/utils/laender/stmkPastStore.ts`: losing them costs some 170 requests
-to the Land), the register of Burgenland's Landtag (`bgld-landtag/`,
+to the Land, and Steiermark is off the lists until they are through), the
+register of Burgenland's Landtag (`bgld-landtag/`,
 `server/utils/laender/bgldLandtagStore.ts`: losing it costs some 200 requests,
 a quarter of an hour), which Landesgesetzblatt became of a draft from before
 2015 (`land-kundmachung/`, `server/utils/laender/texts/kundmachungStore.ts`:

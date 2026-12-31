@@ -103,7 +103,7 @@ import { bgldStoredReads } from './bgldLandtagStore'
 import { bgldStands, type BgldStand } from './bgldKundmachung'
 import { NOE_FILING_EMAIL, NOE_LIST, NOE_NUMBER_RE, NOE_RETENTION, noeDraftUrl, noeStatementsPlace, parseNoeDraftPage, parseNoeList } from './niederoesterreich'
 import { STMK_INDEX_PERIODS, STMK_LIST, STMK_NUMBER_RE, STMK_PERIODS, holdStmkAnswer, parseStmkDraft, readStmkLetter, readStmkSearch, stmkDated, stmkDetailUrl, stmkIndexOf, stmkJson, stmkLetterOf, stmkListUrl, stmkNumber, stmkPartsOf, stmkRowsOf, stmkSearchBody, stmkSearchUrl, type StmkDraft, type StmkIndexName, type StmkLandtagType, type StmkPeriod } from './steiermark'
-import { stmkLandtagFact, stmkPastDrafts } from './stmkPastStore'
+import { keepStmkRunning, stmkHeldDrafts, stmkLandtagFact, stmkPastDrafts } from './stmkPastStore'
 import { stmkLetterDays, type StmkLetterDays } from './stmkLetter'
 import {
   parseStmkBeschluss,
@@ -1387,12 +1387,16 @@ const stmkEarlyFailed = (period: StmkPeriod) => (err: unknown): never => {
  * A closed period's drafts, parsed — held a week in the derived layer, as
  * Burgenland's past years (`bgldPastYear`), and on disk, where a restart
  * does not lose them (`stmkPastStore.ts`): nothing in a closed period moves.
- * Read one call at a time, at PALLAST's pace (`STMK_PACER`): the first read
- * ever is some 170 drafts for XVIII. and XVII., a later one the two searches.
+ * Read whole within the week, a period comes from there and PALLAST is not
+ * asked. Else read one call at a time, at PALLAST's pace (`STMK_PACER`): the
+ * first read ever is some 170 drafts for XVIII. and XVII., a later one the
+ * two searches.
  */
 const stmkPastPeriod = defineCachedFunction(
   async (key: string): Promise<LandConsultation[]> => {
     const period = STMK_PERIODS.find((p) => p.key === key)!
+    const held = await stmkHeldDrafts(period, SETTLED_TTL_S * 1000)
+    if (held) return held
     return period.early ? stmkEarlyHold.run(key, () => readStmkPeriod(period).catch(stmkEarlyFailed(period))) : readStmkPeriod(period)
   },
   { name: 'land-stmk-past-period', base: DERIVED_CACHE, getKey: (key: string) => key, ...staleWithin(SETTLED_TTL_S, SETTLED_STALE_S) },
@@ -1423,12 +1427,49 @@ async function stmkKnows(ref: string, period: StmkPeriod): Promise<boolean | nul
  * oldest of them still runs. Where the interface gives no Frist
  * (`datEvaluation`; delivered since 14.12.2026 at the latest), none is known
  * to run, and the ten stand alone. */
-async function stmkCurrent(): Promise<LandConsultation[]> {
+async function readStmkNewest(): Promise<LandConsultation[]> {
   const rows = stmkRowsOf(await fetchStmkSearch())
   const first = await stmkDrafts(rows.slice(0, STMK_NEWEST).map((r) => r.ref))
   const oldest = first.at(-1)?.draft.deadline
   const drafts = oldest && oldest >= todayIso() ? await stmkDrafts(rows.map((r) => r.ref)) : first
   return drafts.map((d) => d.draft)
+}
+
+/** The running period whole, kept on disk for `stmkInOrHeld`. */
+async function readStmkRunning(): Promise<LandConsultation[]> {
+  const rows = stmkRowsOf(await fetchStmkSearch())
+  const drafts = (await stmkDrafts(rows.map((r) => r.ref))).map((d) => d.draft)
+  await keepStmkRunning(drafts, STMK_PERIODS[0]!)
+  return drafts
+}
+
+/** How long a list waits for a period's read before it takes the last whole reading: a warm one is in by then, a cold one takes seconds to minutes. */
+const STMK_HELD_BUDGET_MS = 200
+
+/**
+ * A period's read where it is in, else its last whole reading from disk
+ * (`stmkHeldDrafts`), no older than the memory's stale answer may be
+ * (`staleWithin`): a day for the running period, a fortnight for a closed
+ * one. The read goes on behind the list. Pending or failed only where there
+ * is no such reading. `settled` is the read, waited for as long as it is told:
+ * by a request that waits for fresh values (`isWaitingForFresh`) the whole
+ * budget, before it takes the older one.
+ */
+async function stmkInOrHeld(period: StmkPeriod, settled: (ms: number) => Promise<Settled<LandConsultation[]>>, budgetMs = STMK_COLD_BUDGET_MS): Promise<Settled<LandConsultation[]>> {
+  const soonMs = isWaitingForFresh() ? budgetMs : Math.min(budgetMs, STMK_HELD_BUDGET_MS)
+  const soon = await settled(soonMs)
+  if (soon.state === 'answered') return soon
+  const held = await stmkHeldDrafts(period, (period.key ? SETTLED_STALE_S : DAY_STALE_S) * 1000)
+  if (held) return { state: 'answered', value: held }
+  return soonMs < budgetMs ? settled(budgetMs - soonMs) : soon
+}
+
+/** The running list. Without a reading to fall back on it waits for the read, and so does a request that waits for fresh values: the archive's must not miss a draft filed today. */
+async function stmkCurrent(): Promise<LandConsultation[]> {
+  const read = readStmkNewest()
+  if (isWaitingForFresh()) return read
+  const outcome = await stmkInOrHeld(STMK_PERIODS[0]!, (ms) => settleWithinBudget(read, ms))
+  return outcome.state === 'answered' ? outcome.value : read
 }
 
 /* What became of a draft in the Landtag (17.12.2026, `stmkLandtag.ts`). */
@@ -1575,7 +1616,7 @@ async function stmkEarlyDrafts(budgetMs = STMK_EARLY_BUDGET_MS): Promise<{ draft
   const reads = await Promise.all(STMK_EARLY.map(async (period) => {
     const read = before.then(() => stmkPastPeriod(period.key))
     before = read.catch(() => undefined)
-    return { period, outcome: await stmkEarlyReads.settled(period.gp, read, budgetMs) }
+    return { period, outcome: await stmkInOrHeld(period, (ms) => stmkEarlyReads.settled(period.gp, read, ms), budgetMs) }
   }))
   return {
     drafts: reads.flatMap(({ outcome }) => (outcome.state === 'answered' ? outcome.value : [])),
@@ -1622,7 +1663,8 @@ const steiermark: LandReader = {
      * seven for the current one's 40 drafts, half an hour for the closed
      * ones' 170 — and a draft's page
      * waits for this list (its Kundmachung search). No request waits for it:
-     * it goes on in the background, and until it is in, Steiermark is „nicht
+     * it goes on in the background, and until it is in, the last whole
+     * reading stands (`stmkInOrHeld`). Without one, Steiermark is „nicht
      * abrufbar" rather than a list that leaves drafts out without a word.
      * Whether it is still coming or has failed is told apart (`coldReads`).
      * The two oldest archives may stay away alone (`unreadEntries`): their
@@ -1630,14 +1672,17 @@ const steiermark: LandReader = {
      * of its own that the Landtag can switch off. */
     const [early, ...read] = await Promise.all([
       stmkEarlyDrafts(),
-      stmkColdReads.within('laufende Periode', fetchStmkSearch().then((search) => stmkDrafts(stmkRowsOf(search).map((r) => r.ref))).then((ds) => ds.map((d) => d.draft))),
-      ...STMK_PERIODS.filter((p) => p.key && !p.early).map((p) => stmkColdReads.within(p.gp, stmkPastPeriod(p.key))),
+      ...STMK_PERIODS.filter((p) => !p.early).map((period) => {
+        const drafts = period.key ? stmkPastPeriod(period.key) : readStmkRunning()
+        return stmkInOrHeld(period, (ms) => stmkColdReads.settled(period.gp, drafts, ms))
+      }),
     ])
     // The chain's index, filled behind every read of the lists, never waited for (`stmkLandtagIndex`); the archive's starts from the days its drafts carry.
     void withinBudget(stmkLandtagIndex('alle'), 0)
     if (!early.missing.length) void withinBudget(stmkLandtagIndex('archiv'), 0)
-    if (read.some((r) => r === null)) throw stmkColdReads.notIn()
-    return [...read.flatMap((r) => r ?? []), ...early.drafts]
+    const drafts = read.flatMap((r) => (r.state === 'answered' ? [r.value] : []))
+    if (drafts.length < read.length) throw stmkColdReads.notIn()
+    return [...drafts.flat(), ...early.drafts]
   },
   // Asked a little shorter than `all` asks: an archive that answers between the two is there and named, never missing without a word.
   unreadEntries: async () => stmkEarlyUnread((await stmkEarlyDrafts(STMK_EARLY_BUDGET_MS / 2)).missing),

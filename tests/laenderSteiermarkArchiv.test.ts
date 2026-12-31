@@ -4,7 +4,10 @@
  * ARCHIVES"), the days a cover letter names (`stmkLetter.ts`), and the list
  * where an archive does not answer.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LandConsultation } from '../shared/types'
 import { STMK_PACER, STMK_PERIODS, isStmkDocumentUrl, parseStmkDraft, parseStmkRows, stmkDated, stmkEarlyBeilageOf, stmkLetterOf, stmkNumber, stmkPartsOf, stmkRowsOf } from '../server/utils/laender/steiermark'
 import { stmkLandtagRowsOf } from '../server/utils/laender/stmkLandtag'
@@ -173,6 +176,10 @@ const ANSWERS: Record<string, (...args: never[]) => Promise<unknown> | undefined
   'land-stmk-landtag-index': (name: string) => index(name),
   'land-stmk-detail': () => detail(),
 }
+/** The running list is kept on disk (`keepStmkRunning`): never in this checkout's own data. */
+const stateDir = mkdtempSync(join(tmpdir(), 'stmk-archiv-'))
+vi.stubEnv('BM_STATE_DIR', stateDir)
+afterAll(() => rmSync(stateDir, { recursive: true, force: true }))
 /** Holds nothing, and as Nitro's asks once for who asks at the same time. */
 const running = new Map<string, Promise<unknown>>()
 vi.stubGlobal('defineCachedFunction', <A extends unknown[], T>(fn: (...args: A) => Promise<T>, opts: { name: string }) =>

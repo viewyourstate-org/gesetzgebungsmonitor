@@ -13,25 +13,25 @@ const never = new Promise<never>(() => {})
 describe('coldReads', () => {
   it('says of a read that is not in that it is being read, until it fails', async () => {
     const reads = coldReads('stmk', 1)
-    expect(await reads.within('XVIII', never)).toBeNull()
+    expect(await reads.settled('XVIII', never)).toMatchObject({ state: 'pending' })
     expect(reads.notIn()).toBeInstanceOf(LandReadingError)
-    expect(await reads.within('XVII', Promise.reject(new LandSiteBlockedError(0)))).toBeNull()
+    expect(await reads.settled('XVII', Promise.reject(new LandSiteBlockedError(0)))).toMatchObject({ state: 'failed' })
     expect(reads.notIn()).not.toBeInstanceOf(LandReadingError)
     expect(reads.notIn().message).toBe('stmk: nicht lesbar oder gesperrt: XVII')
   })
 
   it('keeps a failed read failed while it is tried again, and forgets it once it comes through', async () => {
     const reads = coldReads('stmk', 1)
-    await reads.within('XVIII', Promise.reject(new Error('403')))
-    expect(await reads.within('XVIII', never)).toBeNull()
+    await reads.settled('XVIII', Promise.reject(new Error('403')))
+    expect(await reads.settled('XVIII', never)).toMatchObject({ state: 'pending' })
     expect(reads.notIn()).not.toBeInstanceOf(LandReadingError)
-    expect(await reads.within('XVIII', Promise.resolve(['draft']))).toEqual(['draft'])
+    expect(await reads.settled('XVIII', Promise.resolve(['draft']))).toEqual({ state: 'answered', value: ['draft'] })
     expect(reads.notIn()).toBeInstanceOf(LandReadingError)
   })
 
   it('counts a read that fails after the answer went out', async () => {
     const reads = coldReads('stmk', 1)
-    expect(await reads.within('XVIII', new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 10)))).toBeNull()
+    expect(await reads.settled('XVIII', new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 10)))).toMatchObject({ state: 'pending' })
     await new Promise((resolve) => setTimeout(resolve, 20))
     expect(reads.notIn()).not.toBeInstanceOf(LandReadingError)
   })
@@ -49,7 +49,7 @@ describe('coldReads', () => {
 
   it('takes a refusal by our own queue for no failure of the source', async () => {
     const reads = coldReads('stmk', 1)
-    expect(await reads.within('XVIII', Promise.reject(new LandSiteBusyError()))).toBeNull()
+    expect(await reads.settled('XVIII', Promise.reject(new LandSiteBusyError()))).toMatchObject({ state: 'pending' })
     expect(reads.notIn()).toBeInstanceOf(LandReadingError)
   })
 })
