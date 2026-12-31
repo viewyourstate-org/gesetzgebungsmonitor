@@ -102,7 +102,7 @@ describe('the detail pages', () => {
 describe('the navigation beside the column (`ChapterNav`)', () => {
   it('is drawn by the skeleton alone, and every chapter registers itself', () => {
     const DETAIL = join(ROOT, 'app/components/detail')
-    expect(read(join(DETAIL, 'DetailPage.vue'))).toContain('<ChapterNav :chapters="chapters" :marks="marks" :head-end="headEnd" />')
+    expect(read(join(DETAIL, 'DetailPage.vue'))).toContain('<ChapterNav :chapters="chapters" :rail="rail" :head-end="headEnd" />')
     expect(read(join(DETAIL, 'DetailPage.vue'))).toContain('provide(DETAIL_CHAPTERS, chapters)')
     expect(read(join(DETAIL, 'DetailPage.vue'))).toContain('provide(DETAIL_RAIL, rail)')
     expect(read(join(DETAIL, 'DetailSection.vue'))).toContain('chapters?.add(chapter)')
@@ -110,6 +110,11 @@ describe('the navigation beside the column (`ChapterNav`)', () => {
     const drawnBy = readdirSync(join(ROOT, 'app'), { encoding: 'utf8', recursive: true })
       .filter((f) => f.endsWith('.vue') && read(join(ROOT, 'app', f)).includes('<ChapterNav'))
     expect(drawnBy).toEqual([join('components', 'detail', 'DetailPage.vue')])
+  })
+
+  it('asks the rail for its marks itself: the skeleton draws the card they come from, and would draw it without end (31.12.2026)', () => {
+    expect(read(join(ROOT, 'app/components/detail/DetailPage.vue'))).not.toMatch(/rail\.value\?*\.*\(|:marks=/)
+    expect(read(join(ROOT, 'app/components/detail/ChapterNav.vue'))).toContain('computed(() => props.rail?.() ?? [])')
   })
 
   it('lists the chapters in the page\'s order, whatever order they registered in', () => {

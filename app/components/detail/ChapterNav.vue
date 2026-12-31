@@ -47,8 +47,8 @@ import { RAIL_DOT, RAIL_SEGMENT, type RailMark } from '~/utils/railMarks'
 
 const props = defineProps<{
   chapters: ReadonlySet<Chapter>
-  /** The rail of the state card; empty where it has none. */
-  marks: readonly RailMark[]
+  /** The rail of the state card, asked for its marks here (`DetailPage`); null where it has none. */
+  rail: (() => readonly RailMark[]) | null
   /** Stands where the page's head ends: the navigation shows once it has left the window. */
   headEnd: HTMLElement | null
 }>()
@@ -73,15 +73,17 @@ const current = useChapterInView(ordered)
 const headPassed = useScrolledPast(() => (wide.value ? props.headEnd : null))
 const shown = computed(() => chapterNavShown(ordered.value?.length ?? 0, headPassed.value))
 
+const marks = computed(() => props.rail?.() ?? [])
+
 /* Read once the page is drawn, not while it is: which chapter a station
    leads into is asked of the page, and the sub-section the rail links to can
    come with the very change that names it. */
 const rows = shallowRef<NavRow<Chapter>[]>([])
-watch([ordered, () => props.marks, shown, current], () => {
-  rows.value = ordered.value ? chapterNavRows(props.marks, ordered.value, (chapter, id) => chapter.el.contains(document.getElementById(id))) : []
+watch([ordered, marks, shown, current], () => {
+  rows.value = ordered.value ? chapterNavRows(marks.value, ordered.value, (chapter, id) => chapter.el.contains(document.getElementById(id))) : []
 }, { flush: 'post' })
 
-const plain = computed(() => props.marks.length === 0)
+const plain = computed(() => marks.value.length === 0)
 const inView = (row: NavRow<Chapter>) => row.chapter !== null && row.chapter === current.value
 </script>
 

@@ -75,10 +75,12 @@ const showStation = computed(() => doorStationsShown(doors.value))
 
 const chapters = shallowReactive(new Set<Chapter>())
 provide(DETAIL_CHAPTERS, chapters)
-/* The rail in `#state` puts its marks here (`useDetailRail`). */
+/* The rail in `#state` puts its marks here (`useDetailRail`). They are read
+   in `ChapterNav`, never here: this template draws the state card, and a
+   template that reads what its own card makes draws both again without end
+   (a Landtag motion's page froze the tab, 31.12.2026). */
 const rail = shallowRef<(() => readonly RailMark[]) | null>(null)
 provide(DETAIL_RAIL, rail)
-const marks = computed(() => rail.value?.() ?? [])
 const headEnd = useTemplateRef<HTMLElement>('headEnd')
 
 /* A door whose section does not render would lose its second card without
@@ -130,7 +132,7 @@ if (import.meta.dev && import.meta.client) {
             </DoorCard>
             <slot name="notes" :data="d" />
             <!-- Here for the keyboard: after the page's action, before what it leads to. It is placed by the root. -->
-            <ChapterNav :chapters="chapters" :marks="marks" :head-end="headEnd" />
+            <ChapterNav :chapters="chapters" :rail="rail" :head-end="headEnd" />
             <slot :data="d" />
           </template>
         </article>

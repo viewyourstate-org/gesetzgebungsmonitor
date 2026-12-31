@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { LandAntragDetail, LandCode } from '#shared/types'
 import type { Fact } from '~/components/ui/FactList.vue'
-import type { Station } from '~/utils/rail'
+import type { Station, StationId } from '~/utils/rail'
 import { landBackDe } from '#shared/utils/levelPaths'
 import { LAND_NAME, landLawPath, landShortTitle } from '#shared/utils/laender'
 import { LAND_ANTRAG_DE, landAntragPath, landAntragStateDe, lgblCitationDe } from '#shared/utils/landAntraege'
@@ -81,6 +81,7 @@ const identity = computed(() => (antrag.value ? `${LAND_ANTRAG_DE.one} ${antrag.
 
 /* The rail: the whole path, as on the Bund's motion (`landAntragStations`). */
 const stations = computed<Station[]>(() => (antrag.value ? landAntragStations(antrag.value, data.value?.join ?? null, data.value?.joinsUnread) : []))
+const anchors = computed<Partial<Record<StationId, string>>>(() => ({ parlament: '#landtag', ...(antrag.value?.state === 'promulgated' ? { bgbl: '#landtag' } : {}) }))
 
 /* The facts frame: what the register says of the motion, each where it says it. */
 const facts = computed<Fact[]>(() => {
@@ -147,7 +148,7 @@ useDetailShareImage(() => (antrag.value ? { path: landAntragPath(props.land, pro
         v-if="state"
         :status="state.label"
         :stations="stations"
-        :anchors="{ parlament: '#landtag', ...(antrag?.state === 'promulgated' ? { bgbl: '#landtag' } : {}) }"
+        :anchors="anchors"
       />
     </template>
     <template #default="{ data: detail }">
