@@ -199,7 +199,17 @@ describe('a figure or a negation the left column prints otherwise than RIS (31.1
   })
 
   it('stands also on a § the gate could not judge: a difference found is more than a check not made', () => {
-    expect(markOf(verified({ verdict: 'unchecked', uncheckedReason: REASON_TOO_SHORT, decidingDifferences: differences }))).toEqual({ kind: 'unconfirmed', leftColumn: { differences, newTextToo: false } })
+    expect(markOf(verified({ verdict: 'unchecked', uncheckedReason: REASON_TOO_SHORT, decidingDifferences: differences }))).toMatchObject({ kind: 'unconfirmed', leftColumn: { differences, newTextToo: false } })
+  })
+
+  it('says where the new text could not be checked, by the gate or by the draft check', () => {
+    const reasonOf = (over: Partial<MarkInput>) => {
+      const mark = markOf(verified({ decidingDifferences: differences, ...over }))
+      return mark.kind === 'unconfirmed' ? mark.leftColumn?.newTextUnchecked : null
+    }
+    expect(reasonOf({ verdict: 'unchecked', uncheckedReason: REASON_TOO_SHORT })).toBe(REASON_TOO_SHORT)
+    expect(reasonOf({ strict: strict('unchecked', { reason: DRAFT_UNREAD }), oracleConfirmed: false })).toBe(MARK_DRAFT_UNREAD)
+    expect(reasonOf({ strict: strict('holds') })).toBeUndefined()
   })
 
   it('says where the new text was not confirmed either', () => {

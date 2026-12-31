@@ -310,6 +310,8 @@ export interface LeftColumnFinding {
   differences: DecidingDifference[]
   /** The new text was not confirmed either, so the Vermerk speaks of both columns. */
   newTextToo: boolean
+  /** The new text could not be checked, and why (`uncheckedReason`): the one pill stands for both, so its note says this too. */
+  newTextUnchecked?: string | null
 }
 
 /** One figure or negation a printed text has otherwise than the law in force, each side quoted with a few words around it. */

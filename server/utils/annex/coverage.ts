@@ -62,6 +62,9 @@ export interface Coverage {
   prose: boolean
 }
 
+/** The § is withheld: its left column is text enough to judge, and too little of it stands in RIS. */
+export const tooLittleStands = (cover: Coverage): boolean => cover.prose && cover.ratio < PARAGRAPH_THRESHOLD
+
 // --- Measured surface: exported for tests and harness scripts, not for the app. ---
 /**
  * How much of `column` the `standing` text accounts for.
@@ -171,7 +174,7 @@ export function unchangedRowsNotStanding(rows: readonly ComparisonRow[], standin
   return rows.filter((row) => {
     if (row.kind !== 'pair' || row.elided || row.change !== 'unchanged' || row.current.length === 0) return false
     const cover = coverageOf(provisionText(row), standing)
-    return cover.prose && cover.ratio < PARAGRAPH_THRESHOLD && cover.missing.length >= MIN_UNCHANGED_MISSING
+    return tooLittleStands(cover) && cover.missing.length >= MIN_UNCHANGED_MISSING
   })
 }
 

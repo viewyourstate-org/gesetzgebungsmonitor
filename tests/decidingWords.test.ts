@@ -37,6 +37,15 @@ describe('decidingDifferences: what a left column prints otherwise', () => {
     expect(differs(law.replace('und eine', 'und keine'), law)).toEqual([{ word: 'eine', printed: 'vorliegen und keine', standing: 'vorliegen und eine' }])
   })
 
+  it('names a negation more or less as the first word of a row', () => {
+    const law = '(1) Die Gemeinde fördert den Bau. Kein Anspruch auf Förderung besteht für Bauwerke im Grünland. (2) Eine Förderung erhalten Gemeinden mit eigener Bauordnung.'
+    expect(differs(['Die Gemeinde fördert den Bau.', 'Anspruch auf Förderung besteht für Bauwerke im Grünland.'], law)).toEqual([{ word: 'Kein', printed: null, standing: 'den Bau. Kein Anspruch' }])
+    const without = law.replace('Kein Anspruch', 'Anspruch')
+    expect(differs(['Die Gemeinde fördert den Bau.', 'Kein Anspruch auf Förderung besteht für Bauwerke im Grünland.'], without)).toEqual([{ word: 'Kein', printed: 'Kein Anspruch', standing: null }])
+    // The row above it left out, or the sentence begun there: nothing says the word is missing.
+    expect(differs('Auf Förderung besteht für Bauwerke im Grünland.', law)).toEqual([])
+  })
+
   it('names a figure that is missing or more in a citation', () => {
     // KartG 2005 § 9 and StbG 1985 § 10
     const law = 'Die Bestimmungen über Zusammenschlüsse sind auf Medienzusammenschlüsse (§ 8) sinngemäß anzuwenden, soweit nichts anderes bestimmt ist.'

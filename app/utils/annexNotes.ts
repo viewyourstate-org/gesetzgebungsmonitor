@@ -84,11 +84,14 @@ const MAX_QUOTED = 3
 
 /**
  * What the left column prints otherwise than RIS, under the opened Vermerk
- * (31.12.2026). Null where the left column is no reason for the Vermerk.
+ * (31.12.2026), and why the new text went unchecked, where it did — the
+ * Länder's note names both too (`checkNote`). Null where the left column is
+ * no reason for the Vermerk.
  */
 export function annexLeftColumnNote(left: LeftColumnFinding | undefined): string | null {
   if (!left) return null
-  return left.differences.length ? standingTextNote(left.differences) : 'Eine Stelle, die beide Spalten gleich zeigen, steht so nicht im geltenden Paragraphen im RIS.'
+  const differs = left.differences.length ? standingTextNote(left.differences) : 'Eine Stelle, die beide Spalten gleich zeigen, steht so nicht im geltenden Paragraphen im RIS.'
+  return left.newTextUnchecked === undefined ? differs : `${differs} ${annexRowUncheckedNote(left.newTextUnchecked)}`
 }
 
 /**

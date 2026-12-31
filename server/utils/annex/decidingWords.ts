@@ -181,7 +181,6 @@ const endOf = (text: string, { w, to }: Word): number => to + (isFigure(w) ? /^(
 /** The figure or negation itself, as the text writes it. */
 const written = (text: string, word: Word): string => text.slice(word.from, endOf(text, word))
 
-// --- Measured surface: exported for tests and harness scripts, not for the app. ---
 /**
  * Every figure and negation the rows print otherwise than the law in force
  * (`standing`): the left column of one §, row by row, each difference once.
@@ -234,7 +233,9 @@ export function decidingDifferences(rows: readonly string[], standing: string): 
       // A word more: its neighbours stand side by side in the law.
       const cited = before !== undefined && (CITES.has(before) || isFigure(before) || (JOINS.has(before) && isFigure(words[i - 2]?.w ?? '')))
       if (figure && !(cited && more(w))) return
-      if (near.some((j) => agreement(words, i, i + 1, law, j, j))) add({ word: written(text, words[i]!), printed: quote(text, words, i, true), standing: null })
+      // `near` stands behind the word before; found by the word after alone (a row's first word), it stands one place too early.
+      const gap = before !== undefined ? 0 : 1
+      if (near.some((j) => agreement(words, i, i + 1, law, j + gap, j + gap))) add({ word: written(text, words[i]!), printed: quote(text, words, i, true), standing: null })
     })
     // A word less: a figure or negation of the law that no row has at its place, and whose neighbours this one prints side by side, as the law does nowhere else.
     for (const j of notPrinted) {
@@ -243,7 +244,9 @@ export function decidingDifferences(rows: readonly string[], standing: string): 
       const joined = (places.behind.get(before) ?? []).some((i) => !isOmission(words[i]!.w) && agreement(words, i, i, law, j, j + 1))
       // … or the last of a sentence: „… erstrecken sich." for „… erstrecken sich nicht." A row that breaks off („…, wenn") goes on in the next one, or in one left out.
       const last = !isFigure(w) && /[.;]$/.test(text) && /\p{Ll}/u.test(lawText[from]!) && words.at(-1)?.w === before && agreement(words, words.length, words.length, law, j, j + 1)
-      if (!joined && !last) continue
+      // … or the first: „Anspruch besteht nur …" for „Kein Anspruch besteht nur …". A row that opens inside a sentence of the law says nothing about the word before it.
+      const first = !isFigure(w) && words[0]?.w === law[j + 1]?.w && /[.;:]/.test(lawText.slice(law[j - 1]!.to, from)) && agreement(words, 0, 0, law, j, j + 1)
+      if (!joined && !last && !first) continue
       if ((inLaw.behind.get(before) ?? []).some((k) => k !== j && agreement(law, k, k, law, j, j + 1))) continue
       add({ word: written(lawText, law[j]!), printed: null, standing: quote(lawText, law, j, true) })
     }

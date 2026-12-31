@@ -80,6 +80,10 @@ describe('annexLeftColumnNote — what the left column prints otherwise than RIS
     expect(annexLeftColumnNote(undefined)).toBeNull()
   })
 
+  it('names what else went unchecked: the one pill stands for both', () => {
+    expect(annexLeftColumnNote({ differences: [other], newTextToo: false, newTextUnchecked: 'der Text ist zu kurz' })).toMatch(/im RIS steht „Steuer um 2,5%“\. Nicht geprüft: der Text ist zu kurz\.$/)
+  })
+
   it('opens the definition of the column that is the reason; the new text\'s where both are', () => {
     expect(annexUnconfirmedTerm({ differences: [other], newTextToo: false })).toBe('nicht-bestaetigt-geltend')
     expect(annexUnconfirmedTerm({ differences: [other], newTextToo: true })).toBe('nicht-bestaetigt')

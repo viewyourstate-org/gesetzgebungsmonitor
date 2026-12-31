@@ -27,7 +27,8 @@
  *    otherwise than RIS (`decidingDifferences`, the maintainer's decision of
  *    31.12.2026): „nicht bestätigt", whatever the other checks say, and also
  *    where the gate left the § unchecked: a difference found is more than a
- *    check not made. The share of words the left column is held by lets a
+ *    check not made, and the note under the mark names both
+ *    (`LeftColumnFinding.newTextUnchecked`). The share of words the left column is held by lets a
  *    twentieth pass, and the wrong year or the lost „nicht" was in it;
  *  - left unchecked by the gate and owing a check: as the gate says, with its
  *    reason (a § the gate marks keeps that mark);
@@ -171,7 +172,11 @@ export function markOf(input: MarkInput, objection: ObjectionRule = OBJECTION_OV
   const differences = input.decidingDifferences ?? []
   const judged = input.verdict === 'verified' || input.uncheckedReason === REASON_NOTHING_TO_COMPARE
   if (differences.length === 0 && !(judged && input.unchangedNotStanding)) return judged ? newTextMark(input, objection) : GATE
-  return { kind: 'unconfirmed', leftColumn: { differences: [...differences], newTextToo: judged && newTextMark(input, objection).kind === 'unconfirmed' } }
+  const newText = judged ? newTextMark(input, objection) : { kind: 'unchecked' as const, reason: input.uncheckedReason }
+  return {
+    kind: 'unconfirmed',
+    leftColumn: { differences: [...differences], newTextToo: newText.kind === 'unconfirmed', ...(newText.kind === 'unchecked' ? { newTextUnchecked: newText.reason } : {}) },
+  }
 }
 
 /** The lines of the table that ask about the new text and the struck one, for a § the left column gives no reason to mark. */

@@ -57,7 +57,7 @@ import type { KonsLawAtDate, KonsParagraphRef } from '../ris/konsLaw'
 import type { ComparisonRow } from './comparisonRows'
 import type { AnnexWithheldCause, DecidingDifference } from '../../../shared/types'
 import { annexParagraphKey, designationKey } from './annexText'
-import { PARAGRAPH_THRESHOLD, coverageOfParagraph, isDisplayedChange, unchangedRowsNotStanding, type Coverage } from './coverage'
+import { PARAGRAPH_THRESHOLD, coverageOfParagraph, isDisplayedChange, tooLittleStands, unchangedRowsNotStanding, type Coverage } from './coverage'
 import { decidingDifferences } from './decidingWords'
 import { MIN_NEW_WORDS, draftBags, draftReference, insertedStretches, rightColumnCheck, type RightColumnCheck, type StandingText, type WordBag } from './rightColumn'
 import { divisionPath, divisionsOf, draftRepeals, noRepeals, repealsParagraph, showsRepeal, type DraftRepeals } from './repeals'
@@ -745,11 +745,16 @@ export async function verifyAnnex(
     named.set(key, divisionsOf(standing.heading))
     divisions.set(group.law, named)
     const byPara = coverage.get(group.law) ?? new Map<string, Coverage>()
-    byPara.set(group.para, coverageOfParagraph(group.rows, standing.text))
+    const cover = coverageOfParagraph(group.rows, standing.text)
+    byPara.set(group.para, cover)
     coverage.set(group.law, byPara)
     if (unchangedRowsNotStanding(group.rows, standing.text).length > 0) unchangedNotStanding[groupKey] = true
-    const differences = decidingDifferences(group.rows.map((r) => r.current).filter(Boolean), standing.text)
-    if (differences.length > 0) deciding[groupKey] = differences
+    // Asked where the mark can use it (`markOf`): not of a § the share withholds, nor of one that shows no change. Anhang XIV
+    // of the Maschinen-Sicherheitsverordnung, withheld, held the server for 0.65 s in one go.
+    if (!tooLittleStands(cover) && (group.rows.some(isDisplayedChange) || insertedStretches(group.rows).length > 0)) {
+      const differences = decidingDifferences(group.rows.map((r) => r.current).filter(Boolean), standing.text)
+      if (differences.length > 0) deciding[groupKey] = differences
+    }
     rightColumn.set(annexParagraphKey(group.law, group.para), rightColumnCheck(group.rows, standing, paragraphReference(group, draftWords)))
   }, { failFast: true })
 
@@ -767,7 +772,7 @@ export async function verifyAnnex(
       // The order is what the reader is owed first, and it decides which of
       // several causes is recorded — the counts on the page have to sum.
       const cause: AnnexWithheldCause | null =
-        cover.prose && cover.ratio < PARAGRAPH_THRESHOLD
+        tooLittleStands(cover)
           ? 'standing'
           : right?.alreadyStanding
             ? 'alreadyStanding'

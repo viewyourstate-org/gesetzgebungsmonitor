@@ -915,13 +915,13 @@ export async function compareTgu(land: LandCode, detail: LandDraftDetail, draftP
   // The changes as the document marks them, where it marks them in one text (`withDocumentMarks`, 03.12.2026).
   const compared = withHeadings(withDocumentMarks(diffLawUnits(from, to), kept), kept)
   beforeDraftCheck?.(compared)
-  const inDoubt = new Set(paragraphs.flatMap((p, i) => (presumed.has(p) && verdicts[i] ? [`${named(verdicts[i])}|${idsOf(p).id}`] : [])))
-  const guard = await withoutUndrafted(land, detail, compared, draftPagesOf, bytesOf, (u) => inDoubt.has(`${u.article}|${u.id}`))
+  const inDoubt = new Set(paragraphs.flatMap((p, i) => (presumed.has(p) && verdicts[i] ? [unitKey(named(verdicts[i]!), idsOf(p))] : [])))
+  const guard = await withoutUndrafted(land, detail, compared, draftPagesOf, bytesOf, (u) => inDoubt.has(unitKey(u.article, u)))
   if (!guard.complete) complete = false
   const units = guard.units
-  const differs = new Map(paragraphs.flatMap((p, i) => (verdicts[i] && differing[i]!.length ? [[`${named(verdicts[i])}|${idsOf(p).id}`, differing[i]!] as const] : [])))
+  const differs = new Map(paragraphs.flatMap((p, i) => (verdicts[i] && differing[i]!.length ? [[unitKey(named(verdicts[i]!), idsOf(p)), differing[i]!] as const] : [])))
   const leftColumn = units.flatMap((u) => {
-    const differences = u.change === 'changed' || u.change === 'removed' ? differs.get(`${u.article}|${u.id}`) : undefined
+    const differences = u.change === 'changed' || u.change === 'removed' ? differs.get(unitKey(u.article, u)) : undefined
     return differences && (u.change === 'changed' || u.change === 'removed') ? [{ law: u.article, id: u.id, change: u.change, differences }] : []
   })
   /* What the draft's instructions change and the document does not print
@@ -1056,4 +1056,9 @@ function once(items: LandLawDiffResponse['withheld']): LandLawDiffResponse['with
 /** A withheld §'s ids: its number, and the number it comes from where the draft renumbers it (`TguParagraph.from`). */
 function idsOf(p: TguParagraph): { id: string; fromId?: string } {
   return p.from ? { id: paraId(p.number), fromId: paraId(p.from) } : { id: paraId(p.number) }
+}
+
+/** A §'s key among the units: the § that moves to a number is not the § struck there („§ 34 → § 33" beside the old § 33), as `tguParagraphKey` tells them apart. */
+function unitKey(law: string | null, u: { id: string; fromId?: string | null }): string {
+  return `${law ?? ''}|${u.fromId && u.fromId !== u.id ? `${u.fromId}>` : ''}${u.id}`
 }

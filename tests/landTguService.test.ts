@@ -99,6 +99,17 @@ describe('compareTgu — every § not shown, with why (25.10.2026)', () => {
     expect(r.leftColumn).toEqual([{ law: LAW, id: '§5', change: 'changed', differences: [{ word: '20', printed: 'Antrag binnen 30', standing: 'Antrag binnen 20' }] }])
   })
 
+  it('names it at the § that moves, not at the one struck under its new number (31.12.2026)', async () => {
+    const moved = 'Fristen (1) Die Behörde hat über den Antrag binnen 20 Tagen nach seinem Einlangen zu entscheiden, sofern der Antrag vollständig ist und die Beilagen in deutscher Sprache vorliegen; sie hat die Entscheidung der antragstellenden Person unverzüglich schriftlich mitzuteilen und im Akt zu vermerken, wann die Mitteilung abgefertigt worden ist und auf welchem Weg.'
+    risKnows({ 5: TEXT_5, 6: moved })
+    draftSource.mockReturnValue({ document: { label: 'Entwurf', url: 'https://www.ktn.gv.at/e.pdf', publisher: 'Land Kärnten' }, read: async () => ({ units: null, text: '1. § 5 entfällt. 2. § 6 erhält die Bezeichnung „§ 5“.' }) })
+    const printed = moved.replace('20 Tagen', '30 Tagen')
+    ktnTguParagraphs.mockReturnValue([para('5', { old: [TEXT_5] }), para('5', { from: '6', old: [printed], neu: [`${printed} (2) Neu.`] })])
+    const r = (await compareTgu('ktn', detail())).value
+    expect(r.units.map((u) => [u.id, u.fromId, u.change])).toEqual([['§5', '§5', 'removed'], ['§5', '§6', 'changed']])
+    expect(r.leftColumn?.map((l) => [l.id, l.change])).toEqual([['§5', 'changed']])
+  })
+
   it('says of every new § why, where RIS knows the law under no name the draft uses', async () => {
     lawInForce.mockResolvedValue(new Map())
     ktnTguParagraphs.mockReturnValue([para('55b', { neu: ['Neu (1) Ganz neu.'] }), para('95a', { neu: ['Neu (1) Auch neu.'] })])
