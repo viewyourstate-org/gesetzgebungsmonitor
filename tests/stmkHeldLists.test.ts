@@ -59,7 +59,7 @@ async function start({ index = false } = {}) {
     setItem: async (key, value) => void store.set(key, JSON.stringify(value)),
   })
   vi.stubGlobal('defineCachedFunction', (fn: (...args: unknown[]) => Promise<unknown>, opts: { name: string }) =>
-    (opts.name === 'land-stmk-landtag-index' && !index ? async () => ({ entwuerfe: [], vorlagen: [], finds: {} }) : cached(fn, opts)))
+    (opts.name === 'land-stmk-landtag-index-2' && !index ? async () => ({ value: { entwuerfe: [], vorlagen: [], finds: {}, laws: {} }, complete: true }) : cached(fn, opts)))
   vi.resetModules()
   const { STMK_PACER } = await import('../server/utils/laender/steiermark')
   vi.spyOn(STMK_PACER, 'turn').mockResolvedValue()
