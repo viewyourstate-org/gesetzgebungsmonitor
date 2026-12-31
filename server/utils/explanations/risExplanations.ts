@@ -54,6 +54,7 @@
  *     did not head „Allgemeiner Teil" must not be labelled as if it had.
  */
 import { normalizeText } from '../lawtext/normalize'
+import { outsideBrackets } from '../text/brackets'
 import { articleNumberKey } from '../text/designation'
 import { PARAGRAPH_NUMBER } from '../../../shared/utils/paragraphNumber'
 import { parseRisXml } from '../lawtext/risXml'
@@ -244,13 +245,9 @@ const MAX_ZIFFER_RANGE = 80
  * on behind the colon, and every one read is such an item. Those give none.
  */
 export function ziffernOf(heading: string): HeadingZiffer[] {
-  let flat = normalizeText(heading)
-  // Twice, for a bracket inside a bracket („(§ 2 Z 3 (neu))").
-  for (let i = 0; i < 2; i++) flat = flat.replace(/\([^()]*\)/g, ' ')
-  const [address = flat, ...rest] = flat.split(':')
+  const [address = '', ...rest] = outsideBrackets(normalizeText(heading)).split(':')
   if (/[A-Za-zÄÖÜäöüß]/.test(rest.join(':'))) return []
-  flat = address
-  const tokens = flat.match(/§+|\d+[a-z]?(?![a-z])|[A-Za-zÄÖÜäöüß]+\.?|,|–|-/g) ?? []
+  const tokens = address.match(/§+|\d+[a-z]?(?![a-z])|[A-Za-zÄÖÜäöüß]+\.?|,|–|-/g) ?? []
   const out: HeadingZiffer[] = []
   const seen = new Set<string>()
   const add = (ziffer: string, article: string | null) => {
@@ -634,10 +631,7 @@ export interface SplitHeading {
  *    read „geändert".
  */
 export function splitHeading(heading: string): SplitHeading {
-  let flat = heading
-  // The same blanking as `ziffernOf`, length kept, so the colon is the one it reads.
-  for (let i = 0; i < 2; i++) flat = flat.replace(/\([^()]*\)/g, (m) => ' '.repeat(m.length))
-  const at = flat.indexOf(':')
+  const at = outsideBrackets(heading).indexOf(':')
   if (at === -1) return splitRunOn(heading)
   const address = heading.slice(0, at + 1).trim()
   const rest = heading.slice(at + 1).trim()
@@ -753,9 +747,8 @@ export function headedPart(heading: string): 'general' | 'special' | null {
  * klargestellt, dass …" stays the sentence it is.
  */
 function addressInText(text: string, above: readonly string[]): { address: string; rest: string } | null {
-  if (!isAddressHeading(text.replace(/^zu\s+den\s+(?=§|z\s*\d)/i, 'Zu ')) || isCitedArticle(text)) return null
-  let flat = text
-  for (let i = 0; i < 2; i++) flat = flat.replace(/\([^()]*\)/g, (m) => ' '.repeat(m.length))
+  if (!addressHeading(text) || isCitedArticle(text)) return null
+  const flat = outsideBrackets(text)
   const at = flat.indexOf(':')
   const address = at === -1 ? text : text.slice(0, at + 1)
   if (isArticleHeading(address)) return { address: text, rest: '' }
@@ -803,9 +796,9 @@ export function parseExplanations(xml: string): ExplanationsDocument {
     // The reasoning on the heading line is the passage's first paragraph, and
     // its §§ are citations, not the address (`splitHeading`). The Ziffern stay
     // read from the whole line: one that runs on names none (`ziffernOf`).
-    const { address, prose } = isAddressHeading(heading) ? splitHeading(heading) : { address: heading, prose: null }
+    const { line, printed, prose, paragraphs } = addressHeading(heading) ?? { line: heading, printed: heading, prose: null, paragraphs: headingAddress(heading).paragraphs }
     if (prose) part.chars += prose.length
-    return { heading: address, article, paragraphs: headingAddress(address).paragraphs, items: headingAddress(heading).items, text: prose ? [prose] : [] }
+    return { heading: printed, article, paragraphs, items: headingAddress(line).items, text: prose ? [prose] : [] }
   }
 
   for (const block of blocks) {
@@ -936,10 +929,127 @@ export function parseExplanations(xml: string): ExplanationsDocument {
  */
 const ADDRESS_HEADING_RE = /^zu\s+(?:§|z\s*\d|art\b|artikel\b|abs\b|anlage\b)/i
 
-/** Whether a heading opens a passage of the Besonderer Teil — shared with `explanations/explanationsHtml.ts`. */
+/** Whether a line stands in the form of an address; every form a passage opens with: `addressHeading`. */
 export function isAddressHeading(heading: string): boolean {
   return ADDRESS_HEADING_RE.test(normalizeText(heading).trim())
 }
+
+/** A line that opens a passage, read (`addressHeading`). */
+export interface AddressHeading {
+  /** The whole line in the form the address rules read (`plainAddress`) */
+  line: string
+  /** Its address, as the ministry printed it */
+  printed: string
+  /** The reasoning behind the address on the same line (`splitHeading`) */
+  prose: string | null
+  /** The §§ the passage is about */
+  paragraphs: string[]
+}
+
+/**
+ * A heading line read, for the RIS reader and Parliament's
+ * (`explanations/explanationsHtml.ts`) alike — null where the line opens no
+ * passage. One function for both: each had its own list of forms until
+ * 31.12.2026, and „Zum Entfall des § 20a:" opened a passage in one only.
+ */
+export function addressHeading(text: string): AddressHeading | null {
+  const line = plainAddress(text) ?? text
+  if (!isAddressHeading(line)) return null
+  const { address, prose } = splitHeading(line)
+  return {
+    line,
+    printed: line === text ? address : text.slice(0, text.length - (line.length - address.length)),
+    prose,
+    paragraphs: ABSATZ_SENTENCE_RE.test(address) ? [] : headingAddress(address).paragraphs,
+  }
+}
+
+/**
+ * A heading typed in another form than „Zu § 1:" or „Zu Z 4 (…):", as that
+ * form — what it prints stays the ministry's line. Null where it is none.
+ */
+function plainAddress(text: string): string | null {
+  return zuDenZiffern(text) ?? zuDenParagraphen(text) ?? zumEntfall(text) ?? zuNummer(text)
+}
+
+/**
+ * „Zu den Z 22 und 102 (§§ 20 Abs. 5 und 193 Abs. 5):", „Zu den Art. 1 Z 5,
+ * 10 und 15 sowie Art. 4 Z 1 …:" — the plural heading over several Ziffern,
+ * read as the singular „Zu Z 22 und 102 (…)" (14.11.2026), or null.
+ *
+ * The address test (`isAddressHeading`) wants an address right behind „Zu",
+ * so these lines were text of the passage before them: 58/ME XXVIII's Z 102
+ * and 137 had no Begründung, and the page called it absent. Only a Ziffer
+ * list the grammar reads (`ziffernOf`: numbers, ranges, „und") opens a
+ * passage this way (for §§: `zuDenParagraphen`); „Zu den Abs. …" and „Zu den
+ * Änderungen des …" stay what they were — an Absatz heading under a § passage
+ * belongs to it, and the rest is prose. Which change a passage explains is
+ * then decided as for every Ziffer heading: by its number, held to the §§
+ * (`fitsParagraphs`, `misnumbered`).
+ */
+function zuDenZiffern(text: string): string | null {
+  const m = /^Zu\s+den\s+(?=Z\s*\d|Art(?:ikel|\.)?\s*\S+\s+Z\s*\d)/i.exec(text)
+  if (!m) return null
+  const line = `Zu ${text.slice(m[0].length)}`
+  return ziffernOf(line).length ? line : null
+}
+
+/**
+ * „Zu den §§ 26 bis 31 UbG:", „Zu den § 1 und 2:" — the same over several §§,
+ * read as „Zu §§ 26 bis 31 UbG:" (30.12.2026), or null.
+ *
+ * Until then they stayed text: the Begründung of §§ 1 and 2 stood nowhere and
+ * the page said the ressort gave none (221/ME XXVII), and that of §§ 8 to 10
+ * was compared as § 7's (32/ME XXVIII). A line that says anything but an
+ * address and a law's name before its colon or its dash is a sentence: „Zu den
+ * §§ 78 Abs. 1 Z 2 und 249 Abs. 1 Z 2 siehe die Erläuterungen oben …" (58/ME).
+ */
+function zuDenParagraphen(text: string): string | null {
+  const m = /^Zu\s+den\s+§+\s*/i.exec(text)
+  if (!m) return null
+  const line = `Zu §§ ${text.slice(m[0].length)}`
+  const address = outsideBrackets(line).split(/:|\s[-–]\s/)[0]!.trim().split(/\s+/)
+  return address.every((word) => /^[§\dA-ZÄÖÜ]/.test(word) || ADDRESS_WORD_RE.test(word) || word === 'allgemein') ? line : null
+}
+
+/**
+ * „Zum Entfall des § 20a:", „Zu Entfall § 14 Abs. 3:" — the heading of a §
+ * that goes, read as „Zu § 20a:" (30.12.2026), or null. As text it stood
+ * under the § before, and the page said the ressort had given no Begründung
+ * for the repeal (48/ME XXVI, 176/ME XXVII). Only a line that ends in its one
+ * colon: „Zum Entfall des bisherigen § 265 siehe die Erläuterungen …"
+ * (58/ME XXVIII) is a sentence, and „Zum Entfall des Abs. 2 Z 2:" names no §.
+ */
+function zumEntfall(text: string): string | null {
+  const m = /^Zum?\s+Entfall\s+(?:(?:des|der|von)\s+)?(?=§[^:]{1,200}:$)/i.exec(text)
+  return m ? `Zu ${text.slice(m[0].length)}` : null
+}
+
+/** „1 und 3", „21 bis 24", „15a": the numbers of a Ziffer heading. */
+const NUMBER_LIST = String.raw`\d+[a-z]?(?:\s*(?:,|und|bis|sowie)\s*\d+[a-z]?)*`
+const SPELLED_ZIFFER_RE = new RegExp(String.raw`^Zu\s+(?:Ziffern?\s+(?=${NUMBER_LIST}\s*(?:\(|:|$))|(?=${NUMBER_LIST}\s*\(\s*§))`, 'i')
+
+/**
+ * „Zu 24 (§ 306):" and „Zu Ziffern 2 und 3 (§§ 31 Abs. 1a und 37 Z 3 ARHG)" —
+ * Ziffer headings without the „Z", read as „Zu Z 24 (§ 306):" (30.12.2026), or
+ * null. As text the Begründung stood in the passage before it: 138/ME XXVII
+ * compared § 299 with the reasoning for §§ 306 and 316, and 2/ME XXVII had
+ * none for four of its laws. A bare number counts only before its § in
+ * brackets.
+ */
+function zuNummer(text: string): string | null {
+  const m = SPELLED_ZIFFER_RE.exec(text)
+  if (!m) return null
+  const line = `Zu Z ${text.slice(m[0].length)}`
+  return ziffernOf(line).length ? line : null
+}
+
+/**
+ * „Zu Abs. 3 vgl. die Erläuterungen zu § 344 Abs. 4." — a sentence on an
+ * Absatz of the § above; the § in it is where the reader is sent, and the
+ * passage stood there (69 d.B. XXVI, seven of them, 30.12.2026).
+ */
+const ABSATZ_SENTENCE_RE = /^Zu\s+(?:Abs\.?|lit\.?)\s[^:]*\s(?:vgl\.|siehe|ist|sind|kann|können|wird|werden)\s/i
 
 /** A colon ends a title of this length at most: „Zugangs-VO:", „Zur Novellierung der §§ 7 und 8:". */
 const COLON_TITLE_MAX_WORDS = 7
@@ -950,8 +1060,8 @@ const COLON_TITLE_MAX_WORDS = 7
  * more outside its brackets than an address does.
  */
 function isSentenceHeading(heading: string): boolean {
-  const outside = heading.replace(/\([^()]*\)/g, ' ').split(/\s+/).filter(Boolean)
-  if (isAddressHeading(heading) || outside.every(isAddressWord)) return false
+  const outside = outsideBrackets(heading).split(/\s+/).filter(Boolean)
+  if (addressHeading(heading) || outside.every(isAddressWord)) return false
   if (/[.!?;]["'“”»«)\]]*$/.test(heading)) return true
   return heading.endsWith(':') && !/^zu[mr]?\s/i.test(heading) && outside.length > COLON_TITLE_MAX_WORDS
 }
@@ -975,7 +1085,7 @@ function sentencesAsText(passages: readonly ExplanationsPassage[]): Explanations
     else out.push({ heading: null, article, paragraphs: [], items: [], text: [...text] })
   }
   for (const p of passages) {
-    const [, sentence, address] = (p.heading !== null && !isAddressHeading(p.heading) && ADDRESS_AFTER_SENTENCE_RE.exec(p.heading)) || []
+    const [, sentence, address] = (p.heading !== null && !addressHeading(p.heading) && ADDRESS_AFTER_SENTENCE_RE.exec(p.heading)) || []
     if (sentence && address) {
       append([sentence], p.article)
       out.push({ ...p, heading: address, ...headingAddress(address) })

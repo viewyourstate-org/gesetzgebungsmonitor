@@ -19,6 +19,7 @@ import type { HtmlExplanations } from '../explanations/explanationsHtml'
 import { compareReasoningByParagraph } from '../explanations/reasoningDiff'
 import { headingAddress, leadingAddress, splitHeading, ziffernOf } from '../explanations/risExplanations'
 import { addressedParagraphOf } from '../lawtext/instructionAddress'
+import { outsideBrackets } from '../text/brackets'
 import { articleNumberKey } from '../text/designation'
 import { landDraftCacheKey } from './landDraftTexts'
 import { landDraftUnits } from './landLawDiff'
@@ -109,8 +110,7 @@ function reasonsByParagraph(entries: readonly LandReasoningEntry[], units: reado
  */
 function repliesUnder(heading: string): boolean {
   if (!headingAddress(leadingAddress(heading)).paragraphs.length) return false
-  let flat = heading
-  for (let i = 0; i < 2; i++) flat = flat.replace(/\([^()]*\)/g, ' ')
+  const flat = outsideBrackets(heading)
   const at = flat.indexOf(':')
   return at >= 0 && /[A-Za-zÄÖÜäöüß]/.test(flat.slice(at + 1))
 }

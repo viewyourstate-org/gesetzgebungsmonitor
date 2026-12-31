@@ -23,6 +23,7 @@
 import type { DraftArticle } from '../lawtext/draftArticles'
 import type { ExplanationsDocument } from './risExplanations'
 import { articleNameTokens, jaccardSimilarity } from '../lawtext/lawNames'
+import { outsideBrackets } from '../text/brackets'
 import { headingAddress, numberedItems } from './risExplanations'
 // Relative rather than through `#shared`: this module is pure so vitest and
 // the measuring scripts run it directly — as `diff/lawDiff.ts` does.
@@ -61,10 +62,7 @@ const ARTICLE_NUMERAL_RE = /^(?:zu\s+)?art(?:ikel)?\.?\s*([0-9]+[a-z]?|[ivxlc]+)
 function namesSeveralArticles(heading: string): boolean {
   const numerals = new Set([...heading.matchAll(ARTICLE_WITH_ZIFFER_RE)].map((m) => m[1]!.toLowerCase()))
   if (numerals.size > 1) return true
-  // The address alone, its brackets out: twice, for one inside another.
-  let address = heading
-  for (let i = 0; i < 2; i++) address = address.replace(/\([^()]*\)/g, ' ')
-  for (const m of address.matchAll(ARTICLE_LIST_RE)) for (const n of m[1]!.split(/,|und|sowie|bis|–|-/)) numerals.add(n.trim().toLowerCase())
+  for (const n of articleList(outsideBrackets(heading))) numerals.add(n)
   return numerals.size > 1
 }
 const ARTICLE_WITH_ZIFFER_RE = /(?:^|[,(]|\b(?:und|sowie))\s*(?:zu\s+(?:den\s+)?)?art(?:ikel|\.)\s*([0-9]+[a-z]?|[ivxlc]+)\s+Z(?=\s*\d)/gi
@@ -89,7 +87,7 @@ const PIECE_LAW_RE = /\s([A-ZÄÖÜ][\wÄÖÜäöüß-]*[A-ZÄÖÜ][\wÄÖÜäö
  * one names another than its Artikel amends by the draft's own instruction.
  */
 function paragraphsPerLaw(heading: string, articles: readonly DraftArticle[]): { law: string; paras: string[] }[] | null {
-  const numerals = articleList(heading.replace(/\([^()]*(?:\([^()]*\)[^()]*)*\)/g, ' '))
+  const numerals = articleList(outsideBrackets(heading))
   const bracket = [...heading.matchAll(/\(([^()]*(?:\([^()]*\)[^()]*)*)\)/g)].map((m) => m[1]!).join(';')
   const pieces = [/;/, /;|,\s*(?=§)|\s(?:und|sowie|bzw\.)\s+(?=§)/].map((at) => bracket.split(at).map((x) => x.trim()).filter(Boolean)).find((x) => x.length === numerals.length)
   if (numerals.length < 2 || !pieces) return null
@@ -111,8 +109,9 @@ function articleList(address: string): string[] {
   return [...address.matchAll(ARTICLE_LIST_RE)].flatMap((m) =>
     m[1]!.split(/,|\bund\b|\bsowie\b/).flatMap((part) => {
       const [from, to] = part.split(/bis|–|-/).map((x) => x.trim().toLowerCase())
-      if (!to || !/^\d+$/.test(from!) || !/^\d+$/.test(to)) return to ? [from!, to] : [from!]
-      return Array.from({ length: Math.max(0, Number(to) - Number(from) + 1) }, (_, i) => String(Number(from) + i))
+      if (!to) return [from!]
+      if (!/^\d+$/.test(from!) || !/^\d+$/.test(to) || Number(to) <= Number(from)) return [from!, to]
+      return Array.from({ length: Number(to) - Number(from) + 1 }, (_, i) => String(Number(from) + i))
     }),
   )
 }

@@ -56,6 +56,25 @@ describe('parseExplanations — the parts', () => {
     expect(passages[1]!.paragraphs).toEqual(['§ 12b'])
   })
 
+  it('opens a passage at every form an address is typed in, set as a heading or as text (31.12.2026)', () => {
+    const forms: [string, string[], string[]][] = [
+      ['Zu den §§ 8 bis 10: Die Bestimmungen regeln das Verfahren neu.', ['§ 8', '§ 9', '§ 10'], []],
+      ['Zum Entfall des § 20a:', ['§ 20a'], []],
+      ['Zu 24 (§ 306):', ['§ 306'], ['Z 24']],
+      ['Zu Ziffer 6 (§ 5):', ['§ 5'], ['Z 6']],
+    ]
+    for (const [line, paragraphs, items] of forms) {
+      for (const set of [head('erll', line), text(line)]) {
+        const at = parseExplanations(doc(head('erlz', 'Besonderer Teil') + head('erll', 'Zu § 1:') + text('Dazu.') + set + text('Und dazu.'))).special!.passages
+        expect(at.map((p) => p.paragraphs), line).toEqual([['§ 1'], paragraphs])
+        expect(at[1]!.items, line).toEqual(items)
+      }
+    }
+    // Only a sentence on an Absatz of the § above: the § in it is where the reader is sent.
+    const sent = parseExplanations(doc(head('erlz', 'Besonderer Teil') + head('erll', 'Zu § 1:') + text('Dazu.') + head('erll', 'Zu Abs. 3 vgl. die Erläuterungen zu § 344 Abs. 4.'))).special!.passages
+    expect(sent.map((p) => p.paragraphs)).toEqual([['§ 1'], []])
+  })
+
   it('matches part headings through numbering and letter-spacing', () => {
     // „E r l ä u t e r u n g e n" and „I. Allgemeiner Teil" both occur in the
     // corpus; RIS collapses the spacing to single spaces before we see it.

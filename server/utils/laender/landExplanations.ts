@@ -17,6 +17,7 @@
  *    „Besonderer Teil" … „Zu Z 1 (§ 2 Abs. 8):", the Textgegenüberstellung
  *    after them; headings in bold, many without a number (`boldHeading`).
  */
+import { outsideBrackets } from '../text/brackets'
 import { HYPHEN_STAYS_RE } from './landTguMarks'
 import { headLines } from './texts/pageHead'
 
@@ -254,7 +255,7 @@ const DANGLING_RE = /\s(?:von|der|die|das|des|dem|den|und|oder|für|zur|zum|im|i
 export function headingParas(heading: string): string[] {
   const out = new Set<string>()
   // Behind a heading that names its § the bracket is the §'s title, „Zu § 81 (Anwendung der §§ 8 bis 12; Dienstbeginn)": no § of its own.
-  if (/^[^(]*§/.test(heading)) for (let i = 0; i < 2; i++) heading = heading.replace(/\([^()]*\)/g, ' ')
+  if (/^[^(]*§/.test(heading)) heading = outsideBrackets(heading)
   for (const m of heading.matchAll(/§§\s*(\d+[a-z]*(?:\s*(?:,|und|bis|sowie)\s*\d+[a-z]*)*)/g)) {
     for (const n of m[1]!.matchAll(/(\d+[a-z]*)(?:\s*bis\s*(\d+[a-z]*))?/g)) for (const p of paraRange(n[1]!, n[2])) out.add(p)
   }
@@ -333,11 +334,9 @@ export function headingZiffern(heading: string, known: readonly string[] = []): 
  * („Zu Art 7 bis 17", „Zu Artikel III bis V") names several.
  */
 function ownArticles(heading: string): { article: string | null; several: boolean } {
-  let address = heading
-  for (let i = 0; i < 2; i++) address = address.replace(/\([^()]*\)/g, ' ')
   // A bracket left open ran on into the prose and the next line: „Zu Z 6 (§ 21
   // Abs. 3 Diese Bestimmung regelt … Artikel 26 Änderung des …" (Burgenland).
-  address = (address.split(':')[0] ?? address).replace(/\(.*$/, ' ')
+  const address = outsideBrackets(heading).split(':')[0]!.replace(/\(.*$/, ' ')
   const out = new Set<string>()
   let range = false
   for (const m of address.matchAll(/(?<![a-zäöü])Art(?:ikel)?\.?\s*([IVXL]+|\d+)(?![\da-z])\s*(\S*)/gi)) {
