@@ -140,10 +140,18 @@ describe('Erläuterungen without an Allgemeiner Teil (30.12.2026)', () => {
     getDraftArticles.mockResolvedValue(DRAFT)
     const out = await getExplanations('XXVIII', 5)
     expect(out.available).toBe(false)
-    expect(out.unavailableReason).toContain('keinen Allgemeinen Teil')
+    expect(out.unavailableReason).toBe('Nicht lesbar: Die Erläuterungen dieses Entwurfs heben keinen Allgemeinen Teil hervor. Die Begründungen zu den einzelnen Paragraphen stehen unter „Was ändert der Entwurf?“, alles Weitere im Dokument selbst.')
     expect(out.passages).toEqual([])
     expect(out.paragraphs.map((p) => [p.law, p.para, p.text])).toEqual([['Aktiengesetz', '12', ['Die Bestimmung entfällt.']]])
     expect(out.paragraphsAtAnnex).toBe(true)
+  })
+
+  it('sends the reader to the document where no § has its Begründung', async () => {
+    getText.mockResolvedValue(doc(part('Erläuterungen') + part('Besonderer Teil') + head('Zum Vorhaben') + para('Die Bestimmung entfällt.')))
+    getDraftArticles.mockResolvedValue(DRAFT)
+    const out = await getExplanations('XXVIII', 5)
+    expect(out.paragraphs).toEqual([])
+    expect(out.unavailableReason).toContain('Was das Ministerium schreibt, steht im Dokument selbst.')
   })
 
   it('is not stored while the draft\'s Artikel are missing', async () => {

@@ -34,7 +34,7 @@ import { displayId, extraHeading, renumberedFrom, unitName } from '#shared/utils
 import { droppedLawsNote, mergedLawsNote, outsideDraftNote } from '~/utils/lawPackage'
 import { lawDiffCredits, reasoningDocFor } from '~/utils/lawDiffCredits'
 import { lawUnitHaystack, lawUnitIndex, type ComparisonUnit } from '~/utils/comparisonUnits'
-import { reasoningComparisonNote, reasoningGapNote } from '~/utils/reasoningNotes'
+import { REASONING_NOT_COMPARED_DE, reasoningComparisonNote, reasoningGapNote } from '~/utils/reasoningNotes'
 import {
   LEGACY_PARLIAMENT_ANCHOR,
   OBJECTION_STEPS_NOTE_DE,
@@ -752,7 +752,7 @@ const objectionNote = computed(() => (props.changedAfterObjection ? OBJECTION_ST
                            sentence says why, then the texts under their own
                            headings — no „geändert", no „unverändert". -->
                       <div v-if="!b.reasoning.comparable" class="pb-2 pl-6">
-                        <p class="mb-2 text-xs text-ink-muted">Entwurf und Regierungsvorlage fassen die Begründung zu dieser Änderung verschieden zusammen; verglichen wird sie deshalb nicht.</p>
+                        <p class="mb-2 text-xs text-ink-muted">{{ REASONING_NOT_COMPARED_DE }}</p>
                         <SideBySide :from-label="fromLabel" :to-label="toLabel">
                           <template v-if="b.reasoning.fromText" #from>
                             <p class="mb-1 text-xs text-ink-muted">{{ b.reasoning.fromHeading }}</p>

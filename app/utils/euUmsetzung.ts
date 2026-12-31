@@ -48,7 +48,7 @@ export interface EuUmsetzungRowView {
   drafts: EuUmsetzungCell
   /** What the country notified to the Commission. */
   measures: EuUmsetzungCell
-  /** The deadline in the lists' state box: grey on every row, a date and nothing else. */
+  /** The deadline in the lists' state box, with a later one of single provisions: grey on every row, dates and nothing else. */
   state: EntryState
   /** The stations of the directive's page (`entryPath.ts`), at the row's top left, above its title (`EntryPathLine`). */
   path: EntryPath
@@ -99,7 +99,8 @@ const DE = {
     none: 'keine',
     some: (n: number) => (n === 1 ? '1 Maßnahme' : `${n} Maßnahmen`),
   },
-  state: { label: 'Umsetzungsfrist', detail: (d: string) => `bis ${d}` },
+  /** `later`: a further deadline after the general one (`deadlineOf`), without which „Abgelaufen" would hide one that still runs (2023/2668). */
+  state: { label: 'Umsetzungsfrist', detail: (d: string, later?: string) => (later ? `bis ${d}, einzelne Bestimmungen bis ${later}` : `bis ${d}`) },
   /** While the list is read: in the rows' place (`ListBoxState`). */
   loading: 'Richtlinien werden geladen …',
   /** After „Gerade nicht abrufbar“ (`GapNote` in `EuUmsetzungList`), so a fragment. */
@@ -125,6 +126,7 @@ function rowOf(r: EuUmsetzungRow): EuUmsetzungRowView {
   const subject = euActSubject(r.title)
   const word = (said: string, value: string): EuUmsetzungCell => wordCell(value, `${said}: ${value}`)
   const n = r.drafts ? r.drafts.bund + r.drafts.laender : 0
+  const later = r.otherDates.filter((d) => d > r.deadline).at(-1)
   const whose = r.drafts && n ? DE.drafts.whose(r.drafts.bund, r.drafts.laender) : null
   const drafts: EuUmsetzungCell = r.drafts === null
     ? word(DE.drafts.said, DE.drafts.unknown)
@@ -143,7 +145,7 @@ function rowOf(r: EuUmsetzungRow): EuUmsetzungRowView {
     subject,
     drafts,
     measures,
-    state: { label: DE.state.label, detail: DE.state.detail(formatDateDe(r.deadline)), tone: 'inactive', actionable: false },
+    state: { label: DE.state.label, detail: DE.state.detail(formatDateDe(r.deadline), later && formatDateDe(later)), tone: 'inactive', actionable: false },
     path: pathOfEuAct({ kind: 'richtlinie', title: r.title, commission }),
     deadline: r.deadline,
     commission,

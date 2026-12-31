@@ -107,6 +107,9 @@ describe('euUmsetzungView', () => {
       { label: 'Umsetzungsfrist', detail: 'bis 01.01.2028', tone: 'inactive', actionable: false },
       { label: 'Umsetzungsfrist', detail: 'bis 07.05.2026', tone: 'inactive', actionable: false },
     ])
+    // A later deadline of single provisions stands beside a general one that has passed (2023/2668); an earlier one does not.
+    const further = euUmsetzungView(response([row({ deadline: '2025-12-21', otherDates: ['2025-06-01', '2029-12-21'] })]), TODAY)
+    expect(further.tabs!.abgelaufen[0]!.state.detail).toBe('bis 21.12.2025, einzelne Bestimmungen bis 21.12.2029')
     for (const s of all.flatMap((r) => [r.drafts.said, r.measures.said, r.drafts.value, r.measures.value, r.state.label, r.state.detail ?? ''])) {
       expect(s).not.toMatch(/überfällig|verspätet|säumig|nicht umgesetzt|\bumgesetzt\b|offen|Tage|Monate|^0$/i)
     }

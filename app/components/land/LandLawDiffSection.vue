@@ -16,7 +16,7 @@ import { noBadgeCounts } from '#shared/utils/annexRowGroups'
 import { IN_FORCE_MARK, moveTargets, reachesGroups, renumberedNote, withheldGroups, withheldMatches, type Reach } from '~/utils/landWithheld'
 import { annexDroppedPagesNote } from '~/utils/annexNotes'
 import { landLawPartsUncomparedNote } from '~/utils/landLaw'
-import { landReasoningGapNote, reasoningGapNote } from '~/utils/reasoningNotes'
+import { landReasoningGapNote, REASONING_NOT_COMPARED_DE, reasoningGapNote } from '~/utils/reasoningNotes'
 import { comparisonLaws, landReasonsAt, unplacedLandReasons } from '~/utils/landReasons'
 import { unitList } from '~/utils/lesefassung'
 import { landAddedTextDe, landDroppedTextDe, landReplacedArticleDe, type LandFurtherLaw } from '~/utils/landDraftFacts'
@@ -618,7 +618,7 @@ const hasUnits = computed(() => units.value.length > 0)
                     <!-- The word diff's ceiling is a gap of the monitor's, said as the
                          comparison above says it (`DiffBody`, 19.11.2026). -->
                     <GapNote v-if="b.reasoning.comparable" class="mb-2 text-xs text-ink-secondary" :text="NO_WORD_DIFF_DE" />
-                    <p v-else class="mb-2 text-xs text-ink-muted">Entwurf und Regierungsvorlage fassen die Begründung zu dieser Änderung verschieden zusammen; verglichen wird sie deshalb nicht.</p>
+                    <p v-else class="mb-2 text-xs text-ink-muted">{{ REASONING_NOT_COMPARED_DE }}</p>
                     <SideBySide :from-label="FROM_LABEL" :to-label="TO_LABEL">
                       <template v-if="b.reasoning.fromText" #from>
                         <p class="hyphens-auto text-ink">{{ b.reasoning.fromText }}</p>

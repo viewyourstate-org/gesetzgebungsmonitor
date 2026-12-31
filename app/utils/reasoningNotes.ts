@@ -39,6 +39,15 @@ export function reasoningGapNote(gap: ReasoningGap | null | undefined): string |
 }
 
 /**
+ * Over two Begründungen shown side by side and not compared
+ * (`comparable: false`): the documents group the §§ or Ziffern of a passage
+ * differently, or one prints a passage at another § than the other (43/ME
+ * XXVIII § 37). „Ordnen … verschieden zu" says both; „fassen … verschieden
+ * zusammen", until 31.12.2026, said the first alone.
+ */
+export const REASONING_NOT_COMPARED_DE = 'Entwurf und Regierungsvorlage ordnen die Begründung zu dieser Änderung verschieden zu; verglichen wird sie deshalb nicht.'
+
+/**
  * The sentence above the comparison when a side's Erläuterungen could not
  * be read (14.11.2026; a row of the Vorlage's frame until 17.11.2026) —
  * before it, silence read like a comparison that had nothing to say. Parliament's record proves only

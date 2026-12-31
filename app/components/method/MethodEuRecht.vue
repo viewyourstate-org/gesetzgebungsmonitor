@@ -53,8 +53,8 @@
         EUR-Lex ist die Rechtsdatenbank der Europäischen Union. Für manche
         Richtlinien nennt es mehrere Daten. Als Umsetzungsfrist steht die
         allgemeine Frist, im Zweifel die späteste. Fristen für einzelne
-        Bestimmungen stehen in der Fußnote, ebenso der Tag, ab dem die neuen
-        Regeln anzuwenden sind: Er ist keine Umsetzungsfrist.
+        Bestimmungen nennt die Seite der Richtlinie eigens, ebenso den Tag, ab
+        dem die neuen Regeln anzuwenden sind: Er ist keine Umsetzungsfrist.
         Setzt ein Entwurf mehrere Rechtsakte um, steht neben jeder Frist die
         Nummer ihrer Richtlinie. Verordnungen gelten unmittelbar und haben
         keine Umsetzungsfrist. Woher die Daten stammen und unter welchen

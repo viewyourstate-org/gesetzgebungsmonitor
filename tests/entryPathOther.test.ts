@@ -271,7 +271,7 @@ describe('an EU act', () => {
   it('comes with the rows of the map and of the open deadlines', () => {
     const act = { ...actHead('richtlinie', TITLE['parlament-rat']), counts: { bund: 1, laender: 0 }, lands: [] }
     expect(euActsRows({ acts: [act] })[0]!.path).toEqual(pathOfEuAct(act))
-    const row = { celex: act.celex, form: 'delegierte-richtlinie', label: act.label, title: TITLE.kommission, path: act.path, deadline: '2027-01-01', otherDeadlines: [], drafts: 0 }
+    const row = { celex: act.celex, form: 'delegierte-richtlinie', label: act.label, title: TITLE.kommission, path: act.path, deadline: '2027-01-01', otherDates: [], applicationDates: [], drafts: null, measures: null }
     const view = euUmsetzungView({ rows: [row], window: { from: '2024-10-24', to: null }, gp: 'XXVIII', builtAt: null } as unknown as Parameters<typeof euUmsetzungView>[0], TODAY)
     const rows = view.tabs ? [...view.tabs.laufend, ...view.tabs.abgelaufen] : []
     expect(rows.map((r) => drawn(r.path))).toEqual(['X-*'])

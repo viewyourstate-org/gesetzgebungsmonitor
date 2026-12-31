@@ -18,8 +18,9 @@
       <dd>
         Der Monitor sucht sie im Landesgesetzblatt des
         Rechtsinformationssystems: über den Titel, in Salzburg entschieden
-        über den Text der Regierungsvorlage, im Burgenland und in der
-        Steiermark auch über den Beschluss des Landtags<template v-if="!LAND_DRAFTS_CLOSED.includes('ktn')">, in Kärnten über das Datum des
+        über den Text der Regierungsvorlage, im Burgenland auch über den
+        Beschluss des Landtags, in der Steiermark über diesen und über den
+        Titel der Regierungsvorlage<template v-if="!LAND_DRAFTS_CLOSED.includes('ktn')">, in Kärnten über das Datum des
           Landtagsbeschlusses</template>. Einen Teil der Salzburger Entwürfe von vor
         {{ LGBL_AUTHENTIC_FROM.sbg.slice(0, 4) }} hat er mit allen Landesgesetzblättern aus den Jahren
         um den Entwurf verglichen. Ist die Zuordnung unsere, sagt die Seite das.

@@ -189,15 +189,17 @@ async function read(
     // is there and stands at its § (30.12.2026): until then a draft whose
     // Erläuterungen are a Besonderer Teil and nothing else (90C297D5), or
     // head their parts „Allgemeines" and „Zu den einzelnen Bestimmungen"
-    // (FE49FAAD), showed no reasoning anywhere.
+    // (FE49FAAD), showed no reasoning anywhere. Where they stand at the §§ the
+    // sentence says so (`paragraphsAtAnnex`).
+    const atAnnex = paragraphs.length > 0 && (await annexOf())
+    const rest = atAnnex
+      ? 'Die Begründungen zu den einzelnen Paragraphen stehen unter „Was ändert der Entwurf?“, alles Weitere im Dokument selbst.'
+      : 'Was das Ministerium schreibt, steht im Dokument selbst.'
     return {
       value: {
-        ...empty(
-          gapDe('unreadable', 'Die Erläuterungen dieses Entwurfs heben keinen Allgemeinen Teil hervor. Was das Ministerium schreibt, steht im Dokument selbst.'),
-          documentLink(formats),
-        ),
+        ...empty(gapDe('unreadable', `Die Erläuterungen dieses Entwurfs heben keinen Allgemeinen Teil hervor. ${rest}`), documentLink(formats)),
         paragraphs,
-        paragraphsAtAnnex: paragraphs.length > 0 && (await annexOf()),
+        paragraphsAtAnnex: atAnnex,
         enactedLaws,
       },
       complete: articles !== null,
