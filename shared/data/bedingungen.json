@@ -632,10 +632,10 @@
   "readOn": "2026-12-30",
   "total": 248,
   "consulted": 119,
-  "none": 73,
+  "none": 70,
   "committee": 8,
   "exempt": 7,
-  "unknown": 41
+  "unknown": 44
  },
  "sinceCut": {
   "since": "2025-03-03",

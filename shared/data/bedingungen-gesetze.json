@@ -2,12 +2,12 @@
  "gp": "XXVIII",
  "readOn": "2026-12-30",
  "parliamentTime": {
-  "laws": 73,
+  "laws": 70,
   "weeks": [
    4,
    7,
    4,
-   39,
+   36,
    4,
    2,
    3,
@@ -34,17 +34,6 @@
     "route": "antrag",
     "citation": "3/A",
     "inr": 3,
-    "arrivedOn": "2024-10-24",
-    "decidedOn": "2024-11-20",
-    "decidedFrom": "ris",
-    "days": 27
-   },
-   {
-    "nummer": "BGBl. I Nr. 151/2024",
-    "title": "FM-GwG-Anpassungsgesetz",
-    "route": "antrag",
-    "citation": "1/A",
-    "inr": 1,
     "arrivedOn": "2024-10-24",
     "decidedOn": "2024-11-20",
     "decidedFrom": "ris",
@@ -82,28 +71,6 @@
     "decidedOn": "2024-12-11",
     "decidedFrom": "ris",
     "days": 21
-   },
-   {
-    "nummer": "BGBl. I Nr. 159/2024",
-    "title": "Änderung des Bundeshaushaltsgesetzes 2013",
-    "route": "rv",
-    "citation": "10 d.B.",
-    "inr": 10,
-    "arrivedOn": "2024-11-20",
-    "decidedOn": "2024-12-11",
-    "decidedFrom": "ris",
-    "days": 21
-   },
-   {
-    "nummer": "BGBl. I Nr. 5/2025",
-    "title": "FATF-Prüfungsanpassungsgesetz 2024",
-    "route": "antrag",
-    "citation": "2/A",
-    "inr": 2,
-    "arrivedOn": "2024-10-24",
-    "decidedOn": "2024-11-20",
-    "decidedFrom": "ris",
-    "days": 27
    },
    {
     "nummer": "BGBl. I Nr. 10/2025",
@@ -990,7 +957,8 @@
       "route": "antrag",
       "citation": "1/A",
       "inr": 1,
-      "kind": "none"
+      "kind": "unknown",
+      "reason": "preceding-draft"
      },
      {
       "nummer": "BGBl. I Nr. 157/2024",
@@ -999,7 +967,7 @@
       "citation": "15/A",
       "inr": 15,
       "kind": "unknown",
-      "reason": "mentions"
+      "reason": "preceding-draft"
      },
      {
       "nummer": "BGBl. I Nr. 158/2024",
@@ -1015,7 +983,8 @@
       "route": "antrag",
       "citation": "2/A",
       "inr": 2,
-      "kind": "none"
+      "kind": "unknown",
+      "reason": "preceding-draft"
      }
     ]
    },
@@ -1178,7 +1147,7 @@
       "citation": "416/A",
       "inr": 416,
       "kind": "unknown",
-      "reason": "preceding-draft"
+      "reason": "partial-text"
      },
      {
       "nummer": "BGBl. I Nr. 67/2025",

@@ -206,7 +206,7 @@ describe('bedingungen record, GP XXVIII counted 30.12.2026', () => {
 
   it('counts the laws with and without a Begutachtung', () => {
     const l = r.laws
-    expect([l.total, l.consulted, l.none, l.committee, l.exempt, l.unknown]).toEqual([248, 119, 73, 8, 7, 41])
+    expect([l.total, l.consulted, l.none, l.committee, l.exempt, l.unknown]).toEqual([248, 119, 70, 8, 7, 44])
     expect(l.consulted + l.none + l.committee + l.exempt + l.unknown).toBe(l.total)
   })
 
@@ -428,8 +428,8 @@ describe('bedingungen page sentences', () => {
       ['mit Begutachtung', '48\u00a0%', '119', 119, 248],
       ['Ausschussbegutachtung', '3\u00a0%', '8', 8, 248],
       ['Budgetverfahren', '3\u00a0%', '7', 7, 248],
-      ['ohne Begutachtung', '29\u00a0%', '73', 73, 248],
-      ['nicht feststellbar', '17\u00a0%', '41', 41, 248],
+      ['ohne Begutachtung', '28\u00a0%', '70', 70, 248],
+      ['nicht feststellbar', '18\u00a0%', '44', 44, 248],
     ])
     expect(sum(lawRouteMeters().map((x) => x.part))).toBe(r.laws.total)
     expect(Object.keys(LAW_ROUTE_DE)).toHaveLength(5)
@@ -783,7 +783,7 @@ describe('the laws one by one, GP XXVIII', () => {
     expect(t.rows.length + t.unread.length).toBe(r.laws.none)
     expect(new Set([...t.rows, ...t.unread].map((x) => x.nummer)).size).toBe(r.laws.none)
     expect({ rows: t.rows.length, unread: t.unread.length, weeks: t.weeks, medianDays: t.medianDays, minDays: t.minDays, maxDays: t.maxDays })
-      .toEqual({ rows: 73, unread: 0, weeks: [4, 7, 4, 39, 4, 2, 3, 0, 2, 1, 3, 1, 0, 2, 0, 0, 0, 0, 1], medianDays: 23, minDays: 2, maxDays: 127 })
+      .toEqual({ rows: 70, unread: 0, weeks: [4, 7, 4, 36, 4, 2, 3, 0, 2, 1, 3, 1, 0, 2, 0, 0, 0, 0, 1], medianDays: 23, minDays: 2, maxDays: 127 })
     // RIS's day stands for both sources: where both name one, they agree on every law of the period.
     expect(t.decision).toEqual({ both: 246, same: 246 })
   })
@@ -934,13 +934,13 @@ describe('the sentences of the laws one by one', () => {
 
   it('names the time figure\'s whole and draws it as week columns, one per week and none open', () => {
     expect(PARLIAMENT_TIME_DE.heading).toBe('Wie viel Zeit blieb im Parlament?')
-    expect(parliamentTimeWholeDe()).toBe('73 Gesetze ohne Begutachtung der XXVIII. Gesetzgebungsperiode')
+    expect(parliamentTimeWholeDe()).toBe('70 Gesetze ohne Begutachtung der XXVIII. Gesetzgebungsperiode')
     const c = parliamentTimeChart()
     expect(c.columns.map((x) => [x.label, x.count])).toEqual([
       ['unter 1 Woche', '4'],
       ['1 bis unter 2 Wochen', '7'],
       ['2 bis unter 3 Wochen', '4'],
-      ['3 bis unter 4 Wochen', '39'],
+      ['3 bis unter 4 Wochen', '36'],
       ['4 bis unter 5 Wochen', '4'],
       ['5 bis unter 6 Wochen', '2'],
       ['6 bis unter 7 Wochen', '3'],
@@ -957,7 +957,7 @@ describe('the sentences of the laws one by one', () => {
       ['17 bis unter 18 Wochen', '0'],
       ['18 bis unter 19 Wochen', '1'],
     ])
-    expect(c.columns.map((x) => x.figure)).toContain('53\u00a0%')
+    expect(c.columns.map((x) => x.figure)).toContain('52\u00a0%')
     expect(c.edges).toEqual(Array.from({ length: 20 }, (_, i) => String(i)))
     expect(c.median.text).toBe('Median 3,3 Wochen (23 Tage)')
     expect(c.median.at).toBeCloseTo((100 * 23) / (7 * 19))
@@ -971,7 +971,7 @@ describe('the sentences of the laws one by one', () => {
     expect(parliamentDecisionComparedDe()).toBe('Beide nennen ihn bei 246 der 248 Bundesgesetze der Periode, bei allen denselben Tag.')
     // The time starts at a committee's report for its own motion, and the reading says so.
     expect(PARLIAMENT_TIME_DE.reading).toContain('vom Einlangen der Regierungsvorlage oder des Antrags im Parlament, beim Antrag eines Ausschusses von seinem Bericht, bis zum Beschluss im Nationalrat.')
-    expect(lawsInDetailDe(73)).toBe('Die 73 Gesetze im Einzelnen')
+    expect(lawsInDetailDe(70)).toBe('Die 70 Gesetze im Einzelnen')
     expect(lawsInDetailDe(1)).toBe('Das Gesetz im Einzelnen')
   })
 
@@ -989,9 +989,9 @@ describe('the sentences of the laws one by one', () => {
     x.parliamentTime.unread.push({ ...c!, reason: 'no-decision', arrivedOn: c!.arrivedOn, ris: null, parlament: null }, { ...d!, reason: 'no-decision', arrivedOn: d!.arrivedOn, ris: null, parlament: null })
     // A record that names no day proves no absence at the source: „Nicht lesbar", never „Nicht veröffentlicht".
     expect(parliamentTimeGapsDe(x)).toEqual([
-      'Nicht lesbar: Für 1 der 73 Gesetze nennen RIS und Parlament verschiedene Tage für den Beschluss im Nationalrat; es ist nicht gezählt.',
-      'Nicht lesbar: Für 1 der 73 Gesetze fand der Monitor keinen Tag des Einlangens im Parlament; es ist nicht gezählt.',
-      'Nicht lesbar: Für 2 der 73 Gesetze fand der Monitor weder im RIS noch beim Parlament den Tag des Beschlusses im Nationalrat; sie sind nicht gezählt.',
+      'Nicht lesbar: Für 1 der 70 Gesetze nennen RIS und Parlament verschiedene Tage für den Beschluss im Nationalrat; es ist nicht gezählt.',
+      'Nicht lesbar: Für 1 der 70 Gesetze fand der Monitor keinen Tag des Einlangens im Parlament; es ist nicht gezählt.',
+      'Nicht lesbar: Für 2 der 70 Gesetze fand der Monitor weder im RIS noch beim Parlament den Tag des Beschlusses im Nationalrat; sie sind nicht gezählt.',
     ])
   })
 
@@ -1009,7 +1009,7 @@ describe('the sentences of the laws one by one', () => {
     const x = clone()
     x.parliamentTime.rows[0]!.decidedFrom = 'parlament'
     x.parliamentTime.rows[1]!.decidedFrom = 'parlament'
-    expect(parliamentDecisionFallbackDe(x)).toBe('Das ist bei 2 der 73 gezählten Gesetze so.')
+    expect(parliamentDecisionFallbackDe(x)).toBe('Das ist bei 2 der 70 gezählten Gesetze so.')
   })
 
   it('shows the row of a committee\'s motions only where there are any', () => {
@@ -1079,7 +1079,7 @@ describe('the sentences of the laws one by one', () => {
 
   /* 06.12.2026: the columns are percentages of the laws with a length, and the caption named every law. */
   it('names in the time chart\'s caption the laws its columns count, where some have no length', () => {
-    expect(parliamentTimeWholeDe()).toBe('73 Gesetze ohne Begutachtung der XXVIII. Gesetzgebungsperiode')
+    expect(parliamentTimeWholeDe()).toBe('70 Gesetze ohne Begutachtung der XXVIII. Gesetzgebungsperiode')
     const x = clone()
     const [a, b] = x.parliamentTime.rows
     x.parliamentTime.rows = x.parliamentTime.rows.slice(2)
@@ -1087,7 +1087,7 @@ describe('the sentences of the laws one by one', () => {
       { ...a!, reason: 'dates-differ', arrivedOn: a!.arrivedOn, ris: '2024-11-20', parlament: '2024-11-21' },
       { ...b!, reason: 'no-decision', arrivedOn: b!.arrivedOn, ris: null, parlament: null },
     ]
-    expect(parliamentTimeWholeDe(x)).toBe('71 der 73 Gesetze ohne Begutachtung der XXVIII. Gesetzgebungsperiode')
+    expect(parliamentTimeWholeDe(x)).toBe('68 der 70 Gesetze ohne Begutachtung der XXVIII. Gesetzgebungsperiode')
   })
 
   it('orders laws of the same length by their Kundmachung, one whose number cannot be read last', () => {
