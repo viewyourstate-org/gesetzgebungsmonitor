@@ -761,6 +761,19 @@ describe('an instruction shows every line it quotes (30.12.2026)', () => {
     const moved = diffLawPackage(novelle(...behind(4, 'dem 3. Abschnitt des II. Hauptst&uuml;cks')), novelle(...behind(3, 'dem Eintrag zu &sect; 35'))).units
     expect(moved.map((u) => [u.change, u.fromId, u.id])).toEqual([['changed', 'Z4', 'Z3']])
   })
+
+  it('nor a short entry, whose colon and § are half of what the two lines announce', () => {
+    // 103/ME XXVIII, BMSVG: the committee added § 27c to the entry for § 27b, and a line for § 29a.
+    const behind = (z: string, lead: string, ...entries: [string, string][]) => [novao(`${z}. Im Inhaltsverzeichnis ${lead} eingef&uuml;gt:`), toc(...entries)]
+    const units = diffLawPackage(
+      novelle(...behind('4', 'wird nach dem Eintrag zu &sect; 27a folgender Eintrag', ['"&sect; 27b.', 'Kontenzusammenf&uuml;hrung"'])),
+      novelle(
+        ...behind('4', 'werden nach dem Eintrag zu &sect; 27a folgende Eintr&auml;ge', ['"&sect; 27b.', 'Kontenzusammenf&uuml;hrung'], ['&sect; 27c.', 'H&auml;rtefallauszahlung"']),
+        ...behind('4b', 'wird nach dem Eintrag zu &sect; 29 folgender Eintrag', ['"&sect; 29a.', 'Beratungsausschuss"']),
+      ),
+    ).units
+    expect(units.map((u) => [u.change, u.fromId, u.id])).toEqual([['changed', 'Z4', 'Z4'], ['inserted', null, 'Z4b']])
+  })
 })
 
 describe('a list of replacements is one instruction in both sources (96/ME XXVII, 30.12.2026)', () => {

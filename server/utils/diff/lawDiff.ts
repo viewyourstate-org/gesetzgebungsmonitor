@@ -513,14 +513,16 @@ function bareInOtherParagraphs(a: LawUnit, b: LawUnit): boolean {
  * von Aufenthaltstiteln" are alike by their template (74/ME XXVIII, AsylG),
  * and the page showed the one as the other, reworded. What they announce tells
  * them apart: „nach dem 3. Abschnitt …" and „nach dem Eintrag zu § 35" with one
- * and the same new entry are one instruction (114/ME XXVII).
+ * and the same new entry are one instruction (114/ME XXVII). Told by its words
+ * alone: the colon and „§" made „§ 27b. Kontenzusammenführung" half of
+ * „§ 29a. Beratungsausschuss" (103/ME XXVIII, BMSVG).
  */
 function namesOtherEntries(a: LawUnit, b: LawUnit): boolean {
   const [placeA, placeB] = [a, b].map((u) => isAboutContents(u.text) ? exactPlaceOf(u.text) : null)
   // „Das Inhaltsverzeichnis wird wie folgt geändert:" names its entries further on.
   if (!placeA?.includes(' ') || !placeB?.includes(' ') || placeA === placeB) return false
-  const [x, y] = [a, b].map((u) => compareWords(u.text.slice(instructionLine(u.text).length)))
-  if (wordless(x!) || wordless(y!)) return wordless(x!) !== wordless(y!)
+  const [x, y] = [a, b].map((u) => compareWords(u.text.slice(instructionLine(u.text).length)).filter(isWord))
+  if (!x!.length || !y!.length) return x!.length !== y!.length
   return tokenSimilarity(x!, y!, 0.5) < 0.5
 }
 
@@ -535,8 +537,9 @@ function namesOtherEntries(a: LawUnit, b: LawUnit): boolean {
  * such a unit; it pairs by its heading or its id, or not at all.
  */
 function wordless(words: readonly string[]): boolean {
-  return !words.some((w) => /\p{L}{2,}/u.test(w) && !CONNECTIVES.has(w.toLowerCase()))
+  return !words.some(isWord)
 }
+const isWord = (w: string): boolean => /\p{L}{2,}/u.test(w) && !CONNECTIVES.has(w.toLowerCase())
 /** The words an elision joins its designations with: „(1) bis (4) …". */
 const CONNECTIVES = new Set(['bis', 'und'])
 
