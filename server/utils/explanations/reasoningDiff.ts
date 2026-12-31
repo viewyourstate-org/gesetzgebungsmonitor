@@ -91,7 +91,7 @@ import { diffUnitKey } from '../../../shared/utils/diffKey'
 import { isArticleId } from '../../../shared/utils/changeShare'
 import { displayId, isParagraphUnit } from '../../../shared/utils/unitName'
 import { asChanges, changesOf } from '../diff/lawDiff'
-import { diffTokens, isEditorialChange, renumberingOf, sameWording } from '../diff/wordDiff'
+import { compareWords, diffTokens, isEditorialChange, renumberingOf, sameWording, tokenSimilarity } from '../diff/wordDiff'
 import { addressedParagraph, addressedParagraphOf, instructionParagraphs } from '../lawtext/instructionAddress'
 import type { HtmlExplanations, HtmlPassage } from './explanationsHtml'
 import { ADDRESS_WORD_RE, headingAddress, leadingAddress } from './risExplanations'
@@ -163,11 +163,14 @@ interface Readings {
   addressed: (unit: LawDiffUnit) => string | null
   /** `unitParagraphIds`. */
   paragraphIds: (unit: LawDiffUnit, side: Side) => ReadonlySet<string>
+  /** A passage's words, as the word diff compares them (`compareWords`). */
+  words: (passage: HtmlPassage) => readonly string[]
 }
 
 function readings(): Readings {
   const addressed = new Map<LawDiffUnit, string | null>()
   const ids: Record<Side, Map<LawDiffUnit, ReadonlySet<string>>> = { before: new Map(), after: new Map() }
+  const words = new Map<HtmlPassage, readonly string[]>()
   return {
     addressed: (unit) => {
       const known = addressed.get(unit)
@@ -179,6 +182,11 @@ function readings(): Readings {
     paragraphIds: (unit, side) => {
       let known = ids[side].get(unit)
       if (!known) ids[side].set(unit, (known = unitParagraphIds(unit, side)))
+      return known
+    },
+    words: (passage) => {
+      let known = words.get(passage)
+      if (!known) words.set(passage, (known = compareWords(passage.text.join(' '))))
       return known
     },
   }
@@ -2068,7 +2076,7 @@ function joinOwnParagraph(f: Filling, units: readonly LawDiffUnit[], candidates:
     const b = rv.found.get(diffUnitKey(unit)) ?? []
     if (!a.length || !b.length) continue
     const pair = `${sorted(a).join('+')}|${sorted(b).join('+')}`
-    const moved = a.length > b.length ? standsElsewhere(before, a, after, b) : b.length > a.length && standsElsewhere(after, b, before, a)
+    const moved = a.length > b.length ? standsElsewhere(before, a, after, b, read) : b.length > a.length && standsElsewhere(after, b, before, a, read)
     if (moved || !sameScope(cover(me, a), cover(rv, b))) {
       fill(f, unit, `PN ${pair}`, () => ({
         basis: 'paragraph',
@@ -2091,12 +2099,11 @@ const SAME_PASSAGE_AT = 0.9
  * those the § finds there. Asked only where the two sides find a different
  * number of passages.
  */
-function standsElsewhere(doc: HtmlExplanations, passages: readonly number[], other: HtmlExplanations, found: readonly number[]): boolean {
+function standsElsewhere(doc: HtmlExplanations, passages: readonly number[], other: HtmlExplanations, found: readonly number[], read: Readings): boolean {
   const here = new Set(found.flatMap((i) => ownedPassages(other, i)))
-  const text = (d: HtmlExplanations, i: number) => d.special[i]!.text.join(' ')
-  const alike = (a: string, b: string) => Math.min(a.length, b.length) >= SAME_PASSAGE_AT * Math.max(a.length, b.length) && diffTokens(a, b).similarity >= SAME_PASSAGE_AT
+  const alike = (a: readonly string[], b: readonly string[]) => tokenSimilarity(a, b, SAME_PASSAGE_AT) >= SAME_PASSAGE_AT
   return passages.some((i) => {
-    const own = text(doc, i)
-    return own.length > 0 && !found.some((j) => alike(own, text(other, j))) && other.special.some((_, j) => !here.has(j) && alike(own, text(other, j)))
+    const own = read.words(doc.special[i]!)
+    return own.length > 0 && !found.some((j) => alike(own, read.words(other.special[j]!))) && other.special.some((p, j) => !here.has(j) && alike(own, read.words(p)))
   })
 }
