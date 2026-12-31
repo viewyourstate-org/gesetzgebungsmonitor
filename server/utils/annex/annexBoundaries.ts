@@ -125,8 +125,8 @@ const TITLE_AGREE = 0.34
 
 /** „… (Zahlungsdienstegesetz 2018 – ZaDiG 2018)": the Kurztitel a Langtitel closes with, its abbreviation left out. */
 const KURZTITEL_RE = /\(([^()]*?)(?:\s+[–-]\s+[^()]*)?\)\s*$/
-/** „Änderung des Bundesgesetzes über …": the Langtitel a Kurztitel may stand behind. A law in brackets behind anything else is a reference. */
-const LANGTITEL_RE = /\b(?:Bundes(?:verfassungs)?gesetz(?:es)?|Verordnung)\b.*\s(?:über|betreffend|zur)\s/
+/** „Änderung des Bundesgesetzes über …", „Bundesgesetz, mit dem Neuregelungen … erlassen werden": the Langtitel a Kurztitel may stand behind. A law in brackets behind anything else is a reference. */
+const LANGTITEL_RE = /\b(?:Bundes(?:verfassungs)?gesetz(?:es)?|Verordnung)\b.*\s(?:über|betreffend|zur|mit\s+de[mr])\s/
 /** „Änderung des E-Control-Gesetzes": the heading closes with a law's name, not with what a provision is about („Änderung der Gebührenanteile"). */
 const NAMES_LAW_RE = /(?:gesetz(?:buch)?(?:es)?|ordnung|statuts?)(?:\s+\d{4})?$/i
 

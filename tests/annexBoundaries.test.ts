@@ -126,6 +126,13 @@ describe('resolveBoundaries', () => {
     expect(open('Änderung des Energie-Control-Gesetzes', 'Änderung des E-Control-Gesetzes').accepted.size).toBe(3)
   })
 
+  // RIS BEGUT_COO_2026_100_2_1336851, the Kleine Ökostromnovelle: its annex heads the draft's Artikel 4 so, as its Artikel 1.
+  it('reads the Kurztitel of a Langtitel that enacts, „mit dem … erlassen werden"', () => {
+    const two = draft({ n: '1', title: 'Änderung des Ökostromgesetzes 2012' }, { n: '4', title: 'Änderung des Gaswirtschaftsgesetzes 2011' })
+    const { accepted } = resolveBoundaries(cands('Artikel 1 Bundesgesetz, mit dem Neuregelungen auf dem Gebiet der Erdgaswirtschaft erlassen werden (Gaswirtschaftsgesetz 2011 - GWG 2011)'), two)
+    expect([...accepted.values()].map((a) => a.numeral)).toEqual(['4'])
+  })
+
   it('reads no Kurztitel in a bracket that closes no Langtitel', () => {
     const three = draft({ n: '1', title: 'Änderung des Zahlungsdienstegesetzes 2018' }, { n: '2', title: 'Änderung des E-Geldgesetzes 2010' }, { n: '3', title: 'Änderung des Verbraucherzahlungskontogesetzes' })
     const { accepted } = resolveBoundaries(cands(
