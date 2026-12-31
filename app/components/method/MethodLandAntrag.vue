@@ -4,7 +4,7 @@
   in the caller's `prose-flow`, the term the answer itself
   (docs/decisions/ui.md, „A method text is the credit line in full
   sentences"). The entry on the tie only where the monitor made it
-  (`LandAntragJoin.by` 'route' or 'key'); where the register names the
+  (`LandAntragJoin.by` 'route', 'key' or 'title'); where the register names the
   Landesgesetzblatt itself it is the register's, and no entry claims it.
 -->
 <script setup lang="ts">
@@ -41,6 +41,15 @@ defineProps<{
         des Ausschusses, den auch das Register bei diesem Antrag nennt; über
         ihn verbindet der Monitor beide. Wo zwei Anträge denselben Bericht
         nennen, ordnet er keinen zu.
+      </dd>
+    </div>
+    <div v-else-if="by === 'title'">
+      <dt>Das Landesgesetzblatt hat der Monitor zugeordnet</dt>
+      <dd>
+        Eine Nummer, die das Rechtsinformationssystem und das Register beide
+        nennen, gibt es hier nicht. Der Monitor verbindet die beiden, weil der
+        ganze Titel und der Tag des Beschlusses übereinstimmen und auf kein
+        zweites Landesgesetz und keinen zweiten Antrag zutreffen.
       </dd>
     </div>
   </dl>

@@ -238,7 +238,7 @@ describe('Burgenland\'s Landtag motions (19.12.2026)', () => {
       // A Regierungsvorlage in the register (2100-0350), an Antrag in RIS: no motion's report.
       ['14/2026', '0490', '0533', null],
       ['2/2026', '0408', '0422', '2100-0307'],
-      // The item names „ab 0465": RIS's number differs, and nothing is guessed.
+      // The item names „ab 0465": RIS's number differs. Tied below, by the whole title and the day.
       ['108/2025', '0430', '0473', null],
       ['97/2025', '0335', '0364', '2100-0271'],
       ['78/2025', '0334', '0363', '2100-0270'],
@@ -246,13 +246,16 @@ describe('Burgenland\'s Landtag motions (19.12.2026)', () => {
     ]
     const law = ([lgbl, ia, ab]: (typeof ris)[number], period = 'XXIII.'): JoinLaw => {
       const [number, year] = lgbl.split('/').map(Number) as [number, number]
-      return { year, number, route: { kind: 'antrag', number: ia, url: null, report: ab, period }, decidedAt: null, date: `${year}-01-01` }
+      return { year, number, route: { kind: 'antrag', number: ia, url: null, report: ab, period }, decidedAt: null, date: `${year}-01-01`, title: `Gesetz ${lgbl}` }
     }
     const joins = joinMotionsToLaws(bgldAntragReader, items.map((i) => i.antrag), ris.map((r) => law(r)), null)
     for (const r of ris) {
       const tied = Object.entries(joins).find(([, j]) => `${j.law.number}/${j.law.year}` === r[0])?.[0] ?? null
       expect(tied).toBe(r[3] === null ? null : r[3].replace(/\s+/g, '').toLowerCase())
     }
+    // 108/2025 as RIS titles and dates it (31.12.2026): no number in common, one motion and one law of that title and day.
+    const social: JoinLaw = { ...law(ris.find((r) => r[0] === '108/2025')!), decidedAt: '2025-12-11', title: 'Gesetz vom 11. Dezember 2025, mit dem das Burgenländische Sozialeinrichtungsgesetz 2023, das Burgenländische Sozialhilfegesetz 2024 und das Burgenländische Sozialunterstützungsgesetz geändert wird' }
+    expect(joinMotionsToLaws(bgldAntragReader, items.map((i) => i.antrag), [social], null)).toEqual({ '2100-0327': { law: { year: 2025, number: 108 }, draftId: null, by: 'title' } })
     // The same report number in another period ties nothing.
     expect(joinMotionsToLaws(bgldAntragReader, items.map((i) => i.antrag), [law(ris[0]!, 'XXII.')], null)).toEqual({})
   })

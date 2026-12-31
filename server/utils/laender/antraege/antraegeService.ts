@@ -221,7 +221,7 @@ async function joinLawsOf(land: LandCode): Promise<JoinLaw[] | null> {
   for (const e of index) {
     if (!isLawEntry(e)) continue
     const parts = lgblParts(e.nr)
-    if (parts) out.push({ ...parts, route: routeOf(land, e.meta), decidedAt: lawDecidedAt(e), date: e.datum })
+    if (parts) out.push({ ...parts, route: routeOf(land, e.meta), decidedAt: lawDecidedAt(e), date: e.datum, title: e.titel })
   }
   return out
 }

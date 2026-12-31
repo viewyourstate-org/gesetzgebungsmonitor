@@ -11,8 +11,8 @@ import type { LandAntraegeResponse, LandAntrag, LandCode } from './laender'
  * What became of a motion beyond the register's own words, by the
  * Landesgesetzblatt (`antraegeService.ts`): the law the route RIS names
  * ties it to (`LandAntragReader.idOfRoute`), else the law the register
- * names (`LandAntrag.lgbl`). Never by title. `draftId` where that law is
- * a draft's of the Land's register: the draft's row and page then stand
+ * names (`LandAntrag.lgbl`), else in Burgenland the whole title and the day
+ * of the Beschluss together. `draftId` where that law is a draft's of the Land's register: the draft's row and page then stand
  * for the motion.
  */
 export interface LandAntragJoin {
@@ -23,10 +23,11 @@ export interface LandAntragJoin {
    * the motion RIS's route of the law names (`idOfRoute`); `key`, a key
    * the route names that exactly one motion carries (Burgenland's
    * committee report, `routeKeys`); `register`, the Landesgesetzblatt the
-   * register itself names for the motion. The first two are the monitor's
-   * tie, the third the register's own.
+   * register itself names for the motion; `title`, the whole title and the
+   * day of the Beschluss, where no number ties the two (31.12.2026). The
+   * third is the register's own tie, the others the monitor's.
    */
-  by: 'route' | 'key' | 'register'
+  by: 'route' | 'key' | 'register' | 'title'
 }
 
 /** Payload of /api/laender/antraege. */

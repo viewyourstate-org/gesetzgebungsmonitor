@@ -129,6 +129,13 @@ export interface LandAntragReader {
    * service ties a law to the one motion that shares a key, never to two.
    */
   routeKeys?(route: LandLawRoute, law: { decidedAt: string; date: string }): string[]
+  /**
+   * Whether a motion no number ties may be tied by its whole title AND the
+   * day of its Beschluss (the maintainer's exception of 31.12.2026,
+   * `docs/decisions/parliament.md`): only where the register dates the
+   * Beschluss and its numbers were seen to fail (Burgenland).
+   */
+  tiesByTitleAndDay?: true
 }
 
 /** Whether two spans of days overlap, both ends inclusive, `to` null open-ended: the one boundary of the motions' reads. */

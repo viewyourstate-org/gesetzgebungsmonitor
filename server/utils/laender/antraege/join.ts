@@ -1,18 +1,20 @@
 /**
  * A Land's motions joined to the laws they became (19.12.2026): the one
  * place the join is made, on the server, where each reader's
- * `idOfRoute` runs. Never by title
- * (`docs/decisions/parliament.md`, „Never link a chain by short title").
+ * `idOfRoute` runs. Never by a short title, and by the whole one only as
+ * below (`docs/decisions/parliament.md`, „Never link a chain by short title").
  *
- * Three ties, in this order: the motion RIS's route of a law names
+ * Four ties, in this order: the motion RIS's route of a law names
  * (`LandLawRoute`, read through the reader's `idOfRoute` with the law's
  * dates, for numbers that restart each period); the one motion that
  * carries a key the route names (`routeKeys`, `LandAntragRead.joinKeys`:
  * Burgenland's committee report, 19.12.2026), never where two carry it;
- * and the Landesgesetzblatt the register names for the motion
- * (`LandAntrag.lgbl`). Each join says which tied it (`LandAntragJoin.by`:
- * `route`, `key`, `register`), so a page can say whether the register or
- * the monitor made the tie.
+ * the Landesgesetzblatt the register names for the motion
+ * (`LandAntrag.lgbl`); and, for a Land that allows it
+ * (`tiesByTitleAndDay`), the whole title together with the day of the
+ * Beschluss (`tieByTitleAndDay`). Each join says which tied it
+ * (`LandAntragJoin.by`: `route`, `key`, `register`, `title`), so a page can
+ * say whether the register or the monitor made the tie.
  * One law per motion, the first; a law the route ties to one motion is not
  * tied to a second by the register's number. Only a law RIS holds (`laws`):
  * a motion tied to a Landesgesetzblatt RIS does not list yet would lead
@@ -33,17 +35,23 @@ export interface JoinLaw {
   decidedAt: string | null
   /** The Kundmachung, ISO. */
   date: string
+  /** RIS's title, whole. */
+  title: string
 }
 
 const lawKey = (l: { year: number; number: number }) => `${l.number}/${l.year}`
+
+/** A title and the day of a Beschluss as one key: „Gesetz vom 11. Dezember 2025, mit dem …" is „Gesetz, mit dem …", and only letters and figures count. */
+const titleDayKey = (title: string, day: string) =>
+  `${day} ${title.toLowerCase().replace(/^((?:landes)?(?:verfassungs)?gesetz) vom \d{1,2}\. ?\p{L}+ \d{4}/u, '$1').replace(/[^\p{L}\d]+/gu, ' ').trim()}`
 
 /**
  * By motion id, the law each motion became and, where that law is a
  * draft's of the register (`draftOfLaw`, keyed „57/2026"), that draft.
  */
 export function joinMotionsToLaws(
-  reader: Pick<LandAntragReader, 'idOfRoute' | 'routeKeys'>,
-  motions: readonly Pick<LandAntragRead, 'id' | 'lgbl' | 'joinKeys'>[],
+  reader: Pick<LandAntragReader, 'idOfRoute' | 'routeKeys' | 'tiesByTitleAndDay'>,
+  motions: readonly Pick<LandAntragRead, 'id' | 'lgbl' | 'joinKeys' | 'title' | 'state' | 'stateDate'>[],
   laws: readonly JoinLaw[],
   draftOfLaw: ReadonlyMap<string, string> | null,
 ): Record<string, LandAntragJoin> {
@@ -72,5 +80,19 @@ export function joinMotionsToLaws(
   }
   const known = new Set(laws.map(lawKey))
   for (const m of motions) if (m.lgbl && known.has(lawKey(m.lgbl))) tie(m.id, m.lgbl, 'register')
+  if (reader.tiesByTitleAndDay) {
+    /* The whole title and the day of the Beschluss, where no number tied the
+     * two (31.12.2026): one passed motion and one law, counted over all of
+     * the period, tied ones included, and only a law RIS itself says came
+     * from a motion. A title alone names several laws; the Landtag passes no
+     * two under one title on one day. */
+    const passed = motions.filter((m) => m.state === 'decided' && m.stateDate)
+    for (const m of passed) {
+      const key = titleDayKey(m.title, m.stateDate)
+      const same = laws.filter((l) => l.decidedAt === m.stateDate && titleDayKey(l.title, l.decidedAt) === key)
+      const alone = passed.filter((o) => o.stateDate === m.stateDate && titleDayKey(o.title, o.stateDate) === key).length === 1
+      if (alone && same.length === 1 && same[0]!.route?.kind === 'antrag') tie(m.id, same[0]!, 'title')
+    }
+  }
   return out
 }

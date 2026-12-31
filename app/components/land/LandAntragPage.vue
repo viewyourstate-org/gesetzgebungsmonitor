@@ -68,9 +68,9 @@ const state = computed(() => (antrag.value ? landAntragStateDe(antrag.value, dat
 const joinedLaw = computed(() => data.value?.join?.law ?? null)
 const lgbl = computed(() => joinedLaw.value ?? antrag.value?.lgbl ?? null)
 const credits = computed(() => (joinedLaw.value ? [risSource('Landesgesetzblatt')] : []))
-/* The tie is the monitor's where RIS names the motion or its report; the register's where it names the Landesgesetzblatt itself. */
+/* The tie is the monitor's, unless the register names the Landesgesetzblatt itself. */
 const tieBy = computed(() => data.value?.join?.by ?? null)
-const ownTie = computed(() => tieBy.value === 'route' || tieBy.value === 'key')
+const ownTie = computed(() => tieBy.value !== null && tieBy.value !== 'register')
 /* The byline under the title, only where the register names a Klub: a
    motion without one may be a committee's, and „Abgeordnete" would then
    claim too much; the row „Klubs" says why none is named. */

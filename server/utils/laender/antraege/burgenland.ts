@@ -51,7 +51,8 @@
  * a key (`LandAntragRead.joinKeys`), the route names it (`routeKeys`).
  * Measured on GP XXIII, 7 of 9 laws RIS routes to a motion tie to one; the
  * other two are a Regierungsvorlage RIS calls an Antrag and a report number
- * that differs.
+ * that differs. The second kind, five laws of both periods, is tied by the
+ * whole title and the day of the Beschluss (`tiesByTitleAndDay`, 31.12.2026).
  *
  * THE GATE: a view must carry its heading and its three columns, an item
  * its „BGLD Timeline" and „Vorlage <Zahl>"; a motion's row without Zahl or
@@ -438,4 +439,5 @@ export const bgldAntragReader: LandAntragReader = {
   routeKeys(route: LandLawRoute) {
     return route.report && route.period ? [joinKeyOf('report', route.period, route.report)] : []
   },
+  tiesByTitleAndDay: true,
 }

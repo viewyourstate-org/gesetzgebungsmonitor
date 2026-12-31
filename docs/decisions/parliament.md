@@ -44,7 +44,10 @@ traps: `docs/api-exploration.md`.
   another act (80 d.B. XXVIII and BGBl. I Nr. 65/2025). A Vorlage or motion
   reaches its law by RIS's own key, the period and the item number on the
   Teil-I record (`bgblVorlage.ts`), a Landtag's motion by a number too
-  (`laender/antraege/join.ts`).
+  (`laender/antraege/join.ts`). One exception (maintainer, 31.12.2026): in
+  Burgenland, where the register and RIS sometimes name no number in common,
+  the WHOLE title and the day of the Beschluss together tie a motion to a
+  law RIS itself says came from one, where they fit exactly one of each.
 
 ## Parliament's items and how they are read
 

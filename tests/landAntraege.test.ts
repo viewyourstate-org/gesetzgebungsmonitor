@@ -62,8 +62,8 @@ const STUB: LandAntragReader = {
   read: async () => ({ items: [OPEN, PROMULGATED], completeFrom: null }),
   idOfRoute: (route: LandLawRoute) => (route.number === 'EZ 1409/1' ? '1409-1' : null),
 }
-const LAW_57: JoinLaw = { year: 2026, number: 57, route: { kind: 'antrag', number: 'EZ 1409/1', url: null }, decidedAt: '2026-06-10', date: '2026-06-30' }
-const LAW_58: JoinLaw = { year: 2026, number: 58, route: { kind: 'vorlage', number: '12', url: null }, decidedAt: null, date: '2026-07-01' }
+const LAW_57: JoinLaw = { year: 2026, number: 57, route: { kind: 'antrag', number: 'EZ 1409/1', url: null }, decidedAt: '2026-06-10', date: '2026-06-30', title: 'Gesetz Nr. 57' }
+const LAW_58: JoinLaw = { year: 2026, number: 58, route: { kind: 'vorlage', number: '12', url: null }, decidedAt: null, date: '2026-07-01', title: 'Gesetz Nr. 58' }
 const landLaw = (number: number, over: Partial<LandLaw> = {}): LandLaw => ({
   land: 'stmk',
   nr: `LGBl. Nr. ${number}/2026`,
@@ -100,6 +100,23 @@ describe('joinMotionsToLaws — a motion and the law it became, on the server', 
     const one = motion('a', { joinKeys: ['report:xxii:2770'] })
     expect(joinMotionsToLaws(keyed, [one, motion('b')], [law], null)['a']).toEqual({ law: { year: 2026, number: 57 }, draftId: null, by: 'key' })
     expect(joinMotionsToLaws(keyed, [one, motion('c', { joinKeys: ['report:xxii:2770'] })], [law], null)).toEqual({})
+  })
+  it('ties by the whole title and the day of the Beschluss only where the reader allows it, and only one motion to one law (31.12.2026)', () => {
+    const TITLE = 'Gesetz, mit dem das Bgld. Gemeindewahlordnung 1992 geändert wird'
+    const byTitle: LandAntragReader = { ...STUB, idOfRoute: () => null, tiesByTitleAndDay: true }
+    const m = motion('a', { title: TITLE, state: 'decided', stateDate: '2025-12-11' })
+    const law: JoinLaw = { year: 2025, number: 108, route: { kind: 'antrag', number: '0430', url: null }, decidedAt: '2025-12-11', date: '2025-12-30', title: 'Gesetz vom 11. Dezember 2025, mit dem das Bgld. Gemeindewahlordnung 1992 geändert wird' }
+    expect(joinMotionsToLaws(byTitle, [m], [law], null)).toEqual({ a: { law: { year: 2025, number: 108 }, draftId: null, by: 'title' } })
+    // Another Land's reader, another day, a shorter title, a law of a Regierungsvorlage, a motion not passed.
+    expect(joinMotionsToLaws({ ...byTitle, tiesByTitleAndDay: undefined }, [m], [law], null)).toEqual({})
+    expect(joinMotionsToLaws(byTitle, [m], [{ ...law, decidedAt: '2025-12-10' }], null)).toEqual({})
+    expect(joinMotionsToLaws(byTitle, [{ ...m, title: 'Bgld. Gemeindewahlordnung 1992' }], [law], null)).toEqual({})
+    expect(joinMotionsToLaws(byTitle, [m], [{ ...law, route: { ...law.route!, kind: 'vorlage' } }], null)).toEqual({})
+    expect(joinMotionsToLaws(byTitle, [{ ...m, state: 'rejected' }], [law], null)).toEqual({})
+    // Two motions or two laws of that title and day: neither is tied, also where a number tied one of them.
+    expect(joinMotionsToLaws(byTitle, [m, { ...m, id: 'b' }], [law], null)).toEqual({})
+    expect(joinMotionsToLaws(byTitle, [m], [law, { ...law, number: 109 }], null)).toEqual({})
+    expect(joinMotionsToLaws(byTitle, [m, { ...m, id: 'b', lgbl: { number: 109, year: 2025 } }], [law, { ...law, number: 109 }], null)).toEqual({ b: { law: { year: 2025, number: 109 }, draftId: null, by: 'register' } })
   })
   it('names the draft where the law is a draft\'s of the register', () => {
     expect(joinMotionsToLaws(STUB, [PROMULGATED], [LAW_57], new Map([['57/2026', 'stmk-123']]))['1409-1']?.draftId).toBe('stmk-123')
