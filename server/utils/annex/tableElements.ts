@@ -382,8 +382,9 @@ export function columnSpans(rows: readonly { inner: string }[]): { left: number;
   return { left: spans[0]!, right: spans[1]! }
 }
 
+/** The columns a cell covers; one at least, or the walk over a row that prints `colspan="0"` never ends (`withCoveredCells`). */
 function spanOf(cell: Element): number {
-  return Number(COLSPAN_RE.exec(cell.attrs)?.[1] ?? 1)
+  return Math.max(1, Number(COLSPAN_RE.exec(cell.attrs)?.[1] ?? 1))
 }
 
 /**

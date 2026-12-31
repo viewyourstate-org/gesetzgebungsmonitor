@@ -1323,6 +1323,11 @@ describe('a cell that reaches down over the rows below it', () => {
     ])
   })
 
+  it('reads a cell that says it covers no column as one, and comes to an end', () => {
+    const xml = annex(['<tr><td colspan="0" rowspan="2"><gldsym>§ 7.</gldsym> Alt.</td><td><gldsym>§ 7.</gldsym> Neu.</td></tr>', '<tr><td>(2) Zweiter neuer Absatz.</td></tr>', pair('<gldsym>§ 8.</gldsym> Alt.', '<gldsym>§ 8.</gldsym> Neu.')])
+    expect(parse(xml).map((r) => [r.para, r.change, r.proposed])).toEqual([['§ 7.', 'changed', 'Neu.'], ['§ 7.', 'inserted', '(2) Zweiter neuer Absatz.'], ['§ 8.', 'changed', 'Neu.']])
+  })
+
   it('leaves the old text beside it in the left column, and takes no lone cell for a heading (FHStG § 24, ApoG § 7)', () => {
     const left = annex(['<tr><td><gldsym>§ 24.</gldsym> Alt.</td><td rowspan="2"><gldsym>§ 24.</gldsym> Neu.</td></tr>', '<tr><td>Zweiter alter Satz.</td></tr>', pair('<gldsym>§ 26.</gldsym> Alt.', '<gldsym>§ 26.</gldsym> Neu.')])
     expect(parse(left).map((r) => [r.para, r.heading, r.change, r.current])).toEqual([['§ 24.', null, 'changed', 'Alt.'], ['§ 24.', null, 'removed', 'Zweiter alter Satz.'], ['§ 26.', null, 'changed', 'Alt.']])
