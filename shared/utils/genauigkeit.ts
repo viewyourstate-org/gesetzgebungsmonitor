@@ -293,9 +293,12 @@ export const LAND_LEFT_BLIND = ['Wort links', 'Bezeichnung links'] as const
  * Konzessionen 2018 § 108 RIS sets „ - " for the „ — " it had before, around
  * words no instruction touches (24.11.2026); in Bundesbahngesetz § 54 RIS
  * prints the § designation once more inside the text, as „§ 54 (1)"
- * (30.12.2026). Two of the four are the law's, two are RIS's.
+ * (30.12.2026); in Universitätsgesetz 2002 § 51 Abs. 2 Z 8 RIS inserts the
+ * new words after „Diplom- und Masterarbeiten" where draft, annex and
+ * Bundesgesetzblatt (BGBl. I Nr. 133/2026) all name „Diplom- und
+ * Masterstudien" (31.12.2026). Two of the five are the law's, three are RIS's.
  */
-export const DRAFT_PATH_DIFFERS_READ: readonly string[] = ['58/ME § 108', '71/ME § 11', '97/ME § 99', '154/ME § 54']
+export const DRAFT_PATH_DIFFERS_READ: readonly string[] = ['58/ME § 108', '71/ME § 11', '97/ME § 99', '143/ME § 51', '154/ME § 54']
 /**
  * The shown §§ of the bench that are not the law for none of the named
  * reasons, read by hand (24.11.2026): one, Bundesvergabegesetz Konzessionen
@@ -307,22 +310,25 @@ export const DRAFT_PATH_DIFFERS_READ: readonly string[] = ['58/ME § 108', '71/M
 export const BENCH_OTHERWISE_READ = 1
 /**
  * The shown §§ of the bench with something in them that is not in the law,
- * read by hand (30.12.2026): one, Mindestbesteuerungsgesetz § 53 of BGBl. I
- * Nr. 129/2026. The Bundesgesetzblatt prints two list dashes („– ") that RIS
- * draws as a list and not as text; no word differs. A round with another
- * count says how many have „ein Wort, das nicht im Gesetz steht" until the
- * cases are read.
+ * read by hand: two. Mindestbesteuerungsgesetz § 53 of BGBl. I Nr. 129/2026
+ * (30.12.2026): the Bundesgesetzblatt prints two list dashes („– ") that RIS
+ * draws as a list and not as text; no word differs. Universitätsgesetz 2002
+ * § 51 of BGBl. I Nr. 133/2026 (31.12.2026, also 143/ME § 51 above): the same
+ * words, which RIS has in another place than the instruction names. A round
+ * with another count says how many have „ein Wort, das nicht im Gesetz
+ * steht" until the cases are read.
  */
-export const BENCH_INVENTED_READ = 1
+export const BENCH_INVENTED_READ = 2
 /**
  * The null comparisons' residues other than an open BGBl number (24.11.2026):
- * three filler dots of the HTML (47/ME, 116/ME in both tests) and a quoted
- * title our XML reader drops (2/ME). None is a different wording in the
- * sources. The five lone full stops after a § designation of 23.11. were a
- * split designation the HTML reader now reads whole, and the Anlage heading
- * of 75/ME a layout template the XML reader now reads.
+ * three filler dots of the HTML (47/ME, 116/ME in both tests). None is a
+ * different wording in the sources. The fourth until 31.12.2026, a quoted
+ * title of 2/ME, the XML reader now reads. The five lone full stops after a
+ * § designation of 23.11. were a split designation the HTML reader now reads
+ * whole, and the Anlage heading of 75/ME a layout template the XML reader now
+ * reads.
  */
-export const NULL_RESIDUES_READ = 4
+export const NULL_RESIDUES_READ = 3
 
 /* ------------------------------------------------------------------ */
 /* The kinds of comparison                                              */
@@ -872,7 +878,7 @@ export function genauigkeitArten(r: GenauigkeitRecord = GENAUIGKEIT): Genauigkei
       ],
       faults: [],
       facts: [{ value: n(lsFaults), label: `${lsFaults === 1 ? 'Regelverstoß' : 'Regelverstöße'} in ${n(lsPairs)} Vergleichen` }],
-      // Where the open ones stand is said beside the number, or it reads as spread over all comparisons. Read on 30.12.2026: all 21 stand on
+      // Where the open ones stand is said beside the number, or it reads as spread over all comparisons. None since 31.12.2026; read on 30.12.2026: all 21 stood on
       // four pages of laws from 2018 to 2022, each time over something odd in the document (`landStationsAccepted.json`).
       factsNote: `Die Regeln prüfen, ob ein Vergleich in sich stimmt, etwa: Keine Anweisung erscheint doppelt, und keine Kopfzeile eines Dokuments wird als Gesetzestext gelesen.${lsFaults ? ' Die Verstöße stehen alle auf Seiten älterer Landesgesetze: Dort erscheint dieselbe Nummer zweimal, weil der Monitor das Dokument an einer ungewöhnlichen Stelle falsch liest.' : ''}`,
       // No Land the page compares is missing from the figures: the round is refused where a Land's drafts were not reached (`genauigkeitRound.ts`).
@@ -880,7 +886,7 @@ export function genauigkeitArten(r: GenauigkeitRecord = GENAUIGKEIT): Genauigkei
       rule:
         'Verglichen werden Entwurf, Regierungsvorlage, Ausschussbericht oder beschlossener Text und Landesgesetzblatt eines Landes, das Landesgesetzblatt gelesen aus dem RIS, alles andere aus den Dokumenten von Land und Landtag. Wie beim Bund gibt es keine dritte Fassung. Geprüft wird, dass kein Vergleich eine Anweisung doppelt zeigt, eine Kopfzeile des Dokuments als Text liest oder einen Teil einer Anweisung als eigene, neue Anweisung meldet; und ob eine Anweisung den Text, den sie ankündigt – etwa eine Zeile einer Tabelle –, in beiden Dokumenten an ihrer Stelle trägt.',
       measured: [
-        `${n(lsPairs)} Vergleiche${ls.accepted ? '' : ', kein Verstoß gegen diese Regeln'}.${ls.accepted ? ` ${n(ls.accepted)} Stellen sehen aus wie ein Verstoß und sind einzeln gelesen: ${n(ls.accepted - ls.acceptedReader)} stehen so in den Dokumenten, ${n(ls.acceptedReader)} sind noch offene Lesefehler des Monitors und zählen als Regelverstoß.` : ''}`,
+        `${n(lsPairs)} Vergleiche${ls.accepted ? '' : ', kein Verstoß gegen diese Regeln'}.${ls.accepted ? ` ${n(ls.accepted)} Stellen sehen aus wie ein Verstoß und sind einzeln gelesen: ${ls.acceptedReader ? `${n(ls.accepted - ls.acceptedReader)} stehen so in den Dokumenten, ${n(ls.acceptedReader)} sind noch offene Lesefehler des Monitors und zählen als Regelverstoß` : 'Sie stehen alle so in den Dokumenten'}.` : ''}`,
         `In den Vergleichen zu Entwürfen: Bei ${n(ls.withheld)} Anweisungen in ${n(ls.withheldPairs)} Vergleichen fand der Monitor den angekündigten Text in einem der beiden Dokumente nicht an seiner Stelle; sie stehen als „nicht gezeigt“ beim Gesetz. Bei ${n(ls.unread)} in ${n(ls.unreadPairs)} Vergleichen fehlt er in beiden; verglichen ist dort der Rest der Anweisung, und „Nicht lesbar“ sagt es.`,
       ],
       missed: [
@@ -903,14 +909,30 @@ function nullSentence(st: GenauigkeitRecord['stations']): string {
   const substantive = st.nullSubstantive === 0 ? 'keiner' : st.nullSubstantive === 1 ? 'einer' : n(st.nullSubstantive)
   const rest = st.nullResidues - st.nullPlaceholders
   // The split into change and „redaktionell" right after the total (24.11.2026): behind „Die übrigen 4", „4 davon … die anderen" read as four of four.
-  return `Im Test mit Texten, die gleich sein sollten, fand der Monitor in ${n(st.nullUnits)} Textteilen ${n(st.nullResidues)} Unterschiede. ${substantive === 'keiner' ? 'Keinen' : substantive === 'einer' ? 'Einen' : substantive} davon zeigt er als Änderung, die anderen als „redaktionell“. ${n(st.nullPlaceholders)} sind die Nummer des Bundesgesetzblatts, die vor der Kundmachung noch offen ist. ${rest === NULL_RESIDUES_READ ? `Die übrigen ${n(rest)} haben wir einzeln gelesen: In den Quellen steht derselbe Wortlaut, der Unterschied kommt von Füllpunkten, einem überzähligen Satzzeichen in einer Quelle oder vom Einlesen.` : `Die übrigen ${n(rest)} sind noch nicht einzeln gelesen.`}`
+  return `Im Test mit Texten, die gleich sein sollten, fand der Monitor in ${n(st.nullUnits)} Textteilen ${n(st.nullResidues)} Unterschiede. ${substantive === 'keiner' ? 'Keinen' : substantive === 'einer' ? 'Einen' : substantive} davon zeigt er als Änderung, die anderen als „redaktionell“. ${n(st.nullPlaceholders)} sind die Nummer des Bundesgesetzblatts, die vor der Kundmachung noch offen ist. ${rest === NULL_RESIDUES_READ ? `Die übrigen ${n(rest)} haben wir einzeln gelesen: In den Quellen steht derselbe Wortlaut, der Unterschied kommt von Füllpunkten oder einem überzähligen Satzzeichen in einer Quelle.` : `Die übrigen ${n(rest)} sind noch nicht einzeln gelesen.`}`
+}
+
+/**
+ * The drafts with an annex that the figures leave out, and those without one.
+ * A group no draft falls into is not named: since 31.12.2026 the monitor
+ * tells the laws of every annex of the period apart, and „bei 0 zeigt er …"
+ * described a page that does not exist.
+ */
+export function annexLeftOutDe({ listed, withAnnex, noClause, unreadable }: GenauigkeitRecord['annex']['population']): string {
+  const groups = [
+    { count: noClause, says: 'erkennt der Monitor keine Änderung eines bestehenden Gesetzes' },
+    { count: unreadable, says: 'zeigt er die Gegenüberstellung mit dem Hinweis, dass er ihre Paragraphen keinem einzelnen Gesetz zuordnen kann' },
+  ].filter((g) => g.count > 0)
+  const [first, second] = groups
+  const said = !first ? '' : second ? `Bei ${n(first.count)} der übrigen ${first.says}, bei ${n(second.count)} ${second.says}. ` : `Bei den übrigen ${n(first.count)} ${first.says}. `
+  return `${said}${said ? 'Diese und die' : 'Die'} ${n(listed - withAnnex)} Entwürfe ohne Textgegenüberstellung sind in den Zahlen oben nicht enthalten.`
 }
 
 /** „Einem fehlt ein Teil.", „2 fehlt ein Teil, einer ist nur halb angewendet." */
 function restSentence(bench: GenauigkeitRecord['lesefassung']['bench']): string {
   const parts: string[] = []
   if (bench.incomplete) parts.push(`${bench.incomplete === 1 ? 'Einem' : n(bench.incomplete)} fehlt ein Teil`)
-  if (bench.invented === BENCH_INVENTED_READ) parts.push('bei einem druckt das Bundesgesetzblatt zwei Aufzählungsstriche, die das RIS nicht als Text führt')
+  if (bench.invented === BENCH_INVENTED_READ) parts.push('bei einem druckt das Bundesgesetzblatt zwei Aufzählungsstriche, die das RIS nicht als Text führt', 'bei einem steht die eingefügte Wortfolge im RIS an einer anderen Stelle, als das Bundesgesetzblatt anordnet')
   if (bench.otherwise === BENCH_OTHERWISE_READ) parts.push('bei einem setzt das RIS nach der Änderung einen Bindestrich, wo vorher ein Gedankenstrich stand; keine Anweisung ordnet das an')
   else if (bench.otherwise) parts.push(`${bench.otherwise === 1 ? 'einer' : n(bench.otherwise)} ${bench.otherwise === 1 ? 'ist' : 'sind'} aus einem anderen Grund nicht das Gesetz`)
   const sentence = parts.join(', ')

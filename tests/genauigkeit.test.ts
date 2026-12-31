@@ -23,6 +23,7 @@ import {
   LAND_OTHER_DRAFT,
   LAND_OWN_DRAFT,
   NULL_RESIDUES_READ,
+  annexLeftOutDe,
   benchCoversPeriod,
   RESULT_BLIND,
   RESULT_BLIND_COMMA,
@@ -285,10 +286,10 @@ describe('genauigkeitArten', () => {
     expect(measured).toContain('sind 4 Wort für Wort das Gesetz. Einem fehlt ein Teil, 2 sind aus einem anderen Grund nicht das Gesetz. Ein Wort, das nicht im Gesetz steht, haben 3.')
   })
 
-  it('names the read cases only while the counts are the ones that were read (24.11.2026, 30.12.2026)', () => {
+  it('names the read cases only while the counts are the ones that were read (24.11., 30. and 31.12.2026)', () => {
     expect(GENAUIGKEIT.lesefassung.bench.otherwise).toBe(BENCH_OTHERWISE_READ)
     expect(GENAUIGKEIT.lesefassung.bench.invented).toBe(BENCH_INVENTED_READ)
-    expect(genauigkeitArten()[0]!.measured[1]!).toContain('Bei einem druckt das Bundesgesetzblatt zwei Aufzählungsstriche, die das RIS nicht als Text führt, bei einem setzt das RIS nach der Änderung einen Bindestrich, wo vorher ein Gedankenstrich stand; keine Anweisung ordnet das an. Ein Wort, das nicht im Gesetz steht, hat keiner.')
+    expect(genauigkeitArten()[0]!.measured[1]!).toContain('Bei einem druckt das Bundesgesetzblatt zwei Aufzählungsstriche, die das RIS nicht als Text führt, bei einem steht die eingefügte Wortfolge im RIS an einer anderen Stelle, als das Bundesgesetzblatt anordnet, bei einem setzt das RIS nach der Änderung einen Bindestrich, wo vorher ein Gedankenstrich stand; keine Anweisung ordnet das an. Ein Wort, das nicht im Gesetz steht, hat keiner.')
   })
 
   it('draws every class of fault in one bar, the tries adding up to the record', () => {
@@ -532,9 +533,9 @@ describe('at a glance', () => {
 
   it('says of the Länder what share of the shown §§ was held word for word, from the record', () => {
     const r: GenauigkeitRecord = structuredClone(GENAUIGKEIT)
-    r.laender.tgu = { ...r.laender.tgu, shown: 20, strict: { held: 17, differs: 2, unchecked: 3, onlyStruck: 1, noWordCompared: 2, markedHeld: 2 } }
-    // Held with no new word is nothing held word for word (23.11.2026).
-    expect(genauigkeitKurz(r).check[4]!.text).toContain('sind 75,0\u00a0% der gezeigten Paragraphen Wort für Wort am Entwurf geprüft, der alte Text nur teilweise. Die Textgegenüberstellungen von Burgenland und Niederösterreich liest der Monitor noch nicht. Die Entwürfe aus Kärnten und die Gesetzesentwürfe aus Tirol liest er nicht mehr.')
+    r.laender.tgu = { ...r.laender.tgu, shown: 20, unconfirmed: 1, strict: { held: 17, differs: 2, unchecked: 3, onlyStruck: 1, noWordCompared: 2, markedHeld: 2 } }
+    // Held with no new word is nothing held word for word (23.11.2026), nor is a § that carries „nicht bestätigt" (31.12.2026).
+    expect(genauigkeitKurz(r).check[4]!.text).toContain('sind 70,0\u00a0% der gezeigten Paragraphen Wort für Wort am Entwurf geprüft, der alte Text nur teilweise. Die Textgegenüberstellungen von Burgenland und Niederösterreich liest der Monitor noch nicht. Die Entwürfe aus Kärnten und die Gesetzesentwürfe aus Tirol liest er nicht mehr.')
   })
 
   it('opens with the instruction, then gives each mark its own line and what to do (24.11.2026)', () => {
@@ -637,6 +638,13 @@ describe('the Länder and the rules, named (24.11.2026)', () => {
     expect(land.gap).toBe('Nicht im Monitor: Die Entwürfe aus Kärnten und die Gesetzesentwürfe aus Tirol liest der Monitor nicht mehr.')
   })
 
+  it('names only the groups of left-out drafts there are (31.12.2026)', () => {
+    const p = { listed: 415, withAnnex: 293, readable: 275, noClause: 9, unreadable: 9 }
+    expect(annexLeftOutDe(p)).toBe('Bei 9 der übrigen erkennt der Monitor keine Änderung eines bestehenden Gesetzes, bei 9 zeigt er die Gegenüberstellung mit dem Hinweis, dass er ihre Paragraphen keinem einzelnen Gesetz zuordnen kann. Diese und die 122 Entwürfe ohne Textgegenüberstellung sind in den Zahlen oben nicht enthalten.')
+    expect(annexLeftOutDe({ ...p, readable: 284, unreadable: 0 })).toBe('Bei den übrigen 9 erkennt der Monitor keine Änderung eines bestehenden Gesetzes. Diese und die 122 Entwürfe ohne Textgegenüberstellung sind in den Zahlen oben nicht enthalten.')
+    expect(annexLeftOutDe({ ...p, readable: 293, noClause: 0, unreadable: 0 })).toBe('Die 122 Entwürfe ohne Textgegenüberstellung sind in den Zahlen oben nicht enthalten.')
+  })
+
   it('counts an open fault of the reader as a breach, over the drafts and the laws\' pages together', () => {
     const r: GenauigkeitRecord = structuredClone(GENAUIGKEIT)
     r.laender.stations = { ...r.laender.stations, compared: 10, notCompared: 1, accepted: 7, acceptedReader: 4, laws: { compared: 5, notCompared: 2, lands: ['ooe'] } }
@@ -647,6 +655,8 @@ describe('the Länder and the rules, named (24.11.2026)', () => {
     expect(land.measured[0]).toBe('15 Vergleiche. 7 Stellen sehen aus wie ein Verstoß und sind einzeln gelesen: 3 stehen so in den Dokumenten, 4 sind noch offene Lesefehler des Monitors und zählen als Regelverstoß.')
     r.laender.stations = { ...r.laender.stations, accepted: 0, acceptedReader: 0 }
     expect(genauigkeitArten(r).at(-1)!.result).toContain('Kein Regelverstoß.')
+    r.laender.stations = { ...r.laender.stations, accepted: 7 }
+    expect(genauigkeitArten(r).at(-1)!.measured[0]).toBe('15 Vergleiche. 7 Stellen sehen aus wie ein Verstoß und sind einzeln gelesen: Sie stehen alle so in den Dokumenten.')
     expect(genauigkeitArten(r).at(-1)!.factsNote).not.toContain('Verstöße')
   })
 
@@ -684,12 +694,19 @@ describe('out of 100', () => {
     }
   })
 
-  it('draws a Land\'s annex without „nicht bestätigt", which no Land\'s check sets', () => {
-    const r = GENAUIGKEIT
-    const split = genauigkeitArten(r).find((a) => a.id === 'land-gegenueberstellung')!.split!
-    expect(split.parts.map((p) => p.art)).toEqual(['ohne', 'nichtGeprueft', 'nichtGezeigt'])
-    expect(split.parts.reduce((n, p) => n + p.of100, 0)).toBe(100)
-    expect(split.parts.reduce((n, p) => n + p.count, 0)).toBe(r.laender.tgu.shown + r.laender.tgu.withheldAll)
+  // A Land's check sets it since 31.12.2026: a figure or a „nicht" of the text in force that RIS has otherwise.
+  it('draws a Land\'s annex with „nicht bestätigt" only where a § carries it', () => {
+    const arts = (r: GenauigkeitRecord) => {
+      const split = genauigkeitArten(r).find((a) => a.id === 'land-gegenueberstellung')!.split!
+      expect(split.parts.reduce((n, p) => n + p.of100, 0)).toBe(100)
+      expect(split.parts.reduce((n, p) => n + p.count, 0)).toBe(r.laender.tgu.shown + r.laender.tgu.withheldAll)
+      return split.parts.map((p) => p.art)
+    }
+    expect(GENAUIGKEIT.laender.tgu.unconfirmed).toBeGreaterThan(0)
+    expect(arts(GENAUIGKEIT)).toEqual(['ohne', 'nichtBestaetigt', 'nichtGeprueft', 'nichtGezeigt'])
+    const none: GenauigkeitRecord = structuredClone(GENAUIGKEIT)
+    none.laender.tgu.unconfirmed = 0
+    expect(arts(none)).toEqual(['ohne', 'nichtGeprueft', 'nichtGezeigt'])
   })
 })
 

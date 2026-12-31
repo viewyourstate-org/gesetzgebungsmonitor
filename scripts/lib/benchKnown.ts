@@ -24,6 +24,18 @@
  * gelesen" (ten lines on the Prüfungsordnung in the Anlage zu § 24
  * Sparkassengesetz, Nr. 6/2026).
  *
+ * Sixteen of the round of 31.12.2026, all on laws the bench had met before:
+ * since that day the grammar declines a line whose place, unit or comma no
+ * operation carries, where it used to carry out the rest of the line or
+ * decline it under a coarser name. Each line was read and each § is held
+ * back: „Einheit ohne Operation" (23 lines, as „§ 6 Abs. 2 wird in den § 5
+ * verschoben", Nr. 7/2025), „Teilersetzung" of a part that is no unit of ours
+ * (a Tarifpost of the Gebührengesetz 1957, an Abschnitt or Teil of an
+ * Anlage, a Gedankenstrich), „Beistrich" beside a second operation (KFG 1967
+ * § 114b, Nr. 79/2026), a place named by its own words („nach dem Satz …",
+ * FreiwG § 7, Nr. 126/2026), and new text or a struck sentence whose place
+ * the line leaves open (AlkStG 2022 § 60, BWG § 70, WiEReG § 12).
+ *
  * `BENCH_READ`: findings read and found to be no fault, each with why: a law
  * the bench cannot score for a reason that is no fault of the page, say.
  */
@@ -94,6 +106,7 @@ export const KNOWN_KINDS: readonly string[] = [
   'verweigert:Einfügung ohne Anker',
   'verweigert:Einfügung ohne Anker und Text',
   'verweigert:Einfügung ohne erkennbaren Anker',
+  'verweigert:Einheit ohne Operation',
   'verweigert:Einheit über ihre Bezeichnung benannt („mit der Bezeichnung …")',
   'verweigert:Ersetzung in der grammatikalisch richtigen Form — nicht mechanisch',
   'verweigert:Ersetzung ohne zwei Operanden',
@@ -105,14 +118,27 @@ export const KNOWN_KINDS: readonly string[] = [
   'verweigert:N Ziele für eine Neufassung',
   'verweigert:N Ziele für eine Umbenennung',
   'verweigert:N neue Bezeichnungen, Zuordnung unklar',
+  'verweigert:Neuer Text für mehrere Stellen — welcher Satz wohin gehört, ist nicht bestimmbar',
+  'verweigert:Neuer Text, den keine gelesene Anweisung einsetzt',
   'verweigert:Operand ohne Operation',
   'verweigert:Paragraph einer Anlage nicht gelesen',
+  'verweigert:Spätere Stelle hinter dem Verb — Zuordnung der Operanden unklar',
+  'verweigert:Stelle „Transformation der Wirtschaft …" nicht gelesen',
+  'verweigert:Stelle „nach dem Satz …" nicht gelesen',
   'verweigert:Streichung nennt einen Text — Einheit oder Textstelle nicht entscheidbar',
   'verweigert:Streichung ohne Text',
   'verweigert:Tabelle im neuen Text — nicht als Gesetzestext abbildbar',
   'verweigert:Tarifpost ohne eigene Ebene',
   'verweigert:Teil nicht gelesen',
   'verweigert:Teil ohne eigene Ebene',
+  'verweigert:Teilersetzung („Abs") — keine ganze Einheit',
+  'verweigert:Teilersetzung („Abschnitt") — keine ganze Einheit',
+  'verweigert:Teilersetzung („Einleitungteil") — keine ganze Einheit',
+  'verweigert:Teilersetzung („Gedankenstrich") — keine ganze Einheit',
+  'verweigert:Teilersetzung („Tarifpost") — keine ganze Einheit',
+  'verweigert:Teilersetzung („Teil") — keine ganze Einheit',
+  'verweigert:Teilersetzung („Teiles") — keine ganze Einheit',
+  'verweigert:Teilersetzung („Z") — keine ganze Einheit',
   'verweigert:Teilstreichung („Abschnitt") — keine ganze Einheit',
   'verweigert:Teilstreichung („Anführungszeichen") — keine ganze Einheit',
   'verweigert:Teilstreichung („Bundesgesetz") — keine ganze Einheit',
@@ -128,10 +154,12 @@ export const KNOWN_KINDS: readonly string[] = [
   'verweigert:Wegfall einer Bezeichnung — Ziel nicht eindeutig',
   'verweigert:Wortfolge genannt, aber kein bekanntes Verb',
   'verweigert:Wortfolge lautet — Teiltext-Ersetzung, nicht abgesichert',
+  'verweigert:Wortfolge und Satz in einer Streichung — der Satz ist kein Ort',
   'verweigert:kein bekanntes Verb',
   'verweigert:keine auflösbare Adresse',
   'verweigert:Überschrift einer Gliederungseinheit über dem Paragraphen — keine Einheit des geltenden Texts',
   'verweigert:„Beistrich gesetzt" von keiner Operation getragen',
+  'verweigert:„Beistrich" von keiner Operation getragen',
   'verweigert:„eingereiht" — nur für einen Paragraphen mit einer neuen Bezeichnung',
 ]
 

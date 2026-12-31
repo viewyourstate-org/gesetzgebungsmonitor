@@ -42,6 +42,7 @@ import {
   GENAUIGKEIT,
   GENAUIGKEIT_GRENZEN,
   WEG_BEISPIEL,
+  annexLeftOutDe,
   genauigkeitArten,
   genauigkeitKurz,
   gesetzProbe,
@@ -153,13 +154,7 @@ const fault = { before: '… ab dem Jahr ', wrong: '2092', after: ' jährlich �
               {{ formatNumberDe(annex.drafts) }} davon kann der Monitor lesen und prüfen.
             </p>
             <!-- The 9 and the 7 are of the drafts WITH an annex (24.11.2026): the sentence had set them under the 118 without one. -->
-            <p>
-              Bei {{ formatNumberDe(annex.population.noClause) }} der übrigen erkennt der Monitor keine Änderung eines
-              bestehenden Gesetzes, bei {{ formatNumberDe(annex.population.unreadable) }} zeigt er die Gegenüberstellung
-              mit dem Hinweis, dass er ihre Paragraphen keinem einzelnen Gesetz zuordnen kann. Diese und die
-              {{ formatNumberDe(annex.population.listed - annex.population.withAnnex) }} Entwürfe ohne
-              Textgegenüberstellung sind in den Zahlen oben nicht enthalten.
-            </p>
+            <p>{{ annexLeftOutDe(annex.population) }}</p>
           </dd>
         </div>
       </template>
