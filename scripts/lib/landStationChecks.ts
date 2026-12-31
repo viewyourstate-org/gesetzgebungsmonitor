@@ -132,7 +132,7 @@ export interface LandPairInput {
  * wrong law passes, a unit lost or doubled does not.
  */
 export function landPairChecks(i: LandPairInput): { breaches: Breach[]; symmetry: Breach[] } {
-  const side = (units: readonly HeadedUnit[]) => units.map((u) => ({ article: null, id: u.id, text: i.compared(u.text), heading: u.heading }))
+  const side = (units: readonly HeadedUnit[]) => units.map((u) => ({ article: null, articleNumber: null, id: u.id, text: i.compared(u.text), heading: u.heading }))
   const blind = { units: i.before.map((u) => ({ ...u, article: null })), lawsOnlyInFrom: [], lawsOnlyInTo: [] }
   const pkg = (units: readonly LawDiffUnit[]) => ({ units, lawsOnlyInFrom: [], lawsOnlyInTo: [] })
   return {

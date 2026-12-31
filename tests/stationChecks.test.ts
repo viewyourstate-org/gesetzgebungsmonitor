@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { parseLawUnits } from '../server/utils/lawtext/lawUnits'
-import { diffLawPackage, isCommencementArticle } from '../server/utils/diff/lawDiff'
+import { diffLawPackage, entersNoLaw } from '../server/utils/diff/lawDiff'
 import { badgeMoves, completeness, headingBreaches, reconstructionBreaches, residuesOf, symmetryBreaches } from '../scripts/lib/stationChecks'
 
 /** One instruction in Parliament's Word HTML. */
@@ -18,7 +18,7 @@ describe('the checks the station harness runs (`scripts/lib/stationChecks.ts`)',
     const diff = diffLawPackage(from, to)
     expect(diff.units.map((u) => u.change)).toEqual(['changed'])
     expect(reconstructionBreaches(diff.units)).toEqual([])
-    expect(completeness(from, to, diff, isCommencementArticle).breaches).toEqual([])
+    expect(completeness(from, to, diff, entersNoLaw).breaches).toEqual([])
     expect(symmetryBreaches(diff, diffLawPackage(to, from))).toEqual([])
     expect(residuesOf(diff.units)[0]!.pieces.join(' ')).toContain('⟦-sechs⟧')
   })
@@ -40,8 +40,8 @@ describe('the checks the station harness runs (`scripts/lib/stationChecks.ts`)',
 
   it('catches a unit that vanished, and one that stands twice', () => {
     const diff = diffLawPackage(from, to)
-    expect(completeness(from, to, { ...diff, units: [] }, isCommencementArticle).breaches.length).toBeGreaterThan(0)
-    expect(completeness(from, to, { ...diff, units: [...diff.units, ...diff.units] }, isCommencementArticle).breaches.length).toBeGreaterThan(0)
+    expect(completeness(from, to, { ...diff, units: [] }, entersNoLaw).breaches.length).toBeGreaterThan(0)
+    expect(completeness(from, to, { ...diff, units: [...diff.units, ...diff.units] }, entersNoLaw).breaches.length).toBeGreaterThan(0)
   })
 
   // 21.11.2026: a commencement Artikel only one side carries is neither in
@@ -58,16 +58,30 @@ describe('the checks the station harness runs (`scripts/lib/stationChecks.ts`)',
     const alone = parseLawUnits(pkg([law]))
     const shown = diffLawPackage(withIt, alone)
     expect(shown.lawsOnlyInTo).toEqual([])
-    expect(completeness(withIt, alone, shown, isCommencementArticle).breaches).toEqual([])
+    expect(completeness(withIt, alone, shown, entersNoLaw).breaches).toEqual([])
     // The comparison shows it as removed since 21.11.2026; one that left it out unsaid is caught.
     const silent = { ...shown, units: shown.units.filter((u) => u.article !== 'Inkrafttreten') }
-    expect(completeness(withIt, alone, silent, isCommencementArticle).breaches.map((b) => b.unit)).toEqual(['Inkrafttreten'])
+    expect(completeness(withIt, alone, silent, entersNoLaw).breaches.map((b) => b.unit)).toEqual(['Inkrafttreten'])
     const grown = parseLawUnits(pkg([law, other]))
     const said = diffLawPackage(withIt, grown)
     expect(said.lawsOnlyInTo.map((l) => l.article)).toEqual(['Änderung des Datenschutzgesetzes'])
-    const whole = completeness(withIt, grown, said, isCommencementArticle)
+    const whole = completeness(withIt, grown, said, entersNoLaw)
     expect(whole.breaches).toEqual([])
     expect(whole.commencementLeftOut).toEqual([{ side: 'from', article: 'Inkrafttreten', units: 1 }])
+  })
+
+  // „Artikel II" — „Dieses Gesetz tritt mit 1. Jänner 2027 in Kraft." (153/ME XXVIII).
+  it('lets an Artikel go that is a provision itself and prints no title', () => {
+    const law = (n: number, title: string, ziffer: string) => `<p class=41UeberschrG1>Artikel&nbsp;${n}</p><p class=43UeberschrG2>${title}</p><p class=21NovAo1>${ziffer}</p>`
+    const own = '<p class=41UeberschrG1>Artikel&nbsp;3</p><p class=51Abs>Dieses Gesetz tritt mit 1. J&auml;nner 2027 in Kraft.</p>'
+    const kept = law(1, '&Auml;nderung des Auskunftspflichtgesetzes', '1. &sect;&nbsp;1 lautet: &bdquo;alt&ldquo;')
+    const before = parseLawUnits(`<html><body>${kept}${own}</body></html>`)
+    const after = parseLawUnits(`<html><body>${kept}${law(2, '&Auml;nderung des Datenschutzgesetzes', '1. &sect;&nbsp;4 lautet: &bdquo;x&ldquo;')}</body></html>`)
+    const provision = before.at(-1)!
+    expect(provision.article).toBe(provision.articleNumber)
+    const whole = completeness(before, after, diffLawPackage(before, after), entersNoLaw)
+    expect(whole.breaches).toEqual([])
+    expect(whole.commencementLeftOut.map((c) => [c.side, c.article])).toEqual([['from', provision.article]])
   })
 
   it('catches a unit under a heading its own text does not carry', () => {

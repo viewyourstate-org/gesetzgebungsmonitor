@@ -119,7 +119,7 @@ import { stationUnits, type LawUnit } from '../../server/utils/lawtext/lawUnits'
 import { parseParliamentHtml } from '../../server/utils/lawtext/parliamentHtml'
 import { parseRisXml } from '../../server/utils/lawtext/risXml'
 import { htmlBodyText, readerLoss, risBodyText, type ReaderLoss } from '../lib/readerCensus'
-import { diffLawPackage, diffLawUnits, isCommencementArticle } from '../../server/utils/diff/lawDiff'
+import { diffLawPackage, diffLawUnits, entersNoLaw } from '../../server/utils/diff/lawDiff'
 import { compareStationPair, cutsToDraft, type StationPairRefusal } from '../../server/utils/diff/stationPair'
 import { compareWords } from '../../server/utils/diff/wordDiff'
 import { findLawStations } from '../../server/utils/diff/stationDocuments'
@@ -666,7 +666,7 @@ function measure(d: Draft, rec: Tally, units: Map<string, { unit: LawUnit; where
       }
       const { from: f, to: t, options, diff } = compared
       rec.pairs++
-      const whole = completeness(f, t, diff, isCommencementArticle)
+      const whole = completeness(f, t, diff, entersNoLaw)
       rec.commencementLeftOut += whole.commencementLeftOut.reduce((n, c) => n + c.units, 0)
       for (const b of [...reconstructionBreaches(diff.units), ...whole.breaches, ...headingBreaches(t, diff)]) rec.breaches.push({ ...b, pair })
       const back = diffLawPackage(t, f, { keepAddedLaws: options.keepDroppedLaws, keepDroppedLaws: options.keepAddedLaws, beyondCeiling: true })

@@ -818,14 +818,16 @@ export interface LawPackageDiff {
 const COMMENCEMENT_ARTICLE = /^(?:artikel\s+\S+\s+)?(?:inkrafttreten|inkrafttretens-|schlussbestimmung|übergangsbestimmung|anpassungsbestimmung|umsetzungshinweis|umsetzung von richtlinien|notifikation)|und umsetzungshinweis$/i
 
 // --- Measured surface: exported for tests and harness scripts, not for the app. ---
-/** An Artikel `lawsOf` leaves out of the one-sided law lists (`COMMENCEMENT_ARTICLE`) — exported for the harness that counts them. */
-export function isCommencementArticle(article: string): boolean {
-  return COMMENCEMENT_ARTICLE.test(normalizeText(article).trim())
+/**
+ * Whether a unit stands in an Artikel that enters no law, and that `lawsOf`
+ * leaves out of the one-sided law lists: by its title (`COMMENCEMENT_ARTICLE`),
+ * or because it is a provision itself and prints none („Artikel II" — „Dieses
+ * Gesetz tritt mit 1. Jänner 2027 in Kraft.", 153/ME XXVIII). Exported for the
+ * harness that counts them.
+ */
+export function entersNoLaw(u: Pick<LawUnit, 'article' | 'articleNumber' | 'id'>): boolean {
+  return u.article !== null && (COMMENCEMENT_ARTICLE.test(normalizeText(u.article).trim()) || (isArticleId(u.id) && u.article === u.articleNumber))
 }
-
-/** Whether a unit stands in an Artikel that enters no law: by its title, or because it is a provision itself and prints none („Artikel II" — „Dieses Gesetz tritt mit 1. Jänner 2027 in Kraft.", 153/ME XXVIII). */
-const entersNoLaw = (u: LawUnit): boolean =>
-  u.article !== null && (isCommencementArticle(u.article) || (isArticleId(u.id) && u.article === u.articleNumber))
 
 /** Units of articles the other side does not have, counted per law. */
 function lawsOf(units: readonly LawUnit[], keep: (article: string) => boolean): LawPackageEntry[] {

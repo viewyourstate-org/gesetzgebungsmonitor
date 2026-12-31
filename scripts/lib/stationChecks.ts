@@ -41,6 +41,7 @@ import { compareToken, displayTokens } from '../../server/utils/lawtext/normaliz
 /** The fields of a parsed unit these checks read — `LawUnit` has more. */
 export interface UnitLike {
   article: string | null
+  articleNumber: string | null
   id: string
   text: string
 }
@@ -133,23 +134,24 @@ const unitKey = (article: string | null, id: string | null, text: string | null)
 
 export interface Completeness {
   breaches: Breach[]
-  /** Units of a commencement Artikel only one side carries: left out by `lawsOf`, on purpose. */
+  /** Units of an Artikel that enters no law, only one side carries it: left out by `lawsOf`, on purpose. */
   commencementLeftOut: { side: 'from' | 'to'; article: string; units: number }[]
 }
 
 /**
  * Every unit of `from` and `to` once in the result, or under a named law.
  *
- * `isCommencement` is `lawDiff.ts`'s own test, passed in so this module
+ * `entersNoLaw` is `lawDiff.ts`'s own test, passed in so this module
  * imports nothing that decides.
  */
-export function completeness(from: readonly UnitLike[], to: readonly UnitLike[], diff: PackageLike, isCommencement: (article: string) => boolean): Completeness {
+export function completeness(from: readonly UnitLike[], to: readonly UnitLike[], diff: PackageLike, entersNoLaw: (unit: UnitLike) => boolean): Completeness {
   const bag = (units: readonly UnitLike[]) => {
     const m = new Map<string, number>()
     for (const u of units) m.set(unitKey(u.article, u.id, u.text), (m.get(unitKey(u.article, u.id, u.text)) ?? 0) + 1)
     return m
   }
   const left = { from: bag(from), to: bag(to) }
+  const outside = new Set([...from, ...to].filter(entersNoLaw).map((u) => unitKey(u.article, u.id, u.text)))
   const breaches: Breach[] = []
   const take = (side: 'from' | 'to', keys: string[], u: LawDiffUnit) => {
     const key = keys.find((k) => (left[side].get(k) ?? 0) > 0)
@@ -166,15 +168,16 @@ export function completeness(from: readonly UnitLike[], to: readonly UnitLike[],
   const commencementLeftOut: Completeness['commencementLeftOut'] = []
   for (const side of ['from', 'to'] as const) {
     const named = new Map((side === 'from' ? diff.lawsOnlyInFrom : diff.lawsOnlyInTo).map((e) => [e.article, e.units]))
-    const byArticle = new Map<string, number>()
+    const byArticle = new Map<string, { units: number; outside: boolean }>()
     for (const [key, n] of left[side]) {
       if (n <= 0) continue
       const article = key.split('\u0001')[0]!
-      byArticle.set(article, (byArticle.get(article) ?? 0) + n)
+      const seen = byArticle.get(article) ?? { units: 0, outside: true }
+      byArticle.set(article, { units: seen.units + n, outside: seen.outside && outside.has(key) })
     }
-    for (const [article, n] of byArticle) {
+    for (const [article, { units: n, outside: noLaw }] of byArticle) {
       if (named.get(article) === n) continue
-      if (article && isCommencement(article) && !named.has(article) && diff.lawsOnlyInTo.length) {
+      if (noLaw && !named.has(article) && diff.lawsOnlyInTo.length) {
         commencementLeftOut.push({ side, article, units: n })
         continue
       }

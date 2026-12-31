@@ -436,12 +436,6 @@ export function bagSimilarity(a: readonly string[], b: readonly string[]): numbe
 // Editorial or substantive?
 // ---------------------------------------------------------------------------
 
-/** Legal citation vocabulary: a change made only of these plus numbers is a shifted reference. */
-const CITATION_WORDS = new Set(
-  '§ §§ abs abs. z lit lit. art art. artikel nr nr. anlage anhang satz halbsatz ziffer ziff. pkt pkt. idf ivm bgbl bgbl. teil abschnitt hauptstück hauptstueck unterabsatz uabs uabs. sublit sublit. buchstabe fassung'.split(
-    ' ',
-  ),
-)
 /**
  * The level of a law a citation word names, one name per level: „Ziffer 2"
  * → „Z 2", „Artikel 26" → „Art. 26", „§ 5" → „§§ 5" and „Art. 4 Z 7" →
@@ -452,6 +446,8 @@ const CITATION_LEVEL: ReadonlyMap<string, string> = new Map(
   [['§', '§§'], ['abs', 'abs.'], ['z', 'ziffer', 'ziff.', 'nr', 'nr.', 'pkt', 'pkt.'], ['lit', 'lit.', 'buchstabe'], ['sublit', 'sublit.'], ['art', 'art.', 'artikel'], ['anlage', 'anhang'], ['unterabsatz', 'uabs', 'uabs.'], ['satz'], ['halbsatz'], ['teil'], ['abschnitt'], ['hauptstück', 'hauptstueck']]
     .flatMap((words) => words.map((w) => [w, words[0]!] as const)),
 )
+/** Legal citation vocabulary: a change made only of these plus numbers is a shifted reference. */
+const CITATION_WORDS = new Set([...CITATION_LEVEL.keys(), 'idf', 'ivm', 'bgbl', 'bgbl.', 'fassung'])
 /** Words that only glue citations together; a change made of these alone is substantive ("und" → "oder"). */
 const CONNECTIVES = new Set('bis und oder sowie in im der des dem den die das gemäß gemaess nach vom von zu zum zur bzw bzw. jeweils folgender folgende folgenden'.split(' '))
 /**
