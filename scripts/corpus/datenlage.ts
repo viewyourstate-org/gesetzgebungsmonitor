@@ -48,7 +48,8 @@
  *    function the Land's page reads it with (`landTguService.ts`).
  *
  * A Land one answer could not read is `{ read: false }` with no counts:
- * never a zero for it.
+ * never a zero for it. The same for the Gesetzesentwürfe of a Land read for
+ * its Verordnungsentwürfe alone (`LAND_LAW_DRAFTS_CLOSED`).
  *
  * It prints the corpus requested beside the corpus reached (rows per answer,
  * rows after de-duplication, per Land), and stops, naming the reason, when
@@ -65,7 +66,7 @@ import { join } from 'node:path'
 import type { LaenderResponse } from '../../shared/types'
 import { todayIso } from '../../shared/utils/format'
 import { GP_RE } from '../../shared/utils/gp'
-import { LAND_CODES } from '../../shared/utils/laender'
+import { LAND_CODES, LAND_LAW_DRAFTS_CLOSED } from '../../shared/utils/laender'
 import { argFlag, argPair } from '../lib/args'
 import { datenlageCount, dedupeRows, formatDatenlageRecord, unreadLands, type DatenlageAnswer } from '../lib/datenlageCount'
 
@@ -131,6 +132,7 @@ for (const a of answers) {
 }
 console.log(`Erreicht: ${rows.length} Zeilen nach Entdoppelung (${LAND_CODES.map((l) => `${l} ${unread.has(l) ? 'nicht gelesen' : rows.filter((r) => r.land === l).length}`).join(', ')})`)
 for (const [land, queries] of unread) console.log(`  ${land}: nicht gezählt, nicht gelesen in ${queries.join(', ')}`)
+for (const land of LAND_LAW_DRAFTS_CLOSED) console.log(`  ${land}: nur die Verordnungsentwürfe gezählt, die Gesetzesentwürfe liest der Monitor nicht`)
 
 const record = datenlageCount(answers, { date, gps })
 

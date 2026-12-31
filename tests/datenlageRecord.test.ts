@@ -3,7 +3,7 @@
  * its record (`shared/data/datenlage.json`) and the states kept by hand
  * (`shared/utils/datenlage.ts`), held against each other.
  *
- * THE FIGURES BELOW PIN THE RECORD OF 14.12.2026. A record regenerated
+ * THE FIGURES BELOW PIN THE RECORD OF 31.12.2026. A record regenerated
  * (`pnpm corpus:datenlage`) moves them on purpose: each moved number is
  * read against the answers and written here, never bent to pass. A rule of
  * the last block that fails on a new record says a state kept by hand no
@@ -12,7 +12,7 @@
  * may not have gone on.
  */
 import { describe, expect, it } from 'vitest'
-import type { DatenlageLandCount, DatenlageRecord, LandCode, LandStage } from '../shared/types'
+import type { DatenlageKindCount, DatenlageLandCount, DatenlageRecord, LandCode, LandStage } from '../shared/types'
 import { countLands, datenlageCount, dedupeRows, formatDatenlageRecord, fristStateOf, groupCount, hasDraftTgu, sortedKeys, type DatenlageAnswer, type DatenlageRow } from '../scripts/lib/datenlageCount'
 import record from '../shared/data/datenlage.json'
 import { DATENLAGE_SOURCES } from '../shared/utils/datenlage'
@@ -29,9 +29,9 @@ function row(over: Partial<DatenlageRow> & Pick<DatenlageRow, 'id' | 'land'>): D
   return { kind: 'gesetz', startedAt: null, deadline: null, active: false, documents: [], ...over }
 }
 const found = (over: Partial<LandStage> = {}): LandStage => ({ station: 'bgbl', label: 'kundgemacht', detail: null, date: null, ...over })
-const answer = (query: string, items: DatenlageRow[], unavailable: LandCode[] = []): DatenlageAnswer => ({
+const answer = (query: string, items: DatenlageRow[], unavailable: LandCode[] = [], outOfScope: LandCode[] = []): DatenlageAnswer => ({
   query,
-  response: { items, sources: LAND_CODES.map((land) => ({ land, state: unavailable.includes(land) ? 'unavailable' : 'ok', listUrl: '' })) },
+  response: { items, sources: LAND_CODES.map((land) => ({ land, state: unavailable.includes(land) ? 'unavailable' : outOfScope.includes(land) ? 'outOfScope' : 'ok', listUrl: '' })) },
 })
 
 describe('the count of the lists', () => {
@@ -54,13 +54,23 @@ describe('the count of the lists', () => {
     expect(rec.answers).toEqual([{ query: 'a', rows: 1 }, { query: 'b', rows: 0 }])
   })
 
+  /* The running list calls Tirol `outOfScope`, since only its Gesetzesentwürfe
+   * could run and they are not read; Kärnten is so in every list. */
+  it('counts a Land read for its Verordnungsentwürfe alone, and says that its Gesetzesentwürfe are not read', () => {
+    const verordnung = row({ id: 't-v1', land: 't', kind: 'verordnung', fristUnknown: 'notPublished' })
+    const rec = datenlageCount([answer('running', [], [], ['t', 'ktn']), answer('gp', [verordnung], [], ['ktn'])], { date: '2026-12-31', gps: ['XXVIII'] })
+    expect(rec.lands.t).toMatchObject({ read: true, rows: 1, gesetz: { read: false }, verordnung: { read: true, rows: 1 } })
+    expect(rec.lands.ktn).toEqual({ read: false })
+    expect(datenlageCount([answer('gp', [verordnung], ['t'])], { date: '2026-12-31', gps: ['XXVIII'] }).lands.t).toEqual({ read: false })
+  })
+
   it('splits open, closed and neither as the list does', () => {
     expect(fristStateOf({ active: true })).toBe('open')
     expect(fristStateOf({ active: false })).toBe('closed')
     expect(fristStateOf({ active: false, fristUnknown: 'notPublished' })).toBe('fristUnknown')
-    const lands = countLands([row({ id: '1', land: 't', kind: 'verordnung', fristUnknown: 'notPublished' }), row({ id: '2', land: 't', active: true })], new Set())
-    const t = lands.t as DatenlageLandCount
-    expect([t.verordnung.fristUnknown.rows, t.verordnung.closed.rows, t.gesetz.open.rows]).toEqual([1, 0, 1])
+    const lands = countLands([row({ id: '1', land: 'ooe', kind: 'verordnung', fristUnknown: 'notPublished' }), row({ id: '2', land: 'ooe', active: true })], new Set())
+    const ooe = lands.ooe as DatenlageLandCount
+    expect([ooe.verordnung.fristUnknown.rows, ooe.verordnung.closed.rows, ooe.gesetz]).toMatchObject([1, 0, { read: true, open: { rows: 1 } }])
   })
 
   it('counts the Frist: a start, an end, an end reckoned from a letter, and the oldest of each', () => {
@@ -132,10 +142,18 @@ const land = (code: LandCode): DatenlageLandCount => {
   if (!c.read) throw new Error(`${code} is not read in the record`)
   return c
 }
-const closedSum = (code: LandCode, pick: (g: DatenlageLandCount['gesetz']['closed']) => number) => pick(land(code).gesetz.closed) + pick(land(code).verordnung.closed)
-const openSum = (code: LandCode, pick: (g: DatenlageLandCount['gesetz']['open']) => number) => pick(land(code).gesetz.open) + pick(land(code).verordnung.open)
+/** The kinds the monitor reads of a Land: both, or the Verordnungsentwürfe alone (Tirol). */
+const kinds = (c: DatenlageLandCount) => [c.gesetz, c.verordnung].filter((k): k is DatenlageKindCount => k.read)
+const gesetz = (code: LandCode): DatenlageKindCount => {
+  const k = land(code).gesetz
+  if (!k.read) throw new Error(`${code}: its Gesetzesentwürfe are not read in the record`)
+  return k
+}
+const sumOf = (code: LandCode, state: 'open' | 'closed', pick: (g: DatenlageKindCount['closed']) => number) => kinds(land(code)).reduce((s, k) => s + pick(k[state]), 0)
+const closedSum = (code: LandCode, pick: (g: DatenlageKindCount['closed']) => number) => sumOf(code, 'closed', pick)
+const openSum = (code: LandCode, pick: (g: DatenlageKindCount['open']) => number) => sumOf(code, 'open', pick)
 
-describe('the record of 14.12.2026', () => {
+describe('the record of 31.12.2026', () => {
   it('has its shape: a day not in the future, the periods, every answer, every Land', () => {
     expect(r.date).toMatch(/^\d{4}-\d{2}-\d{2}$/)
     expect(r.gps.length).toBeGreaterThan(0)
@@ -147,8 +165,8 @@ describe('the record of 14.12.2026', () => {
         expect(Object.keys(c), code).toEqual(['read'])
         continue
       }
-      expect(c.gesetz.rows + c.verordnung.rows, code).toBe(c.rows)
-      for (const kind of [c.gesetz, c.verordnung]) expect(kind.open.rows + kind.closed.rows + kind.fristUnknown.rows, code).toBe(kind.rows)
+      expect(kinds(c).reduce((s, k) => s + k.rows, 0), code).toBe(c.rows)
+      for (const kind of kinds(c)) expect(kind.open.rows + kind.closed.rows + kind.fristUnknown.rows, code).toBe(kind.rows)
     }
     expect(LAND_CODES.reduce((s, code) => s + (r.lands[code].read ? (r.lands[code] as DatenlageLandCount).rows : 0), 0)).toBe(r.rows)
   })
@@ -159,52 +177,42 @@ describe('the record of 14.12.2026', () => {
   })
 
   it('holds the figures recounted from the four answers', () => {
-    expect(r.date).toBe('2026-12-14')
+    expect(r.date).toBe('2026-12-31')
     expect(r.gps).toEqual(['XXVI', 'XXVII', 'XXVIII'])
-    expect(r.rows).toBe(1812)
-    const perLand = { bgld: 585, ktn: 151, noe: 2, ooe: 102, sbg: 771, stmk: 176, t: 17, vbg: 3, w: 5 }
+    expect(r.rows).toBe(1825)
+    // Kärnten is not read since 24.12.2026, Tirol for its Verordnungsentwürfe alone since 26.12.2026.
+    expect(r.lands.ktn).toEqual({ read: false })
+    expect(land('t').gesetz).toEqual({ read: false })
+    const perLand = { bgld: 587, noe: 6, ooe: 229, sbg: 774, stmk: 177, t: 15, vbg: 31, w: 6 }
     for (const [code, rows] of Object.entries(perLand)) expect(land(code as LandCode).rows, code).toBe(rows)
 
     // Salzburg: the end of the Frist on open rows only.
-    expect(closedSum('sbg', (g) => g.rows)).toBe(767)
+    expect(closedSum('sbg', (g) => g.rows)).toBe(771)
     expect(closedSum('sbg', (g) => g.frist.deadline)).toBe(0)
-    expect(openSum('sbg', (g) => g.rows)).toBe(4)
-    expect(openSum('sbg', (g) => g.frist.deadline)).toBe(4)
+    expect(openSum('sbg', (g) => g.rows)).toBe(3)
+    expect(openSum('sbg', (g) => g.frist.deadline)).toBe(3)
 
-    // Kärnten's law drafts: no start once closed, the end only in the archive of 2021; its
-    // Verordnungen keep both.
-    const ktn = land('ktn')
-    expect([ktn.gesetz.closed.rows, ktn.gesetz.closed.frist.deadline, ktn.gesetz.closed.frist.startedAt]).toEqual([123, 23, 0])
-    expect([ktn.gesetz.open.rows, ktn.gesetz.open.frist.deadline]).toEqual([3, 3])
-    expect([ktn.verordnung.closed.rows, ktn.verordnung.closed.frist.deadline, ktn.verordnung.closed.frist.startedAt]).toEqual([23, 23, 18])
-
-    // The Kundmachung.
-    expect(closedSum('bgld', (g) => g.kundmachung.found)).toBe(508)
-    expect(closedSum('bgld', (g) => g.rows)).toBe(583)
-    expect(closedSum('bgld', (g) => g.kundmachung.bySearch)).toBe(508)
-    expect(closedSum('bgld', (g) => g.kundmachung.notUnique)).toBe(203)
-    expect(closedSum('sbg', (g) => g.kundmachung.found)).toBe(696)
-    expect(closedSum('sbg', (g) => g.kundmachung.bySearch)).toBe(696)
-    expect(closedSum('sbg', (g) => g.kundmachung.notUnique)).toBe(317)
-    expect(closedSum('ktn', (g) => g.rows)).toBe(146)
-    expect([ktn.gesetz.closed.kundmachung.found, ktn.verordnung.closed.kundmachung.found]).toEqual([98, 15])
-    expect(closedSum('ktn', (g) => g.kundmachung.bySearch)).toBe(113)
-    expect(closedSum('ktn', (g) => g.kundmachung.notUnique)).toBe(3)
-    expect(closedSum('ooe', (g) => g.kundmachung.found)).toBe(83)
-    expect(closedSum('ooe', (g) => g.kundmachung.bySearch)).toBe(0)
+    // The Kundmachung. Burgenland's archive names it for most (read since 26.12.2026), the search finds the rest.
+    expect([closedSum('bgld', (g) => g.rows), closedSum('bgld', (g) => g.kundmachung.found)]).toEqual([585, 574])
+    expect([closedSum('bgld', (g) => g.kundmachung.byLand), closedSum('bgld', (g) => g.kundmachung.bySearch), closedSum('bgld', (g) => g.kundmachung.notUnique)]).toEqual([537, 37, 4])
+    expect([closedSum('sbg', (g) => g.kundmachung.found), closedSum('sbg', (g) => g.kundmachung.bySearch), closedSum('sbg', (g) => g.kundmachung.notUnique)]).toEqual([716, 716, 277])
+    // Oberösterreich: the Landtag names it for Gesetze, the search finds it for Verordnungen (their archive is read since 26.12.2026).
+    const ooe = land('ooe').verordnung.closed
+    expect([gesetz('ooe').closed.kundmachung.byLand, gesetz('ooe').closed.kundmachung.bySearch]).toEqual([84, 0])
+    expect([ooe.rows, ooe.kundmachung.byLand, ooe.kundmachung.bySearch]).toEqual([132, 0, 103])
     const t = land('t').verordnung
-    expect([t.rows, t.open.kundmachung.found + t.closed.kundmachung.found + t.fristUnknown.kundmachung.found]).toEqual([16, 3])
-    expect([closedSum('w', (g) => g.rows), closedSum('w', (g) => g.kundmachung.found)]).toEqual([3, 0])
+    expect([t.rows, t.fristUnknown.rows, t.fristUnknown.kundmachung.found]).toEqual([15, 15, 3])
+    expect([closedSum('w', (g) => g.rows), closedSum('w', (g) => g.kundmachung.found)]).toEqual([5, 0])
 
-    // Kärnten's closed law drafts by furthest station.
-    const s = ktn.gesetz.closed.stations
-    expect([s.bgbl.rows, s.rv.rows, s.rv.joined, s.parlament.rows, s.parlament.joined]).toEqual([98, 15, 15, 7, 7])
-    expect(s.notFollowed + s.none + s.unknown).toBe(3)
+    // Steiermark's closed drafts by furthest station: the Vorlage the monitor found where no Kundmachung was (`stmkListStages`).
+    const stmk = gesetz('stmk').closed.stations
+    expect([stmk.bgbl.rows, stmk.rv.rows, stmk.rv.joined, stmk.notFollowed]).toEqual([147, 14, 14, 14])
 
-    // Vorarlberg: three drafts, each with its Textgegenüberstellung.
-    const vbg = land('vbg')
-    expect(vbg.rows).toBe(3)
-    expect(vbg.gesetz.open.tgu.withTgu + vbg.gesetz.closed.tgu.withTgu + vbg.verordnung.open.tgu.withTgu).toBe(3)
+    // Vorarlberg: read from its page per Gesetzesvorhaben since 26.12.2026, each with its Textgegenüberstellung.
+    const vbg = gesetz('vbg')
+    expect([vbg.open.rows, vbg.closed.rows, vbg.open.tgu.withTgu + vbg.closed.tgu.withTgu]).toEqual([2, 29, 31])
+    const s = vbg.closed.stations
+    expect([s.bgbl.rows, s.parlament.rows, s.rv.rows, s.none]).toEqual([17, 6, 2, 4])
   })
 })
 
@@ -215,7 +223,6 @@ describe('the record of 14.12.2026', () => {
 const LANDS = DATENLAGE_SOURCES.filter((s): s is typeof s & { key: LandCode } => (LAND_CODES as readonly string[]).includes(s.key))
 /** The Länder the record could read, with their counts; an unread Land is skipped by every rule. */
 const readLands = LANDS.flatMap((source) => (r.lands[source.key].read ? [{ source, c: r.lands[source.key] as DatenlageLandCount }] : []))
-const kinds = (c: DatenlageLandCount) => [c.gesetz, c.verordnung]
 const groups = (c: DatenlageLandCount) => kinds(c).flatMap((k) => [k.open, k.closed, k.fristUnknown])
 
 /* „Abstimmung" (05.12.2026) has no rule here: the lists carry no vote, so no count of
@@ -285,11 +292,12 @@ describe('the states kept by hand, against the record', () => {
 
   /* Burgenland's Textgegenüberstellungen, read by hand (datenlage-pruefung.md,
    * 14.11.2026): 6 among 241 Gesetzesentwürfe of three periods, 71 + 130 +
-   * 40. The record holds the same lists and must give the same. */
+   * 40. The record holds the same lists and must give the same, and the one
+   * draft filed since, which carries none. */
   it('Burgenland\'s Textgegenüberstellung: the Gesetzesentwürfe and those with one are the memo\'s', () => {
     if (!r.lands.bgld.read) return
-    const g = land('bgld').gesetz
-    expect(g.rows).toBe(71 + 130 + 40)
+    const g = gesetz('bgld')
+    expect(g.rows).toBe(71 + 130 + 40 + 1)
     expect([g.open, g.closed, g.fristUnknown].reduce((s, x) => s + x.tgu.withTgu, 0)).toBe(6)
   })
 
@@ -304,15 +312,15 @@ describe('the states kept by hand, against the record', () => {
     const cases: [LandCode, ('gesetz' | 'verordnung')[]][] = [['ktn', ['gesetz']], ['sbg', ['gesetz', 'verordnung']]]
     for (const [code, ks] of cases) {
       if (!r.lands[code].read) continue
-      const c = r.lands[code] as DatenlageLandCount
       for (const kind of ks) {
-        expect(c[kind].open.frist.deadline, `${code} ${kind} open`).toBe(c[kind].open.rows)
-        if (code === 'sbg') expect(c[kind].closed.frist.deadline, `${code} ${kind} closed`).toBe(0)
+        const c = kind === 'gesetz' ? gesetz(code) : land(code).verordnung
+        expect(c.open.frist.deadline, `${code} ${kind} open`).toBe(c.open.rows)
+        if (code === 'sbg') expect(c.closed.frist.deadline, `${code} ${kind} closed`).toBe(0)
       }
     }
     // Kärnten: the end on some closed rows, the oldest from the archive of 2021, never on all.
     if (r.lands.ktn.read) {
-      const closed = (r.lands.ktn as DatenlageLandCount).gesetz.closed
+      const { closed } = gesetz('ktn')
       expect(closed.frist.deadline, 'ktn gesetz closed').toBeGreaterThan(0)
       expect(closed.frist.deadline, 'ktn gesetz closed').toBeLessThan(closed.rows)
       expect(closed.oldest.deadline?.slice(0, 4), 'ktn gesetz closed, oldest end').toBe('2021')

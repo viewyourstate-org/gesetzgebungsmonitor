@@ -14,21 +14,23 @@
  *
  * A LAND THE ANSWERS COULD NOT READ IS NOT COUNTED. One answer that says
  * `unavailable` for it is enough: its rows would be a part read as a whole.
- * It stands as `{ read: false }`, never as zeros.
+ * It stands as `{ read: false }`, never as zeros. So do the Gesetzesentwürfe
+ * of a Land that the monitor reads for its Verordnungsentwürfe alone
+ * (`LAND_LAW_DRAFTS_CLOSED`, Tirol): the Verordnungen are counted.
  */
 import type {
   DatenlageGroupCount,
   DatenlageKindCount,
   DatenlageLandCount,
-  DatenlageLandUnread,
   DatenlageRecord,
   DatenlageStationCount,
+  DatenlageUnread,
   LaenderResponse,
   LandCode,
   LandConsultation,
   LandDraftKind,
 } from '../../shared/types'
-import { LAND_CODES } from '../../shared/utils/laender'
+import { LAND_CODES, LAND_LAW_DRAFTS_CLOSED } from '../../shared/utils/laender'
 import { isDraftTgu } from '../../server/utils/laender/landTguService'
 
 /** The fields a count reads of a row: never its title. */
@@ -60,12 +62,18 @@ export function dedupeRows(answers: readonly DatenlageAnswer[]): DatenlageRow[] 
   return [...rows.values()]
 }
 
-/** The Länder some answer could not read, each with the requests that said so. */
+/**
+ * The Länder some answer could not read, each with the requests that said so.
+ * Not a Land whose Gesetzesentwürfe alone are not read: the running list
+ * calls it `outOfScope`, since its Verordnungen carry no Frist and none can
+ * stand there, and the periods' lists hold them all.
+ */
 export function unreadLands(answers: readonly DatenlageAnswer[]): Map<LandCode, string[]> {
   const unread = new Map<LandCode, string[]>()
   for (const answer of answers) {
     for (const source of answer.response.sources) {
-      if (source.state !== 'ok') unread.set(source.land, [...(unread.get(source.land) ?? []), answer.query])
+      if (source.state === 'ok' || (source.state === 'outOfScope' && LAND_LAW_DRAFTS_CLOSED.includes(source.land))) continue
+      unread.set(source.land, [...(unread.get(source.land) ?? []), answer.query])
     }
   }
   return unread
@@ -134,6 +142,7 @@ export function groupCount(rows: readonly DatenlageRow[]): DatenlageGroupCount {
 function kindCount(rows: readonly DatenlageRow[], kind: LandDraftKind): DatenlageKindCount {
   const own = rows.filter((r) => r.kind === kind)
   return {
+    read: true,
     rows: own.length,
     open: groupCount(own.filter((r) => fristStateOf(r) === 'open')),
     closed: groupCount(own.filter((r) => fristStateOf(r) === 'closed')),
@@ -141,16 +150,16 @@ function kindCount(rows: readonly DatenlageRow[], kind: LandDraftKind): Datenlag
   }
 }
 
-/** The counts of the de-duplicated rows, per Land; an unread Land has none. */
-export function countLands(rows: readonly DatenlageRow[], unread: ReadonlySet<LandCode>): Record<LandCode, DatenlageLandCount | DatenlageLandUnread> {
-  const lands = {} as Record<LandCode, DatenlageLandCount | DatenlageLandUnread>
+/** The counts of the de-duplicated rows, per Land; an unread Land has none, nor has an unread kind. */
+export function countLands(rows: readonly DatenlageRow[], unread: ReadonlySet<LandCode>): Record<LandCode, DatenlageLandCount | DatenlageUnread> {
+  const lands = {} as Record<LandCode, DatenlageLandCount | DatenlageUnread>
   for (const land of LAND_CODES) {
     if (unread.has(land)) {
       lands[land] = { read: false }
       continue
     }
     const own = rows.filter((r) => r.land === land)
-    lands[land] = { read: true, rows: own.length, gesetz: kindCount(own, 'gesetz'), verordnung: kindCount(own, 'verordnung') }
+    lands[land] = { read: true, rows: own.length, gesetz: LAND_LAW_DRAFTS_CLOSED.includes(land) ? { read: false } : kindCount(own, 'gesetz'), verordnung: kindCount(own, 'verordnung') }
   }
   return lands
 }

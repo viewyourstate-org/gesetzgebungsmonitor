@@ -62,22 +62,23 @@ export interface DatenlageGroupCount {
 
 /** One kind of draft: open, closed, and neither (`fristUnknown`: no Frist the monitor can read). */
 export interface DatenlageKindCount {
+  read: true
   rows: number
   open: DatenlageGroupCount
   closed: DatenlageGroupCount
   fristUnknown: DatenlageGroupCount
 }
 
-/** A Land the answers could read, counted. */
+/** A Land the answers could read, counted. Its Gesetzesentwürfe alone can be unread (`LAND_LAW_DRAFTS_CLOSED`). */
 export interface DatenlageLandCount {
   read: true
   rows: number
-  gesetz: DatenlageKindCount
+  gesetz: DatenlageKindCount | DatenlageUnread
   verordnung: DatenlageKindCount
 }
 
-/** A Land the answers could not read: no counts, never a zero. */
-export interface DatenlageLandUnread {
+/** A Land, or one kind of its drafts, that is not read: no counts, never a zero. */
+export interface DatenlageUnread {
   read: false
 }
 
@@ -90,5 +91,5 @@ export interface DatenlageRecord {
   answers: { query: string; rows: number }[]
   /** Rows after de-duplication by Land and id. */
   rows: number
-  lands: Record<LandCode, DatenlageLandCount | DatenlageLandUnread>
+  lands: Record<LandCode, DatenlageLandCount | DatenlageUnread>
 }

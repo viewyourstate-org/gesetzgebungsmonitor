@@ -51,8 +51,10 @@ import type { CoverageRow } from './laenderCoverage'
  * „Erhebung" on 04.12.2026; the step „Abstimmung" in every source on
  * 05.12.2026, `docs/research/landtagsregister.md`, „Abstimmungen"; every
  * cell of every source again on 14.12.2026, „Nachprüfung 14.12.2026"), the
- * Bund's as the site explained them. The comment beside a cell names the
- * reading it rests on.
+ * Bund's as the site explained them. A cell moved since with the reader that
+ * moved it, up to 30.12.2026; the lists counted again on 31.12.2026 break no
+ * rule `tests/datenlageRecord.test.ts` holds the cells to. The comment beside
+ * a cell names the reading it rests on.
  */
 
 type DatenlageStep = CoverageRow | 'statementCount' | 'eu' | 'vote'
