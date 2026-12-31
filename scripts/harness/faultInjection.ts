@@ -443,6 +443,7 @@
  */
 import { annexParagraphKey, comparableTokens, designationKey } from '../../server/utils/annex/annexText'
 import { PARAGRAPH_THRESHOLD, coverageOfParagraph, isDisplayedChange, unchangedRowsNotStanding } from '../../server/utils/annex/coverage'
+import { decidingDifferences } from '../../server/utils/annex/decidingWords'
 import { paragraphReference } from '../../server/utils/annex/verdict'
 import {
   MIN_STANDING_STRETCH,
@@ -480,11 +481,11 @@ import { argAssigned, argFlag } from '../lib/args'
 import { corpusReach, floorOf, harnessStamp, inPeriod, type FloorStatus } from '../lib/harnessRecord'
 import { risJson as risQuery, scriptUserAgent } from '../lib/http'
 import { asArray, pickTextComparisons } from '../lib/ris'
-import { bumpedDesignation, donorSentence, keptSentenceGone, lastSentenceGone, raisedNumber, secondSentenceGone, swappedWord } from '../lib/rightColumnFaults'
+import { bumpedDesignation, donorSentence, keptSentenceGone, lastSentenceGone, negationGone, raisedNumber, secondSentenceGone, swappedWord } from '../lib/rightColumnFaults'
 import { chainedAbsaetze } from '../lib/faultSites'
 import { annexSources, resolveKonsLaw } from '../lib/productionSources'
 import { annexStrictChecks } from '../../server/utils/annex/annexStrict'
-import { markOf, OBJECTION_OVER_CONFIRMATION, type ObjectionRule } from '../../server/utils/annex/annexMark'
+import { markOf, OBJECTION_OVER_CONFIRMATION, type MarkInput, type ObjectionRule } from '../../server/utils/annex/annexMark'
 import { insertedStretches } from '../../server/utils/annex/rightColumn'
 import type { StrictCheck } from '../../server/utils/laender/landTguStrict'
 
@@ -734,7 +735,7 @@ interface DraftResult {
  * row (another cut of the §), its confirmation stands — which can only
  * understate what is caught, and is counted (`oracleAsked`).
  */
-type ChainKey = 'zahl' | 'bezeichnung' | 'wort' | 'satzweg' | 'rweg' | 'links' | 'ralt' | 'rneu' | 'u' | 'uzeile'
+type ChainKey = 'zahl' | 'bezeichnung' | 'wort' | 'satzweg' | 'rweg' | 'links' | 'linkszahl' | 'linksnicht' | 'ralt' | 'rneu' | 'u' | 'uzeile'
 interface ChainTally {
   label: string
   tried: number
@@ -758,6 +759,8 @@ const chainFaults: Record<ChainKey, ChainTally> = {
   satzweg: chainTally('neuer Satz fehlt, rechts'),
   rweg: chainTally('behaltener Satz rechts gestrichen'),
   links: chainTally('Satz links verloren'),
+  linkszahl: chainTally('Zahl links'),
+  linksnicht: chainTally('„nicht“ oder „kein“ links verloren'),
   ralt: chainTally('fremder geltender Satz rechts'),
   rneu: chainTally('fremder Entwurfssatz rechts'),
   u: chainTally('fremder Satz beidspaltig, eigene Zeile'),
@@ -790,7 +793,20 @@ const notFlooredOf = (key: ChainKey): string | undefined => {
  * whether a swapped row was among the rows it reads at all.
  */
 const chainOracle = { judges: new Map<string, ((swap: ReadonlyMap<ComparisonRow, ComparisonRow>) => { confirms: boolean; read: boolean })[]>() }
-const showsChangeOf = (rows: readonly ComparisonRow[]): boolean => insertedStretches(rows).length > 0 || rows.some(isDisplayedChange)
+/** What the table is asked of a § the gate verified, as `annexMarks` asks it. */
+function markInput(rows: readonly ComparisonRow[], standing: StandingText, strict: StrictCheck | undefined, oracleConfirmed: boolean): MarkInput {
+  const showsNewText = insertedStretches(rows).length > 0
+  return {
+    verdict: 'verified',
+    uncheckedReason: null,
+    showsNewText,
+    showsChange: showsNewText || rows.some(isDisplayedChange),
+    strict,
+    oracleConfirmed,
+    unchangedNotStanding: unchangedRowsNotStanding(rows, standing.text).length > 0,
+    decidingDifferences: decidingDifferences(rows.map((r) => r.current).filter(Boolean), standing.text),
+  }
+}
 
 async function inject(doc: any): Promise<DraftResult | null> {
   const meta = doc?.Data?.Metadaten
@@ -993,6 +1009,14 @@ async function inject(doc: any): Promise<DraftResult | null> {
       record(into, verdict, baseVerdict)
       chain.push({ key, para, rows: faulted, verdict })
     }
+    // One figure or one negation of the law in force misprinted (31.12.2026), in the first changed row that has one.
+    for (const [key, edit] of [['linkszahl', raisedNumber], ['linksnicht', negationGone]] as const) {
+      const row = para.rows.find((r) => isDisplayedChange(r) && edit(r.current) !== null)
+      if (!row) continue
+      const current = edit(row.current)!
+      const rows = withRow(para.rows, row, { ...row, current, segments: row.segments && diffTokens(current, row.proposed).segments })
+      chain.push({ key, para, rows, verdict: judge(rows, para.standing, wide, bagOf(para)) })
+    }
     const lostRight = withKeptSentenceLost(para.rows)
     if (lostRight) {
       const verdict = judge(lostRight, para.standing, wide, bagOf(para))
@@ -1090,7 +1114,7 @@ function judgeChain(cite: string, rows: readonly ComparisonRow[], draft: { artic
     const groupKey = annexParagraphKey(c.para.law, c.para.para)
     if (withheld(base.get(c.para)!)) continue
     const oracleBefore = chainOracle.judges.has(groupKey)
-    const inputBefore = { verdict: 'verified' as const, uncheckedReason: null, showsNewText: insertedStretches(c.para.rows).length > 0, showsChange: showsChangeOf(c.para.rows), strict: before.get(groupKey), oracleConfirmed: oracleBefore, unchangedNotStanding: unchangedRowsNotStanding(c.para.rows, c.para.standing.text).length > 0 }
+    const inputBefore = markInput(c.para.rows, c.para.standing, before.get(groupKey), oracleBefore)
     // Each value of the open cell over the §§ it shows without a mark before the fault; the class's own figures are the rule's in force.
     const rules = RULES.filter((rule) => markOf(inputBefore, rule).kind === 'gate')
     if (rules.length === 0) continue
@@ -1111,7 +1135,7 @@ function judgeChain(cite: string, rows: readonly ComparisonRow[], draft: { artic
     const oracleAfter = oracleBefore && again.every((a) => a.confirms)
     if (inForce && oracleBefore) tally.oracleBefore++
     if (inForce && again.some((a) => a.read)) tally.oracleAsked++
-    const input = { verdict: 'verified' as const, uncheckedReason: null, showsNewText: insertedStretches(c.rows).length > 0, showsChange: showsChangeOf(c.rows), strict: after.get(c.key)!.get(groupKey), oracleConfirmed: oracleAfter, unchangedNotStanding: unchangedRowsNotStanding(c.rows, c.para.standing.text).length > 0 }
+    const input = markInput(c.rows, c.para.standing, after.get(c.key)!.get(groupKey), oracleAfter)
     for (const rule of rules) tally.byRule[rule][markOf(input, rule).kind === 'gate' ? 'unmarked' : 'marked']++
     if (!inForce) continue
     if (markOf(input).kind === 'gate') {

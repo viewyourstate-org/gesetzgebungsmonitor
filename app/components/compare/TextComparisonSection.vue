@@ -34,7 +34,9 @@ import {
   annexFrontMatterGroupNote,
   annexFrontMatterNotes,
   annexLeadRowsDe,
+  annexLeftColumnNote,
   annexRowUncheckedNote,
+  annexUnconfirmedTerm,
   annexUncheckedNote,
   annexWithheldBlame,
   annexWithheldLead,
@@ -682,9 +684,12 @@ function withheldReason(cause: AnnexWithheldCause | null, unit: UnitKind): strin
                   </TermNote>
                 </template>
                 <!-- Its new text held word for word and not confirmed
-                     (21.11.2026): the same pill, its own term. -->
+                     (21.11.2026): the same pill, its own term. Where the
+                     left column is the reason (31.12.2026), another
+                     definition, and under it what it prints and what RIS
+                     has. -->
                 <template v-else-if="b.unconfirmed" #pill-after>
-                  <TermNote term="nicht-bestaetigt" class="ml-1.5">
+                  <TermNote :term="annexUnconfirmedTerm(b.row.leftColumn)" :detail="annexLeftColumnNote(b.row.leftColumn)" class="ml-1.5">
                     <span :class="UNCHECKED_PILL">nicht bestätigt</span>
                   </TermNote>
                 </template>

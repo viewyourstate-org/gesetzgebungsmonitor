@@ -221,6 +221,8 @@ export interface GenauigkeitRecord {
        * `markedHeld`: of `held`, §§ shown with „nicht geprüft" because what they strike could not be confirmed (`struckNotHeld`).
        */
       strict: { held: number; differs: number; unchecked: number; onlyStruck: number; noWordCompared: number; markedHeld: number }
+      /** §§ shown with „nicht bestätigt", in none of the marks of `strict`: a figure or a „nicht" of their text in force is not RIS's (`decidingInRis`). In no record before the round after 31.12.2026. */
+      unconfirmed?: number
       /** A word, figure or citation misread in the left column, over the §§ without a mark: caught where the § is withheld or marked. */
       left: GenauigkeitFault[]
       /** A sentence the draft keeps, shown as struck: caught where the § is withheld or carries „nicht geprüft". */

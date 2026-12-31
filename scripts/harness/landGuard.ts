@@ -73,6 +73,9 @@
  * only §§ printed unchanged. Measured, not held by the floor: on 21.11.2026,
  * over the §§ unmarked before, a one-column misreading was shown without
  * the mark in 411 of 630 numbers, 583 of 744 words and 400 of 455 citations.
+ * Since 31.12.2026 a figure and a negation are held without tolerance
+ * (`decidingInRis`), a word by the share still, and a unit's own number,
+ * a class of its own since, by nothing.
  * At the same §§ the Bund's classes, by the Bund harness's own edits
  * (`bund-faults.jsonl`, `summary.json` `bundClasses`): L (the left column's
  * second sentence lost) shown without the mark 85 of 749 times, R-alt
@@ -127,7 +130,7 @@
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { LaenderResponse, LandCode, LandDraftDetail, LawDiffSegment, LawDiffUnit } from '../../shared/types'
+import type { LaenderResponse, LandCode, LandDraftDetail, LandLawDiffResponse, LawDiffSegment, LawDiffUnit } from '../../shared/types'
 import { installFetchCache } from '../lib/harnessCache'
 import { harnessStamp, landListWindows } from '../lib/harnessRecord'
 import { argAssigned, argFlag, argPair } from '../lib/args'
@@ -140,7 +143,7 @@ import { compareTgu, sideBySide, tguDocumentOf, tguDraftBlocks } from '../../ser
 import { tguPages } from '../../server/utils/laender/landTguPdf'
 import { guardTguUnits, instructedAccount, notHeld, undrafted } from '../../server/utils/laender/landTguGuard'
 import { lawInForce, paragraphText } from '../../server/utils/laender/landKons'
-import { comparableWords, cutShort, standsInRis } from '../../server/utils/laender/landTgu'
+import { comparableWords, cutShort, decidingInRis, standsInRis } from '../../server/utils/laender/landTgu'
 import { draftUnits } from '../../server/utils/annex/annexDraft'
 import { designationKey, comparableTokens } from '../../server/utils/annex/annexText'
 import { normalizeText } from '../../server/utils/lawtext/normalize'
@@ -248,6 +251,8 @@ interface UnitRecord {
   shown: boolean
   /** …and shows it with „nicht geprüft": its new text was not held word for word (`notHeld`). */
   marked: boolean
+  /** …or with „nicht bestätigt": its text in force has another figure or „nicht" than RIS (`decidingInRis`), which the page says in place of the other mark. */
+  differing: boolean
   undiffed: number
   missing: string[]
   /** …of those, the ones the WHOLE draft lacks too: zero means the words are in the draft, under another address. */
@@ -306,6 +311,8 @@ interface TguAnswer {
   date: string | null
   units: { law: string | null; id: string; fromId: string | null; heading: string | null; leadingDivision?: string; change: string; editorial: boolean; fromText: string | null; toText: string | null }[]
   withheld: { law: string | null; id: string; fromId?: string; reason?: string }[]
+  /** The §§ marked because the text in force differs from RIS in a figure or a negation (`decidingInRis`, 31.12.2026). */
+  leftColumn: NonNullable<LandLawDiffResponse['leftColumn']>
 }
 const answers: TguAnswer[] = []
 /** Each document of the population as the baseline holds it (`--baseline`). */
@@ -412,6 +419,7 @@ for (const item of items) {
       date: date ? `${date[3]}-${date[2]}-${date[1]}` : null,
       units: value.units.map((u) => ({ law: u.article, id: u.id, fromId: u.fromId, heading: u.heading, leadingDivision: u.leadingDivision, change: u.change, editorial: !!u.editorial, fromText: u.fromText, toText: u.toText })),
       withheld: value.withheld,
+      leftColumn: value.leftColumn ?? [],
     })
     baselineDocs[item.id] = baselineDocument(item.land, 'beantwortet', value)
     const accounting: AccountingRecord = { land: item.land, draft: item.id, ...accountFor(compared, value.units, value.withheld), instructed: null }
@@ -445,6 +453,7 @@ for (const item of items) {
     const guard = guardTguUnits(compared, blocks)
     const off = undrafted(guard)
     const marks = notHeld(guard)
+    const differing = new Set((value.leftColumn ?? []).map((l) => `${l.law}|${l.id}|${l.change}`))
     rec.guardMs = performance.now() - t0
     rec.instructions = guard.units
     corpus.push({ land: item.land, draft: item.id, layout, blocks, units: compared })
@@ -478,6 +487,7 @@ for (const item of items) {
         strictNotShown: strict?.notShown ?? [],
         shown: !off.has(i),
         marked: marks.has(i),
+        differing: differing.has(`${u.article}|${u.id}|${u.change}`),
         undiffed: check.undiffed,
         missing: check.missing,
         wholeMissing: blocks ? check.missing.filter((w) => !draftBags(blocks!).whole.has(w) && !draftBags(blocks!).whole.has(w.replace(/-/g, ''))) : check.missing,
@@ -554,7 +564,7 @@ for (const [n, site] of sites.entries()) {
   const { record, unit, blocks, all } = site
   const at = all.indexOf(unit)
   const ask = (u: LawDiffUnit) => guardTguUnits(all.map((x) => (x === unit ? u : x)), blocks, at)
-  const base = { land: record.land, layout: record.layout, draft: record.draft, id: record.id, judged: record.judged, strict: record.strict, markedBefore: record.marked }
+  const base = { land: record.land, layout: record.layout, draft: record.draft, id: record.id, judged: record.judged, strict: record.strict, markedBefore: record.marked || record.differing }
   const push = (fault: Fault, u: LawDiffUnit | null, donor: string) => {
     if (!u) {
       faults.push({ fault, ...base, caught: false, bag: false, outcome: 'unmarked', applied: false, newWords: 0, missingWords: 0, donor, lacks: '' })
@@ -586,7 +596,7 @@ for (const [n, site] of sites.entries()) {
     const guard = ask({ ...unit, toText: lostTo, segments: lostSegments })
     const st = guard.strict.get(at)
     const withheld = undrafted(guard).has(at)
-    keptFaults.push({ land: record.land, layout: record.layout, draft: record.draft, id: record.id, markedBefore: record.marked, outcome: withheld ? 'withheld' : notHeld(guard).has(at) ? 'marked' : 'unmarked', struck: (st?.struckNotInDraft?.length ?? 0) > 0, lacks: `${st?.state ?? ''} | gestrichen, vom Entwurf nicht gestrichen: ${(st?.struckNotInDraft ?? []).slice(0, 12).join(' ')}` })
+    keptFaults.push({ land: record.land, layout: record.layout, draft: record.draft, id: record.id, markedBefore: record.marked || record.differing, outcome: withheld ? 'withheld' : notHeld(guard).has(at) ? 'marked' : 'unmarked', struck: (st?.struckNotInDraft?.length ?? 0) > 0, lacks: `${st?.state ?? ''} | gestrichen, vom Entwurf nicht gestrichen: ${(st?.struckNotInDraft ?? []).slice(0, 12).join(' ')}` })
   }
 }
 
@@ -700,8 +710,8 @@ for (const answer of answers) {
  * the § re-diffed as the reader would diff it. The outcomes are the right
  * column's three; `by` says which check withheld it.
  */
-type LeftFault = 'Zahl links' | 'Wort links' | 'Verweis links'
-const LEFT_FAULTS: LeftFault[] = ['Zahl links', 'Wort links', 'Verweis links']
+type LeftFault = 'Zahl links' | 'Wort links' | 'Verweis links' | 'Bezeichnung links'
+const LEFT_FAULTS: LeftFault[] = ['Zahl links', 'Wort links', 'Verweis links', 'Bezeichnung links']
 /**
  * And the Bund's three classes at the same sites (21.11.2026), built by the
  * Bund harness's own edits (`lib/rightColumnFaults.ts`): L, the left
@@ -748,14 +758,28 @@ function misreadInPlace(segments: readonly LawDiffSegment[], token: string, into
   if (at < 0 || segments.filter((x) => x.type === 'equal').reduce((n, x) => n + countOf(x.text, token), 0) !== 1) return null
   return segments.map((x, i) => (i === at ? { ...x, text: x.text.replace(whole(token), into) } : x))
 }
-/** The candidates of each class in a text: a number outside a citation, the longest words first, a citation's „§ N". */
+/**
+ * The candidates of each class in a text: a number outside a citation, the
+ * longest words first, a citation's „§ N", and a unit's own number, „(1)" or
+ * „1." — a class of its own since 31.12.2026: RIS and the document set it
+ * apart from the text each in their way, and no rule asks it
+ * (`annex/decidingWords.ts`), so counted with the figures it hid what those
+ * are held by. A figure's thousands („1.000") are part of it.
+ */
 function leftCandidates(fault: LeftFault, text: string): string[] {
-  if (fault === 'Zahl links') return [...text.matchAll(/(?<![\p{L}\p{N}])\d+(?![\p{L}\p{N}])/gu)].filter((m) => !text.slice(Math.max(0, m.index! - 25), m.index!).includes('§')).map((m) => m[0])
+  if (fault === 'Zahl links' || fault === 'Bezeichnung links') {
+    const figures = [...text.matchAll(/(?<![\p{L}\p{N}]|\d[. ])\d+(?![\p{L}\p{N}]|[. ]\d{3}(?!\d))/gu)].filter((m) => !text.slice(Math.max(0, m.index - 25), m.index).includes('§'))
+    return figures.filter((m) => isOwnNumber(text, m.index, m.index + m[0].length) === (fault === 'Bezeichnung links')).map((m) => m[0])
+  }
   if (fault === 'Wort links') return [...new Set(text.split(/\s+/).filter((w) => /^\p{L}{6,}$/u.test(w)))].sort((a, b) => b.length - a.length)
   return [...text.matchAll(/§\s*\d+[a-z]?(?![\p{L}\p{N}])/gu)].map((m) => m[0])
 }
+/** „(1)", „1. die Auskünfte", „1. bis 5. …": a number that names a unit; „am 1. Jänner" does not. */
+const isOwnNumber = (text: string, from: number, to: number): boolean =>
+  (text[from - 1] === '(' && text[to] === ')') || (/^\.(?:\s|…|\.)/.test(text.slice(to)) && !/^\.\s*(?:Jänner|Januar|Feb|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember)/.test(text.slice(to)))
 const leftEdit: Record<LeftFault, (token: string) => string | null> = {
   'Zahl links': raisedNumber,
+  'Bezeichnung links': raisedNumber,
   'Wort links': swappedWord,
   // „§ 6" → „§ 5"; „§ 1" → „§ 2".
   'Verweis links': (t) => t.replace(/\d+/, (d) => String(Number(d) > 1 ? Number(d) - 1 : 2)),
@@ -787,11 +811,11 @@ for (const site of sites) {
   const equal = unit.segments.filter((s) => s.type === 'equal').map((s) => s.text).join(' | ')
   /** The § with both texts as the fault leaves them, asked as the product asks it: RIS on the left column, then the draft rules on the § re-diffed. */
   const ask = (fault: LeftFault | BundFault, from: string, to: string, edit: string, segments?: LawDiffSegment[] | null): ColumnFaultRecord => {
-    const base = { fault, land: record.land, layout: record.layout, columns: mirrored ? ('eine' as const) : ('zwei' as const), draft: record.draft, law: unit.article, id: unit.id, markedBefore: record.marked, edit }
+    const base = { fault, land: record.land, layout: record.layout, columns: mirrored ? ('eine' as const) : ('zwei' as const), draft: record.draft, law: unit.article, id: unit.id, markedBefore: record.marked || record.differing, edit }
     if (!standsInRis(from, ris, bare)) return { ...base, outcome: 'withheld', by: 'RIS' }
     const faulted: LawDiffUnit = { ...unit, fromText: from, toText: to, segments: segments ?? diffTokens(from, to).segments }
     const guard = guardTguUnits(all.map((x) => (x === unit ? faulted : x)), blocks, at)
-    const outcome: MarkOutcome = undrafted(guard).has(at) ? 'withheld' : notHeld(guard).has(at) ? 'marked' : 'unmarked'
+    const outcome: MarkOutcome = undrafted(guard).has(at) ? 'withheld' : notHeld(guard).has(at) || decidingInRis(from, ris, bare).length > 0 ? 'marked' : 'unmarked'
     return { ...base, outcome, by: outcome === 'withheld' ? 'Entwurf' : null }
   }
   for (const fault of LEFT_FAULTS) {
@@ -909,7 +933,7 @@ for (const fault of FAULTS) {
    the §§ without a mark before the fault. */
 const applied = faults.filter((x) => x.applied)
 const markTable = markTallies(applied.map((x) => ({ key: x.fault, markedBefore: x.markedBefore, outcome: x.outcome })), FAULTS)
-const population = { shown: sites.length, withoutMark: sites.filter((x) => !x.record.marked).length, withMark: sites.filter((x) => x.record.marked).length }
+const population = { shown: sites.length, withoutMark: sites.filter((x) => !x.record.marked && !x.record.differing).length, withMark: sites.filter((x) => x.record.marked || x.record.differing).length }
 lines.push('')
 lines.push(`### Wo der Fehler endet: zurückgehalten, gezeigt mit „nicht geprüft", gezeigt ohne (an ${population.shown} gezeigten §§, ${population.withoutMark} ohne Marke, ${population.withMark} mit)`)
 lines.push('')
@@ -932,6 +956,12 @@ for (const [columns, table] of [['alle', leftTable], ['eine', leftByColumns.eine
 }
 lines.push('')
 lines.push('L: der zweite Satz der linken Spalte fehlt. R-alt: ein Satz aus dem Text in Kraft eines anderen § desselben Gesetzes rechts angehängt. U: derselbe Satz in beiden Spalten (die Klassen des Bundes, `lib/rightColumnFaults.ts`).')
+lines.push('')
+lines.push('## Linke Spalte: Zahl oder Verneinung anders als im RIS (gezeigt mit „nicht bestätigt“)')
+lines.push('')
+const leftMarked = answers.flatMap((a) => a.leftColumn.map((l) => ({ draft: a.draft, ...l })))
+lines.push(`${leftMarked.length} §§ in ${new Set(leftMarked.map((l) => l.draft)).size} Entwürfen.`)
+for (const l of leftMarked) lines.push(`- ${l.draft} ${l.law ?? ''} ${l.id}: ${l.differences.map((d) => `„${d.printed ?? '–'}“ statt „${d.standing ?? '–'}“`).join('; ')}`)
 lines.push('')
 /* Struck text (22.11.2026): what the Länder would gain, and what they would withhold, if they asked as the Bund does. */
 const keptUnmarked = keptFaults.filter((f) => !f.markedBefore)
@@ -1092,7 +1122,7 @@ writeFileSync(join(outDir, 'summary.json'), `${JSON.stringify({
     // Of `held`, §§ with no new word compared: those that only strike, and those whose new text is a bare designation.
     noWordCompared: units.filter((u) => u.strict === 'holds' && u.strictNewWords === 0).length,
     // Of `held`, §§ shown with „nicht geprüft" for what they strike (`struckNotHeld`, 23.11.2026).
-    markedHeld: units.filter((u) => u.shown && u.strict === 'holds' && u.marked).length,
+    markedHeld: units.filter((u) => u.shown && u.strict === 'holds' && u.marked && !u.differing).length,
     differs: units.filter((u) => u.strict === 'differs').length,
     unchecked: units.filter((u) => u.strict === 'unchecked').length,
     faultsWhereHeld: FAULTS.map((fault) => {
@@ -1110,7 +1140,8 @@ writeFileSync(join(outDir, 'summary.json'), `${JSON.stringify({
   // The left column of a changed § misread (21.11.2026): a number, a word, a citation, in a stretch both columns share.
   // `faults[]` as `mark.faults[]`, plus `byRis` (withheld because RIS refused the left column); `byColumns`: the same
   // for one-column layouts (the fault in both columns) and two-column ones (left alone). Measured, not held by the floor.
-  leftColumn: { population: leftPopulation, faults: leftTable, byColumns: leftByColumns },
+  // `marked`: the §§ shown with „nicht bestätigt" (31.12.2026), those the draft rule left unchecked apart: the page counts a § under one mark.
+  leftColumn: { population: leftPopulation, faults: leftTable, byColumns: leftByColumns, marked: { held: units.filter((u) => u.shown && u.differing && u.strict === 'holds').length, unchecked: units.filter((u) => u.shown && u.differing && u.strict !== 'holds').length } },
   // The Bund's classes L, R-alt and U (21.11.2026) at the same sites, shaped as `leftColumn.faults` and `.byColumns`.
   bundClasses: { faults: bundTable, byColumns: bundByColumns },
   // Struck text (22.11.2026), measured, not asked by the page: §§ that would newly differ, and R-weg today and with it.

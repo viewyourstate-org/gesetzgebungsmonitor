@@ -58,7 +58,8 @@ export interface CheckedComparison {
   uncheckedParagraphs: number
   /**
    * §§ shown „nicht bestätigt" (`check: 'unconfirmed'`, `annexMark.ts`):
-   * their new text was held word for word and did not agree. Never also in
+   * their new text was held word for word and did not agree, or their left
+   * column prints the law in force otherwise than RIS. Never also in
    * `uncheckedParagraphs`.
    */
   unconfirmedParagraphs: number
@@ -147,7 +148,7 @@ export function checkAnnexRows(rows: readonly ComparisonRow[], verification: Ann
     const owesCheck = shownChange(row) && !nothingOwed(key)
     // The table's mark replaces what the gate let through; the § keeps its text.
     const mark = markOf(key)
-    if (mark?.kind === 'unconfirmed') return { ...row, check: 'unconfirmed' as const, owesCheck }
+    if (mark?.kind === 'unconfirmed') return { ...row, check: 'unconfirmed' as const, owesCheck, ...(mark.leftColumn ? { leftColumn: mark.leftColumn } : {}) }
     if (mark?.kind === 'unchecked') return { ...row, check: 'unchecked' as const, owesCheck, uncheckedReason: mark.reason }
     // The reason travels with the row for the same cause as the withheld
     // one below: the page says it per law, and only the rows know their law.

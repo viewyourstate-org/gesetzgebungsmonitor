@@ -28,7 +28,9 @@
         Einen Paragraphen zeigt der Monitor nur, wenn dessen geltende Fassung
         so, wie er sie gelesen hat, auch im Rechtsinformationssystem steht;
         die übrigen nennt die Seite, und die Textgegenüberstellung selbst
-        steht unter den Dokumenten.
+        steht unter den Dokumenten. Weicht nur eine Zahl ab, oder fehlt ein
+        „nicht“, zeigt er den Paragraphen mit dem Vermerk „nicht bestätigt“
+        und nennt beide Fassungen.
       </dd>
     </div>
     <!-- 19.11.2026: the rule had shipped since 12.11.2026

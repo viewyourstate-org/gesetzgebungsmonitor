@@ -14,7 +14,7 @@ import { extraHeading, movedWordDe, unitDesignation, unitMovedFrom, unitName } f
 import { BADGE_CLASS, CHECK_PILL_DE, type DiffBadge, PILL_CLASS, UNCHECKED_PILL, badgeCounts, badgeLabels, lawUnitBadge } from '~/utils/diffBadges'
 import { noBadgeCounts } from '#shared/utils/annexRowGroups'
 import { IN_FORCE_MARK, moveTargets, reachesGroups, renumberedNote, withheldGroups, withheldMatches, type Reach } from '~/utils/landWithheld'
-import { annexDroppedPagesNote } from '~/utils/annexNotes'
+import { annexDroppedPagesNote, standingTextNote } from '~/utils/annexNotes'
 import { landLawPartsUncomparedNote } from '~/utils/landLaw'
 import { landReasoningGapNote, REASONING_NOT_COMPARED_DE, reasoningGapNote } from '~/utils/reasoningNotes'
 import { comparisonLaws, landReasonsAt, unplacedLandReasons } from '~/utils/landReasons'
@@ -24,7 +24,7 @@ import { citeLineDe, dividedText, landTextCiteDe, lawUnitCiteDe } from '#shared/
 import { NO_WORD_DIFF_DE, readsSideBySide, splitSegments } from '~/utils/diffSides'
 import { unitLayoutNotes } from '~/utils/layoutNotes'
 import { lawUnitHaystack, lawUnitIndex, type ComparisonUnit } from '~/utils/comparisonUnits'
-import { landUncheckedMarks, landUncheckedNote } from '~/utils/landUnchecked'
+import { landDifferingMarks, landUncheckedMarks, landUncheckedNote } from '~/utils/landUnchecked'
 import ListBox from '~/components/ui/ListBox.vue'
 import LandRepealedLaws from '~/components/land/LandRepealedLaws.vue'
 import LandWithheldNotes from '~/components/land/LandWithheldNotes.vue'
@@ -248,7 +248,7 @@ interface UnitView { unit: LawDiffUnit; label: string | null }
    reason): the template asked for the Begründung up to five times a row, on
    every keystroke of the search. */
 type Block =
-  | ({ kind: 'unit'; from: LawDiffSegment[]; to: LawDiffSegment[]; split: boolean; reasoning: ReasoningDiffEntry | null; gap: string | null; reasons: ReturnType<typeof reasonsFor>; cite: { text: string; subject: string } | null; unchecked: boolean; uncheckedNote: string | null; fold: ComparisonUnit | null; subject: string } & UnitView)
+  | ({ kind: 'unit'; from: LawDiffSegment[]; to: LawDiffSegment[]; split: boolean; reasoning: ReasoningDiffEntry | null; gap: string | null; reasons: ReturnType<typeof reasonsFor>; cite: { text: string; subject: string } | null; check: 'unchecked' | 'unconfirmed' | null; checkNote: string | null; fold: ComparisonUnit | null; subject: string } & UnitView)
   | { kind: 'context'; units: UnitView[] }
 
 const viewOf = (u: LawDiffUnit): UnitView => ({ unit: u, label: unitName(u, null, diffUnitKey(u)) ?? extraHeading(u) })
@@ -272,6 +272,10 @@ const withheldByGroup = computed(() => {
    „nicht geprüft" at the §, the reason under the law's pill — the server's
    call, as the Bund's (`landUnchecked.ts`, 20.11.2026). */
 const uncheckedMarks = computed(() => landUncheckedMarks(data.value?.available ? data.value.draftUnchecked : undefined))
+/* §§ shown whose text in force has another figure or another „nicht" than
+   RIS (31.12.2026): „nicht bestätigt", as at the Bund's. One pill to a §:
+   where its new text went unchecked too, that is said under this one. */
+const differingMarks = computed(() => landDifferingMarks(data.value?.available ? data.value.leftColumn : undefined))
 
 /* The laws the Landesgesetzblatt repeals as a whole, one row each (23.11.2026); a search keeps those it names. */
 const repealedLaws = computed(() => {
@@ -392,6 +396,7 @@ const groups = computed(() => {
       }
       flush()
       const mark = uncheckedMarks.value.get(diffUnitKey(u))
+      const differing = differingMarks.value.get(diffUnitKey(u))
       const view = viewOf(u)
       blocks.push({
         kind: 'unit',
@@ -404,16 +409,17 @@ const groups = computed(() => {
         gap: gapOf(u),
         reasons: reasonsFor(u),
         cite: unitCite(u),
-        unchecked: mark !== undefined,
+        check: differing ? 'unconfirmed' : mark ? 'unchecked' : null,
         // Its own reason under the pill's definition, in its law's line's words.
-        uncheckedNote: mark ? landUncheckedNote([mark]) : null,
+        checkNote: [differing && standingTextNote(differing), mark && landUncheckedNote([mark])].filter(Boolean).join(' ') || null,
       })
       shown++
     }
     flush()
-    const marked = g.units.flatMap((u) => uncheckedMarks.value.get(diffUnitKey(u)) ?? [])
+    const differing = g.units.filter((u) => differingMarks.value.has(diffUnitKey(u)))
+    const marked = g.units.flatMap((u) => (differing.includes(u) ? [] : uncheckedMarks.value.get(diffUnitKey(u)) ?? []))
     // A group of §§ only withheld, under no law: the reader could not tell which law of the package they are (Kärnten, 25.10.2026).
-    return { ...g, unchecked: marked.length, uncheckedNote: landUncheckedNote(marked), title: groupTitle(g.article) || (g.units.length ? '' : UNFILED), replacedBy: replacedBy.value.get(g.article) ?? null, blocks, hidden, withheld: withheldByGroup.value.get(g.article) ?? [], unread: unreadByGroup.value.get(g.article) ?? [], reaches: reachesByGroup.value.get(g.article) ?? [] }
+    return { ...g, unconfirmed: differing.length, unchecked: marked.length, uncheckedNote: landUncheckedNote(marked), title: groupTitle(g.article) || (g.units.length ? '' : UNFILED), replacedBy: replacedBy.value.get(g.article) ?? null, blocks, hidden, withheld: withheldByGroup.value.get(g.article) ?? [], unread: unreadByGroup.value.get(g.article) ?? [], reaches: reachesByGroup.value.get(g.article) ?? [] }
   })
 })
 
@@ -500,6 +506,7 @@ const hasUnits = computed(() => units.value.length > 0)
           :badges="badgeCounts(g.counts, BADGE_LABEL)"
           :withheld="g.withheld.length"
           :unchecked="g.unchecked"
+          :unconfirmed="g.unconfirmed"
           :unchecked-note="g.uncheckedNote"
           :open="groupOpen(g.article)"
           :more="g.hidden"
@@ -555,7 +562,7 @@ const hasUnits = computed(() => units.value.length > 0)
               :anchor="b.fold?.id"
               :badge="lawUnitBadge(b.unit)"
               :badge-label="BADGE_LABEL[lawUnitBadge(b.unit)]"
-              :check="b.unchecked ? CHECK_PILL_DE.unchecked : null"
+              :check="b.check ? CHECK_PILL_DE[b.check] : null"
             >
               <template #designation>
                 <!-- A § the later text numbers otherwise says so where its number
@@ -598,10 +605,11 @@ const hasUnits = computed(() => units.value.length > 0)
               >
                 <!-- Not held word for word against the draft: the Bund's pill
                      beside the change, its definition under the row and this
-                     unit's own reason under it (05.12.2026). -->
-                <template v-if="b.unchecked" #pill-after>
-                  <TermNote term="nicht-geprueft-entwurf" :detail="b.uncheckedNote" class="ml-1.5">
-                    <span :class="UNCHECKED_PILL">nicht geprüft</span>
+                     unit's own reason under it (05.12.2026). Or its text in
+                     force printed otherwise than RIS has it (31.12.2026). -->
+                <template v-if="b.check" #pill-after>
+                  <TermNote :term="b.check === 'unconfirmed' ? 'nicht-bestaetigt-geltend' : 'nicht-geprueft-entwurf'" :detail="b.checkNote" class="ml-1.5">
+                    <span :class="UNCHECKED_PILL">{{ CHECK_PILL_DE[b.check] }}</span>
                   </TermNote>
                 </template>
                 <!-- The Land's reasoning at this change, as the ministry's on

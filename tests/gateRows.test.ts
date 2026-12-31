@@ -49,6 +49,13 @@ describe('checkAnnexRows with the table\'s marks (annexMark.ts)', () => {
     expect(out.rows[2]).toMatchObject({ check: 'unconfirmed', owesCheck: true, proposed: 'ganz neu' })
   })
 
+  it('sends what the left column prints otherwise with every row of its §, and nothing on another', () => {
+    const leftColumn = { differences: [{ word: 'nicht', printed: null, standing: 'die nicht gilt' }], newTextToo: false }
+    const out = checkAnnexRows(rows, v, new Map<string, AnnexMark>([['#§ 1.', { kind: 'unconfirmed', leftColumn }], ['#§ 3.', { kind: 'unconfirmed' }]]))
+    expect(out.rows[0]!.leftColumn).toEqual(leftColumn)
+    expect(out.rows[2]).not.toHaveProperty('leftColumn')
+  })
+
   it('marks „nicht geprüft" with the table\'s reason on a § the gate verified', () => {
     expect(checkAnnexRows(rows, v, marks).rows[1]).toMatchObject({ check: 'unchecked', owesCheck: true, uncheckedReason: MARK_DELETIONS })
   })

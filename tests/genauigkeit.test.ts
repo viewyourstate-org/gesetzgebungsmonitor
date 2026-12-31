@@ -6,6 +6,7 @@ import {
   ANNEX_GATE_ALONE,
   CHAIN_LABEL,
   CHAIN_IN_ROW,
+  CHAIN_LEFT_WORD,
   CHAIN_LOST,
   CHAIN_MIRRORED,
   CHAIN_MISFILED,
@@ -156,7 +157,7 @@ describe('the fault classes', () => {
     const result = [...RESULT_WORDS, ...RESULT_STRUCTURE, ...RESULT_BLIND, ...RESULT_BLIND_COMMA, ...RESULT_BLIND_EDGE, ...RESULT_WITNESS] as string[]
     const annex = [...ANNEX_GATE_ALONE] as string[]
     const land = [...LAND_OWN_DRAFT, ...LAND_OTHER_DRAFT, ...LAND_WORDING] as string[]
-    const chain = [...CHAIN_WORDING, ...CHAIN_LABEL, ...CHAIN_STRUCK, ...CHAIN_LOST, ...CHAIN_MISFILED, ...CHAIN_MIRRORED, ...CHAIN_IN_ROW] as string[]
+    const chain = [...CHAIN_WORDING, ...CHAIN_LABEL, ...CHAIN_STRUCK, ...CHAIN_LOST, ...CHAIN_LEFT_WORD, ...CHAIN_MISFILED, ...CHAIN_MIRRORED, ...CHAIN_IN_ROW] as string[]
     for (const [groups, keys] of [
       [result, [...GENAUIGKEIT.lesefassung.faults.pdf, ...GENAUIGKEIT.lesefassung.faults.table].map((f) => f.key)],
       [annex, [...GENAUIGKEIT.annex.faults.pdf, ...GENAUIGKEIT.annex.faults.table].map((f) => f.key)],
@@ -299,6 +300,22 @@ describe('genauigkeitArten', () => {
     expect(tries(annex!.faults)).toBe(tries([...chain.pdf, ...chain.table]))
     for (const art of genauigkeitArten()) for (const fault of art.faults) expect(fault.tried).toBeGreaterThan(0)
     expect(tries(land!.faults)).toBe(tries([...GENAUIGKEIT.laender.tgu.faults, ...GENAUIGKEIT.laender.tgu.left, GENAUIGKEIT.laender.tgu.struckKept]))
+  })
+
+  it('holds a figure of a Land\'s text in force apart from a word and a unit\'s number, and counts the §§ marked for one, from the round that measures both (31.12.2026)', () => {
+    const r: GenauigkeitRecord = structuredClone(GENAUIGKEIT)
+    const tgu = r.laender.tgu
+    tgu.left = [{ key: 'Zahl links', tried: 100, caught: 95 }, { key: 'Verweis links', tried: 100, caught: 99 }, { key: 'Wort links', tried: 100, caught: 40 }, { key: 'Bezeichnung links', tried: 100, caught: 50 }]
+    tgu.unconfirmed = 2
+    const land = genauigkeitArten(r)[3]!
+    expect(land.faults.slice(-2).map((f) => [f.label, f.tried, f.caught, f.blind ?? false])).toEqual([
+      ['Eine Zahl oder ein Verweis im alten Text falsch', 200, 194, false],
+      ['Ein Wort oder die Nummer eines Absatzes im alten Text falsch', 200, 90, true],
+    ])
+    expect(land.missed[1]).toBe('Im alten Text fällt ein falsch gelesenes Wort oder die falsche Nummer eines Absatzes seltener auf: 90 von 200 Versuchen gefangen.')
+    expect(land.result[1]).toMatch(/ 2 tragen „nicht bestätigt“, weil im alten Text eine Zahl oder ein „nicht“ vom RIS abweicht\.$/)
+    expect(land.split!.parts.map((p) => p.art)).toEqual(['ohne', 'nichtBestaetigt', 'nichtGeprueft', 'nichtGezeigt'])
+    expect(land.split!.parts.reduce((n, p) => n + p.count, 0)).toBe(tgu.shown + tgu.withheldAll)
   })
 
   it('sets a comma lost in text the draft leaves unchanged apart as a blind spot, and counts one at a changed place with the words (21.11.2026)', () => {
@@ -523,7 +540,7 @@ describe('at a glance', () => {
   it('opens with the instruction, then gives each mark its own line and what to do (24.11.2026)', () => {
     const { check } = genauigkeitKurz()
     expect(check[0]!.lead).toBe('Wortlaute aus dem verlinkten Original zitieren.')
-    expect(check[1]).toEqual({ lead: '„nicht bestätigt“:', text: 'Eine der Prüfungen ging nicht auf. Den Wortlaut im verlinkten Entwurf nachsehen.' })
+    expect(check[1]).toEqual({ lead: '„nicht bestätigt“:', text: 'Eine der Prüfungen ging nicht auf; welche, steht beim Vermerk. Den neuen Wortlaut im verlinkten Entwurf nachsehen, den geltenden im RIS.' })
     expect(check[2]).toEqual({ lead: '„nicht geprüft“:', text: 'Es gab nichts, woran der Monitor den Text prüfen konnte. Den Wortlaut im verlinkten Entwurf nachsehen.' })
   })
 

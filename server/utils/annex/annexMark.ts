@@ -23,6 +23,12 @@
  *
  * THE LINES, per § key (`annexParagraphKey`):
  *  - withheld: as the gate says;
+ *  - shows a change and prints a figure or a negation of the law in force
+ *    otherwise than RIS (`decidingDifferences`, the maintainer's decision of
+ *    31.12.2026): „nicht bestätigt", whatever the other checks say, and also
+ *    where the gate left the § unchecked: a difference found is more than a
+ *    check not made. The share of words the left column is held by lets a
+ *    twentieth pass, and the wrong year or the lost „nicht" was in it;
  *  - left unchecked by the gate and owing a check: as the gate says, with its
  *    reason (a § the gate marks keeps that mark);
  *  - verified, or unchecked with nothing owed (`REASON_NOTHING_TO_COMPARE`):
@@ -53,6 +59,7 @@
  *    - it could not run: clean where the oracle confirms, else „nicht
  *      geprüft" with the reason in the Länder's words.
  */
+import type { DecidingDifference, LeftColumnFinding } from '../../../shared/types'
 import { DRAFT_CHECK_REASON_DE } from '../../../shared/utils/draftCheckReasons'
 import type { StrictCheck } from '../laender/landTguStrict'
 import { draftUncheckedReason } from '../laender/landTguGuard'
@@ -124,8 +131,8 @@ export const MARK_DRAFT_UNREAD = DRAFT_CHECK_REASON_DE.draftUnread
  */
 export const MARK_DELETIONS = 'die Gegenüberstellung zeigt hier keinen neuen Wortlaut, und was sie streicht, nennt der Gesetzestext des Entwurfs nicht so, dass es sich Wort für Wort bestätigen lässt'
 
-/** What the page shows of a §: as the gate says, „nicht geprüft" with a reason, or „nicht bestätigt". */
-export type AnnexMark = { kind: 'gate' } | { kind: 'unchecked'; reason: string } | { kind: 'unconfirmed' }
+/** What the page shows of a §: as the gate says, „nicht geprüft" with a reason, or „nicht bestätigt", with what the left column has to do with it. */
+export type AnnexMark = { kind: 'gate' } | { kind: 'unchecked'; reason: string } | { kind: 'unconfirmed'; leftColumn?: LeftColumnFinding }
 
 export interface MarkInput {
   verdict: ParagraphVerdict
@@ -141,6 +148,8 @@ export interface MarkInput {
   oracleConfirmed: boolean | null
   /** A row alike in both columns that the standing § does not account for (`AnnexVerification.unchangedNotStanding`). */
   unchangedNotStanding?: boolean
+  /** The figures and negations the left column prints otherwise than the standing § (`AnnexVerification.decidingDifferences`). */
+  decidingDifferences?: readonly DecidingDifference[]
 }
 
 const GATE: AnnexMark = { kind: 'gate' }
@@ -158,10 +167,15 @@ const overrules = (confirmed: boolean, strict: StrictCheck, objection: Objection
 
 /** The table, for one §. `objection` is the one cell's value; the harness asks all three. */
 export function markOf(input: MarkInput, objection: ObjectionRule = OBJECTION_OVER_CONFIRMATION): AnnexMark {
-  if (input.verdict === 'withheld') return GATE
-  if (input.verdict === 'unchecked' && input.uncheckedReason !== REASON_NOTHING_TO_COMPARE) return GATE
-  if (!input.showsChange) return GATE
-  if (input.unchangedNotStanding) return UNCONFIRMED
+  if (input.verdict === 'withheld' || !input.showsChange) return GATE
+  const differences = input.decidingDifferences ?? []
+  const judged = input.verdict === 'verified' || input.uncheckedReason === REASON_NOTHING_TO_COMPARE
+  if (differences.length === 0 && !(judged && input.unchangedNotStanding)) return judged ? newTextMark(input, objection) : GATE
+  return { kind: 'unconfirmed', leftColumn: { differences: [...differences], newTextToo: judged && newTextMark(input, objection).kind === 'unconfirmed' } }
+}
+
+/** The lines of the table that ask about the new text and the struck one, for a § the left column gives no reason to mark. */
+function newTextMark(input: MarkInput, objection: ObjectionRule): AnnexMark {
   const confirmed = input.oracleConfirmed === true
   const strict = input.strict
   if (!input.showsNewText || (strict?.state === 'holds' && strict.newWords === 0)) {
@@ -214,6 +228,7 @@ export function annexMarks(
       strict: strict.get(key),
       oracleConfirmed: confirmed === null ? null : printed.length > 0 && printed.every((r) => confirmed.has(r)),
       unchangedNotStanding: verification.unchangedNotStanding?.[key] === true,
+      decidingDifferences: verification.decidingDifferences?.[key],
     }, objection))
   }
   return out

@@ -183,8 +183,26 @@ describe('an unchanged row the standing § does not account for (23.11.2026)', (
   it('costs a § its clean state, even where the oracle confirms it, and never withholds', () => {
     const input = { verdict: 'verified' as const, uncheckedReason: null, showsNewText: true, showsChange: true, strict: undefined, oracleConfirmed: true }
     expect(markOf(input)).toEqual({ kind: 'gate' })
-    expect(markOf({ ...input, unchangedNotStanding: true })).toEqual({ kind: 'unconfirmed' })
+    expect(markOf({ ...input, unchangedNotStanding: true })).toEqual({ kind: 'unconfirmed', leftColumn: { differences: [], newTextToo: false } })
     expect(markOf({ ...input, verdict: 'withheld', unchangedNotStanding: true })).toEqual({ kind: 'gate' })
     expect(markOf({ ...input, showsNewText: false, showsChange: false, unchangedNotStanding: true })).toEqual({ kind: 'gate' })
+  })
+})
+
+describe('a figure or a negation the left column prints otherwise than RIS (31.12.2026)', () => {
+  const differences = [{ word: '2,5%', printed: 'Steuer um 3,5%', standing: 'Steuer um 2,5%' }]
+
+  it('costs a § its clean state whatever the other checks say, and never withholds', () => {
+    expect(markOf(verified({ oracleConfirmed: true, decidingDifferences: differences }))).toEqual({ kind: 'unconfirmed', leftColumn: { differences, newTextToo: false } })
+    expect(markOf(verified({ verdict: 'withheld', decidingDifferences: differences }))).toEqual({ kind: 'gate' })
+    expect(markOf(verified({ showsNewText: false, showsChange: false, decidingDifferences: differences }))).toEqual({ kind: 'gate' })
+  })
+
+  it('stands also on a § the gate could not judge: a difference found is more than a check not made', () => {
+    expect(markOf(verified({ verdict: 'unchecked', uncheckedReason: REASON_TOO_SHORT, decidingDifferences: differences }))).toEqual({ kind: 'unconfirmed', leftColumn: { differences, newTextToo: false } })
+  })
+
+  it('says where the new text was not confirmed either', () => {
+    expect(markOf(verified({ strict: strict('differs'), oracleConfirmed: false, decidingDifferences: differences }))).toMatchObject({ kind: 'unconfirmed', leftColumn: { newTextToo: true } })
   })
 })

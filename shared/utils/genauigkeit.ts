@@ -256,6 +256,8 @@ export const CHAIN_LABEL = ['bezeichnung'] as const
 export const CHAIN_STRUCK = ['rweg'] as const
 /** …the gate's fault L, a sentence of the left column lost; */
 export const CHAIN_LOST = ['links'] as const
+/** …one figure or one „nicht" of the left column wrong, which the share of its words lets pass (`annex/decidingWords.ts`); in no record before the round after 31.12.2026; */
+export const CHAIN_LEFT_WORD = ['linkszahl', 'linksnicht'] as const
 /** …and its faults R-alt and R-neu, a sentence of another § in the right column. */
 export const CHAIN_MISFILED = ['ralt', 'rneu'] as const
 /** …another §'s sentence as a row of its own, alike in both columns: held against RIS since 23.11.2026 (`unchangedRowsNotStanding`). */
@@ -274,6 +276,10 @@ export const LAND_OTHER_DRAFT = ['R-fremd'] as const
  * where it does not — a count, not a fault class.
  */
 export const LAND_WORDING = ['Zahl', 'Wort', 'Satz weg'] as const
+/** The Land classes about the text in force: a figure and a cited § are held without tolerance since 31.12.2026 (`decidingInRis`), … */
+export const LAND_LEFT_FIGURE = ['Zahl links', 'Verweis links'] as const
+/** …a word by the share of all words, and a unit's own number by nothing: a class of its own only since then, so in no record before the round after that day. */
+export const LAND_LEFT_BLIND = ['Wort links', 'Bezeichnung links'] as const
 
 /**
  * What was READ by hand (23.11.2026), so a sentence may say what the cases
@@ -667,11 +673,12 @@ function annexArt(r: GenauigkeitRecord): GenauigkeitArt {
       chainBar('Ein Satz, der bleibt, ist als gestrichen gezeigt', classes(chain, CHAIN_STRUCK)),
       chainBar('Ein Satz von anderswo steht in der rechten Spalte (neuer Text)', classes(chain, CHAIN_MISFILED)),
       chainBar('Ein Satz fehlt in der linken Spalte (alter Text)', classes(chain, CHAIN_LOST), 'Am ehesten bleibt das unbemerkt, wenn der Entwurf diesen Satz streicht oder umformuliert.'),
+      ...(classes(chain, CHAIN_LEFT_WORD).length ? [chainBar('Eine Zahl in der linken Spalte (alter Text) falsch, oder ein „nicht“ fehlt', classes(chain, CHAIN_LEFT_WORD))] : []),
       chainBar('Ein Satz von anderswo steht als eigene Zeile links und rechts gleich', classes(chain, CHAIN_MIRRORED)),
       { ...chainBar('Ein Satz von anderswo steht in einer geänderten Zeile links und rechts gleich', inRow, 'So ein Satz sieht aus wie unveränderter Text, steht aber beim falschen Paragraphen.'), blind: true },
     ],
     rule:
-      'Beide Spalten der Textgegenüberstellung übernimmt der Monitor Wort für Wort; die Markierung ist von uns. Bei Text ab fünf Wörtern müssen mindestens 95 % der Wörter der linken Spalte im geltenden Paragraphen am Stichtag stehen. Sechs und mehr aufeinanderfolgende Wörter, die rechts als neu markiert sind, dürfen nicht schon im Gesetz stehen. Auch eine Zeile, die beide Spalten gleich zeigen, hält der Monitor gegen das RIS: Fehlen dort mindestens drei ihrer Wörter und mehr als 5 %, steht am Paragraphen „nicht bestätigt“. Sind es mindestens zehn neue Wörter und fehlen davon acht und mehr als ein Zehntel im Gesetzestext des Entwurfs, zeigt der Monitor den Paragraphen nicht. Danach hält er den neuen und den gestrichenen Text Wort für Wort gegen den Gesetzestext des Entwurfs. Geht das auf, bleibt der Paragraph ohne Vermerk. Geht es nicht auf, bleibt er nur dann ohne Vermerk, wenn der ganze Paragraph, den der Monitor selbst zusammensetzt, den Text der rechten Spalte ergibt, in der Gegenüberstellung kein Wortlaut fehlt, den der Entwurf nennt, und der Abgleich nicht allein an gestrichenem Text scheitert; sonst steht „nicht bestätigt“. Lässt sich weder das eine noch das andere prüfen, steht „nicht geprüft“.',
+      'Beide Spalten der Textgegenüberstellung übernimmt der Monitor Wort für Wort; die Markierung ist von uns. Bei Text ab fünf Wörtern müssen mindestens 95 % der Wörter der linken Spalte im geltenden Paragraphen am Stichtag stehen. Weicht links eine Zahl ab, oder fehlt dort ein „nicht“ oder „kein“, steht am Paragraphen „nicht bestätigt“. Sechs und mehr aufeinanderfolgende Wörter, die rechts als neu markiert sind, dürfen nicht schon im Gesetz stehen. Auch eine Zeile, die beide Spalten gleich zeigen, hält der Monitor gegen das RIS: Fehlen dort mindestens drei ihrer Wörter und mehr als 5 %, steht am Paragraphen „nicht bestätigt“. Sind es mindestens zehn neue Wörter und fehlen davon acht und mehr als ein Zehntel im Gesetzestext des Entwurfs, zeigt der Monitor den Paragraphen nicht. Danach hält er den neuen und den gestrichenen Text Wort für Wort gegen den Gesetzestext des Entwurfs. Geht das auf, bleibt der Paragraph ohne Vermerk. Geht es nicht auf, bleibt er nur dann ohne Vermerk, wenn der ganze Paragraph, den der Monitor selbst zusammensetzt, den Text der rechten Spalte ergibt, in der Gegenüberstellung kein Wortlaut fehlt, den der Entwurf nennt, und der Abgleich nicht allein an gestrichenem Text scheitert; sonst steht „nicht bestätigt“. Lässt sich weder das eine noch das andere prüfen, steht „nicht geprüft“.',
     measured: [
       `In ${n(a.drafts)} Entwürfen der ${r.gp}. Gesetzgebungsperiode: ${n(marks.clean)} Paragraphen ohne Vermerk gezeigt, ${n(marks.unconfirmed)} mit „nicht bestätigt“, ${n(marks.unchecked)} mit „nicht geprüft“, ${n(a.withheld)} nicht gezeigt.`,
       standingSentence,
@@ -723,9 +730,14 @@ export function genauigkeitArten(r: GenauigkeitRecord = GENAUIGKEIT): Genauigkei
   const landMissedMostly = landWording.some((f) => f.unmarked) ? 'meist ' : ''
   const landOwn = tgu.faults.find((f) => f.key === LAND_OWN_DRAFT[0])!
   const landOther = tgu.faults.find((f) => f.key === LAND_OTHER_DRAFT[0])!
-  const landLeft = total(tgu.left)
+  // A record of the time before figures were held apart (31.12.2026) counts them in one bar with the words.
+  const landLeftOf = (keys: readonly string[]) => tgu.left.filter((f) => keys.includes(f.key))
+  const landFigures = landLeftOf(['Bezeichnung links']).length ? landLeftOf(LAND_LEFT_FIGURE) : []
+  const landLeftBlind = landFigures.length ? landLeftOf(LAND_LEFT_BLIND) : tgu.left
+  const landLeft = total(landLeftBlind)
   const landMarked = tgu.strict.unchecked + tgu.strict.markedHeld
-  const landClean = tgu.shown - landMarked
+  const landUnconfirmed = tgu.unconfirmed ?? 0
+  const landClean = tgu.shown - landMarked - landUnconfirmed
   const closed = landsClosedDe('der Monitor')
   const landNames = landList(tgu.lands)
   const landsRead = (Object.keys(LAND_NAME) as LandCode[]).filter((c) => (tgu.lands.includes(c) && !LAND_DRAFTS_MISSING.includes(c)) || landsUnmeasured(r).includes(c))
@@ -816,12 +828,13 @@ export function genauigkeitArten(r: GenauigkeitRecord = GENAUIGKEIT): Genauigkei
       against: `Geprüft am geltenden Recht im RIS und am Entwurf des Bundeslandes, bei ${landNames}.`,
       result: [
         `Aus den Textgegenüberstellungen von ${landNames} zeigt der Monitor ${n(tgu.shown)} geänderte oder neue Paragraphen. ${n(tgu.withheldAll)} Paragraphen zeigt er nicht, weil eine Prüfung sie nicht bestätigt oder er sie nicht sicher liest; bei ${n(tgu.strict.differs)} davon weicht der neue Text vom Entwurf ab.`,
-        `${n(landClean)} der gezeigten stehen ohne Vermerk: Ihr neuer Text stimmt Wort für Wort mit dem Entwurf überein, und was sie streichen, ordnet der Entwurf an. ${n(landMarked)} tragen den Vermerk „nicht geprüft“, weil sich ihr neuer oder ihr gestrichener Text nicht Wort für Wort bestätigen lässt.`,
+        `${n(landClean)} der gezeigten stehen ohne Vermerk: Ihr neuer Text stimmt Wort für Wort mit dem Entwurf überein, und was sie streichen, ordnet der Entwurf an. ${n(landMarked)} tragen den Vermerk „nicht geprüft“, weil sich ihr neuer oder ihr gestrichener Text nicht Wort für Wort bestätigen lässt.${landUnconfirmed ? ` ${landUnconfirmed === 1 ? 'Einer trägt' : `${n(landUnconfirmed)} tragen`} „nicht bestätigt“, weil im alten Text eine Zahl oder ein „nicht“ vom RIS abweicht.` : ''}`,
       ],
       split: {
         caption: `Von ${n(tgu.shown + tgu.withheldAll)} Paragraphen bei ${landNames}`,
         parts: hundertTeile([
           { art: 'ohne', label: 'ohne Vermerk', meaning: 'Der neue Text stimmt Wort für Wort mit dem Entwurf, und was er streicht, ordnet der Entwurf an.', count: landClean },
+          ...(landUnconfirmed ? [{ art: 'nichtBestaetigt' as const, label: '„nicht bestätigt“', meaning: 'Im alten Text weicht eine Zahl oder ein „nicht“ vom RIS ab.', count: landUnconfirmed }] : []),
           { art: 'nichtGeprueft', label: '„nicht geprüft“', meaning: 'Neuer oder gestrichener Text ließ sich nicht Wort für Wort bestätigen.', count: landMarked },
           { art: 'nichtGezeigt', label: 'nicht gezeigt', meaning: 'Eine Prüfung oder eine unsichere Lesung hat ihn zurückgehalten.', count: tgu.withheldAll },
         ]),
@@ -833,16 +846,17 @@ export function genauigkeitArten(r: GenauigkeitRecord = GENAUIGKEIT): Genauigkei
         bar('Ein Satz aus einem anderen Paragraphen desselben Entwurfs', [landOwn]),
         bar('Ein Wort oder eine Zahl im neuen Text falsch, ein neuer Satz fehlt', landWording, { why: `Unbemerkt bleibt das ${landMissedMostly}an Paragraphen, deren neuer Text sich nicht Wort für Wort prüfen lässt. Sie tragen den Vermerk „nicht geprüft“.` }),
         bar('Ein Satz, der bleibt, ist als gestrichen gezeigt', [tgu.struckKept]),
-        bar('Ein Wort, eine Zahl oder ein Verweis im alten Text falsch', tgu.left, { blind: true, why: 'Solche Paragraphen tragen meist keinen Vermerk. Wer den alten Wortlaut zitiert, sieht im verlinkten Dokument des Landes nach.' }),
+        ...(landFigures.length ? [bar('Eine Zahl oder ein Verweis im alten Text falsch', landFigures)] : []),
+        bar(landFigures.length ? 'Ein Wort oder die Nummer eines Absatzes im alten Text falsch' : 'Ein Wort, eine Zahl oder ein Verweis im alten Text falsch', landLeftBlind, { blind: true, why: 'Solche Paragraphen tragen meist keinen Vermerk. Wer den alten Wortlaut zitiert, sieht im verlinkten Dokument des Landes nach.' }),
       ],
-      rule: `Gelesen wird die Textgegenüberstellung eines Landes, wo der Monitor ihre Form lesen kann: bei ${landList(landsRead)}. Der alte Text wird gegen das geltende Recht im RIS gehalten, der neue gegen den Entwurf des Landes: Was die Gegenüberstellung als neu zeigt, muss Wort für Wort und Zahl für Zahl der Wortlaut sein, den der Entwurf für den Paragraphen schreibt. Lässt sich das nicht vergleichen, steht am Paragraphen „nicht geprüft“; zurückgehalten wird er dann nur, wenn er mindestens zehn neue Wörter hat und davon mindestens acht und mehr als ein Zehntel im Entwurf fehlen. Auch was die Gegenüberstellung streicht, hält er gegen den Entwurf: Streicht keine Anweisung diesen Text, oder bringt der Paragraph nichts Neues und der Entwurf nennt das Gestrichene nicht, steht „nicht geprüft“.`,
+      rule: `Gelesen wird die Textgegenüberstellung eines Landes, wo der Monitor ihre Form lesen kann: bei ${landList(landsRead)}. Der alte Text wird gegen das geltende Recht im RIS gehalten, der neue gegen den Entwurf des Landes. Weicht im alten Text eine Zahl ab, oder fehlt dort ein „nicht“ oder „kein“, steht am Paragraphen „nicht bestätigt“. Was die Gegenüberstellung als neu zeigt, muss Wort für Wort und Zahl für Zahl der Wortlaut sein, den der Entwurf für den Paragraphen schreibt. Lässt sich das nicht vergleichen, steht am Paragraphen „nicht geprüft“; zurückgehalten wird er dann nur, wenn er mindestens zehn neue Wörter hat und davon mindestens acht und mehr als ein Zehntel im Entwurf fehlen. Auch was die Gegenüberstellung streicht, hält er gegen den Entwurf: Streicht keine Anweisung diesen Text, oder bringt der Paragraph nichts Neues und der Entwurf nennt das Gestrichene nicht, steht „nicht geprüft“.`,
       measured: [
-        `In ${n(tgu.documents)} Gegenüberstellungen: ${n(landClean)} Paragraphen ohne Vermerk, ${n(landMarked)} mit „nicht geprüft“ (bei ${n(tgu.strict.unchecked)} der neue Text, bei ${n(tgu.strict.markedHeld)} das Gestrichene), ${n(tgu.withheldAll)} nicht gezeigt.`,
+        `In ${n(tgu.documents)} Gegenüberstellungen: ${n(landClean)} Paragraphen ohne Vermerk, ${n(landMarked)} mit „nicht geprüft“ (bei ${n(tgu.strict.unchecked)} der neue Text, bei ${n(tgu.strict.markedHeld)} das Gestrichene), ${landUnconfirmed ? `${n(landUnconfirmed)} mit „nicht bestätigt“, ` : ''}${n(tgu.withheldAll)} nicht gezeigt.`,
         ...(r.laender.listFetchedAt ? [`Die Liste der Landesentwürfe hat den Stand vom ${formatDateDe(r.laender.listFetchedAt.slice(0, 10))}.`] : []),
       ],
       missed: [
         `Ein einzelnes falsch gelesenes Wort, eine falsche Zahl, ein fehlender Satz im neuen Text: ${caughtOf(landWording)}. Unbemerkt bleiben sie ${landMissedMostly}an Paragraphen, deren neuer Text sich nicht Wort für Wort prüfen lässt; diese tragen „nicht geprüft“.`,
-        `Im alten Text fällt ein falsch gelesenes Wort, eine Zahl oder ein Verweis seltener auf: ${n(landLeft.caught)} von ${n(landLeft.tried)} Versuchen gefangen.`,
+        `Im alten Text fällt ${landFigures.length ? 'ein falsch gelesenes Wort oder die falsche Nummer eines Absatzes' : 'ein falsch gelesenes Wort, eine Zahl oder ein Verweis'} seltener auf: ${n(landLeft.caught)} von ${n(landLeft.tried)} Versuchen gefangen.`,
         'Ein Wort, das in beiden Dokumenten des Bundeslandes gleich falsch steht, sieht die Prüfung nicht.',
       ],
     },
@@ -941,7 +955,7 @@ export function genauigkeitKurz(r: GenauigkeitRecord = GENAUIGKEIT): { kacheln: 
   const probe = gesetzProbe(r)
   const st = r.stations.faults?.length ? total(r.stations.faults) : null
   const tgu = r.laender.tgu
-  const landHeld = tgu.shown - tgu.strict.unchecked - tgu.strict.markedHeld
+  const landHeld = tgu.shown - tgu.strict.unchecked - tgu.strict.markedHeld - (tgu.unconfirmed ?? 0)
   // The annex's §§ in tenths that add up, so „96,0" is exactly „73,3" and „22,7".
   const [clean, marked] = largestRemainder([a.marks.clean, a.marks.unconfirmed + a.marks.unchecked, a.withheld], 1000)
   return {
@@ -976,7 +990,7 @@ export function genauigkeitKurz(r: GenauigkeitRecord = GENAUIGKEIT): { kacheln: 
     // An instruction first, then one line per mark with what to do (24.11.2026): „Zitiert wird aus dem verlinkten Original" at the end read as a description of the site, and the two marks in one line left both readers asking which is worse.
     check: [
       { lead: 'Wortlaute aus dem verlinkten Original zitieren.', text: 'Der Monitor ist kein amtliches Angebot. Seine Vermerke zeigen, wo genau hinzusehen ist.' },
-      { lead: '„nicht bestätigt“:', text: 'Eine der Prüfungen ging nicht auf. Den Wortlaut im verlinkten Entwurf nachsehen.' },
+      { lead: '„nicht bestätigt“:', text: 'Eine der Prüfungen ging nicht auf; welche, steht beim Vermerk. Den neuen Wortlaut im verlinkten Entwurf nachsehen, den geltenden im RIS.' },
       { lead: '„nicht geprüft“:', text: 'Es gab nichts, woran der Monitor den Text prüfen konnte. Den Wortlaut im verlinkten Entwurf nachsehen.' },
       { lead: 'Kein Vermerk:', text: 'Die Prüfungen haben nichts gefunden. Das heißt nicht, dass der Text sicher stimmt.' },
       { lead: 'Bundesländer:', text: `Bei ${landList(tgu.lands)} sind ${partDe(landHeld, tgu.shown)}\u00a0% der gezeigten Paragraphen Wort für Wort am Entwurf geprüft, der alte Text nur teilweise. ${LAND_DRAFTS_CLOSED.includes(LAND_UNCHECKED) ? '' : 'In Kärnten gibt es diese Prüfung nicht. '}${landsMissingDe(r)}${landsClosedDe() ? ` ${landsClosedDe()}` : ''} Wer den alten Wortlaut zitiert, sieht im verlinkten Dokument des Landes nach.` },

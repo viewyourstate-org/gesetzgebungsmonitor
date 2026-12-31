@@ -35,13 +35,13 @@
  * unchecked, and the answer is served but not stored (`gathered.ts`).
  */
 import { gapDe } from '#shared/utils/gaps'
-import type { LandCode, LandDocument, LandDraftDetail, LandLawDiffResponse, LandTextDocument, LandWithheldReason, LawDiffUnit } from '#shared/types'
+import type { DecidingDifference, LandCode, LandDocument, LandDraftDetail, LandLawDiffResponse, LandTextDocument, LandWithheldReason, LawDiffUnit } from '#shared/types'
 import type { LandDraftRecord } from './texts/stations'
 import { safeExternalUrl } from '#shared/utils/safeExternalUrl'
 import { formatDateDe } from '#shared/utils/format'
 import { diffLawUnits, summarizeDiff } from '../diff/lawDiff'
 import { lawInForce, paragraphByPhrase, paragraphText } from './landKons'
-import { amendedLawsOf, bareLawName, columnParagraphs, cutShort, draftDeletes, joinLines, mergeParagraphs, onlyElided, onlyListed, packageArticles, paraId, renamedTo, renumberingsOf, replacementsOf, rowsOfItems, tguParagraphKey, searchPhrase, standsInRis, strikesOmitted, tguLines, tguParagraphs, tguUnits, withDocumentMarks, withHeadings, withoutDivision, withRenumberings, type ColumnRow, type TguParagraph, type TguReading } from './landTgu'
+import { amendedLawsOf, bareLawName, columnParagraphs, cutShort, decidingInRis, draftDeletes, joinLines, mergeParagraphs, onlyElided, onlyListed, packageArticles, paraId, renamedTo, renumberingsOf, replacementsOf, rowsOfItems, tguParagraphKey, searchPhrase, standsInRis, strikesOmitted, tguLines, tguParagraphs, tguUnits, withDocumentMarks, withHeadings, withoutDivision, withRenumberings, type ColumnRow, type TguParagraph, type TguReading } from './landTgu'
 import { headLines } from './texts/pageHead'
 import { isWienStampLine, withoutStampRuns } from './texts/signatureStamp'
 import { draftSource, isMailTitle, landPdfBytes, pagesOfBytes, type PagesReader } from './texts/read'
@@ -697,11 +697,15 @@ export async function compareTgu(land: LandCode, detail: LandDraftDetail, draftP
    * nothing but „(1) bis (4) …" — are left for the second pass.
    */
   const besideIt = (law: string, own: string | null) => own !== null && bareLawName(law) !== bareLawName(own) && laws.some((l) => l !== own && bareLawName(l) === bareLawName(law))
+  /** What each confirmed § prints otherwise than RIS all the same (`decidingInRis`). */
+  const differing: DecidingDifference[][] = paragraphs.map(() => [])
   /** Whether RIS's text confirms the §, as it is printed or without the heading of the division it opens (`withoutDivision`). */
   const confirm = (i: number, text: string): boolean => {
     const as = [paragraphs[i]!, withoutDivision(paragraphs[i]!, text)].find((q) => q !== null && standsInRis(joinLines(q.old), text, bare))
-    if (as) paragraphs[i] = as
-    return !!as
+    if (!as) return false
+    paragraphs[i] = as
+    differing[i] = decidingInRis(joinLines(as.old), text, bare)
+    return true
   }
   const attribute = async (p: TguParagraph, i: number): Promise<string | null | 'later'> => {
     if (p.unread) return null
@@ -914,6 +918,11 @@ export async function compareTgu(land: LandCode, detail: LandDraftDetail, draftP
   const guard = await withoutUndrafted(land, detail, compared, draftPagesOf, bytesOf, (u) => inDoubt.has(`${u.article}|${u.id}`))
   if (!guard.complete) complete = false
   const units = guard.units
+  const differs = new Map(paragraphs.flatMap((p, i) => (verdicts[i] && differing[i]!.length ? [[`${named(verdicts[i])}|${idsOf(p).id}`, differing[i]!] as const] : [])))
+  const leftColumn = units.flatMap((u) => {
+    const differences = u.change === 'changed' || u.change === 'removed' ? differs.get(`${u.article}|${u.id}`) : undefined
+    return differences && (u.change === 'changed' || u.change === 'removed') ? [{ law: u.article, id: u.id, change: u.change, differences }] : []
+  })
   /* What the draft's instructions change and the document does not print
    * where the monitor reads it (21.11.2026, `unprintedInstructed`): named
    * under a reason of its own, never dropped. Only where the draft was read. */
@@ -967,6 +976,7 @@ export async function compareTgu(land: LandCode, detail: LandDraftDetail, draftP
       // Only beside §§ compared: what the list does by number, it says above it (`renumberedNote`).
       ...(got.renumbered?.length ? { renumbered: got.renumbered } : {}),
       ...(guard.unchecked.length ? { draftUnchecked: guard.unchecked } : {}),
+      ...(leftColumn.length ? { leftColumn } : {}),
       ...(renamed.length ? { renamed } : {}),
       ...(replaced.length ? { replaced } : {}),
     },

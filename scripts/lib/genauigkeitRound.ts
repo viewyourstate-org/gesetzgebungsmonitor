@@ -146,7 +146,8 @@ type LandGuardRecord = Stamped & {
   /** Each fault in the new text, and where it ended: withheld, shown with „nicht geprüft", shown without a mark. */
   mark?: { faults: { key: string; tried: number; withheld: number; marked: number; unmarked: number }[] }
   strict: { held: number; differs: number; unchecked: number; onlyStruck: number; noWordCompared?: number; markedHeld?: number }
-  leftColumn?: { faults: { key: string; beforeUnmarked: { tried: number; unmarked: number } }[] }
+  /** `marked`: the §§ shown with „nicht bestätigt", by what the draft rule said of them (31.12.2026). */
+  leftColumn?: { faults: { key: string; beforeUnmarked: { tried: number; unmarked: number } }[]; marked?: { held: number; unchecked: number } }
   struck?: { keptSentenceStruck: { beforeUnmarked: number; caught: number } }
   windows?: Record<string, { listFetchedAt: string }>
   /** Per Land, where each document of the list ended. */
@@ -414,7 +415,7 @@ export function buildGenauigkeitRecord(readRecord: RoundReader, options: RoundOp
   const landUnchecked = landGuard.shown - (landGuard.strict?.held ?? 0)
   if (landUnchecked < 0 || landUnchecked > (landGuard.strict?.unchecked ?? 0)) refusals.push(`land-guard/summary.json: ${landGuard.shown} §§ shown do not split into ${landGuard.strict?.held} held and ${landGuard.strict?.unchecked} unchecked`)
   if (landGuard.strict?.markedHeld === undefined) refusals.push('land-guard/summary.json does not count the §§ marked for what they strike (no "markedHeld")')
-  if (!landGuard.leftColumn || !landGuard.struck) refusals.push('land-guard/summary.json does not measure the left column and struck text')
+  if (!landGuard.leftColumn?.marked || !landGuard.struck) refusals.push('land-guard/summary.json does not measure the left column, the §§ marked for it and struck text')
   if (!landGuard.reach) refusals.push('land-guard/summary.json does not say what it reached (no "reach")')
   for (const [land, c] of Object.entries(landGuard.reach ?? {})) {
     if (c.incomplete || c.noDetail || c.pdfMissing || c.failed) refusals.push(`land-guard/summary.json: ${land} did not reach every document (${c.noDetail} without detail, ${c.pdfMissing} PDFs missing, ${c.incomplete} incomplete, ${c.failed} failed)`)
@@ -480,7 +481,7 @@ export function buildGenauigkeitRecord(readRecord: RoundReader, options: RoundOp
     },
     laender: {
       listFetchedAt: Object.values(landGuard.windows ?? {}).map((w) => w.listFetchedAt).sort()[0] ?? null,
-      tgu: { withheldAll: landGuard.accounting!.withheld - landGuard.kaernten!.withheld, left: landGuard.leftColumn!.faults.map((f) => ({ key: f.key, tried: f.beforeUnmarked.tried, caught: f.beforeUnmarked.tried - f.beforeUnmarked.unmarked })), struckKept: { key: 'Satz gestrichen', tried: landGuard.struck!.keptSentenceStruck.beforeUnmarked, caught: landGuard.struck!.keptSentenceStruck.caught }, lands: landGuard.lands, documents: landGuard.documents, compared: landGuard.compared, shown: landGuard.shown, strict: { held: landGuard.strict.held, differs: landGuard.strict.differs, unchecked: landUnchecked, onlyStruck: landGuard.strict.onlyStruck, noWordCompared: landGuard.strict.noWordCompared!, markedHeld: landGuard.strict.markedHeld! }, judged: landGuard.judged, found: landGuard.found, faults: landGuard.mark!.faults.map(({ key, tried, withheld, unmarked }) => ({ key, tried, caught: withheld, unmarked })) },
+      tgu: { unconfirmed: landGuard.leftColumn!.marked!.held + landGuard.leftColumn!.marked!.unchecked, withheldAll: landGuard.accounting!.withheld - landGuard.kaernten!.withheld, left: landGuard.leftColumn!.faults.map((f) => ({ key: f.key, tried: f.beforeUnmarked.tried, caught: f.beforeUnmarked.tried - f.beforeUnmarked.unmarked })), struckKept: { key: 'Satz gestrichen', tried: landGuard.struck!.keptSentenceStruck.beforeUnmarked, caught: landGuard.struck!.keptSentenceStruck.caught }, lands: landGuard.lands, documents: landGuard.documents, compared: landGuard.compared, shown: landGuard.shown, strict: { held: landGuard.strict.held, differs: landGuard.strict.differs, unchecked: landUnchecked - landGuard.leftColumn!.marked!.unchecked, onlyStruck: landGuard.strict.onlyStruck, noWordCompared: landGuard.strict.noWordCompared!, markedHeld: landGuard.strict.markedHeld! }, judged: landGuard.judged, found: landGuard.found, faults: landGuard.mark!.faults.map(({ key, tried, withheld, unmarked }) => ({ key, tried, caught: withheld, unmarked })) },
       stations: {
         pairs: landStations.pairs,
         compared: landStations.compared,

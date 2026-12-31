@@ -10,13 +10,18 @@
  * Each reason is true of every § it is said of, and none says whose doing a
  * difference would be: what failed is the monitor's check, not the draft.
  */
-import type { LandDraftUncheckedReason, LandLawDiffResponse } from '#shared/types'
+import type { DecidingDifference, LandDraftUncheckedReason, LandLawDiffResponse } from '#shared/types'
 import { diffUnitKey } from '#shared/utils/diffKey'
 import { DRAFT_CHECK_LEAD_DE, DRAFT_CHECK_REASON_DE, DRAFT_CHECK_STRUCK_DE } from '#shared/utils/draftCheckReasons'
 
 /** The marks by the unit they stand at (`diffUnitKey`): a removed § of the same number is another unit. */
 export function landUncheckedMarks(marks: LandLawDiffResponse['draftUnchecked']): Map<string, LandDraftUncheckedReason> {
   return new Map((marks ?? []).map((m) => [diffUnitKey({ article: m.law, id: m.id, change: m.change }), m.reason]))
+}
+
+/** The §§ whose text in force is printed otherwise than RIS has it (31.12.2026, `LandLawDiffResponse.leftColumn`), by the unit they stand at. */
+export function landDifferingMarks(marks: LandLawDiffResponse['leftColumn']): Map<string, readonly DecidingDifference[]> {
+  return new Map((marks ?? []).map((m) => [diffUnitKey({ article: m.law, id: m.id, change: m.change }), m.differences]))
 }
 
 /** The line under a law's „nicht geprüft" pill, or null where none of its §§ carries the mark. */

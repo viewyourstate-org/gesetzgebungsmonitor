@@ -255,7 +255,9 @@ export interface TextComparisonRow {
    *   stays „nicht bestätigt" whatever the Lesefassung says (22.11.2026,
    *   `server/utils/annex/annexMark.ts`). Shown with its text all the same:
    *   the annex is the ministry's document, and the check has false alarms.
-   *   A state of its own, never derived from a reason string.
+   *   A state of its own, never derived from a reason string. Since
+   *   31.12.2026 also where the left column prints the law in force
+   *   otherwise than RIS (`leftColumn`).
    *
    * Since 21.11.2026 a § the gate verified, or left unchecked owing nothing,
    * is `unchecked` also where the word-for-word check could not be carried
@@ -290,6 +292,34 @@ export interface TextComparisonRow {
    * draft-wide list that put one law's reasons on another.
    */
   uncheckedReason?: string | null
+  /**
+   * Set on an `unconfirmed` row whose LEFT column is a reason for it
+   * (31.12.2026): the § prints the law in force otherwise than RIS does.
+   */
+  leftColumn?: LeftColumnFinding
+}
+
+/** What is wrong with the left column of a § shown „nicht bestätigt" (`server/utils/annex/annexMark.ts`). */
+export interface LeftColumnFinding {
+  /**
+   * The figures and negations it prints otherwise than RIS
+   * (`server/utils/annex/decidingWords.ts`). Empty where the finding is a
+   * whole row both columns print alike and the standing § does not have
+   * (`unchangedRowsNotStanding`).
+   */
+  differences: DecidingDifference[]
+  /** The new text was not confirmed either, so the Vermerk speaks of both columns. */
+  newTextToo: boolean
+}
+
+/** One figure or negation a printed text has otherwise than the law in force, each side quoted with a few words around it. */
+export interface DecidingDifference {
+  /** The figure or negation itself, as RIS writes it, or as the column does where RIS has none there. */
+  word: string
+  /** The printed words; null where the column lacks the figure or negation. */
+  printed: string | null
+  /** RIS's words; null where RIS has nothing there. */
+  standing: string | null
 }
 
 /**

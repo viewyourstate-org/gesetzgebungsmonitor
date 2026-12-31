@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bumpedDesignation, donorSentence, keptSentenceGone, lastSentenceGone, raisedNumber, secondSentenceGone, swappedWord } from '../scripts/lib/rightColumnFaults'
+import { bumpedDesignation, donorSentence, keptSentenceGone, lastSentenceGone, negationGone, raisedNumber, secondSentenceGone, swappedWord } from '../scripts/lib/rightColumnFaults'
 
 // The reader's faults both harnesses inject into a right column's new text
 // (landGuard.ts for the Länder, faultInjection.ts for the Bund's annex gate,
@@ -12,6 +12,11 @@ describe('right-column faults', () => {
   it('raises the first number by seven', () => {
     expect(raisedNumber(text)).toBe('Der Beitrag beträgt 127 Euro. Er ist bis Ende März zu entrichten.')
     expect(raisedNumber('Ohne Zahl.')).toBeNull()
+  })
+
+  it('drops the first „nicht" or „kein", and no part of a word', () => {
+    expect(negationGone('Das Nichtraucherschutzgesetz gilt nicht für keine Räume.')).toBe('Das Nichtraucherschutzgesetz gilt für keine Räume.')
+    expect(negationGone('Ohne Verneinung.')).toBeNull()
   })
 
   it('swaps the longest word for one no draft uses', () => {

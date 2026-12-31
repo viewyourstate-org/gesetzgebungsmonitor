@@ -34,6 +34,13 @@ draft: `docs/decisions/draft-check.md`.
 - **The annex is held against the law as of the first day of the
   Begutachtung,** not today's. A law's previous version is never derived from
   the day of promulgation: amendments also apply retroactively.
+- **A figure and a negation of the left column have no tolerance**
+  (maintainer, 31.12.2026). The share of words that holds the column lets a
+  misreading pass, and a wrong year or a lost „nicht" passed with it. A §
+  that shows a change and prints one otherwise than RIS carries „nicht
+  bestätigt" and both wordings. It is not withheld: the fault can be the
+  ministry's, RIS's or ours (`annex/decidingWords.ts`). The same holds for a
+  Land's Textgegenüberstellung (`decidingInRis`).
 - **Where a reading is in doubt, the safe direction is the smaller claim.** A
   wrong address is worse than none, half a name worse than no name, a false
   confirmation worse than a lost one. A dropped PDF page is a hole the reader
@@ -41,7 +48,7 @@ draft: `docs/decisions/draft-check.md`.
 
 ## Known limit
 
-- **The left column is held by containment only, and this is known.** The gate
+- **The left column is held by containment, and this is known.** The gate
   and the oracle see a word the column misreads, not a sentence it lost: that
   is noticed only where the word diff then shows the standing text as new. A
   sentence both columns lack is invisible.

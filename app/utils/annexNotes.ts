@@ -15,7 +15,7 @@
  */
 import { gapDe } from '#shared/utils/gaps'
 import { DRAFT_CHECK_LEAD_DE, DRAFT_CHECK_REASON_DE } from '#shared/utils/draftCheckReasons'
-import type { AnnexWithheldCause, TextComparisonResponse } from '#shared/types'
+import type { AnnexWithheldCause, DecidingDifference, LeftColumnFinding, TextComparisonResponse } from '#shared/types'
 import { UNIT_WORD_DE, type UnitKind, type UnitWordDe } from '#shared/utils/unitWord'
 
 type ReadFrom = TextComparisonResponse['readFrom']
@@ -72,6 +72,40 @@ const MORE_WITHOUT_REASON_DE = 'für weitere Stellen hat der Monitor keinen Grun
  */
 export function annexRowUncheckedNote(reason: string | null | undefined): string {
   return annexUncheckedNote(reason ? [reason] : [], !reason) ?? `Nicht geprüft: ${NO_REASON_DE}.`
+}
+
+/** Which definition a „nicht bestätigt" opens (31.12.2026): the left column's where it alone is the reason, else the new text's. */
+export function annexUnconfirmedTerm(left: LeftColumnFinding | undefined): 'nicht-bestaetigt' | 'nicht-bestaetigt-geltend' {
+  return left && !left.newTextToo ? 'nicht-bestaetigt-geltend' : 'nicht-bestaetigt'
+}
+
+/** So many differences are quoted; the rest is counted. */
+const MAX_QUOTED = 3
+
+/**
+ * What the left column prints otherwise than RIS, under the opened Vermerk
+ * (31.12.2026). Null where the left column is no reason for the Vermerk.
+ */
+export function annexLeftColumnNote(left: LeftColumnFinding | undefined): string | null {
+  if (!left) return null
+  return left.differences.length ? standingTextNote(left.differences) : 'Eine Stelle, die beide Spalten gleich zeigen, steht so nicht im geltenden Paragraphen im RIS.'
+}
+
+/**
+ * Both wordings of each difference, so that a reader can judge which is
+ * wrong. For the Bund and the Länder alike, and so without „linke Spalte":
+ * several Länder print one text with marks in it.
+ */
+export function standingTextNote(differences: readonly DecidingDifference[]): string {
+  const quoted = differences.slice(0, MAX_QUOTED).map(({ word, printed, standing }) =>
+    printed === null
+      ? `Im RIS steht „${standing}“, in der Textgegenüberstellung fehlt davon „${word}“.`
+      : standing === null
+        ? `Als geltenden Text druckt die Textgegenüberstellung „${printed}“, im RIS fehlt davon „${word}“.`
+        : `Als geltenden Text druckt die Textgegenüberstellung „${printed}“, im RIS steht „${standing}“.`)
+  const more = differences.length - quoted.length
+  if (more > 0) quoted.push(`Dazu ${more === 1 ? 'kommt eine weitere Abweichung' : `kommen ${more} weitere Abweichungen`}.`)
+  return quoted.join(' ')
 }
 
 /**

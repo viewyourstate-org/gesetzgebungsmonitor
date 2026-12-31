@@ -67,6 +67,12 @@ export const TERMS = {
     definition:
       'Der neue Text dieses Paragraphen ließ sich nicht bestätigen: An mindestens einer Stelle steht in der Textgegenüberstellung etwas anderes als im Gesetzestext des Entwurfs, oder der Abgleich des Monitors irrt. Gezeigt wird der Paragraph trotzdem, so wie ihn die Textgegenüberstellung druckt. Was der Entwurf ändern will, sagt sein Gesetzestext; die Textgegenüberstellung ist die Lesehilfe dazu.',
   },
+  /** The same Vermerk where the text in force is the reason: the Textgegenüberstellung prints it otherwise than RIS (31.12.2026). What differs stands under it (`standingTextNote`). The Bund's and the Länder's. */
+  'nicht-bestaetigt-geltend': {
+    label: 'nicht bestätigt',
+    definition:
+      'Der geltende Text dieses Paragraphen ließ sich nicht bestätigen: An mindestens einer Stelle gibt ihn die Textgegenüberstellung anders wieder als das RIS, oder der Abgleich des Monitors irrt. Gezeigt wird der Paragraph trotzdem, so wie ihn die Textgegenüberstellung druckt.',
+  },
   /** A Land's Textgegenüberstellung: the new text against the draft's own Gesetzestext (`landUnchecked.ts`). */
   'nicht-geprueft-entwurf': {
     label: 'nicht geprüft',

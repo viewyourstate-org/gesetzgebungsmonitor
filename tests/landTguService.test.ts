@@ -87,6 +87,18 @@ describe('compareTgu — every § not shown, with why (25.10.2026)', () => {
     expect(reasonsOf(r)).toEqual({ '§6': 'inserted' })
   })
 
+  it('shows a § whose text in force has one figure otherwise than RIS, and names the difference (31.12.2026)', async () => {
+    const inForce = 'Fristen (1) Die Behörde hat über den Antrag binnen 20 Tagen nach seinem Einlangen zu entscheiden, sofern der Antrag vollständig ist und die Beilagen in deutscher Sprache vorliegen; sie hat die Entscheidung der antragstellenden Person unverzüglich schriftlich mitzuteilen und im Akt zu vermerken, wann die Mitteilung abgefertigt worden ist und auf welchem Weg.'
+    risKnows({ 5: inForce, 6: TEXT_5 })
+    ktnTguParagraphs.mockReturnValue([
+      para('5', { old: [inForce.replace('20 Tagen', '30 Tagen')], neu: [`${inForce.replace('20 Tagen', '30 Tagen')} (2) Neu.`] }),
+      para('6', { old: [TEXT_5], neu: [`${TEXT_5} (2) Neu.`] }),
+    ])
+    const r = (await compareTgu('ktn', detail())).value
+    expect(r.units.map((u) => u.id)).toEqual(['§5', '§6'])
+    expect(r.leftColumn).toEqual([{ law: LAW, id: '§5', change: 'changed', differences: [{ word: '20', printed: 'Antrag binnen 30', standing: 'Antrag binnen 20' }] }])
+  })
+
   it('says of every new § why, where RIS knows the law under no name the draft uses', async () => {
     lawInForce.mockResolvedValue(new Map())
     ktnTguParagraphs.mockReturnValue([para('55b', { neu: ['Neu (1) Ganz neu.'] }), para('95a', { neu: ['Neu (1) Auch neu.'] })])

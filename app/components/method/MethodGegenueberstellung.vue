@@ -118,13 +118,14 @@ const copy = computed(() => COPY[props.kind])
         </ul>
         Einem neuen Paragraphen steht links nichts gegenüber; bei ihm zählen nur
         der dritte und der vierte Punkt. Ließ sich etwas davon nicht prüfen, steht beim
-        Paragraphen „nicht geprüft“. Geht der vierte oder der fünfte Punkt nicht auf, steht
-        „nicht bestätigt“; gezeigt wird der Paragraph trotzdem.
+        Paragraphen „nicht geprüft“. Weicht in der linken Spalte eine Zahl vom RIS ab, fehlt dort ein
+        „nicht“, oder geht der vierte oder der fünfte Punkt nicht auf, steht „nicht bestätigt“;
+        gezeigt wird der Paragraph trotzdem.
         <!-- A draft only: the Lesefassung's word, and the two cases in which it does not lift the Vermerk
              (`overrules` in `annexMark.ts`: wording the draft names is missing, or the objection is about struck
              text alone). A Vorlage's annex has no Lesefassung; there the draft check stands alone. -->
         <template v-if="kind === 'entwurf'">
-          Für diese beiden Punkte gibt es eine zweite Prüfung: Wir setzen den ganzen Paragraphen selbst
+          Für den vierten und den fünften Punkt gibt es eine zweite Prüfung: Wir setzen den ganzen Paragraphen selbst
           zusammen, aus dem geltenden Recht und den Anweisungen des Entwurfs. Kommt dabei der Text der rechten
           Spalte heraus, bleibt der Paragraph ohne Vermerk. Zwei Ausnahmen: Der Gegenüberstellung fehlt
           Wortlaut, den der Entwurf nennt, oder der Abgleich scheitert allein an gestrichenem Text.

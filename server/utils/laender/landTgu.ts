@@ -27,7 +27,8 @@
 import type { LawUnit } from '../lawtext/lawUnits'
 import type { DraftArticle } from '../lawtext/draftArticles'
 import { articleNumberKey, romanOf } from '../text/designation'
-import type { LawDiffSegment, LawDiffUnit } from '../../../shared/types'
+import type { DecidingDifference, LawDiffSegment, LawDiffUnit } from '../../../shared/types'
+import { decidingDifferences } from '../annex/decidingWords'
 import { lineSegments, withOwnMarks, wordRunsOn } from './landTguMarks'
 
 /** One text run of a page, upright, in PDF user space (y upwards). */
@@ -875,21 +876,28 @@ export function withHeadings<U extends { heading: string | null; article: string
 }
 
 /**
- * Words, compared as RIS and the PDF both print them: no markup, no quotes,
- * no hyphens, no § designations, no notes of RIS's own. RIS writes a hyphen
- * as an element — „B<gdash />VG", „Bewilligungs<bdash />inhaberin" at a
- * line's end — and an exponent as one, „m<super>2</super>": read as markup,
- * each split its word in two (19.11.2026). So did bold, italic, underlined
- * and spaced type — „der <b>5. März 2002</b>, in Kraft", „§ <gs>4</gs>a" —
- * and Steiermark's laws set every day a Novelle comes into force in bold
- * (23.12.2026).
+ * RIS's text without its markup. RIS writes a hyphen as an element —
+ * „B<gdash />VG", „Bewilligungs<bdash />inhaberin" at a line's end — and an
+ * exponent as one, „m<super>2</super>": read as markup, each split its word
+ * in two (19.11.2026). So did bold, italic, underlined and spaced type —
+ * „der <b>5. März 2002</b>, in Kraft", „§ <gs>4</gs>a" — and Steiermark's
+ * laws set every day a Novelle comes into force in bold (23.12.2026).
  */
-export function comparableWords(text: string, keepParagraphNumbers = false): string[] {
-  const unmarked = text
+const TYPE_MARKUP_RE = /<\/?(?:sub|super|sup|b|i|u|gs)>/g
+function withoutMarkup(text: string): string {
+  return text
     .replace(/<bdash\s*\/>/g, '')
     .replace(/<gdash\s*\/>/g, '-')
-    .replace(/<\/?(?:sub|super|sup|b|i|u|gs)>/g, '')
+    .replace(TYPE_MARKUP_RE, '')
     .replace(/<[^>]+>/g, ' ')
+}
+
+/**
+ * Words, compared as RIS and the PDF both print them: no markup, no quotes,
+ * no hyphens, no § designations, no notes of RIS's own.
+ */
+export function comparableWords(text: string, keepParagraphNumbers = false): string[] {
+  const unmarked = withoutMarkup(text)
   // The § designation is where the two print differently — RIS between
   // heading and „(1)", the document on a line of its own — and the § is
   // already fixed by looking it up by number. The rule takes a citation's
@@ -1256,6 +1264,23 @@ export function standsInRis(printed: string, risText: string, bare = false): boo
   }
   return stretches.some(long) && stretches.every(stands)
 }
+
+/**
+ * The figures and negations of a § `standsInRis` confirms that the document
+ * prints otherwise than RIS (31.12.2026): its share of the words lets one in
+ * fifty differ, and asks no citation's number. The § is shown and marked,
+ * as the Bund's (`annex/decidingWords.ts`). Empty where RIS's law text
+ * cannot be told apart.
+ */
+export function decidingInRis(printed: string, risText: string, bare = false): DecidingDifference[] {
+  const law = risLawText(risText)
+  if (law === null) return []
+  const text = withoutMarkup(law.replace(TYPE_MARKUP_RE, '').replace(RIS_SYMBOL_RE, ' ').replace(RIS_LABEL_RE, '$1 ')).replace(/&[a-z]+;/g, ' ')
+  return decidingDifferences([bare ? withMarkedOmissions(printed) : printed], text)
+}
+/** A unit's designation in RIS's Landesrecht, an element of its own or the first thing of its Absatz: „<symbol>2.</symbol>", „<absatz>(2a) …". Not asked of either side. */
+const RIS_SYMBOL_RE = /<symbol\b[^>]*>[^<]*<\/symbol>/g
+const RIS_LABEL_RE = /(<(?:absatz|n|listelem|td)\b[^>]*>(?:\s|<[^>]*>)*)(?:\(\d+ ?[a-z]{0,2}\)|\d+(?:\.\d+)*[a-z]{0,2}\.(?!\d)|[a-z]{1,2}\))/g
 
 /** One paired row of a two-column Textgegenüberstellung, as the federal reader returns it (`annex/annexPdf.ts`). */
 export interface ColumnRow {

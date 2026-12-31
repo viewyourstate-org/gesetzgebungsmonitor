@@ -57,7 +57,7 @@ function round(): Record<string, any> {
       mutations: { units: 50, classes: { ziffer: { tried: 40, änderung: 40, redaktionell: 0, unverändert: 0, unsichtbar: 0, ungepaart: 0 }, minus: { tried: 30, änderung: 28, redaktionell: 1, unverändert: 1, unsichtbar: 0, ungepaart: 0 } } },
     },
     'land-guard/summary.json': { ...stamp, lands: ['Wien'], documents: 1, compared: 2, shown: 2, judged: 1, found: 1, mark: { faults: [{ key: 'Wort', tried: 30, withheld: 28, marked: 1, unmarked: 1 }] }, strict: { held: 2, differs: 0, unchecked: 0, onlyStruck: 1, noWordCompared: 1, markedHeld: 1 },
-      leftColumn: { faults: [{ key: 'Zahl links', beforeUnmarked: { tried: 10, unmarked: 4 } }] },
+      leftColumn: { faults: [{ key: 'Zahl links', beforeUnmarked: { tried: 10, unmarked: 4 } }], marked: { held: 1, unchecked: 0 } },
       struck: { keptSentenceStruck: { beforeUnmarked: 10, caught: 1 } },
       windows: { w: { listFetchedAt: '2026-11-04T14:24:46.791Z' } },
       reach: { w: { requested: 1, answered: 1, incomplete: 0, noDetail: 0, noTgu: 0, pdfMissing: 0, failed: 0 } },
@@ -501,6 +501,7 @@ describe('what the audit of 23.11.2026 found the builder let through', () => {
     expect(r.laender.tgu.withheldAll).toBe(1)
     expect(r.laender.tgu.faults).toEqual([{ key: 'Wort', tried: 30, caught: 28, unmarked: 1 }])
     expect(r.laender.tgu.left).toEqual([{ key: 'Zahl links', tried: 10, caught: 6 }])
+    expect(r.laender.tgu.unconfirmed).toBe(1)
     expect(r.laender.listFetchedAt).toBe('2026-11-04T14:24:46.791Z')
   })
 })

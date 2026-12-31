@@ -74,14 +74,19 @@ const COMMENT_RE = /\[\s*Kommentar\s*:[^\]]*\]/gi
  */
 const IMAGE_MARK_RE = /\[Abbildung(?::[^\]]*)?\]/g
 
-/** Comparable words of a text: the discounts above, lowercased, short words dropped. */
-export function comparableTokens(text: string): string[] {
+/** A text without what is no word of the law: RIS's notes and boilerplate, the ressort's comments, our image marks. */
+export function withoutNotes(text: string): string {
   return text
     .replace(ANNOTATION_RE, ' ')
     .replace(NOTE_REFERENCE_RE, ' ')
     .replace(COMMENT_RE, ' ')
     .replace(BOILERPLATE_RE, ' ')
     .replace(IMAGE_MARK_RE, ' ')
+}
+
+/** Comparable words of a text: the discounts above, lowercased, short words dropped. */
+export function comparableTokens(text: string): string[] {
+  return withoutNotes(text)
     .replace(ELISION_RE, ' ')
     .replace(DESIGNATION_RE, ' ')
     .replace(/(?:\.\.\.|…)/g, ' ')

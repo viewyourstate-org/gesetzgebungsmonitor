@@ -1,3 +1,4 @@
+import type { DecidingDifference } from './annex'
 import type { RecordedVote } from './drafts'
 import type { EuMarker } from './eu'
 import type { LawDiffStats, LawDiffUnit, ReasoningDiffEntry, ReasoningGap } from './lawDiff'
@@ -766,6 +767,15 @@ export interface LandLawDiffResponse {
    * held. Only `geltend → entwurf`, and never for Kärnten.
    */
   draftUnchecked?: { law: string | null; id: string; change: 'changed' | 'inserted'; reason: LandDraftUncheckedReason }[]
+  /**
+   * §§ shown as changed or gone whose text in force the document prints
+   * with another figure, or a „nicht" more or less, than RIS
+   * (`decidingInRis`, 31.12.2026): marked „nicht bestätigt" at the §, both
+   * wordings under the mark, as the Bund's annex rows
+   * (`TextComparisonRow.leftColumn`). Absent where there is none. Only
+   * `geltend → entwurf`.
+   */
+  leftColumn?: { law: string | null; id: string; change: 'changed' | 'removed'; differences: DecidingDifference[] }[]
   /**
    * Instructions of the Novelle that reach §§ they do not name — „Im V.
    * Abschnitt wird jeweils …", „Im ganzen Gesetz …" — quoted per law, so

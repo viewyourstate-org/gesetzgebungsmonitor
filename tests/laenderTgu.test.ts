@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { draftNameOf, isDraftTgu, kaerntenDated, readableLawName, tirolDated, wienTguStart } from '../server/utils/laender/landTguService'
 import { parseAnnexPdf, type AnnexItem, type AnnexPage } from '../server/utils/annex/annexPdf'
-import { amendedLawOf, amendedLawsOf, bareLawName, columnParagraphs, comparableWords, cutShort, risLawText, withMarkedOmissions, draftDeletes, joinLines, mergeParagraphs, onlyElided, onlyListed, packageArticles, renamedTo, renumberingsOf, replacementsOf, searchPhrase, shareInRis, STANDS_IN_RIS, standsInRis, strikesOmitted, tguLines, tguParagraphs, tguUnits, withHeadings, withoutDivision, withRenumberings, type Renumbering, type TguLine, type TguPage, type TguParagraph } from '../server/utils/laender/landTgu'
+import { amendedLawOf, amendedLawsOf, bareLawName, columnParagraphs, comparableWords, cutShort, decidingInRis, risLawText, withMarkedOmissions, draftDeletes, joinLines, mergeParagraphs, onlyElided, onlyListed, packageArticles, renamedTo, renumberingsOf, replacementsOf, searchPhrase, shareInRis, STANDS_IN_RIS, standsInRis, strikesOmitted, tguLines, tguParagraphs, tguUnits, withHeadings, withoutDivision, withRenumberings, type Renumbering, type TguLine, type TguPage, type TguParagraph } from '../server/utils/laender/landTgu'
 import { diffLawUnits } from '../server/utils/diff/lawDiff'
 import type { LawDiffSegment } from '../shared/types'
 
@@ -618,6 +618,23 @@ describe('withoutDivision — the heading of a division over its first § (Salzb
     // Words added behind the division's name, and a sentence that opens with „Teil" where RIS prints no title.
     expect(withoutDivision(p([`${DIVISION} Einsatz des Einkommens`, text], [`${DIVISION} und Hilfen Einsatz des Einkommens`, text]), ris(TITLE))).toBeNull()
     expect(withoutDivision(p(['1. Teil der Kosten trägt das Land, den Rest die Gemeinde.', text], ['1. Teil der Kosten trägt das Land, den Rest die Gemeinde.', text]), ris(''))).toBeNull()
+  })
+})
+
+describe('decidingInRis — a figure or a „nicht" of the text in force printed otherwise (31.12.2026)', () => {
+  // As RIS sets Landesrecht: the numbers of Absätze and list items inside the text, parted by type marks.
+  const ris = '<nutzdaten><ueberschrift typ="titel" halign="j">Text</ueberschrift><absatz typ="abs" ct="text" halign="j">(<gs>2</gs>a) Die im § 3 Abs. 1 lit. c Z. 1 bis 3 genannten Behörden müssen die Dokumente nach spätestens 20 Jahren dem Landesarchiv anbieten.</absatz><liste><aufzaehlung><listelem typ="aufz" ct="text"><symbol stellen="1">1.</symbol>Der Abs. 2 gilt nicht für die Dokumente der Mitglieder der Landesregierung.</listelem></aufzaehlung></liste></nutzdaten>'
+  const printed = '(2 a) Die im § 3 Abs. 1 lit. c Z. 1 bis 3 genannten Behörden müssen die Dokumente nach spätestens 20 Jahren dem Landesarchiv anbieten. 1. Der Abs. 2 gilt nicht für die Dokumente der Mitglieder der Landesregierung.'
+
+  it('names it with both wordings (Vorarlberg, Archivgesetz § 6: „Z. 1 bis 4")', () => {
+    expect(decidingInRis(printed.replace('bis 3', 'bis 4'), ris)).toEqual([{ word: '3', printed: 'c Z. 1 bis 4', standing: 'c Z. 1 bis 3' }])
+    expect(decidingInRis(printed.replace('gilt nicht', 'gilt'), ris).map((d) => [d.word, d.printed])).toEqual([['nicht', null]])
+  })
+
+  it('takes a unit\'s own number for no difference, however either side sets it, and says nothing where RIS\'s law text is not found', () => {
+    expect(decidingInRis(printed, ris)).toEqual([])
+    expect(decidingInRis(printed.replace('(2 a) ', '').replace(' 1. Der', ' Der'), ris)).toEqual([])
+    expect(decidingInRis(printed.replace('bis 3', 'bis 4'), '<nutzdaten>ohne Überschrift</nutzdaten>')).toEqual([])
   })
 })
 

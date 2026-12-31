@@ -5,8 +5,10 @@ import {
   annexDroppedPagesNote,
   annexFrontMatterGroupNote,
   annexFrontMatterNotes,
+  annexLeftColumnNote,
   annexRowUncheckedNote,
   annexUncheckedNote,
+  annexUnconfirmedTerm,
   annexWithheldBlame,
   annexWithheldLead,
   annexWithheldText,
@@ -53,6 +55,35 @@ describe('annexRowUncheckedNote — why one row went unchecked, under its opened
     for (const none of [null, undefined, '']) {
       expect(annexRowUncheckedNote(none)).toBe('Nicht geprüft: einen Grund dafür hat der Monitor nicht festgehalten.')
     }
+  })
+})
+
+describe('annexLeftColumnNote — what the left column prints otherwise than RIS (31.12.2026)', () => {
+  const other = { word: '2,5%', printed: 'Steuer um 3,5%', standing: 'Steuer um 2,5%' } // GrEStG § 7
+  const lacks = { word: 'nicht', printed: null, standing: 'sich ereignen, nicht mehr' }
+  const more = { word: '5', printed: 'gemäß § 53 Abs. 2 Z 2, 5', standing: null } // StbG § 10
+
+  it('gives both wordings, and the word that is missing on one side', () => {
+    expect(annexLeftColumnNote({ differences: [other], newTextToo: false })).toBe('Als geltenden Text druckt die Textgegenüberstellung „Steuer um 3,5%“, im RIS steht „Steuer um 2,5%“.')
+    expect(annexLeftColumnNote({ differences: [lacks, more], newTextToo: false })).toBe(
+      'Im RIS steht „sich ereignen, nicht mehr“, in der Textgegenüberstellung fehlt davon „nicht“. Als geltenden Text druckt die Textgegenüberstellung „gemäß § 53 Abs. 2 Z 2, 5“, im RIS fehlt davon „5“.',
+    )
+  })
+
+  it('quotes three and counts the rest', () => {
+    expect(annexLeftColumnNote({ differences: [other, other, other, other], newTextToo: false })).toMatch(/2,5%“\. Dazu kommt eine weitere Abweichung\.$/)
+    expect(annexLeftColumnNote({ differences: [other, other, other, other, other], newTextToo: false })).toMatch(/Dazu kommen 2 weitere Abweichungen\.$/)
+  })
+
+  it('names a whole foreign row where no single word is the finding, and nothing where the left column is no reason', () => {
+    expect(annexLeftColumnNote({ differences: [], newTextToo: false })).toBe('Eine Stelle, die beide Spalten gleich zeigen, steht so nicht im geltenden Paragraphen im RIS.')
+    expect(annexLeftColumnNote(undefined)).toBeNull()
+  })
+
+  it('opens the definition of the column that is the reason; the new text\'s where both are', () => {
+    expect(annexUnconfirmedTerm({ differences: [other], newTextToo: false })).toBe('nicht-bestaetigt-geltend')
+    expect(annexUnconfirmedTerm({ differences: [other], newTextToo: true })).toBe('nicht-bestaetigt')
+    expect(annexUnconfirmedTerm(undefined)).toBe('nicht-bestaetigt')
   })
 })
 

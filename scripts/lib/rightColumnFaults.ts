@@ -107,6 +107,16 @@ export function swappedWord(text: string): string | null {
   return longest ? text.replace(longest, 'Bewilligungsvoraussetzung') : null
 }
 
+/**
+ * Verneinung: the first „nicht" or „kein" of the text gone (31.12.2026), on
+ * the LEFT column: the fault the share of words cannot see
+ * (`annex/decidingWords.ts`), beside `raisedNumber`.
+ */
+export function negationGone(text: string): string | null {
+  const m = /(?<!\p{L})(?:nicht|kein(?:e[nrsm]?)?)(?!\p{L})\s*/u.exec(text)
+  return m ? text.slice(0, m.index) + text.slice(m.index + m[0].length) : null
+}
+
 /** The markers and omission marks a sentence may open with: no words of their own. */
 const LEADING_MARKS_RE = /^(?:(?:\(\d+[a-z]?\)|\d+[a-z]?\.|[a-z]{1,2}\)|\[\s*(?:…|\.\.\.)\s*\]|…|\.\.\.)\s*)+/
 /**

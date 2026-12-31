@@ -180,6 +180,17 @@ describe('verifyAnnex', () => {
     expect(notRunReason(check)).toBeNull()
   })
 
+  it('keeps a § verified whose left column has one figure or „nicht" wrong, and names it (31.12.2026)', async () => {
+    const law = 'Die Behörde darf Daten nach § 31 Abs. 1 nur weitergeben, wenn die Voraussetzungen nicht binnen zwei Wochen entfallen und der Empfänger zugestimmt hat.'
+    const rows = [row({ gld: '§ 1.', para: '§ 1.', current: law.replace('Abs. 1', 'Abs. 3').replace('nicht ', '') }), row({ gld: '§ 2.', para: '§ 2.', current: law })]
+    const check = await verifyAnnex(rows, draft({ blocks: [instruction(`1. § 1 lautet: "${law}"`), instruction(`2. § 2 lautet: "${law}"`)] }), fakeSources({ 'BGBl. I 1/2020': { '§ 1': law, '§ 2': law } }))
+    expect(check.verdicts).toEqual({ '#§ 1.': 'verified', '#§ 2.': 'verified' })
+    expect(check.decidingDifferences).toEqual({ '#§ 1.': [
+      { word: '1', printed: 'nach § 31 Abs. 3', standing: 'nach § 31 Abs. 1' },
+      { word: 'nicht', printed: null, standing: 'die Voraussetzungen nicht binnen' },
+    ] })
+  })
+
   it('leaves a § that shows too little text unchecked rather than passing it', async () => {
     // The bug this whole module was rewritten for: a § in a law that *was*
     // judged, but with nothing of its own to judge, used to come out as
