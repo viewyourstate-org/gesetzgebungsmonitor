@@ -64,7 +64,7 @@ async function start({ index = false } = {}) {
   const { STMK_PACER } = await import('../server/utils/laender/steiermark')
   vi.spyOn(STMK_PACER, 'turn').mockResolvedValue()
   vi.spyOn(STMK_PACER, 'block').mockImplementation(() => {})
-  const { readLaenderInWindow } = await import('../server/utils/laender/sources')
+  const { readLaenderInWindow, readLandDraft } = await import('../server/utils/laender/sources')
   const { waitingForFresh } = await import('../server/utils/cache/stale')
   const list = async (status: 'all' | 'open' = 'all') => {
     const { items, sources } = await readLaenderInWindow({ from: '2008-10-28', to: null }, status, ['stmk'])
@@ -72,6 +72,7 @@ async function start({ index = false } = {}) {
   }
   return {
     list,
+    page: (number: string) => readLandDraft('stmk', number),
     /** As the server itself asks, without a proxy in between. */
     direct: (status: 'all' | 'open' = 'all') => waitingForFresh(() => list(status)),
   }
@@ -175,12 +176,68 @@ describe('Steiermark\'s lists', () => {
     const direct = stmk.direct()
     expect((await stmk.list()).ids).toEqual(WHOLE)
     expect((await direct).ids).toContain(`stmk-${FILED_SINCE}`)
-    // Not in within its budget, the Land is said to be read: no older list passes for today's.
-    taking = silent
-    stmk = await start()
-    later(80 * MINUTE)
-    expect((await stmk.direct()).source).toMatchObject({ state: 'unavailable', reading: true })
-    expect((await stmk.list()).source).toMatchObject({ state: 'ok' })
+    // It waits longer than a visitor would for a read of minutes (the EU map's build went on without the Land), but not without end: then the Land is said to be read, and no older list passes for today's.
+    for (const [seconds, state] of [[20, 'ok'], [40, 'unavailable']] as const) {
+      asked.length = 0
+      taking = () => new Promise((resolve) => setTimeout(() => resolve(null), (seconds * 1000) / 2))
+      stmk = await start()
+      vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'], now: Date.now() + 40 * MINUTE })
+      const waited = stmk.direct()
+      let isAnswered = false
+      void waited.then(() => { isAnswered = true })
+      while (!isAnswered) await vi.advanceTimersByTimeAsync(100)
+      expect((await waited).source, `${seconds} s`).toMatchObject({ state })
+      expect((await stmk.list()).source).toMatchObject({ state: 'ok' })
+      vi.useFakeTimers({ toFake: ['Date'], now: Date.now() })
+    }
+  })
+
+  it('do not run out of time over the reading on disk while the server is busy', async () => {
+    await readClosed()
+    const stmk = await start()
+    await stmk.list()
+    const { stmkPastStore } = await import('../server/utils/laender/stmkPastStore')
+    const load = stmkPastStore.load
+    let release = () => {}
+    const idle = new Promise<void>((resolve) => { release = resolve })
+    const reads = vi.spyOn(stmkPastStore, 'load').mockImplementation(async (key) => {
+      await idle
+      return load(key)
+    })
+    // Every budget runs out before the first file is in.
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'], now: START })
+    const list = stmk.list()
+    const page = stmk.page(`18-${refOf('18')}`)
+    await vi.waitFor(() => expect(reads).toHaveBeenCalled())
+    await vi.advanceTimersByTimeAsync(10_000)
+    release()
+    expect((await page)?.draft.id).toBe(`stmk-18-${refOf('18')}`)
+    const { ids, source } = await list
+    expect(source).toEqual({ land: 'stmk', state: 'ok', listUrl: source.listUrl })
+    expect(ids).toEqual(WHOLE)
+  })
+
+  it('show an old archive that was read, also while the one before it is still being read', async () => {
+    await readClosed()
+    const { stmkPastStore } = await import('../server/utils/laender/stmkPastStore')
+    rmSync(join(dir, 'stmk-perioden', '16.json'))
+    expect(await stmkPastStore.load('16')).toBeNull()
+    taking = (period) => (period === '16' ? silent() : null)
+    const { ids, source } = await (await start()).list()
+    expect(ids).toEqual(WHOLE.filter((id) => !id.startsWith('stmk-16-')))
+    expect(source.unreadEntries).toHaveLength(1)
+  })
+
+  it('name an old archive as missing where it is, and only there, however late it comes in', async () => {
+    await readClosed()
+    // Two calls: in at 60, 150 and 260 ms, on either side of the time a list waits.
+    for (const ms of [30, 75, 130]) {
+      rmSync(join(dir, 'stmk-perioden', '16.json'), { force: true })
+      taking = (period) => (period === '16' ? new Promise((resolve) => setTimeout(() => resolve(null), ms)) : null)
+      const { ids, source } = await (await start()).list()
+      expect(ids.some((id) => id.startsWith('stmk-16-')), `${2 * ms} ms`).toBe(!source.unreadEntries)
+      await new Promise((resolve) => setTimeout(resolve, 2 * ms))
+    }
   })
 
   it('lack the Land where nothing was ever read whole, and say that it is being read', async () => {

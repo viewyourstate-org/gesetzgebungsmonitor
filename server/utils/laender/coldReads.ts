@@ -32,8 +32,8 @@ export function coldReads(land: LandCode, budgetMs: number) {
   return {
     settled,
     /** The read, by its name, or null where it is not in within the budget. */
-    async within<T>(name: string, read: Promise<T>): Promise<T | null> {
-      const outcome = await settled(name, read)
+    async within<T>(name: string, read: Promise<T>, ms?: number): Promise<T | null> {
+      const outcome = await settled(name, read, ms)
       return outcome.state === 'answered' ? outcome.value : null
     },
     /** What to throw where a read is not in. */
