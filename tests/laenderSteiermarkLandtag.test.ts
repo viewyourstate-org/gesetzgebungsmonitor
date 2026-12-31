@@ -38,6 +38,7 @@ import {
   stmkAkten,
   stmkEntwurfKey,
   stmkListStages,
+  StmkNoRowsError,
   stmkSkipsRead,
   stmkStageOn,
   stmkTitleCheck,
@@ -817,21 +818,26 @@ describe('the law of a Vorlage, found by its own title', () => {
   const law = (nr: string, datum: string, titel: string): LgblEntry => ({ nr: `LGBl. Nr. ${nr}`, typ: 'Landesgesetz', titel, datum, url: null })
   const lgbl67 = law('67/2023', '2023-07-06', 'Gesetz vom 16. Mai 2023, mit dem der Landespolizeidirektion straßenpolizeiliche Aufgaben übertragen werden')
   const draft: LandConsultation = { ...stkbbgRow(), id: 'stmk-18-x', title: 'Entwurf eines Gesetzes für Übertragung von straßenpolizeilichen Vollziehungsaufgaben an die Landespolizeidirektion', stage: undefined, lgblSearch: 'nicht-gefunden' }
-  const lawsOf = (vorlage: StmkVorlage, lgbl: LgblEntry[]) => {
+  const lawsOf = (vorlage: StmkVorlage, lgbl: LgblEntry[] | null) => {
     const match = { finds: { '18|x': { state: 'gefunden' as const, vorlage, check: 'gleich' as const, route: 'akt' as const } }, vorlagen: [vorlage] }
-    const laws = stmkLawsByVorlage(match, lgbl, lawDecidedAt, '2026-12-30')
-    return { laws, row: (row: LandConsultation) => stmkListStages([row], { ...match, laws }, () => ({ period: '18', ref: 'x' }), lgbl, lawDecidedAt)[0]! }
+    const laws = lgbl && stmkLawsByVorlage(match, lgbl, lawDecidedAt, '2026-12-30')
+    return { laws, row: (row: LandConsultation) => stmkListStages([row], { ...match, laws }, () => ({ period: '18', ref: 'x' }), lgbl ?? [], lawDecidedAt)[0]! }
   }
 
   it('stands on the row, where the draft\'s title found none and where it found another', () => {
     const { laws, row } = lawsOf(rv({}), [lgbl67])
-    expect(laws['18|x']).toMatchObject({ station: 'bgbl', detail: 'LGBl. Nr. 67/2023', via: 'suche', unique: true })
-    expect(row(draft).stage).toEqual(laws['18|x'])
+    expect(laws!['18|x']).toMatchObject({ station: 'bgbl', detail: 'LGBl. Nr. 67/2023', via: 'suche', unique: true })
+    expect(row(draft).stage).toEqual(laws!['18|x'])
     expect(row(draft).lgblSearch).toBeUndefined()
-    expect(row({ ...draft, lgblSearch: undefined, stage: { station: 'bgbl', label: 'Kundgemacht', detail: 'LGBl. Nr. 1/2025', date: '2025-01-09', via: 'suche' } }).stage).toEqual(laws['18|x'])
+    expect(row({ ...draft, lgblSearch: undefined, stage: { station: 'bgbl', label: 'Kundgemacht', detail: 'LGBl. Nr. 1/2025', date: '2025-01-09', via: 'suche' } }).stage).toEqual(laws!['18|x'])
     // What the Land itself records stays.
     const own: LandConsultation = { ...draft, lgblSearch: undefined, stage: { station: 'bgbl', label: 'Kundgemacht', detail: 'LGBl. Nr. 1/2025', date: '2025-01-09' } }
     expect(row(own)).toEqual(own)
+  })
+
+  it('is said to be unread, not absent, where the index was built without the Landesgesetzblatt', () => {
+    const { row } = lawsOf(rv({}), null)
+    expect(row(draft)).toMatchObject({ stage: { station: 'rv', detail: 'EZ 2982/1' }, lgblSearch: 'nicht-abrufbar' })
   })
 
   it('is none that the Landtag passed before the Vorlage was filed', () => {
@@ -874,7 +880,8 @@ describe('the index without a document PALLAST does not serve (17.12.2026)', () 
     rows: async (_period, type) => {
       if (fail.search && type === 'REGIERUNGSVORLAGE') throw fail.err
       if (type === 'BESCHLUSS') {
-        if (!fail.beschluesse) throw fail.err
+        if (!fail.beschluesse) return []
+        if (!fail.beschluesse.length) throw fail.err
         return fail.beschluesse.map((ez) => ({ ref: `b${ez}`, ez, oz: 4, title: 'Gesetz' }))
       }
       return type === 'BEGUTACHTUNGSVERFAHREN'
@@ -899,10 +906,12 @@ describe('the index without a document PALLAST does not serve (17.12.2026)', () 
   })
 
   it('marks a Vorlage under whose EZ the Landtag passed nothing, where its Beschlüsse were read', async () => {
-    const undecided = async (beschluesse?: number[]) => (await stmkLandtagIndexOf(reads({ err: new Error('down'), beschluesse }), [xviii])).vorlagen.map((v) => v.undecided)
+    const undecided = async (beschluesse: number[], err: unknown = null) => (await stmkLandtagIndexOf(reads({ err, beschluesse }), [xviii])).vorlagen.map((v) => v.undecided)
     expect(await undecided([1409])).toEqual([true])
     expect(await undecided([1409, vorlage363().ez!])).toEqual([undefined])
-    expect(await undecided()).toEqual([undefined])
+    // A new Landtag that has passed nothing yet.
+    expect(() => stmkLandtagRowsOf([], 'BESCHLUSS', xviii)).toThrow(StmkNoRowsError)
+    expect(await undecided([], new StmkNoRowsError(xviii, 'BESCHLUSS'))).toEqual([undefined])
   })
 
   it('fails as a whole for a block, an outage, an error page or a failed search', async () => {
@@ -911,6 +920,9 @@ describe('the index without a document PALLAST does not serve (17.12.2026)', () 
     }
     const refused = new LandSourceError('stmk', 'XVIII: Suche ohne REGIERUNGSVORLAGE')
     await expect(stmkLandtagIndexOf(reads({ search: true, err: refused }), [xviii])).rejects.toBe(refused)
+    // The Beschlüsse too: without them a Vorlage never passed would take another's law (31.12.2026).
+    const blocked = new UpstreamHttpError(403, url)
+    await expect(stmkLandtagIndexOf(reads({ err: blocked, beschluesse: [] }), [xviii])).rejects.toBe(blocked)
     expect(stmkSkipsRead(new UpstreamHttpError(404, url), 'search')).toBe(false)
   })
 })

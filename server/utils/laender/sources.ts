@@ -1579,10 +1579,10 @@ const builtStmkLandtagIndex = defineCachedFunction(
   async (name: StmkIndexName): Promise<Gathered<StmkLandtagMatch>> => {
     const { entwuerfe, vorlagen } = await stmkLandtagIndexOf(STMK_LANDTAG_READS, STMK_INDEX_PERIODS[name], stmkSkipRead)
     const finds = stmkVorlageFinds({ entwuerfe, vorlagen })
-    // Without RIS's answer the Vorlagen stand, for minutes: their rows say that no law was found.
+    // Without RIS's answer the Vorlagen stand, for minutes, and their rows say that the Landesgesetzblatt could not be read.
     const lgbl = await fetchDraftLgblIndex('stmk').catch(() => null)
     return {
-      value: { entwuerfe, vorlagen, finds, laws: stmkLawsByVorlage({ finds, vorlagen }, lgbl ?? [], lawDecidedAt, todayIso()) },
+      value: { entwuerfe, vorlagen, finds, laws: lgbl && stmkLawsByVorlage({ finds, vorlagen }, lgbl, lawDecidedAt, todayIso()) },
       complete: lgbl !== null,
     }
   },
@@ -1634,7 +1634,8 @@ async function stmkChain(period: StmkPeriod, ref: string, listed: LandConsultati
     return { rows, beschluss, lgbl }
   })(), STMK_CHAIN_BUDGET_MS)
   const chain = stmkChainOf(find, landtag?.rows, landtag?.beschluss, landtag?.lgbl ?? null, STMK_PERIODS, lawDecidedAt)
-  return { chain, draft: stmkStageOn(stmkOwnFind(listed, find.vorlage, index.laws[key], index.vorlagen, await stmkLgblOfFinds([listed]), lawDecidedAt), chain) }
+  const owned = stmkOwnFind(listed, find.vorlage, index.laws?.[key], index.vorlagen, await stmkLgblOfFinds([listed]), lawDecidedAt)
+  return { chain, draft: stmkStageOn(owned, { stage: chain.stage, lgblUnread: chain.lgblUnread || index.laws === null }) }
 }
 
 /** The reads of `all`: the running list's and each closed period's. */

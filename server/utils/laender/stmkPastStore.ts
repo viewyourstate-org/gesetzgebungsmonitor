@@ -162,7 +162,7 @@ export type StmkLandtagFact = StmkLandtagRow[] | StmkEntwurf | StmkVorlage | Stm
 /**
  * What the chain reads of the Landtag, on disk, one file per period
  * (`<stateDir>/stmk-landtag/<period>.json`, the current period's
- * `aktuell.json`): a closed period's two searches under
+ * `aktuell.json`): a closed period's three searches under
  * `suche-<TYPE>`, each Begutachtung's Geschäftszahl under
  * `entwurf-<uuid>`, each Vorlage under its UUID, each Beschluss a draft's
  * page asked for under `beschluss-<uuid>`. A closed

@@ -106,11 +106,19 @@ const typeOf = (v: Record<string, unknown>): unknown => (isRecord(v.type) ? v.ty
 const clean = (s: string): string => s.replace(/\s+/g, ' ').trim()
 const intOf = (v: unknown): number | null => (typeof v === 'number' && Number.isInteger(v) && v > 0 ? v : null)
 
+/** A period's search answered, with no row: no answer for a type every period has, and the truth of a new Landtag's Beschlüsse. */
+export class StmkNoRowsError extends LandSourceError {
+  constructor(period: StmkPeriod, type: StmkLandtagType) {
+    super('stmk', `${period.gp}: Suche ohne ${type}`)
+    this.name = 'StmkNoRowsError'
+  }
+}
+
 /**
  * A period's search for one type → its rows. The gate, as the
  * Begutachtungen' (`stmkRowsOf`): every row of the type asked, with a
  * UUID, none twice, and at least one — a Landtag period without a single
- * Vorlage or Beschluss is no answer.
+ * Vorlage or Beschluss is no answer (`StmkNoRowsError`).
  */
 export function stmkLandtagRowsOf(json: unknown, type: StmkLandtagType, period: StmkPeriod): StmkLandtagRow[] {
   if (!Array.isArray(json)) throw new LandSourceError('stmk', `${period.gp}: Suche nach ${type} antwortet ohne Liste`)
@@ -120,7 +128,7 @@ export function stmkLandtagRowsOf(json: unknown, type: StmkLandtagType, period: 
     if (!isStmkRef(ref, period)) throw new LandSourceError('stmk', `${period.gp}: ${type} ohne UUID`)
     return { ref, ez: intOf(row.ez), oz: intOf(row.oz), title: typeof row.subject === 'string' ? clean(row.subject) : '' }
   })
-  if (!rows.length) throw new LandSourceError('stmk', `${period.gp}: Suche ohne ${type}`)
+  if (!rows.length) throw new StmkNoRowsError(period, type)
   if (new Set(rows.map((r) => r.ref)).size !== rows.length) throw new LandSourceError('stmk', `${period.gp}: ${type} doppelt in der Suche`)
   return rows.filter((r) => !period.filedAgain?.includes(r.ref))
 }
@@ -473,8 +481,16 @@ export async function stmkLandtagIndexOf(
       rows[type] = got[0] ?? []
     }
     for (const row of rows.BEGUTACHTUNGSVERFAHREN!) await each('document', () => reads.entwurf(period, row.ref), entwuerfe)
-    // The search for Beschlüsse not read, or without one in a new Landtag: no Vorlage is said to be undecided.
-    const decided = await reads.rows(period, 'BESCHLUSS').then((b) => new Set(b.map((r) => r.ez)), () => null)
+    // A new Landtag without a Beschluss leaves no Vorlage behind it undecided.
+    // Any other failure of the search is the site's state, as of the two above:
+    // an index built past it would give a Vorlage the Landtag never passed
+    // another's law, and be kept for a day.
+    const passed: StmkLandtagRow[][] = []
+    await each('search', () => reads.rows(period, 'BESCHLUSS').catch((err) => {
+      if (err instanceof StmkNoRowsError) return []
+      throw err
+    }), passed)
+    const decided = passed[0]?.length ? new Set(passed[0].map((r) => r.ez)) : null
     for (const row of rows.REGIERUNGSVORLAGE!.filter(isLawVorlageRow)) {
       await each('document', async () => {
         const v = await reads.vorlage(period, row.ref)
@@ -661,8 +677,8 @@ export function stmkEntwurfKey(d: { period: string; ref: string }): string {
 export interface StmkLandtagMatch extends StmkLandtagIndex {
   /** By `stmkEntwurfKey`. */
   finds: Record<string, StmkVorlageFind>
-  /** By `stmkEntwurfKey`: the law its Vorlage became, where the Vorlage's title finds one (`stmkLawsByVorlage`). */
-  laws: Record<string, LandStage>
+  /** By `stmkEntwurfKey`: the law its Vorlage became, where the Vorlage's title finds one (`stmkLawsByVorlage`); null where the Landesgesetzblatt was not read. */
+  laws: Record<string, LandStage> | null
 }
 
 /** Every Begutachtung's Vorlage, the index worked out once for all of them. */
@@ -758,7 +774,7 @@ export function stmkStageOn<D extends LandConsultation>(draft: D, chain: Pick<St
   if (!s) return draft
   const byBeschluss = s.station === 'bgbl' && s.certainBy === 'beschluss'
   if (!byBeschluss && draft.stage !== undefined && draft.stage !== null) return draft
-  return { ...draft, stage: s, ...(chain.lgblUnread ? { lgblSearch: 'nicht-abrufbar' as const } : {}) }
+  return { ...draft, stage: s, ...(chain.lgblUnread && !byBeschluss ? { lgblSearch: 'nicht-abrufbar' as const } : {}) }
 }
 
 /**
@@ -847,9 +863,11 @@ export function stmkOwnFind<D extends LandConsultation>(draft: D, own: StmkVorla
  * `stmkOwnFind`), else the Vorlage's stage by `stmkStageOn`. Nothing between
  * the two: the Beschluss is read on the page only. Where the index decides
  * nothing, or holds no such draft, the row stays as it was. A find of the
- * title search that is another Vorlage's law goes first. `parts`: a row's
- * period key and UUID from its id (`stmkPartsOf`); `lgbl`: the Land's
- * Landesgesetzblatt, empty where it is not read.
+ * title search that is another Vorlage's law goes first. Where the index
+ * was built without the Landesgesetzblatt (`laws` null), a row left at its
+ * Vorlage says that it could not look. `parts`: a row's period key and UUID
+ * from its id (`stmkPartsOf`); `lgbl`: the Land's Landesgesetzblatt, empty
+ * where it is not read.
  */
 export function stmkListStages<D extends LandConsultation>(
   rows: readonly D[],
@@ -863,7 +881,7 @@ export function stmkListStages<D extends LandConsultation>(
     const p = parts(row.id)
     const key = p ? stmkEntwurfKey(p) : ''
     const find = finds[key]
-    return find?.state === 'gefunden' ? stmkStageOn(stmkOwnFind(row, find.vorlage, laws[key], vorlagen, lgbl, decidedAt), { stage: stmkVorlageStage(find.vorlage), lgblUnread: false }) : row
+    return find?.state === 'gefunden' ? stmkStageOn(stmkOwnFind(row, find.vorlage, laws?.[key], vorlagen, lgbl, decidedAt), { stage: stmkVorlageStage(find.vorlage), lgblUnread: laws === null }) : row
   })
 }
 
