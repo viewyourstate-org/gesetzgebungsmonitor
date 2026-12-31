@@ -89,6 +89,8 @@ async function start({ index = false } = {}) {
   return {
     list,
     page: (number: string) => readLandDraft('stmk', number, { chain: index }),
+    /** As the build of the EU map reads one. */
+    directPage: (number: string) => waitingForFresh(() => readLandDraft('stmk', number, { chain: index })),
     /** As the server itself asks, without a proxy in between. */
     direct: (status: 'all' | 'open' = 'all') => waitingForFresh(() => list(status)),
   }
@@ -364,6 +366,25 @@ describe('Steiermark\'s lists', () => {
     void row.then(() => { isAnswered = true })
     while (!isAnswered) await vi.advanceTimersByTimeAsync(100)
     expect(await row).toMatchObject({ stage: { station: 'rv' }, lgblSearch: 'nicht-gefunden' })
+  })
+
+  it('open a draft they show while PALLAST\'s search is being asked again, for the server\'s own request too, and still ask it for one they lack', async () => {
+    await readClosed()
+    let stmk = await start()
+    await stmk.list()
+    drafts = [FILED_SINCE, RUNNING]
+    taking = (_, isSearch) => (isSearch ? silent() : null)
+    later(40 * MINUTE)
+    stmk = await start()
+    expect((await stmk.page(RUNNING))?.draft.id).toBe(`stmk-${RUNNING}`)
+    expect((await stmk.directPage(RUNNING))?.draft.id).toBe(`stmk-${RUNNING}`)
+    taking = () => null
+    stmk = await start()
+    expect((await stmk.page(FILED_SINCE))?.draft.id).toBe(`stmk-${FILED_SINCE}`)
+    // A made-up number costs no request of its own.
+    const MADE_UP = '00000000-0000-4000-8000-000000000000'
+    expect(await stmk.page(MADE_UP)).toBeNull()
+    expect(asked.filter((url) => url.includes(MADE_UP))).toEqual([])
   })
 
   it('lack the Land where nothing was ever read whole, and say that it is being read', async () => {

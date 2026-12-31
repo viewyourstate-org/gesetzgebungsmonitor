@@ -1465,18 +1465,23 @@ const stmkListedEarly = async (ref: string, period: StmkPeriod): Promise<LandCon
   (await stmkPeriodList(period)).find((d) => d.id === `stmk-${stmkNumber(ref, period)}`)
 
 /**
- * Whether PALLAST lists `ref` in its period, asked of the cached searches
- * before the draft itself is fetched: a made-up UUID would otherwise cost
- * a request at PALLAST's pace, and a loop of them queue every reader behind
- * it. Null while the search that would know is still being read.
+ * Whether PALLAST lists `ref` in its period, asked before the draft itself is
+ * fetched: a made-up UUID would otherwise cost a request at PALLAST's pace,
+ * and a loop of them queue every reader behind it. The last whole reading
+ * says so of every draft it holds, whoever asks: the draft's own answer comes
+ * next. The build of the EU map asked the search, which had run out behind
+ * its own queue, and left out a dozen drafts (31.12.2026). Null while the
+ * read that would know is still going on.
  */
 async function stmkKnows(ref: string, period: StmkPeriod): Promise<boolean | null> {
+  const id = `stmk-${stmkNumber(ref, period)}`
+  const held = await takingStale(() => stmkHeldList(period))
+  if (held?.some((d) => d.id === id)) return true
   if (period.key) {
-    const drafts = (await stmkHeldList(period)) ?? (await withinBudget(rereadStmkPeriod(period), STMK_COLD_BUDGET_MS))
-    if (drafts === null) return null
-    const id = `stmk-${stmkNumber(ref, period)}`
-    return drafts.some((d) => d.id === id)
+    const drafts = held ?? (await withinBudget(rereadStmkPeriod(period), STMK_COLD_BUDGET_MS))
+    return drafts === null ? null : drafts.some((d) => d.id === id)
   }
+  // Not in it: made up, or filed since.
   const search = await withinBudget(fetchStmkSearch(), STMK_COLD_BUDGET_MS)
   return search === null ? null : stmkRowsOf(search).some((r) => r.ref === ref)
 }
