@@ -9,7 +9,7 @@
  * the same predicate (`shared/utils/searchHaystack.ts`); `q` stays for every
  * other caller.
  */
-import type { DraftChain, DraftSummary, DraftsResponse, NamedInRv } from '#shared/types'
+import type { DraftChain, DraftSummary, DraftsResponse } from '#shared/types'
 import { gpHasEnded } from '#shared/utils/gp'
 import { topicCounts } from '#shared/utils/topics'
 import { STATION_MAP_BUDGET_MS } from '../http/budget'
@@ -18,6 +18,7 @@ import { readChains, speakableChains, withChains } from './draftChains'
 import { dedupeDraftList, filterDraftList, motionClubsByCitation, sortDraftList, withMotionClubs, withMotionCommittee } from './draftList'
 import { committeeOfDescription } from './vorlageDetailAssembly'
 import { getCarryOverDrafts } from './carryOver'
+import { heldInRvOf, type OtherRvIndex } from './heldInRv'
 import { meKey } from '../eu/euMapStore'
 import { readFristStartMap, withFristStart } from '../ris/fristStartService'
 import { readTopicsMap, withTopics } from './topicsService'
@@ -27,15 +28,19 @@ import type { ListAnswerOptions } from '../lists/listData'
  * map in `draftChains.ts`: `tests/draftsRoute.test.ts` stubs them as globals. */
 
 /**
- * The row's chain with the Vorlage that names it (`DraftChain.namedInRvCitation`),
- * by the same gate as the draft page's (`mayBeNamed`, `draftDetailAssembly.ts`):
- * a closed draft whose chain names no Vorlage and no Antrag. The index has
- * already kept out an Antrag route and a successor.
+ * The row's chain with the Vorlage that names it (`DraftChain.namedInRvCitation`)
+ * or, where none does, that holds its text (`heldInRvCitation`), by the same
+ * gates as the draft page's (`mayBeNamed`, `mayBeHeld`,
+ * `draftDetailAssembly.ts`): a closed draft whose chain names no Vorlage and
+ * no Antrag. The index has already kept a partial Antrag route and a
+ * successor out of the first.
  */
-function namedChain(item: DraftSummary, chain: DraftChain | undefined, named: Record<number, NamedInRv> | null): DraftChain | undefined {
-  const n = named?.[item.inr]
-  if (!n || !chain || item.active || chain.station !== 'begutachtung' || chain.rvCitation || chain.motionCitation) return chain
-  return { ...chain, namedInRvCitation: n.rv.citation }
+function otherRvChain(item: DraftSummary, chain: DraftChain | undefined, index: OtherRvIndex | null): DraftChain | undefined {
+  if (!chain || item.active || chain.station !== 'begutachtung' || chain.rvCitation || chain.motionCitation) return chain
+  const named = index?.named[item.inr]
+  if (named) return { ...chain, namedInRvCitation: named.rv.citation }
+  const held = heldInRvOf(item.gp, item.inr, index?.held)
+  return held ? { ...chain, heldInRvCitation: held.rv.citation } : chain
 }
 
 /** The committees of the committee's motions the period's chains name as a route, by citation; null where none was read. */
@@ -124,8 +129,9 @@ export async function draftsAnswer(rawQuery: Record<string, unknown>, { everyFri
     euMarkersForList(gp),
     /* THE „GENANNT" INDEX (`parliament/namedInRvIndex.ts`), the same
      * construction once more: which closed drafts without a Vorlage another
-     * draft's Vorlage names. Read under the station map's brake; null — not
-     * ready, or not whole — leaves every row as it was, „Bisher keine
+     * draft's Vorlage names or holds. Read under the station map's brake;
+     * null — not ready, or not whole — leaves every row the measured table
+     * does not name (`heldInRvOf`) as it was, „Bisher keine
      * Regierungsvorlage" included, exactly as the draft page does. */
     namedInRvWithin(gp, STATION_MAP_BUDGET_MS),
     /* How far the motion routes reached that the map was built with: the
@@ -164,7 +170,7 @@ export async function draftsAnswer(rawQuery: Record<string, unknown>, { everyFri
    * reasons: `draftChains.ts`. */
   const { coverage, speakable } = speakableChains(chains, gpHasEnded(gp, currentGp))
   const chained = withChains(rows, gp, speakable, (item, chain) =>
-    withMotionCommittee(withMotionClubs(namedChain(item, chain, named), clubsOf), committeeOf))
+    withMotionCommittee(withMotionClubs(otherRvChain(item, chain, named), clubsOf), committeeOf))
 
   /* Each row's EU mark from its own period's map, like its topics: without
    * it a carried-over row would count as one nobody knows it of. */
@@ -200,7 +206,7 @@ export async function draftsAnswer(rawQuery: Record<string, unknown>, { everyFri
     stationsAvailable: Boolean(speakable),
     routesCheckedThrough: speakable ? (routesReach ?? null) : null,
     /* Only where the rows carry a station is the index applied at all
-     * (`namedChain`); null from `namedInRvWithin` is „not ready". */
+     * (`otherRvChain`); null from `namedInRvWithin` is „not ready". */
     namedInRvAvailable: Boolean(speakable) && named !== null,
     euAvailable: markers !== null,
     topicsAvailable,

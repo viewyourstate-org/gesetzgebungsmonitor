@@ -47,10 +47,11 @@ const source = (items: StationenSource['items'], extra: Partial<StationenSource>
 })
 
 describe('the classification of a draft', () => {
-  it('puts each draft at its chain\'s station, the Begutachtung split by its running Frist and by „genannt"', () => {
+  it('puts each draft at its chain\'s station, the Begutachtung split by its running Frist and by „genannt" and „enthalten"', () => {
     expect(stationClassOf(draft(1, true, chain('begutachtung')))).toBe('running')
     expect(stationClassOf(draft(2, false, chain('begutachtung')))).toBe('noVorlage')
     expect(stationClassOf(draft(7, false, chain('begutachtung', { namedInRvCitation: '298 d.B.' })))).toBe('named')
+    expect(stationClassOf(draft(8, false, chain('begutachtung', { heldInRvCitation: '523 d.B.' })))).toBe('named')
     expect(stationClassOf(draft(3, false, chain('rv')))).toBe('rv')
     expect(stationClassOf(draft(4, false, chain('parlament')))).toBe('parlament')
     expect(stationClassOf(draft(5, false, chain('bgbl')))).toBe('bgbl')
@@ -172,7 +173,7 @@ describe('the section\'s words', () => {
     expect(rows.map((m) => m.label)).toEqual([
       'Begutachtung läuft',
       'Bisher keine Regierungsvorlage',
-      'In der Regierungsvorlage eines anderen Entwurfs genannt',
+      'In der Regierungsvorlage eines anderen Entwurfs genannt oder enthalten',
       'Regierungsvorlage liegt vor',
       'Im Nationalrat beschlossen',
       'Gesetz geworden',

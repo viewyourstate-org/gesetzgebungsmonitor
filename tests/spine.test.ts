@@ -213,6 +213,25 @@ describe('a draft another Vorlage names (14.11.2026)', () => {
   })
 })
 
+/* 104/ME XXVIII (31.12.2026): Parliament links 523 d.B. to 116/ME alone, and it holds 83 % of this draft's text. */
+describe('a draft whose text another Vorlage holds', () => {
+  const held = {
+    rv: { gp: 'XXVIII', inr: 523, citation: '523 d.B.', url: 'https://www.parlament.gv.at/gegenstand/XXVIII/I/523', date: '2026-06-10' },
+    draftShare: 0.83,
+    linkedDrafts: [{ gp: 'XXVIII', inr: 116, citation: '116/ME', title: 'Budgetbegleitgesetz 2027-2028' }],
+  }
+  const d = (over: Partial<DraftDetail> = {}) => draft({ enactment: null, active: false, gpEnded: false, motionPath: null, heldInRv: held, ...over })
+  it('heads the card with the Vorlage, in an ended period too', () => {
+    expect(procedureStatusDe(d())).toBe('In 523 d.B. enthalten')
+    expect(procedureStatusDe(d({ gpEnded: true }))).toBe('In 523 d.B. enthalten')
+  })
+  it('ends the bar at the Regierungsvorlage, whose row names it', () => {
+    const list = stations(d())
+    expect(list.map((s) => s.id)).toEqual(['entwurf', 'begutachtung', 'rv'])
+    expect(list.at(-1)).toMatchObject({ state: 'done', facts: ['in 523 d.B. enthalten'], comparison: null })
+  })
+})
+
 describe('procedureStatusDe — the card\'s one-line answer', () => {
   it('names the end of the chain where it was reached', () => {
     expect(procedureStatusDe(draft())).toBe('Gesetz geworden')

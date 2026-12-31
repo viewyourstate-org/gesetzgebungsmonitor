@@ -1,8 +1,10 @@
 import { join } from 'node:path'
 import type { H3Event } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { DraftChain, DraftsResponse, NamedInRv } from '../shared/types'
+import type { DraftChain, DraftsResponse } from '../shared/types'
+import type { OtherRvIndex } from '../server/utils/parliament/heldInRv'
 import { getCarryOverDrafts } from '../server/utils/parliament/carryOver'
+import { HELD_IN_RV } from '../shared/utils/heldInRvTable'
 import { draftSummary } from './helpers/builders'
 import type { FakeEvent } from './helpers/nitroGlobals'
 
@@ -52,19 +54,22 @@ const CHAINS: Record<number, DraftChain> = {
   44: { station: 'begutachtung', rvCitation: null, rvDate: null, bgblNumber: null, filingOpen: false },
   54: { station: 'rv', rvCitation: '298 d.B.', rvDate: '2025-11-20', bgblNumber: null, filingOpen: false },
 }
-const INDEX: Record<number, NamedInRv> = {
-  44: {
-    rv: { gp: 'XXVIII', inr: 298, citation: '298 d.B.', url: '', date: '2025-11-20' },
-    explanationsUrl: '',
-    quote: '',
-    daysAfterFrist: 28,
-    linkedDrafts: [],
+const INDEX: OtherRvIndex = {
+  named: {
+    44: {
+      rv: { gp: 'XXVIII', inr: 298, citation: '298 d.B.', url: '', date: '2025-11-20' },
+      explanationsUrl: '',
+      quote: '',
+      daysAfterFrist: 28,
+      linkedDrafts: [],
+    },
   },
+  held: {},
 }
 
 const stationMap = vi.fn(async (): Promise<Record<number, DraftChain> | null> => CHAINS)
 const antraege = vi.fn(async (): Promise<{ citation: string; moverClubs: string[] | null }[] | null> => [])
-const namedIndex = vi.fn(async (): Promise<Record<number, NamedInRv> | null> => INDEX)
+const namedIndex = vi.fn(async (): Promise<OtherRvIndex | null> => INDEX)
 
 beforeEach(() => {
   vi.stubGlobal('defineEventHandler', (h: Handler) => h)
@@ -109,6 +114,28 @@ describe('whether the „genannt" index was read', () => {
     const answer = await (await handler())(request())
     expect(answer.stationsAvailable).toBe(false)
     expect(answer.namedInRvAvailable).toBe(false)
+  })
+})
+
+/* „In 523 d.B. enthalten" (31.12.2026): by the index, and by the measured
+ * table where the index was not ready. */
+describe('the Vorlage that holds a draft\'s text', () => {
+  const held = { ...HELD_IN_RV.XXVIII![104]!, rv: { ...HELD_IN_RV.XXVIII![104]!.rv, citation: '900 d.B.' } }
+  const without = (inr: number): DraftChain => ({ ...CHAINS[44]!, station: 'begutachtung', ...(inr === 105 ? { motionCitation: '1162/A' } : {}) })
+  beforeEach(() => {
+    vi.stubGlobal('getDraftsForGp', async () => ({ items: [NAMED, LINKED, ...[104, 105, 106].map((inr) => draftSummary({ inr, citation: `${inr}/ME`, active: inr === 106 }))] }))
+    stationMap.mockResolvedValue({ ...CHAINS, 104: without(104), 105: without(105), 106: without(106) })
+  })
+  const citations = async () => Object.fromEntries((await (await handler())(request())).items.map((i) => [i.inr, i.chain?.heldInRvCitation]))
+
+  it('stands on the row of a closed draft without a Vorlage or a motion, never beside „genannt"', async () => {
+    namedIndex.mockResolvedValue({ ...INDEX, held: { 44: held, 54: held, 104: held, 105: held, 106: held } })
+    expect(await citations()).toEqual({ 44: undefined, 54: undefined, 104: '900 d.B.', 105: undefined, 106: undefined })
+  })
+
+  it('comes from the measured table while the index is not ready', async () => {
+    namedIndex.mockResolvedValue(null)
+    expect(await citations()).toEqual({ 44: undefined, 54: undefined, 104: '523 d.B.', 105: undefined, 106: undefined })
   })
 })
 

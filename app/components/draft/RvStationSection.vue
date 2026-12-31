@@ -3,10 +3,11 @@ import { SECTION_ID } from '~/utils/detailPage'
 import { comparisonValuesClaimDe, type OwnClaim } from '#shared/utils/sectionClaims'
 import type { DraftDetail, RvStatementsResponse } from '#shared/types'
 import type { RvStationView } from '~/utils/outcomes'
-import { COMMITTEE_MOTION_NOT_COMPARED_DE, motionComparedOnDraftRoot, motionPagePath, routeWordDe } from '#shared/utils/motionPath'
+import { COMMITTEE_MOTION_NOT_COMPARED_DE, motionComparedOnDraftRoot, motionPagePath, routeWordDe, sharePercentDe } from '#shared/utils/motionPath'
 import { formatDateDe } from '#shared/utils/format'
 import { moversNoteDe } from '#shared/utils/clubs'
 import {
+  heldInRvLinkDe,
   namedInRvSourceDe,
   relatedGpSuffixDe,
 } from '~/utils/outcomes'
@@ -79,6 +80,9 @@ const wait = computed(() => {
  *    than at the word — and with it how a Vorlage comes to carry two
  *    drafts while Parliament links it to one, which the station's rows
  *    show and do not explain.
+ *  - `enthalten`: the match of the two texts (31.12.2026). The share and
+ *    whose pairing it is stand under „Stand"; what counts as a match opens
+ *    here.
  *  - none for the waiting bar's yardstick: its explanation — how many drafts
  *    of the period got a Vorlage at all — left the site on 14.11.2026 by the
  *    maintainer's decision (kept in docs/research/wartezeit-bis-regierungsvorlage.md).
@@ -87,9 +91,10 @@ const wait = computed(() => {
  *    (04.12.2026). The pair is ours, found by wording; how, and with what
  *    share, opens here (`MethodAntragZuordnung`) instead of standing under
  *    the line as a paragraph of its own. */
-const credit = computed<{ own: OwnClaim; method: 'genannt' | 'antrag' | null } | null>(() => {
+const credit = computed<{ own: OwnClaim; method: 'genannt' | 'enthalten' | 'antrag' | null } | null>(() => {
   const v = props.view
   if (v.named) return { own: 'Abgleich der Titel', method: 'genannt' }
+  if (v.held) return { own: 'Zuordnung', method: 'enthalten' }
   if (v.viaMotion && props.draft.motionPath) return { own: 'Zuordnung', method: 'antrag' }
   if (v.noRvBaseRate) return { own: comparisonValuesClaimDe(v.noRvBaseRate.gp), method: null }
   // „Sagt die Regierungsvorlage, was sie übernommen hat?": the reading or the search is ours; how it
@@ -108,19 +113,26 @@ const motionNote = computed(() => {
 /* Whether anything explains the verdict under „Stand": only beside a verdict, never beside a Vorlage or a running Frist. */
 const verdictNotes = computed(() => !props.draft.enactment && !props.draft.active && !!(props.view.context || props.view.motionCheck || motionNote.value))
 
+/* The Vorlage of other drafts, or of none, that names this one or holds its text: where it went on is a row of the frame. */
+const otherRv = computed(() => props.view.named ?? props.view.held)
+
 /* „In 298 d.B. genannt" (14.11.2026): the quote is the Vorlage's
  * Erläuterungen — a free work, the Vorlage's station — beside the Verlauf
  * the frame rests on, and the match of title and sentence is ours. */
 /* „Sagt die Regierungsvorlage, was sie übernommen hat?" quotes the same document, where it shows a passage or a search of it. */
 /* An Antrag route the frame names (04.12.2026): the match read both
  * Gesetzestexte from Parliament (`routePathsService.ts`), so the line that
- * names the „Zuordnung" ours names them too, each under its own terms. */
+ * names the „Zuordnung" ours names them too, each under its own terms.
+ * „In 523 d.B. enthalten" likewise (31.12.2026), the Vorlage's in place of
+ * the Antrag's. */
 const sources = computed(() =>
   props.view.named || props.view.takenUp?.own
     ? [...PARLIAMENT_HISTORY_SOURCES, parliamentDocumentSource('Erläuterungen', 'rv')]
-    : props.view.viaMotion
-      ? [...PARLIAMENT_HISTORY_SOURCES, documentSource('Gesetzestext des Entwurfs', 'me', props.draft.motionPath?.draftSource ?? 'parlament'), parliamentDocumentSource('Gesetzestext des Antrags', 'antrag')]
-      : PARLIAMENT_HISTORY_SOURCES,
+    : props.view.held
+      ? [...PARLIAMENT_HISTORY_SOURCES, documentSource('Gesetzestext des Entwurfs', 'me', props.view.held.draftSource ?? 'parlament'), parliamentDocumentSource('Gesetzestext der Regierungsvorlage', 'rv')]
+      : props.view.viaMotion
+        ? [...PARLIAMENT_HISTORY_SOURCES, documentSource('Gesetzestext des Entwurfs', 'me', props.draft.motionPath?.draftSource ?? 'parlament'), parliamentDocumentSource('Gesetzestext des Antrags', 'antrag')]
+        : PARLIAMENT_HISTORY_SOURCES,
 )
 </script>
 
@@ -198,11 +210,16 @@ const sources = computed(() =>
         <!-- What explains the verdict, under its row „Stand" (12.12.2026:
              until then a block under the frame): what is open, how far the
              search for a motion reaches, a motion that carried part of the
-             text or was filed during the Frist, or for „genannt" why no
-             comparison follows. Then, where the handoff has no date, the
+             text or was filed during the Frist, or for „genannt" and
+             „enthalten" why no comparison follows, for „enthalten" after
+             the share and who tied the two. Then, where the handoff has no date, the
              wait's bar, which hangs under „Stand" too. -->
         <template v-if="verdictNotes || wait?.slot === 'after-stand'" #after-stand>
           <div v-if="verdictNotes" class="mt-1 space-y-2 text-ink-secondary">
+            <p v-if="view.held">
+              Der Text dieses Entwurfs steht zu {{ sharePercentDe(view.held.draftShare) }} wörtlich in der <ExternalLink :href="view.held.rv.url" class="link-inline">Regierungsvorlage {{ view.held.rv.citation }}</ExternalLink>.
+              {{ heldInRvLinkDe(view.held) }}
+            </p>
             <GapNote v-if="view.context" :text="view.context" />
             <GapNote v-if="view.motionCheck" :text="view.motionCheck" />
             <MotionPathNote
@@ -231,9 +248,9 @@ const sources = computed(() =>
             <ExternalLink :href="view.named.explanationsUrl" class="link-inline">{{ namedInRvSourceDe(view.named) }}</ExternalLink>
           </p>
         </template>
-        <template v-if="view.named" #value-weiter>
-          <template v-if="view.named.linkedDrafts.length">
-            <p v-for="l in view.named.linkedDrafts" :key="`${l.gp}-${l.inr}`">
+        <template v-if="otherRv" #value-weiter>
+          <template v-if="otherRv.linkedDrafts.length">
+            <p v-for="l in otherRv.linkedDrafts" :key="`${l.gp}-${l.inr}`">
               <NuxtLink
                 :to="draftPath(l.gp, l.inr)"
                 class="link-inline"
@@ -242,7 +259,7 @@ const sources = computed(() =>
             <p class="mt-1 text-ink-secondary">Dort steht, wie es mit der Vorlage weiterging.</p>
           </template>
           <p v-else>
-            <ExternalLink :href="view.named.rv.url" class="link-inline">Regierungsvorlage {{ view.named.rv.citation }}</ExternalLink>
+            <ExternalLink :href="otherRv.rv.url" class="link-inline">Regierungsvorlage {{ otherRv.rv.citation }}</ExternalLink>
           </p>
         </template>
         <template v-if="draft.successor" #value-nachfolger>
@@ -264,6 +281,9 @@ const sources = computed(() =>
       >
         <template v-if="credit?.method === 'genannt'" #method>
           <p>{{ TERMS.genannt.definition }}</p>
+        </template>
+        <template v-else-if="credit?.method === 'enthalten'" #method>
+          <p>{{ TERMS.enthalten.definition }}</p>
         </template>
         <template v-else-if="credit?.method === 'antrag' && draft.motionPath" #method>
           <MethodAntragZuordnung :path="draft.motionPath" :also="draft.motionAlsoCarries" />

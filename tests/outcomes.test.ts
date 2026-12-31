@@ -11,6 +11,7 @@ import {
   tabledBeforeFristEnd,
   chainUnlinkedBodyDe,
   chainUnlinkedHeadlineDe,
+  heldInRvLinkDe,
   rvStationView,
   namedInRvNoComparisonDe,
   relatedGpSuffixDe,
@@ -192,6 +193,7 @@ describe('rvStationView', () => {
     expect(rvStationView(null)).toEqual({
       showOutcome: false,
       named: null,
+      held: null,
       lapsed: false,
       chainUnlinked: false,
       viaMotion: false,
@@ -369,6 +371,44 @@ describe('rvStationView', () => {
     expect(namedInRvNoComparisonDe(none)).toBe('Nicht im Monitor: ein Paragraphenvergleich zu diesem Entwurf. Nicht belegt ist, welcher Teil der Vorlage auf ihn zurückgeht.')
     const v = rvStationView(draft({ deadline: daysAgo(400), namedInRv: none }))
     expect(v.facts.at(-1)).toEqual({ key: 'weiter', title: 'Weiterer Verlauf' })
+  })
+
+  /* „In 523 d.B. enthalten" (31.12.2026): 104/ME XXVIII, 83 % of whose text
+   * 523 d.B. holds while Parliament links the Vorlage to 116/ME. */
+  const held523 = {
+    rv: { gp: 'XXVIII', inr: 523, citation: '523 d.B.', url: 'https://www.parlament.gv.at/gegenstand/XXVIII/I/523', date: '2026-06-10' },
+    draftShare: 0.83,
+    linkedDrafts: [{ gp: 'XXVIII', inr: 116, citation: '116/ME', title: 'Budgetbegleitgesetz 2027-2028' }],
+  }
+
+  it('replaces the verdict and the base rate where another Vorlage holds the draft\'s text', () => {
+    const v = rvStationView(draft({ deadline: daysAgo(400), heldInRv: held523 }))
+    expect(v.held).toBe(held523)
+    expect(v.noRvVerdict).toBeNull()
+    expect(v.noRvBaseRate).toBeNull()
+    expect(v.context).toBe('Nicht im Monitor: ein Paragraphenvergleich zu diesem Entwurf. Die Vorlage enthält auch den Inhalt des anderen Entwurfs.')
+    expect(v.facts).toEqual([
+      { key: 'stand', title: 'Stand', text: 'In 523 d.B. enthalten' },
+      { key: 'weiter', title: 'Vorlage verknüpft mit' },
+    ])
+    expect(v.showOutcome).toBe(true)
+  })
+
+  it('says who tied the two, and whom Parliament links the Vorlage to', () => {
+    const second = { ...held523.linkedDrafts[0]!, inr: 117, citation: '117/ME' }
+    expect(heldInRvLinkDe(held523)).toBe('Das Parlament verknüpft diese Vorlage nur mit einem anderen Entwurf, zugeordnet hat sie der Monitor über den Wortlaut.')
+    expect(heldInRvLinkDe({ linkedDrafts: [...held523.linkedDrafts, second] })).toBe('Das Parlament verknüpft diese Vorlage nur mit anderen Entwürfen, zugeordnet hat sie der Monitor über den Wortlaut.')
+    expect(heldInRvLinkDe({ linkedDrafts: [] })).toBe('Das Parlament verknüpft diese Vorlage mit keinem Entwurf, zugeordnet hat sie der Monitor über den Wortlaut.')
+    const none = rvStationView(draft({ deadline: daysAgo(400), heldInRv: { ...held523, linkedDrafts: [] } }))
+    expect(none.context).toBe('Nicht im Monitor: ein Paragraphenvergleich zu diesem Entwurf. Mit einer Regierungsvorlage vergleicht ihn der Monitor nur, wenn das Parlament die beiden verknüpft.')
+    expect(none.facts.at(-1)).toEqual({ key: 'weiter', title: 'Weiterer Verlauf' })
+  })
+
+  it('shows no „enthalten" beside „genannt", a Vorlage, a motion that carries the draft, or in a period without links', () => {
+    expect(rvStationView(draft({ heldInRv: held523, namedInRv: named298 })).held).toBeNull()
+    expect(rvStationView(draft({ heldInRv: held523, enactment: enactment() })).held).toBeNull()
+    expect(rvStationView(draft({ heldInRv: held523, motionPath: motionPath(0.9) })).held).toBeNull()
+    expect(rvStationView(draft({ heldInRv: held523, chainCoverage: 'unknown' })).held).toBeNull()
   })
 
   /* As on the page: with a Vorlage the verdict and its context are still

@@ -592,8 +592,8 @@ const BUND: DatenlageSource = {
     statementCount: { source: 'partial', monitor: 'all', text: 'zu Gesetzesentwürfen; Stellungnahmen zu Verordnungen zählt niemand' },
     // api-exploration, „The Verlauf" and „From draft to law". `partial` since datenlage-pruefung.md
     // (14.11.2026): two known gaps of the source, and „veröffentlicht“ has none by the rule (vision.md).
-    // A merged draft without the link: 44/ME and 93/ME (`parliament/namedInRv.ts`); in the multi-draft
-    // Vorlagen of the cache every draft carries it (14.12.2026), so „manchmal".
+    // A merged draft without the link: 44/ME and 93/ME (`parliament/namedInRv.ts`), and 20 more of
+    // GP XXVI to XXVIII by their text (`parliament/heldInRv.ts`, 31.12.2026), so „manchmal".
     way: { source: 'partial', monitor: 'all', text: 'ein Entwurf, der als Antrag weitergeht, trägt keinen Verweis; von zusammengeführten Entwürfen verknüpft das Parlament manchmal nur einen mit der Vorlage' },
     // api-exploration, „Documents and text versions"; so-funktionierts #vergleich.
     // api-exploration, „How the clubs voted" and „List 101" (the third reading, `content.vote`),

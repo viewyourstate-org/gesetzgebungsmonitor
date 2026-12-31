@@ -65,7 +65,7 @@ import { listDe } from './geltendeFassung'
 import { kept, lined, markedStation, stationLines, type RailLine, type Station, type StationId } from './rail'
 import { SECTION_ID } from './detailPage'
 import { landLawBegutachtungFacts } from './landLaw'
-import { motionRouteFactDe, namedInRvFactDe, namedInRvShortDe } from './outcomes'
+import { heldInRvFactDe, heldInRvShortDe, motionRouteFactDe, namedInRvFactDe, namedInRvShortDe } from './outcomes'
 import { CARRIED_PART_FACTS_DE, ITEM_KIND_DE, RELATED_CONSULTED_FACTS_DE, carriedDraftsDe, draftNounDe, itemCopyDe, noRvReasonDe, relatedConsultedDe, relatedFollowUpDe } from './itemKind'
 import { LAW_ROUTE_DE } from '#shared/utils/lawRoutes'
 
@@ -261,6 +261,8 @@ export function procedureStatusDe(d: DraftDetail, today: string = todayIso()): s
   // keine", and not „Gesetz geworden" either — what became of that Vorlage
   // is the other draft's story, and its page tells it.
   if (d.namedInRv) return namedInRvShortDe(d.namedInRv.rv.citation)
+  // Or holds its text (31.12.2026), which says as little about what became of the Vorlage.
+  if (d.heldInRv) return heldInRvShortDe(d.heldInRv.rv.citation)
   // Word for word the homepage chip's (OutcomeChip), and deliberately NOT
   // "Beim Ministerium – bisher keine Regierungsvorlage": the marked row two
   // lines below already reads "bisher keine · seit 29.06.2026 beim
@@ -287,7 +289,8 @@ export function procedureStatusDe(d: DraftDetail, today: string = todayIso()): s
  * of a draft (14.11.2026): a ministry can fold a draft into the Vorlage of
  * another, which Parliament then links to that one only — 44/ME XXVIII in
  * 298 d.B. Where the Vorlage's Erläuterungen name the draft's title, the
- * page says so instead (`NamedInRv`); where they do not, the absence is
+ * page says so instead (`NamedInRv`), and where its text holds the draft's
+ * likewise (`HeldInRv`); where neither, the absence is
  * still Parliament's record, and „bisher keine" stays the weakest true
  * statement.
  * Every twelfth headline would be wrong, in the direction that sounds like an
@@ -1330,6 +1333,8 @@ export function stations(d: DraftDetail, ctx: StationContext = {}, today: string
    *  through only where there is no Vorlage, no Antrag route and the Frist
    *  is over. */
   const named = !e && !viaMotion ? (d.namedInRv ?? null) : null
+  /** Or holds its text (`HeldInRv`), under the same conditions. */
+  const held = !e && !viaMotion && !named ? (d.heldInRv ?? null) : null
 
   /** How the Vorlage's day stood to the Frist, the fact after that day. */
   // „noch vor Beginn der Begutachtung" and „am Tag des Fristbeginns" are
@@ -1392,7 +1397,7 @@ export function stations(d: DraftDetail, ctx: StationContext = {}, today: string
     {
       id: 'rv',
       name: 'Regierungsvorlage',
-      state: e || named ? 'done' : d.active ? 'open' : d.gpEnded || viaMotion ? 'never' : 'current',
+      state: e || named || held ? 'done' : d.active ? 'open' : d.gpEnded || viaMotion ? 'never' : 'current',
       // "bisher keine" is temporal, never accusatory (framing rule), and it
       // is only claimed once the Frist has ended — while it runs the
       // Vorlage is simply not due yet. Once the GP itself is over the
@@ -1407,12 +1412,14 @@ export function stations(d: DraftDetail, ctx: StationContext = {}, today: string
             ? [motionRouteFactDe(viaMotion)]
             : named
               ? [namedInRvFactDe(named.rv.citation)]
-              : d.gpEnded
-                ? ['keine – GP beendet']
-                : kept(
-                    'bisher keine',
-                    d.handoff?.date ? `seit ${formatDateDe(d.handoff.date)} beim Ministerium` : null,
-                  ),
+              : held
+                ? [heldInRvFactDe(held.rv.citation)]
+                : d.gpEnded
+                  ? ['keine – GP beendet']
+                  : kept(
+                      'bisher keine',
+                      d.handoff?.date ? `seit ${formatDateDe(d.handoff.date)} beim Ministerium` : null,
+                    ),
       // The step into an Initiativantrag that carried the draft (22.12.2026):
       // its comparison stands in this station's section too.
       comparison: e
@@ -1426,7 +1433,7 @@ export function stations(d: DraftDetail, ctx: StationContext = {}, today: string
      * draft, while the Vorlage that carries it went on without it — its
      * stations are the linked draft's, and the Regierungsvorlage section
      * says where they stand. */
-    ...(named ? [] : viaMotion && d.motionRecord ? motionStations(d, viaMotion, d.motionRecord, today) : laterStations(d, today)),
+    ...(named || held ? [] : viaMotion && d.motionRecord ? motionStations(d, viaMotion, d.motionRecord, today) : laterStations(d, today)),
   ]
 }
 

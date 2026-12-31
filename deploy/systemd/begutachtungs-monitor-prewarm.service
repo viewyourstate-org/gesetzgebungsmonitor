@@ -138,6 +138,9 @@ ExecStart=/usr/bin/curl -fsS -o /dev/null --max-time 900 http://127.0.0.1:3000/a
 # which stay on the document disk for a month; a PDF only where it could be
 # the second witness. The running period only: the previous one builds on
 # its first request and is held a week.
+# Since 31.12.2026 the same build says which such drafts' text another
+# Vorlage holds (heldInRv.ts): the Gesetzestexte of the period's open drafts
+# and of its Vorlagen, on the same document disk.
 ExecStart=/usr/bin/curl -fsS -o /dev/null --max-time 600 http://127.0.0.1:3000/api/genannt/aktuell
 ExecStart=/usr/bin/curl -fsS -o /dev/null --max-time 300 "http://127.0.0.1:3000/api/laender?status=all"
 # The homepage's cut of the same Länder lists (30.10.2026): read right after them, it

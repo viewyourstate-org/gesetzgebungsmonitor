@@ -101,6 +101,12 @@ export const TERMS = {
     label: 'genannt',
     definition: `Manchmal führt ein Ministerium einen Entwurf in die Regierungsvorlage eines anderen über, und das Parlament verknüpft die Vorlage nur mit dem anderen. „Genannt“ heißt: Die Erläuterungen genau einer Vorlage nennen binnen ${NAMED_WINDOW_MONTHS} Monaten nach Fristende den Titel dieses Entwurfs – nennt der Titel nur ein Gesetz, muss der Satz sagen, dass die Vorlage den Entwurf aufnimmt –, und der Satz steht zum Nachprüfen dabei. Einen Paragraphenvergleich gibt es nicht: Die Vorlage enthält auch den Inhalt des anderen Entwurfs, und welcher Teil auf welchen zurückgeht, lässt sich nicht verlässlich trennen.`,
   },
+  /** The shares behind it: `server/utils/parliament/heldInRv.ts`. */
+  enthalten: {
+    label: 'enthalten',
+    definition:
+      'Manchmal führt ein Ministerium einen Entwurf in eine andere Regierungsvorlage über, und das Parlament verknüpft die beiden nicht. „Enthalten“ heißt: Mehr als die Hälfte des Gesetzestexts dieses Entwurfs steht wörtlich in der Vorlage, darunter mindestens eine längere Stelle am Stück. Nicht gezählt wird ein Text, der auch in einem zur selben Zeit begutachteten Entwurf steht, zu dem die Vorlage gehört.',
+  },
   /**
    * A Regierungsvorlage or Initiativantrag no Ministerialentwurf preceded
    * (the Vorlage's page, under its procedure card). „Vorgeschrieben ist eine

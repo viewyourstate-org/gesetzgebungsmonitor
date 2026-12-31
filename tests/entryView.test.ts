@@ -320,6 +320,15 @@ describe('Zone 4 — Stand', () => {
       .toMatchObject({ label: 'In 298 d.B. genannt' })
   })
 
+  /* 104/ME XXVIII (31.12.2026): 523 d.B. holds its text. */
+  it('says „In 523 d.B. enthalten" where another Vorlage holds the draft\'s text, once the period is over too', () => {
+    const chain = { station: 'begutachtung' as const, rvCitation: null, rvDate: null, bgblNumber: null, filingOpen: false, heldInRvCitation: '523 d.B.' }
+    expect(viewOfDraft(draft({ chain })).state).toMatchObject({ label: 'In 523 d.B. enthalten', detail: 'Frist endete am 31.08.2025', actionable: false })
+    expect(viewOfDraft(draft({ gp: 'XXVI', chain })).state.label).toBe('In 523 d.B. enthalten')
+    expect(outcomeView({ ...draft(), rvCitation: null, bgblNumber: null, heldInRvCitation: '523 d.B.' } as ClosedOutcome).state)
+      .toMatchObject({ label: 'In 523 d.B. enthalten' })
+  })
+
   /* Without a chain that was read, the row says what it can evidence — not
    * that no Vorlage exists. */
   it('claims no missing Vorlage when the chain was never read', () => {

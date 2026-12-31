@@ -65,6 +65,8 @@ export interface ClosedOutcome extends DraftSummary {
    * the period's index was not ready (the row then says what it said before).
    */
   namedInRvCitation?: string
+  /** The Vorlage that holds this draft's text (`HeldInRv`), e.g. „523 d.B.", under the same condition and never beside the one above. */
+  heldInRvCitation?: string
 }
 
 /**

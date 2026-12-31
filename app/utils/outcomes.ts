@@ -14,7 +14,7 @@
  * it does not say the draft failed.
  */
 import { gapDe } from '#shared/utils/gaps'
-import type { DraftDetail, MotionPath, NamedInRv } from '#shared/types'
+import type { DraftDetail, HeldInRv, MotionPath, NamedInRv } from '#shared/types'
 import { noRvVerdictDe } from './deadlines'
 import { RV_LATENCY_CONTEXT_DAYS } from '#shared/utils/rvLatency'
 import { carriesDraft, routeWordDe } from '#shared/utils/motionPath'
@@ -282,7 +282,54 @@ export function namedInRvSourceDe(n: NamedInRv): string {
 export function namedInRvNoComparisonDe(n: NamedInRv): string {
   const k = n.linkedDrafts.length
   if (k === 0) return gapDe('outOfScope', 'ein Paragraphenvergleich zu diesem Entwurf. Nicht belegt ist, welcher Teil der Vorlage auf ihn zurückgeht.')
+  return otherContentGapDe(k)
+}
+
+/** The gap where the Vorlage carries the content of the `k` drafts Parliament links it to. */
+function otherContentGapDe(k: number): string {
   return gapDe('outOfScope', `ein Paragraphenvergleich zu diesem Entwurf. Die Vorlage enthält auch den Inhalt ${k === 1 ? 'des anderen Entwurfs' : 'der anderen Entwürfe'}.`)
+}
+
+/* ------------------------------------------------------------------ *
+ * „In 523 d.B. enthalten" (31.12.2026)
+ * ------------------------------------------------------------------ */
+
+/**
+ * The short form where another Vorlage holds the draft's text, beside
+ * `namedInRvShortDe` and in the same places: „genannt" is the title,
+ * „enthalten" the text (`server/utils/parliament/heldInRv.ts`). Never
+ * „Gesetz geworden", even once the Vorlage is: what became of it is told
+ * where the Vorlage is.
+ */
+export function heldInRvShortDe(rvCitation: string): string {
+  return `In ${rvCitation} enthalten`
+}
+
+/** The bar's row under „Regierungsvorlage" — the same words, lower case, as every row there. */
+export function heldInRvFactDe(rvCitation: string): string {
+  return `in ${rvCitation} enthalten`
+}
+
+/**
+ * Who tied the Vorlage to the draft: under „Stand", after the sentence that
+ * names the share. The pair is ours, and the reader has to know it before
+ * the credit line says so.
+ */
+export function heldInRvLinkDe(h: Pick<HeldInRv, 'linkedDrafts'>): string {
+  const k = h.linkedDrafts.length
+  const linked = k === 0 ? 'mit keinem Entwurf' : k === 1 ? 'nur mit einem anderen Entwurf' : 'nur mit anderen Entwürfen'
+  return `Das Parlament verknüpft diese Vorlage ${linked}, zugeordnet hat sie der Monitor über den Wortlaut.`
+}
+
+/**
+ * Why no § comparison follows, as beside „genannt". Where Parliament links
+ * the Vorlage to no draft at all nothing says whose content it holds
+ * besides, and the reason is the monitor's own rule.
+ */
+export function heldInRvNoComparisonDe(h: Pick<HeldInRv, 'linkedDrafts'>): string {
+  return h.linkedDrafts.length
+    ? otherContentGapDe(h.linkedDrafts.length)
+    : gapDe('outOfScope', 'ein Paragraphenvergleich zu diesem Entwurf. Mit einer Regierungsvorlage vergleicht ihn der Monitor nur, wenn das Parlament die beiden verknüpft.')
 }
 
 /** A row of the Regierungsvorlage's station frame; structurally a `Fact`
@@ -298,6 +345,8 @@ export interface RvStationView {
   showOutcome: boolean
   /** Another draft's Vorlage names this draft (`NamedInRv`): the station quotes it instead of a verdict. */
   named: NamedInRv | null
+  /** Another draft's Vorlage holds this draft's text (`HeldInRv`): the station names the share. Never beside `named`. */
+  held: HeldInRv | null
   /** The GP ended without a Vorlage. */
   lapsed: boolean
   /** The period records no draft→Vorlage link at all. */
@@ -309,7 +358,7 @@ export interface RvStationView {
   /** The period's base rate, drawn under the waiting rows (`RvWaitBar`). */
   noRvBaseRate: RvBaseRate | null
   facts: RvFact[]
-  /** What explains the verdict, under the frame — for „genannt" why no § comparison follows. */
+  /** What explains the verdict, under the frame — for „genannt" and „enthalten" why no § comparison follows. */
   context: string | null
   /** How far the search for an Antrag route reaches, beside „Bisher keine Regierungsvorlage" (`motionCheckDe`). */
   motionCheck: string | null
@@ -360,6 +409,7 @@ export function rvStationView(d: DraftDetail | null | undefined): RvStationView 
     return {
       showOutcome: false,
       named: null,
+      held: null,
       lapsed: false,
       chainUnlinked: false,
       viaMotion: false,
@@ -414,7 +464,12 @@ export function rvStationView(d: DraftDetail | null | undefined): RvStationView 
    * nor with those that did not. */
   const named = !d.enactment && !d.active && !viaMotion && !chainUnlinked ? (d.namedInRv ?? null) : null
 
-  const noRvVerdict = viaMotion || named
+  /* „In 523 d.B. enthalten" (31.12.2026) takes the same place, by the
+   * text instead of the title (`mayBeHeld`). */
+  const held = !d.enactment && !d.active && !viaMotion && !chainUnlinked && !named ? (d.heldInRv ?? null) : null
+  const otherRv = named ?? held
+
+  const noRvVerdict = viaMotion || otherRv
     ? null
     : chainUnlinked
       ? chainUnlinkedHeadlineDe(d.gp)
@@ -426,16 +481,19 @@ export function rvStationView(d: DraftDetail | null | undefined): RvStationView 
    * frame's row says „Bisher keine" and a waiting sentence would only repeat
    * it. The page's version had two more branches for the verdict-less case
    * („Bisher gibt es keine Regierungsvorlage."), which it never read.
-   * „Genannt" has no verdict and still one sentence: the gap it leaves. */
+   * „Genannt" and „enthalten" have no verdict and still one sentence: the
+   * gap they leave. */
   const context = named
     ? namedInRvNoComparisonDe(named)
-    : noRvVerdict
-      ? chainUnlinked
-        ? chainUnlinkedBodyDe()
-        : lapsed
-          ? gpEndedBodyDe(d.gp)
-          : 'Ob und wie es weitergeht, ist offen.'
-      : null
+    : held
+      ? heldInRvNoComparisonDe(held)
+      : noRvVerdict
+        ? chainUnlinked
+          ? chainUnlinkedBodyDe()
+          : lapsed
+            ? gpEndedBodyDe(d.gp)
+            : 'Ob und wie es weitergeht, ist offen.'
+        : null
 
   /* „Bisher keine Regierungsvorlage" is Parliament's record, and still not
    * the whole story: a ministry can bring the text in as an Initiativantrag
@@ -445,7 +503,7 @@ export function rvStationView(d: DraftDetail | null | undefined): RvStationView 
    * (`motionCheckedThrough`); where the draft's own text cannot be read, it
    * says that (`motionUnreadable`). Not once the period is over or its links are
    * missing: those states already claim less. */
-  const searched = !d.enactment && !d.active && !viaMotion && !named && !chainUnlinked && !lapsed
+  const searched = !d.enactment && !d.active && !viaMotion && !otherRv && !chainUnlinked && !lapsed
   const motionCheck = !searched
     ? null
     : d.motionUnreadable
@@ -460,7 +518,7 @@ export function rvStationView(d: DraftDetail | null | undefined): RvStationView 
    * weighing it for them. */
   // Not with a Vorlage either: nothing waits then, and the frame's credit
   // line would name „Vergleichswerte" for a bar that is not drawn.
-  const noRvBaseRate = d.enactment || lapsed || chainUnlinked || viaMotion || named ? null : rvBaseRateFor(d.gp)
+  const noRvBaseRate = d.enactment || lapsed || chainUnlinked || viaMotion || otherRv ? null : rvBaseRateFor(d.gp)
 
   /* The station frame. The verdict is the row; what explains it (`context`,
    * the base rate, a partial Antrag route) stands under the frame, and how a
@@ -490,15 +548,17 @@ export function rvStationView(d: DraftDetail | null | undefined): RvStationView 
       // to guess why an Antrag stood there.
       facts.push({ key: 'stand', title: 'Stand', text: motionRouteShortDe(d.motionPath) })
       facts.push({ key: 'antrag', title: 'Antrag' })
-    } else if (named) {
+    } else if (otherRv) {
       // The state, then what carries it: the sentence that names the draft
       // and the document it stands in, and where the Vorlage went on — the
       // draft Parliament links it to, or, linked to none, the Vorlage itself.
       // A quote and a link are facts, so they are rows; why no comparison
-      // follows is the sentence under the frame (`context`).
-      facts.push({ key: 'stand', title: 'Stand', text: namedInRvShortDe(named.rv.citation) })
-      facts.push({ key: 'zitat', title: 'In den Erläuterungen' })
-      facts.push({ key: 'weiter', title: named.linkedDrafts.length ? 'Vorlage verknüpft mit' : 'Weiterer Verlauf' })
+      // follows is the sentence under the frame (`context`). Where the text
+      // is the evidence there is nothing to quote, and its share stands
+      // under „Stand".
+      facts.push({ key: 'stand', title: 'Stand', text: named ? namedInRvShortDe(named.rv.citation) : heldInRvShortDe(otherRv.rv.citation) })
+      if (named) facts.push({ key: 'zitat', title: 'In den Erläuterungen' })
+      facts.push({ key: 'weiter', title: otherRv.linkedDrafts.length ? 'Vorlage verknüpft mit' : 'Weiterer Verlauf' })
     } else {
       facts.push({ key: 'stand', title: 'Stand', text: noRvVerdict ?? 'Bisher keine Regierungsvorlage.' })
     }
@@ -507,8 +567,8 @@ export function rvStationView(d: DraftDetail | null | undefined): RvStationView 
     // is over — the Begutachtung's „Übermittelt" row carries the date then
     // (`handoffFact` on the page), and „beim Ressort" would claim a wait
     // the period's end has closed.
-    // Not beside „genannt" either: the draft is no longer waiting there.
-    if (!viaMotion && !named && !d.gpEnded && d.handoff?.date) {
+    // Not beside „genannt" and „enthalten" either: the draft is no longer waiting there.
+    if (!viaMotion && !otherRv && !d.gpEnded && d.handoff?.date) {
       facts.push({ key: 'ressort', title: 'Beim Ministerium', text: `seit ${formatDateDe(d.handoff.date)}` })
     }
     if (d.successor) facts.push({ key: 'nachfolger', title: 'Gleichlautender späterer Entwurf' })
@@ -517,6 +577,7 @@ export function rvStationView(d: DraftDetail | null | undefined): RvStationView 
   return {
     showOutcome,
     named,
+    held,
     lapsed,
     chainUnlinked,
     viaMotion,

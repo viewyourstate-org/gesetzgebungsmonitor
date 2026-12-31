@@ -121,16 +121,19 @@ const rv = (state: State) => at('rv', draftStationLabel('rv'), state)
 /** The three stations after a draft's Begutachtung. */
 const after = (vorlage: State, house: State, gazette: State): Station[] => [rv(vorlage), parlament(house), bgbl(gazette)]
 
-/** A draft without a Vorlage, by its stage record: another draft's names it (its way ends there), or none came yet, or none can. */
-const withoutVorlage = (gp: string, named: string | undefined): Station[] =>
-  named ? [rv('done')] : gpHasEnded(gp, null) ? after('never', 'never', 'never') : after('current', 'open', 'open')
+/** The Vorlage of another draft that names this one, or holds its text. */
+const otherVorlage = (o: Pick<DraftChain, 'namedInRvCitation' | 'heldInRvCitation'>): string | undefined => o.namedInRvCitation ?? o.heldInRvCitation
+
+/** A draft without a Vorlage, by its stage record: another draft's names it or holds its text (its way ends there), or none came yet, or none can. */
+const withoutVorlage = (gp: string, other: string | undefined): Station[] =>
+  other ? [rv('done')] : gpHasEnded(gp, null) ? after('never', 'never', 'never') : after('current', 'open', 'open')
 
 /** What the chain proves after the Begutachtung (`laterStations`). */
 function afterByChain(draft: DraftSummary, c: DraftChain): Station[] {
   if (!c.rvCitation) {
     // While the Frist runs the page looks at no motion.
     if (draft.active) return after('open', 'open', 'open')
-    return c.bgblNumber ? after('never', 'done', 'done') : withoutVorlage(draft.gp, c.namedInRvCitation)
+    return c.bgblNumber ? after('never', 'done', 'done') : withoutVorlage(draft.gp, otherVorlage(c))
   }
   if (c.bgblNumber) return after('done', 'done', 'done')
   if (c.station === 'rv') {
@@ -156,9 +159,9 @@ function afterByChain(draft: DraftSummary, c: DraftChain): Station[] {
 }
 
 /** What the homepage's outcome proves; a Vorlage alone does not say what the house did with it. */
-function afterByOutcome(gp: string, o: Pick<ClosedOutcome, 'rvCitation' | 'bgblNumber' | 'namedInRvCitation'>): Station[] {
+function afterByOutcome(gp: string, o: Pick<ClosedOutcome, 'rvCitation' | 'bgblNumber' | 'namedInRvCitation' | 'heldInRvCitation'>): Station[] {
   if (o.bgblNumber) return after(o.rvCitation ? 'done' : 'never', 'done', 'done')
-  return o.rvCitation ? after('done', 'unknown', 'unknown') : withoutVorlage(gp, o.namedInRvCitation)
+  return o.rvCitation ? after('done', 'unknown', 'unknown') : withoutVorlage(gp, otherVorlage(o))
 }
 
 /**

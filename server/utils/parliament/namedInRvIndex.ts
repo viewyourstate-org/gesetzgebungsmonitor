@@ -1,7 +1,8 @@
 /**
  * The period's „genannt" index — which drafts the Erläuterungen of another
  * draft's Regierungsvorlage name (`namedInRv.ts` holds the rule; this file
- * fetches and caches).
+ * fetches and caches) — and, for the running period, which drafts' text
+ * such a Vorlage holds (`heldInRv.ts`, 31.12.2026).
  *
  * WHAT IT READS: list 81 (and the next period's, for successors), list 101,
  * the station map (whom Parliament links each Vorlage to), and for every
@@ -11,9 +12,14 @@
  * it could be the second witness of an otherwise accepted draft
  * (`buildNamedIndex`). GP XXVIII: 131 Vorlagen, 9 of them PDF only.
  *
+ * FOR „ENTHALTEN" the running period's Gesetzestexte are read besides: each
+ * open draft's, as the motions' match reads them, and each Vorlage's since
+ * the first of them began, on disk like the Erläuterungen. A closed period
+ * is not read for it: its table is the whole answer (`heldInRvOf`).
+ *
  * WHAT IT KEEPS: draft → { Vorlage, Erläuterungen URL, one quote, the
- * Vorlage's linked drafts } — a few hundred bytes per accepted draft, never
- * a text.
+ * Vorlage's linked drafts }, or the share in place of the quote — a few
+ * hundred bytes per accepted draft, never a text.
  *
  * HOW LONG: the documents are immutable, so the index changes only when
  * what it was built from does — a new Vorlage, a draft, a Frist. The
@@ -31,8 +37,10 @@
  * it showed before the index existed.
  */
 import { createHash } from 'node:crypto'
-import type { DraftSummary, NamedInRv } from '#shared/types'
+import type { DraftSummary } from '#shared/types'
+import { draftFristStart } from '#shared/utils/fristStart'
 import { gpHasEnded, intToRoman, romanToInt } from '#shared/utils/gp'
+import { carriesDraft } from '#shared/utils/motionPath'
 import { DERIVED_CACHE } from '../cache/base'
 import { keepIncompleteFor, type Gathered } from '../cache/gathered'
 import { staleWithin } from '../cache/stale'
@@ -45,8 +53,9 @@ import { mapDocuments } from './detailJson'
 import { dedupeDraftList } from './draftList'
 import { getCurrentGp, getDraftsForGp, getGegenstand, getVorlagenForGp } from './drafts'
 import { buildNamedIndex, explanationsFormats, pdfParagraphs, type LinkedDraft, type VorlageReading, type WitnessVorlage } from './namedInRv'
+import { buildHeldIndex, type OtherRvIndex } from './heldInRv'
 import { getStationMapForGp } from './stationMap'
-import { getRoutePaths } from './routePathsService'
+import { draftTextReader, getRoutePaths, shinglesOfRecord } from './routePathsService'
 
 /** Vorlagen read at once — the documents are on disk after the first build, the records in memory. */
 const CONCURRENCY = 4
@@ -65,9 +74,15 @@ const PDF_POLICY: UpstreamPolicy = {
 }
 
 /** The index of one period; `fingerprint` names the lists it was built from. */
-interface NamedIndex {
-  named: Record<number, NamedInRv>
+interface NamedIndex extends OtherRvIndex {
   fingerprint: string
+}
+
+/** The drafts the Vorlage's own record names (`preconst`), which Parliament does not always fill. */
+function linkedDraftsOfRecord(detail: Awaited<ReturnType<typeof getGegenstand>>): LinkedDraft[] {
+  return (detail.content?.preconst ?? [])
+    .filter((p) => p?.ityp === 'ME' && p.gp_code && p.inr != null)
+    .map((p) => ({ gp: String(p.gp_code), inr: Number(p.inr), citation: String(p.zitation ?? `${p.inr}/ME`), title: String(p.betreff ?? '') }))
 }
 
 /** The lists the index rests on, as one hash: the Vorlagen (number, Einlangen) and the drafts (number, title, Frist). */
@@ -123,6 +138,12 @@ const buildIndex = defineCachedFunction(
     const routes = await getRoutePaths(gp)
     if (routes.checkedThrough !== null) complete = false
 
+    const linkedDraftsOf = async (v: WitnessVorlage): Promise<LinkedDraft[]> => {
+      const links = linkedDraftsOfRecord(await getGegenstand(v.gp, 'I', v.inr))
+      for (const l of linkedTo.get(`${v.gp}/${v.inr}`) ?? []) if (!links.some((k) => k.gp === l.gp && k.inr === l.inr)) links.push(l)
+      return links
+    }
+
     const result = await buildNamedIndex({
       gp,
       drafts,
@@ -137,20 +158,51 @@ const buildIndex = defineCachedFunction(
       linksOf: (v: WitnessVorlage) => linkedTo.get(`${v.gp}/${v.inr}`) ?? [],
       read: async (v): Promise<VorlageReading> => {
         const detail = await getGegenstand(v.gp, 'I', v.inr)
-        const linkedDrafts: LinkedDraft[] = (detail.content?.preconst ?? [])
-          .filter((p) => p?.ityp === 'ME' && p.gp_code && p.inr != null)
-          .map((p) => ({ gp: String(p.gp_code), inr: Number(p.inr), citation: String(p.zitation ?? `${p.inr}/ME`), title: String(p.betreff ?? '') }))
+        const linkedDrafts = linkedDraftsOfRecord(detail)
         const { html, pdf: pdfUrl } = explanationsFormats(mapDocuments(detail.content?.documents))
         return { explanationsUrl: html, html: html ? await fetchDocument(html) : null, pdfUrl, linkedDrafts }
       },
       readPdf: async (url) => pdfParagraphs(new Uint8Array((await upstreamBytes(url, PDF_POLICY)).bytes)),
       limit: CONCURRENCY,
     })
+
+    /* „Enthalten" (`heldInRv.ts`): the running period's drafts without a
+     * Vorlage and without a motion that carries them. One whose Frist still
+     * runs is looked for too, for the index outlives the Frist; the page
+     * waits for its end (`mayBeHeld`). One reader for these drafts and for
+     * the linked ones a match is held against. */
+    const readDraft = draftTextReader()
+    const byInr = new Map(drafts.map((d) => [d.inr, d]))
+    const held = gp !== currentGp
+      ? { held: {}, complete: true }
+      : await buildHeldIndex({
+          candidates: drafts.flatMap((d) => {
+            const start = draftFristStart(d)
+            if (!start || chains[d.inr]?.rvCitation || carriesDraft(routes.paths[d.inr])) return []
+            return [{ gp: d.gp, inr: d.inr, start, deadline: d.deadline }]
+          }),
+          vorlagen: vorlagen.map((v) => ({ gp: v.gp, inr: v.inr, citation: v.citation, date: v.date, url: v.parliamentUrl })),
+          readDraft: async (draftGp, inr) => {
+            const { read, fromRis } = await readDraft(draftGp, inr)
+            return { text: typeof read === 'string' ? null : read, fromRis }
+          },
+          readVorlage: async (v) => {
+            const read = await shinglesOfRecord(await getGegenstand(v.gp, 'I', v.inr))
+            return { text: typeof read === 'string' ? null : read, linkedDrafts: await linkedDraftsOf(v) }
+          },
+          startOf: (l) => {
+            const d = l.gp === gp ? byInr.get(l.inr) : undefined
+            return d ? draftFristStart(d) : null
+          },
+          limit: CONCURRENCY,
+        })
+
     builtFrom.set(gp, fingerprint)
-    return { value: { named: result.named, fingerprint }, complete: complete && result.complete }
+    return { value: { named: result.named, held: held.held, fingerprint }, complete: complete && result.complete && held.complete }
   }),
   {
-    name: 'rv-genannt-gp',
+    // `-v2` since 31.12.2026: the value holds „enthalten" too.
+    name: 'rv-genannt-gp-v2',
     base: DERIVED_CACHE,
     // One entry per period: a new fingerprint replaces the old index rather than adding a key.
     getKey: (gp: string) => gp,
@@ -168,10 +220,10 @@ const buildIndex = defineCachedFunction(
  * never a partial one. Waits as long as the build takes: the prewarm's call,
  * and the caller's own budget (`namedInRvWithin`).
  */
-export async function getNamedInRvIndex(gp: string): Promise<Record<number, NamedInRv> | null> {
+export async function getNamedInRvIndex(gp: string): Promise<OtherRvIndex | null> {
   const [{ items }, vorlagen] = await Promise.all([getDraftsForGp(gp), getVorlagenForGp(gp)])
   const built = await buildIndex(gp, listsFingerprint(items, vorlagen))
-  return built.complete ? built.value.named : null
+  return built.complete ? { named: built.value.named, held: built.value.held } : null
 }
 
 /**
@@ -179,6 +231,6 @@ export async function getNamedInRvIndex(gp: string): Promise<Record<number, Name
  * enrichment: a cold build carries on behind the request and fills the
  * cache, and until then the page says what it said before.
  */
-export function namedInRvWithin(gp: string, ms: number): Promise<Record<number, NamedInRv> | null> {
+export function namedInRvWithin(gp: string, ms: number): Promise<OtherRvIndex | null> {
   return withinBudget(getNamedInRvIndex(gp), ms)
 }

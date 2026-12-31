@@ -95,7 +95,7 @@ try {
 
 console.log(`GP ${record.gp}, ${record.countedOn}: ${record.drafts} Ministerialentwürfe`)
 for (const c of STATION_CLASSES) console.log(`  ${STATION_CLASS_DE[c].padEnd(56)} ${String(record.classes[c]).padStart(4)}`)
-console.log(`  genannt:                                       ${record.namedInRv.join(', ') || '–'}`)
+console.log(`  genannt oder enthalten:                        ${record.namedInRv.join(', ') || '–'}`)
 console.log(`  Bisher keine, Fristende in den letzten ${record.recentDays} Tagen: ${record.noVorlageRecent.length} (${record.noVorlageRecent.join(', ') || '–'})`)
 console.log(`  Gesetz geworden über einen Antrag:             ${record.viaAntrag.length} (${record.viaAntrag.join(', ') || '–'})`)
 

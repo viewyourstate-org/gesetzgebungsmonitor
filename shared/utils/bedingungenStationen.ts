@@ -33,7 +33,8 @@ import { RV_LATENCY_CONTEXT_DAYS } from './rvLatency'
  * running (`running`), over without a Regierungsvorlage found
  * (`noVorlage`), or over and named in another draft's Vorlage (`named`,
  * `DraftChain.namedInRvCitation`; maintainer, 17.12.2026: a class of its
- * own, between „bisher keine" and a Vorlage, as on the draft's page).
+ * own, between „bisher keine" and a Vorlage, as on the draft's page), or
+ * its text held by one (`heldInRvCitation`, 31.12.2026).
  */
 export type StationClass = 'running' | 'noVorlage' | 'named' | Exclude<DraftStation, 'begutachtung'>
 
@@ -48,7 +49,7 @@ export interface BedingungenStationenRecord {
   /** Every Ministerialentwurf of the period the list held, each once. */
   drafts: number
   classes: Record<StationClass, number>
-  /** The `named` class: the drafts another draft's Regierungsvorlage names (`DraftChain.namedInRvCitation`), by citation. */
+  /** The `named` class: the drafts another draft's Regierungsvorlage names or holds (`DraftChain.namedInRvCitation`, `heldInRvCitation`), by citation. */
   namedInRv: string[]
   /**
    * Of `noVorlage`: the drafts whose Frist ended at most `recentDays` before
@@ -73,7 +74,7 @@ type CountedDraft = Pick<DraftSummary, 'gp' | 'citation' | 'active' | 'deadline'
 /**
  * A draft's class: its chain's station; at the Begutachtung, whether its
  * Frist still runs, and once over, whether another draft's Vorlage names
- * it. Without a chain there is no class: a list answered without the
+ * it or holds its text. Without a chain there is no class: a list answered without the
  * station map carries none, and such a draft must never count as „Bisher
  * keine Regierungsvorlage" (`stationenRecordOf` refuses it).
  */
@@ -82,7 +83,7 @@ export function stationClassOf(item: CountedDraft): StationClass {
   if (!chain) throw new Error(`${item.citation}: kein Stand des Verfahrens (chain fehlt)`)
   if (chain.station !== 'begutachtung') return chain.station
   if (item.active) return 'running'
-  return chain.namedInRvCitation ? 'named' : 'noVorlage'
+  return chain.namedInRvCitation || chain.heldInRvCitation ? 'named' : 'noVorlage'
 }
 
 /**
@@ -205,15 +206,16 @@ export const STATIONEN_HEADING_DE = 'Was aus den Entwürfen wurde'
  * draft's row word for word (`app/utils/entryView.ts`); „Gesetz geworden"
  * is the headline of a draft's page (`procedureStatusDe`), where the row
  * says „Kundgemacht" beside the Fundstelle. „genannt" is the row's „In 298
- * d.B. genannt" (`namedInRvShortDe`) without its citation, which a class
- * of several drafts has no single one of. „Begutachtung läuft" is the
+ * d.B. genannt" or „In 523 d.B. enthalten" (`namedInRvShortDe`,
+ * `heldInRvShortDe`) without the citation, which a class of several drafts
+ * has no single one of. „Begutachtung läuft" is the
  * class's own: the row says what a reader can do there, „Stellungnahme
  * möglich".
  */
 export const STATION_CLASS_DE: Record<StationClass, string> = {
   running: 'Begutachtung läuft',
   noVorlage: 'Bisher keine Regierungsvorlage',
-  named: 'In der Regierungsvorlage eines anderen Entwurfs genannt',
+  named: 'In der Regierungsvorlage eines anderen Entwurfs genannt oder enthalten',
   rv: 'Regierungsvorlage liegt vor',
   parlament: 'Im Nationalrat beschlossen',
   bgbl: 'Gesetz geworden',

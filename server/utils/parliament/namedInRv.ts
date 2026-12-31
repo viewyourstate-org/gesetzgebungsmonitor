@@ -35,13 +35,15 @@
  *  6. its sentence is a witness (`witnessGuard`): it does not call the
  *     draft a pending „Entwurf" (16/ME XXVI in 68 d.B.), and where the title
  *     amends a law — the core is then the law's name — it says the Vorlage
- *     takes the text up (24/ME XXVI, „Zum Einkommensteuergesetz 1988:" in
- *     190 d.B., is only the law the Vorlage amends too). The first five
- *     were the rule as decided; the corpus accepted these two drafts under
- *     it, both wrong, and the sixth was added for them.
- * Precision before recall: a draft the rule misses keeps today's wording,
- * which is true; a wrong „genannt" would send the reader to a law that is
- * not this draft's.
+ *     takes the text up („Zum Einkommensteuergesetz 1988:" in 190 d.B.
+ *     names the law, not 24/ME XXVI). The first five were the rule as
+ *     decided; the corpus accepted these two drafts under it on a sentence
+ *     that proves neither, and the sixth was added for them. That the text
+ *     of both does stand in a Vorlage of others, 16/ME's in another one, is
+ *     the wording's to say (`heldInRv.ts`, 31.12.2026).
+ * Precision before recall: a draft the rule misses keeps the wording it
+ * had, which is true; a wrong „genannt" would send the reader to a law that
+ * is not this draft's.
  *
  * WHAT IT DOES NOT CLAIM: that the Vorlage carries the draft whole, or
  * „aufgegangen"/„zusammengeführt" as a state. The page quotes the sentence

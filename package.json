@@ -58,6 +58,7 @@
     "corpus:antrag-fuellung": "vite-node -c vitest.config.ts scripts/corpus/antragFuellung.ts --",
     "corpus:land-antrag-fuellung": "vite-node -c vitest.config.ts scripts/corpus/landAntragFuellung.ts --",
     "corpus:rv-latenz": "vite-node scripts/corpus/rvLatency.ts --",
+    "corpus:rv-enthalten": "vite-node -c vitest.config.ts scripts/corpus/rvEnthalten.ts --",
     "corpus:rv-genannt": "vite-node -c vitest.config.ts scripts/corpus/rvGenannt.ts --",
     "corpus:bedingungen": "vite-node -c vitest.config.ts scripts/corpus/bedingungen.ts --",
     "corpus:taken-up-unread": "vite-node -c vitest.config.ts scripts/corpus/takenUpUnread.ts --",

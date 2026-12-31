@@ -172,7 +172,7 @@ async function reportVerdict(gp: string, inr: number): Promise<'no-motion' | 'un
  * none, `unreadable` where the document fails for good (`failsForGood`).
  * Any other failure throws.
  */
-async function shinglesOfRecord(detail: { content?: { documents?: unknown } | null }): Promise<LawTextShingles | 'none' | 'unreadable'> {
+export async function shinglesOfRecord(detail: { content?: { documents?: unknown } | null }): Promise<LawTextShingles | 'none' | 'unreadable'> {
   const link = gesetzestextLink(detail.content?.documents as Parameters<typeof gesetzestextLink>[0])
   const url = link ? absolutizeUrl(link) : null
   return url ? shinglesOfDocument(url, plainLawText) : 'none'
@@ -192,6 +192,24 @@ async function shinglesOfDraft(detail: { content?: { documents?: unknown } | nul
   }
   const xml = await risXml()
   return { read: xml ? await shinglesOfDocument(xml, plainRisLawText) : 'unreadable', fromRis: true }
+}
+
+/**
+ * A reader of drafts' Gesetzestexte for one build: a period's RIS map is a
+ * period's worth of records, so it is asked once, and only where a draft
+ * needs it.
+ */
+export function draftTextReader(): (gp: string, inr: number) => ReturnType<typeof shinglesOfDraft> {
+  const risXmls = new Map<string, Promise<ReadonlyMap<number, string>>>()
+  const risXmlOf = async (gp: string, inr: number) => {
+    let xmls = risXmls.get(gp)
+    if (!xmls) {
+      xmls = getRisMapForGp(gp).then(({ rows }) => new Map(rows.flatMap((r) => (r.risDocument?.xml ? [[r.inr, r.risDocument.xml] as const] : []))))
+      risXmls.set(gp, xmls)
+    }
+    return (await xmls).get(inr)
+  }
+  return async (gp, inr) => shinglesOfDraft(await getGegenstand(gp, 'ME', inr), () => risXmlOf(gp, inr))
 }
 
 async function shinglesOfDocument(url: string, plain: (doc: string) => string): Promise<LawTextShingles | 'unreadable'> {
@@ -258,16 +276,13 @@ const buildLiveRoutes = defineCachedFunction(
      * draft without a Vorlage whose Gesetzestext fails for good is named,
      * so its page can say the match could not reach it. */
     const routeDrafts: RouteDraft[] = []
-    // Asked once per build, and only where a draft needs it: the map is a period's worth of records.
-    let risXmls: Promise<ReadonlyMap<number, string>> | null = null
-    const risXmlOf = async (inr: number) => (await (risXmls ??= getRisMapForGp(gp).then(({ rows }) =>
-      new Map(rows.flatMap((r) => (r.risDocument?.xml ? [[r.inr, r.risDocument.xml] as const] : [])))))).get(inr)
+    const readDraft = draftTextReader()
     await mapWithConcurrency(dedupeDraftList(drafts), CONCURRENCY, async (d) => {
       try {
         const detail = await getGegenstand(gp, 'ME', d.inr)
         const hasVorlage = findRvLinks(parseStages(detail.content?.stages)).length > 0
         const start = draftFristStart(d) ?? d.arrivedAt
-        const { read, fromRis } = await shinglesOfDraft(detail, () => risXmlOf(d.inr))
+        const { read, fromRis } = await readDraft(gp, d.inr)
         // A record with no Gesetzestext at all is no failed read.
         if (read === 'unreadable') {
           if (!hasVorlage) unreadable.drafts.push(d.inr)

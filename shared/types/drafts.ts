@@ -314,6 +314,12 @@ export interface DraftChain {
    * station: the chain stays at `begutachtung`.
    */
   namedInRvCitation?: string
+  /**
+   * The Vorlage that holds this draft's text although Parliament links it to
+   * others only (`HeldInRv`), e.g. „523 d.B." — under the same conditions as
+   * `namedInRvCitation`, and never beside it.
+   */
+  heldInRvCitation?: string
 }
 
 /**
@@ -335,6 +341,25 @@ export interface NamedInRv {
   daysAfterFrist: number
   /** The drafts Parliament links the Vorlage to — one, several or none. */
   linkedDrafts: { gp: string; inr: number; citation: string; title: string }[]
+}
+
+/**
+ * The Regierungsvorlage that holds most of this draft's Gesetzestext word
+ * for word although Parliament links it to other drafts only, or to none —
+ * the state „In 523 d.B. enthalten" (31.12.2026), beside „genannt". AN
+ * INFERENCE by wording, like `MotionPath`; the page says so and names the
+ * share. The rule and its five conditions:
+ * `server/utils/parliament/heldInRv.ts`.
+ */
+export interface HeldInRv {
+  /** The Vorlage; `date` its Einlangen, ISO. */
+  rv: NamedInRv['rv']
+  /** The share of the draft's Gesetzestext that stands in the Vorlage, 0 to 1. */
+  draftShare: number
+  /** The drafts Parliament links the Vorlage to — one, several or none. */
+  linkedDrafts: NamedInRv['linkedDrafts']
+  /** Set where the draft's text was read from RIS, Parliament having it as a PDF alone. */
+  draftSource?: 'ris'
 }
 
 /**
@@ -1091,6 +1116,10 @@ export interface DraftDetail extends Omit<DraftSummary, 'statementCount'> {
       built whole, and always beside an `enactment`, an `motionPath` or a
       `successor`. */
   namedInRv: NamedInRv | null
+  /** The Vorlage of other drafts, or of none, that holds this one's text
+      (`HeldInRv`); null under the conditions of `namedInRv` and beside it.
+      Absent in an older payload: read as null. */
+  heldInRv?: HeldInRv | null
   /** What the Erläuterungen of the last Regierungsvorlage say about the
       Begutachtung (`TakenUp`); null without a Vorlage and for a Vorlage
       before the Entschließung of 16.05.2017, which asked for it. */
@@ -1133,9 +1162,10 @@ export interface DraftsResponse {
    * Whether the „genannt" index was read for this period (17.12.2026):
    * true only when the rows carry a station and the index answered within
    * its budget (`namedInRvWithin`), so a row without `namedInRvCitation`
-   * was asked and is not named. False: the index was not ready, and a row
-   * at „Bisher keine Regierungsvorlage" may still be named in another
-   * draft's Vorlage. Read by the count of `/zahlen#entwuerfe`
+   * was asked and is not named, and one without `heldInRvCitation` not held.
+   * False: the index was not ready, and a row at „Bisher keine
+   * Regierungsvorlage" may still be named in another draft's Vorlage, or
+   * its text stand there. Read by the count of `/zahlen#entwuerfe`
    * (`stationenRecordOf`), which refuses an answer without it. Absent in an
    * older payload: read as false.
    */

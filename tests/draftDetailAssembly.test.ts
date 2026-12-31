@@ -332,16 +332,48 @@ describe('assembleDraftDetail — „genannt" (14.11.2026)', () => {
   const linkedMap = { 1: { station: 'rv' as const, rvCitation: '1 d.B.', rvDate: null, bgblNumber: null, filingOpen: false } }
 
   it('passes the index entry through for a closed draft without Vorlage in a period whose links exist', () => {
-    const d = assembleDraftDetail(inputs({ summary: draftSummary({ active: false }), coverageWitness: coverageWitnessOf(linkedMap), namedIndex: { [draftSummary().inr]: named } }))
+    const d = assembleDraftDetail(inputs({ summary: draftSummary({ active: false }), coverageWitness: coverageWitnessOf(linkedMap), namedIndex: { named: { [draftSummary().inr]: named }, held: {} } }))
     expect(d.namedInRv).toBe(named)
   })
 
   it('withholds it beside a successor, without the period\'s links, and without the index', () => {
-    const base = { summary: draftSummary({ active: false }), coverageWitness: coverageWitnessOf(linkedMap), namedIndex: { [draftSummary().inr]: named } }
+    const base = { summary: draftSummary({ active: false }), coverageWitness: coverageWitnessOf(linkedMap), namedIndex: { named: { [draftSummary().inr]: named }, held: {} } }
     const successor = { gp: 'XXVIII', inr: 99, citation: '99/ME', title: 't', arrivedAt: '2026-01-01', deadline: null, hasRv: null }
     expect(assembleDraftDetail(inputs({ ...base, related: { predecessor: null, successor } })).namedInRv).toBeNull()
     expect(assembleDraftDetail(inputs({ ...base, coverageWitness: null })).namedInRv).toBeNull()
     expect(assembleDraftDetail(inputs({ ...base, namedIndex: null })).namedInRv).toBeNull()
+  })
+})
+
+/* 104/ME XXVIII, whose text stands in 523 d.B. (31.12.2026). */
+describe('assembleDraftDetail — „enthalten"', () => {
+  const held = {
+    rv: { gp: 'XXVIII', inr: 523, citation: '523 d.B.', url: 'https://www.parlament.gv.at/gegenstand/XXVIII/I/523', date: '2026-06-10' },
+    draftShare: 0.83,
+    linkedDrafts: [{ gp: 'XXVIII', inr: 116, citation: '116/ME', title: 'Budgetbegleitgesetz 2027-2028' }],
+  }
+  const linkedMap = { 1: { station: 'rv' as const, rvCitation: '1 d.B.', rvDate: null, bgblNumber: null, filingOpen: false } }
+  const inr = draftSummary().inr
+  const base = { summary: draftSummary({ active: false }), coverageWitness: coverageWitnessOf(linkedMap), namedIndex: { named: {}, held: { [inr]: held } } }
+
+  it('passes the index entry through, a successor or none', () => {
+    expect(assembleDraftDetail(inputs(base)).heldInRv).toBe(held)
+    const successor = { gp: 'XXVIII', inr: 99, citation: '99/ME', title: 't', arrivedAt: '2026-01-01', deadline: null, hasRv: null }
+    expect(assembleDraftDetail(inputs({ ...base, related: { predecessor: null, successor } })).heldInRv).toBe(held)
+  })
+
+  it('answers from the measured table while the index is not there', () => {
+    const d = assembleDraftDetail(inputs({ ...base, summary: draftSummary({ inr: 104, active: false }), namedIndex: null }))
+    expect(d.heldInRv?.rv.citation).toBe('523 d.B.')
+  })
+
+  it('withholds it while the Frist runs, without the period\'s links, and beside „genannt"', () => {
+    expect(assembleDraftDetail(inputs({ ...base, summary: draftSummary({ active: true }) })).heldInRv).toBeNull()
+    expect(assembleDraftDetail(inputs({ ...base, coverageWitness: null })).heldInRv).toBeNull()
+    const named = { rv: held.rv, explanationsUrl: '', quote: 'q', daysAfterFrist: 26, linkedDrafts: held.linkedDrafts }
+    const both = assembleDraftDetail(inputs({ ...base, namedIndex: { named: { [inr]: named }, held: { [inr]: held } } }))
+    expect(both.namedInRv).toBe(named)
+    expect(both.heldInRv).toBeNull()
   })
 })
 

@@ -26,13 +26,13 @@ import type {
   MotionRecord,
   MotionRoute,
   RelatedDraft,
-  NamedInRv,
   RisMapRow,
   TakenUp,
   StatementMeta,
   TraceStep,
 } from '../../../shared/types'
 import { chainCoverageOf } from '../../../shared/utils/draftStations'
+import { heldInRvOf, mayBeHeld, type OtherRvIndex } from './heldInRv'
 import { mayBeNamed } from './namedInRv'
 import { carriesDraft, draftsCarriedBy, soleCarriedDraft, wholeCarryingPath } from '../../../shared/utils/motionPath'
 import { gpEndedOn, gpHasEnded } from '../../../shared/utils/gp'
@@ -92,8 +92,8 @@ export interface DraftDetailInputs {
   /** The Vorlage's half of the outcome; `null` while there is no Vorlage. */
   enactment: EnactmentInfo | null
   related: { predecessor: RelatedDraft | null; successor: RelatedDraft | null }
-  /** The period's „genannt" index (`namedInRvIndex.ts`); null where it was not asked, not ready or not whole. */
-  namedIndex?: Record<number, NamedInRv> | null
+  /** The period's „genannt" index, which says „enthalten" too (`namedInRvIndex.ts`); null where it was not asked, not ready or not whole. */
+  namedIndex?: OtherRvIndex | null
   /** What the last Vorlage's Erläuterungen say about the Begutachtung (`takenUpService.ts`); null where not asked. */
   takenUp?: TakenUp | null
   /** The period's motion routes (`routePathsService.ts`); null where not asked — a draft with a Vorlage. */
@@ -249,7 +249,7 @@ export function assembleDraftDetail(input: DraftDetailInputs): DraftDetail {
   /* „In 298 d.B. genannt" only where every other state is ruled out by the
    * draft's own record (`mayBeNamed`) — the index checked the Antrag and the
    * successor too, but against its own lists, which may be older. */
-  const named = input.namedIndex?.[summary.inr] ?? null
+  const named = input.namedIndex?.named[summary.inr] ?? null
   const namedInRv =
     named &&
     mayBeNamed({
@@ -261,6 +261,11 @@ export function assembleDraftDetail(input: DraftDetailInputs): DraftDetail {
     })
       ? named
       : null
+  /* „In 523 d.B. enthalten": the text's own witness, beside no title one.
+   * The measured table answers where the index is not there. */
+  const heldInRv = !namedInRv && mayBeHeld({ active: summary.active, hasRv: Boolean(enactment), coverage: chainCoverage, motionPath })
+    ? heldInRvOf(gp, summary.inr, input.namedIndex?.held)
+    : null
 
   return {
     ...base,
@@ -301,6 +306,7 @@ export function assembleDraftDetail(input: DraftDetailInputs): DraftDetail {
     motionCheckedThrough: enactment ? null : (input.routes?.checkedThrough ?? null),
     motionUnreadable: !enactment && Boolean(input.routes?.unreadable.drafts.has(summary.inr)),
     namedInRv,
+    heldInRv,
     // Only beside the Vorlage it is about.
     takenUp: enactment ? (input.takenUp ?? null) : null,
   }

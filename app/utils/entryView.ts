@@ -72,7 +72,7 @@ import { LAND_NAME, furtherLawsDe, landLawName, landPublisherDe, landShortTitle,
 import { LAND_ANTRAG_DE, landAntragRowKey, landAntragStateDe } from '#shared/utils/landAntraege'
 import { moversNoteDe } from '#shared/utils/clubs'
 import { euLeadOf } from './euRecht'
-import { namedInRvShortDe } from './outcomes'
+import { heldInRvShortDe, namedInRvShortDe } from './outcomes'
 import { itemKindOfLawItem, itemPath } from '#shared/utils/procedureRoot'
 import { vorlageOfParliamentUrl } from '#shared/utils/secondRound'
 import { ITEM_KIND_DE, itemCopyDe } from './itemKind'
@@ -417,7 +417,7 @@ function issueDayDe(day: string | null | undefined): string | null {
  * owed to its `whitespace-nowrap` alone.
  */
 function outcomeState(
-  o: { rvCitation: string | null; bgblNumber: string | null; bgblDate?: string | null; namedInRvCitation?: string },
+  o: { rvCitation: string | null; bgblNumber: string | null; bgblDate?: string | null; namedInRvCitation?: string; heldInRvCitation?: string },
   deadline: string | null,
   gp: string | null = null,
 ): EntryState {
@@ -436,6 +436,8 @@ function outcomeState(
    * would not say where — and line 2 keeps the Fristende, as on „bisher
    * keine": the draft's own clock is still what the row dates. */
   if (o.namedInRvCitation) return endedState(deadline, namedInRvShortDe(o.namedInRvCitation))
+  // The same where that Vorlage holds the draft's text (`HeldInRv`, 31.12.2026).
+  if (o.heldInRvCitation) return endedState(deadline, heldInRvShortDe(o.heldInRvCitation))
   /* „Bisher" only while one can still come: once the draft's period (`gp`) is
    * over none can, and the row says so like the page's headline
    * (`procedureStatusDe`) and its own dots (`entryPath.withoutVorlage`), in
@@ -569,7 +571,7 @@ function begutachtungNewMark(startedAt: string | null | undefined, active: boole
 }
 
 /** What the homepage's outcome rows say about a draft — `ClosedOutcome`'s own half. */
-type OutcomeFacts = Pick<ClosedOutcome, 'rvCitation' | 'bgblNumber' | 'rvDate' | 'bgblDate' | 'namedInRvCitation'>
+type OutcomeFacts = Pick<ClosedOutcome, 'rvCitation' | 'bgblNumber' | 'rvDate' | 'bgblDate' | 'namedInRvCitation' | 'heldInRvCitation'>
 
 /**
  * The mark on a Ministerialentwurf row, from the same three sources its

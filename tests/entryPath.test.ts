@@ -176,6 +176,18 @@ describe('a Ministerialentwurf', () => {
     expect(drawn(path)).toBe('X-* o o o')
   })
 
+  it('named in another draft\'s Vorlage, or its text held by one: its way ends there, in an ended period too', () => {
+    const other = { rv: { citation: '523 d.B.' }, linkedDrafts: [] }
+    for (const [citation, detail] of [['namedInRvCitation', 'namedInRv'], ['heldInRvCitation', 'heldInRv']] as const) {
+      for (const [gp, gpEnded] of [['XXVIII', false], ['XXVI', true]] as const) {
+        const path = pathOfDraft(row({ gp, chain: { ...NO_VORLAGE, [citation]: '523 d.B.' } }))
+        expectWhole(path, page({ gpEnded, [detail]: other } as unknown as Partial<DraftDetail>))
+        expect(drawn(path)).toBe('X-X-*')
+        expectWhole(pathOfDraft(row({ gp }), { rvCitation: null, bgblNumber: null, [citation]: '523 d.B.' }), page({ gpEnded, [detail]: other } as unknown as Partial<DraftDetail>))
+      }
+    }
+  })
+
   it('with a Vorlage before the house, and one the period took with it', () => {
     expectWhole(pathOfDraft(row({ chain: chain() })), page({ enactment: enactment() }))
     expectWhole(pathOfDraft(row({ gp: 'XXVII', chain: chain({ rvGpEnded: true }) })), page({ gpEnded: true, enactment: enactment({ rvGpEnded: true }) }))

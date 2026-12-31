@@ -18,6 +18,7 @@
  */
 import type { ClosedOutcome, DraftSummary, DashboardOutcomes } from '#shared/types'
 import { carriesDraft } from '#shared/utils/motionPath'
+import { heldInRvOf } from '../../utils/parliament/heldInRv'
 import { routePathsWithin, type RoutePaths } from '../../utils/parliament/routePathsService'
 import { rankByStatements } from '#shared/utils/draftOrder'
 import { getRankedPeriod } from '../../utils/parliament/rankedPeriod'
@@ -43,13 +44,17 @@ async function resolveOutcome(item: DraftSummary, routesOf: (gp: string) => Prom
         chain: { station: 'bgbl', rvCitation: null, rvDate: null, bgblNumber, filingOpen: false, motionCitation: path.motion.citation, ...(path.route ? { motionRoute: path.route } : {}) },
       }
     }
-    /* No Vorlage of its own: another draft's may name it (`NamedInRv`), by
-     * the gate the list and the draft page use — no Antrag route, which
-     * the index has kept out too. Within the list's brake; past it the row
-     * says what it said before. */
-    if (!outcome.rvCitation && !path) {
-      const named = (await namedInRvWithin(item.gp, NAMED_IN_RV_BUDGET_MS))?.[item.inr]
+    /* No Vorlage of its own: another draft's may name it (`NamedInRv`) or
+     * hold its text (`HeldInRv`), by the gates the list and the draft page
+     * use — the first beside no Antrag route at all, the second beside one
+     * that carries a part. Within the list's brake; past it the row says
+     * what it said before. */
+    if (!outcome.rvCitation) {
+      const index = await namedInRvWithin(item.gp, NAMED_IN_RV_BUDGET_MS)
+      const named = path ? undefined : index?.named[item.inr]
       if (named) return { ...item, rvCitation: null, bgblNumber: null, namedInRvCitation: named.rv.citation }
+      const held = heldInRvOf(item.gp, item.inr, index?.held)
+      if (held) return { ...item, rvCitation: null, bgblNumber: null, heldInRvCitation: held.rv.citation }
     }
     return { ...item, rvCitation: outcome.rvCitation, bgblNumber: outcome.bgblNumber }
   } catch {

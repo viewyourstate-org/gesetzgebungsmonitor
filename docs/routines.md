@@ -47,7 +47,7 @@ did not count, so a late round is visible, never false.
 | Routine | How | Due when |
 |---|---|---|
 | Accuracy figures | skill `harness-round`, mode A | A change to how documents are read or compared; „Gemessen am" on `/genauigkeit` |
-| A new legislative period | the quarterly round's scripts with the new `--gp`; `AFTER_MOVING_PERIODS`; a new `data/bedingungen-gp<n>-klassen.json`; the link to the EU's regulation on AI on `/vision` (`VISION_ANGEHT_DE`), whose page exists only while a draft of the running period names it | The Nationalrat's first sitting |
+| A new legislative period | the quarterly round's scripts with the new `--gp`; `AFTER_MOVING_PERIODS`; a new `data/bedingungen-gp<n>-klassen.json`; `pnpm corpus:rv-enthalten -- --write` over the period that ended (`shared/utils/heldInRvTable.ts`: the server matches the running period only, so without it a draft of the ended one falls back to „Bisher keine Regierungsvorlage"; what it reads first is in the script's header); the link to the EU's regulation on AI on `/vision` (`VISION_ANGEHT_DE`), whose page exists only while a draft of the running period names it | The Nationalrat's first sitting |
 | Rechtslage | `RECHTSLAGE_READ_ON` in `app/pages/rechtslage.vue`, after reading the page's sources again | A change in the law the page reports |
 | The former name goes from the header and the titles | `SITE_NAME_SHOWS_FORMER` to false in `shared/utils/siteName.ts` (`foundations.md`, „The site is called Gesetzgebungsmonitor") | End of March 2027, once |
 | A source broke | skill `repair-source` | An issue labelled `land-quelle` or `eu-quelle` |
