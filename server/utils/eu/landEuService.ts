@@ -206,14 +206,7 @@ export async function assembleLandEu(land: LandCode, detail: LandDraftRecord): P
 export const readLandEuRecht = defineCachedFunction(
   (land: LandCode, number: string, detail: LandDraftRecord): Promise<Gathered<EuRechtResponse>> => assembleLandEu(land, detail),
   {
-    // -3 (13.12.2026): acts from the prose's own sentence (`proseActSentences`) and Niederösterreich's law text.
-    // -4 (26.12.2026): „verordnet:" on a line of its own opens the law text too (`draftPdfLaw.ts`).
-    // -5 (31.12.2026): a statement names acts only from its implementing sentences (`statementActs`).
-    // -6 (31.12.2026): Burgenland's EU section ends at its next heading (`vorblatt.ts`).
-    // -7 (31.12.2026): „Der Entwurf berührt keine unionsrechtlichen Normen" is a no (`vorblatt.ts`).
-    // -8 (31.12.2026): what the Novelle after this one implements is not this draft's (`umsetzungshinweis.ts`).
-    // -9 (31.12.2026): EU regulations that overlaid the law before are not what a draft flanks (`umsetzungshinweis.ts`).
-    // -10 (31.12.2026): a day of application is no Umsetzungsfrist (`deadlineOf`).
+    // A reader's change needs no new name: this store is in memory, and a deploy empties it.
     name: 'land-eu-recht-10',
     base: DERIVED_CACHE,
     getKey: landDraftCacheKey,

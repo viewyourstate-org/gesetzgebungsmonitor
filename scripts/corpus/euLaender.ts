@@ -716,7 +716,7 @@ function directiveDeadlines(acts: EuAct[]): { celex: string; deadline: string; f
     .map((a) => {
       const dates = answers.get(a.celex)?.dates ?? []
       const d = deadlineOf(dates)
-      return d ? { celex: a.celex, deadline: d.deadline, first: dates[0]!.day } : null
+      return d ? { celex: a.celex, deadline: d.deadline, first: [d.deadline, ...d.otherDates].sort()[0]! } : null
     })
     .filter((x): x is NonNullable<typeof x> => x !== null)
 }

@@ -172,8 +172,10 @@ function gesetzestextLink(detail: Detail): string | null {
 /* A draft Parliament has as a PDF alone is read from RIS's XML, as the
  * server reads it (`shinglesOfDraft` in `routePathsService.ts`, 30.12.2026).
  * Until then 129 drafts of GP XXVI and XXVII were held against no motion:
- * 123/ME XXVII is 1695/A word for word. RIS's list of drafts lies with
- * the period's lists, so it is fetched fresh when they are. */
+ * 123/ME XXVII is 1695/A word for word. A draft two RIS entries fit is left
+ * out here; the server settles it by its full title (`settleTies`). RIS's
+ * list of drafts lies with the period's lists, so it is fetched fresh when
+ * they are. */
 const isPdfOnly = async (inr: string): Promise<boolean> => gesetzestextIsPdfOnly((await detailOf('ME', inr))?.content?.documents)
 let risXmls: Promise<ReadonlyMap<number, string>> | null = null
 function risXmlOf(inr: string): Promise<string | undefined> {

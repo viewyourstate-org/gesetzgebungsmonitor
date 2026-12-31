@@ -152,7 +152,7 @@ async function annexPagesOf(doc: PdfDocument): Promise<AnnexPage[]> {
       // Unnormalised for a misread document only: pdf.js otherwise splits the
       // „ﬂ" that stands for „ß" into the „fl" of „Pflicht", and nothing tells
       // them apart afterwards.
-      const content = await page.getTextContent(misread ? ({ disableNormalization: true } as any) : undefined)
+      const content = await page.getTextContent(misread ? { disableNormalization: true } : undefined)
       let runs: RawRun[] = content.items
         .filter((i: any) => typeof i.str === 'string')
         .map((i: any) => ({ transform: i.transform, width: i.width ?? 0, text: misread ? fromMacRoman(i.str) : i.str, font: i.fontName }))

@@ -13,18 +13,6 @@
  * and the next prewarm reads every draft again. A change that only moves
  * code, or adds a test, does not bump it.
  *
- * Still 8 after the Land draft's reader changed on 26.12.2026
- * (`laender/draftPdfLaw.ts`): old against new, no fact of the 419 cached Land
- * drafts of GP XXVIII moves. Every one of the 1,973 cached Land PDFs read as
- * if it were a draft, five say something else, all of them
- * Textgegenüberstellungen of Kärnten's, which no fact reads as the law text
- * (`draftCandidates`).
- * And after its change of 27.12.2026 (an Anlage apart, a table's repeated
- * head): of the 1,526 cached PDFs read by both, two say something else,
- * again Textgegenüberstellungen of Kärnten's.
- * And after that of 29.12.2026 (a Landtag's clause over several lines, a law
- * on Anlagen as the draft): no fact of the 419 moves.
- *
  * PURE MODULE — no imports at all.
  */
 export const EU_READER_VERSION = 18

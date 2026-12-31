@@ -842,12 +842,13 @@ const UNIT_RE = new RegExp(String.raw`^(?:\[\s*(?:\.\.\.|…)\s*\]\s*|(?:\.\.\.|
 const CITATION_TAIL_RE = /^\s*(?:zu\s+§\s*\d+[a-z]*\s+[A-ZÄÖÜ][\w-]*,|Abs(?:\.|atz\b)|Satz\b|Z\s+\d|Ziffer\b|Punkte?\s+\d|Buchstabe|Unterabsatz|Teil\s+\d+\s+(?:und|bis|der|des)\b|Nr\.|Nummer|,|(?!zu\b)[a-zäöüß]|[\wÄÖÜäöüß-]*(?:[Rr]ichtlinie|[Vv]erordnung|-VO)\b|\((?:EU|EG|EWG)\)|(?:EMRK|B-VG|AEUV|EUV|GRC|DSGVO|StGG)\b)/
 /** Behind „Art. 1.": „ bis 25. …", „ und 27. …". */
 const ARTICLES_ELIDED_RE = /^\s+(?:bis|und)\s+\d+[a-z]*\.\s*(?:\.\.\.|…)$/
-/** "Artikel 3" with nothing else on the line. */
+/** „Artikel 3" with nothing else on the line, as the draft's own Artikel are headed: no full stop, and „X1" for an Artikel not yet numbered. */
 const BARE_ARTICLE_RE = /^Artikel\s+(?:[Xx]?\d+[a-z]?|[IVXL]+)$/
 
-/** „Art. 4" with nothing else on the line. */
+/** „Art. 4" with nothing else on the line, over the law's name: numbers alone, since „Art. I" is cited in running text. */
 const ART_ALONE_RE = /^Art\.\s*\d+[a-z]?\.?$/
 
+/** An Artikel of the law alone on its line, „Artikel I", „Artikel 2.": with or without the full stop, and never „X1", which only a draft prints. */
 const ARTICLE_ALONE_RE = /^(Artikel\s+(?:\d+[a-z]?|[IVXL]+)\.?)$/
 /**
  * „Artikel I" alone on its line, over „(1)": an Artikel that is a provision
