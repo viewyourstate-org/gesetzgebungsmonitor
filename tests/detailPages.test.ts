@@ -113,7 +113,7 @@ describe('the navigation beside the column (`ChapterNav`)', () => {
   })
 
   it('asks the rail for its marks itself: the skeleton draws the card they come from, and would draw it without end (31.12.2026)', () => {
-    expect(read(join(ROOT, 'app/components/detail/DetailPage.vue'))).not.toMatch(/rail\.value\?*\.*\(|:marks=/)
+    expect(read(join(ROOT, 'app/components/detail/DetailPage.vue'))).not.toMatch(/\brail(?:\.value)?(?:\?\.)?\(|:marks=/)
     expect(read(join(ROOT, 'app/components/detail/ChapterNav.vue'))).toContain('computed(() => props.rail?.() ?? [])')
   })
 

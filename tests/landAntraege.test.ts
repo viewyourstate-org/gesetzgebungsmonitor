@@ -302,17 +302,15 @@ describe('the page\'s rail', () => {
     ])
     expect(rail({ state: 'open' }).at(-1)).toEqual({ id: 'bgbl', state: 'open', lines: [['ausstehend']] })
   })
-  it('says „nicht gefunden" of a passed motion whose law the monitor did not tie, with the way to check, and nothing where RIS did not answer (31.12.2026)', () => {
+  it('says „nicht gefunden" of a passed motion whose law the monitor did not tie, with the way to check, and not where RIS did not answer (31.12.2026)', () => {
     const law = (over: Partial<LandAntragRead>, joinsUnread?: boolean) => landAntragStations(motion('1', { state: 'decided', stateDate: '2026-04-01', ...over }), null, joinsUnread).at(-1)!
-    expect(law({})).toMatchObject({ id: 'bgbl', state: 'open', facts: ['nicht gefunden'], source: { lead: 'unsere Suche findet nicht jedes –', label: 'im RIS nachsehen' } })
+    expect(law({})).toMatchObject({ id: 'bgbl', state: 'unknown', facts: ['nicht gefunden'], source: { lead: 'unsere Suche findet nicht jedes –', label: 'im RIS nachsehen' } })
     expect(law({}).source!.href).toContain('Abfrage=LgblAuth')
     // Before RIS's authentic Landesgesetzblätter the older collection holds it.
     expect(law({ stateDate: '2011-04-01' }).source!.href).toContain('Abfrage=Lgbl&')
-    const unread = law({}, true)
-    expect(unread.facts).toEqual(['Gerade nicht abrufbar'])
-    expect(unread.source).toBeUndefined()
+    expect(law({}, true)).toMatchObject({ state: 'unknown', facts: ['Gerade nicht abrufbar'], source: { lead: null, label: 'im RIS nachsehen' } })
     // Undecided, it is ahead whatever RIS says.
-    expect(law({ state: 'committee' }, true).facts).toEqual(['ausstehend'])
+    expect(law({ state: 'committee' }, true)).toMatchObject({ state: 'open', facts: ['ausstehend'] })
   })
   it('draws no Landesgesetzblatt where the motion cannot or may not get there, and never claims it was missed', () => {
     for (const state of ['rejected', 'withdrawn', 'ended', 'unknown'] as const) {
@@ -328,6 +326,13 @@ describe('the page\'s rail', () => {
   it('names the Landesgesetzblatt of a promulgated motion, or its day where no number is known', () => {
     expect(rail({ state: 'promulgated' }, { law: { year: 2026, number: 57 }, draftId: null, by: 'route' }).at(-1)).toEqual({ id: 'bgbl', state: 'done', lines: [['LGBl. Nr. 57/2026']] })
     expect(rail({ state: 'promulgated', stateDate: '2026-05-02' }).at(-1)).toEqual({ id: 'bgbl', state: 'done', lines: [['02.05.2026']] })
+  })
+  it('names a law the monitor found although the register still says „beschlossen", never „nicht gefunden"', () => {
+    const found = rail({ state: 'decided', stateDate: '2026-04-01' }, { law: { year: 2026, number: 57 }, draftId: null, by: 'title' })
+    expect(found.slice(-2)).toEqual([
+      { id: 'parlament', state: 'done', lines: [['10.03.2026', 'Initiativantrag'], ['01.04.2026', 'Im Landtag beschlossen']] },
+      { id: 'bgbl', state: 'done', lines: [['LGBl. Nr. 57/2026']] },
+    ])
   })
 
   /* Which states carry a day of their own, with the sentence the row says for each: every case `landAntragStateDe` tells apart. */

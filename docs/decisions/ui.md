@@ -82,12 +82,13 @@ act. How to change one: skill `detail-pages`.
   (maintainer; `LandAntragPage`, `landAntragStations`). The Begutachtung is
   „nicht feststellbar", because the monitor follows neither a draft before
   the motion nor a Begutachtung of the motion itself. The Landesgesetzblatt
-  is „ausstehend" only until the Landtag has decided; of a motion it passed
-  whose law the monitor did not find, „nicht gefunden", with the way to
-  check in RIS (31.12.2026). Where the register names no Klub, a row says so
-  and no byline stands: the motion may be a committee's. Where the register
-  is not read, the address answers 404 with the reason and says neither
-  „nicht gefunden" nor that the motion exists (`sourceClosedOf`).
+  is „ausstehend" only while the motion can still become law and the Landtag
+  has not decided; of a motion it passed whose law the monitor did not find,
+  „nicht gefunden", with the way to check in RIS (31.12.2026). Where the
+  register names no Klub, a row says so and no byline stands: the motion may
+  be a committee's. Where the register is not read, the address answers 404
+  with the reason and says neither „nicht gefunden" nor that the motion
+  exists (`sourceClosedOf`).
 
 ### Doors
 
