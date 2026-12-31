@@ -35,13 +35,14 @@
  * unchecked, and the answer is served but not stored (`gathered.ts`).
  */
 import { gapDe } from '#shared/utils/gaps'
+import { bareLawName } from '#shared/utils/landLawName'
 import type { DecidingDifference, LandCode, LandDocument, LandDraftDetail, LandLawDiffResponse, LandTextDocument, LandWithheldReason, LawDiffUnit } from '#shared/types'
 import type { LandDraftRecord } from './texts/stations'
 import { safeExternalUrl } from '#shared/utils/safeExternalUrl'
 import { formatDateDe } from '#shared/utils/format'
 import { diffLawUnits, summarizeDiff } from '../diff/lawDiff'
 import { lawInForce, paragraphByPhrase, paragraphText } from './landKons'
-import { amendedLawsOf, bareLawName, columnParagraphs, cutShort, decidingInRis, draftDeletes, joinLines, mergeParagraphs, onlyElided, onlyListed, packageArticles, paraId, renamedTo, renumberingsOf, replacementsOf, rowsOfItems, tguParagraphKey, searchPhrase, standsInRis, strikesOmitted, tguLines, tguParagraphs, tguUnits, withDocumentMarks, withHeadings, withoutDivision, withRenumberings, type ColumnRow, type TguParagraph, type TguReading } from './landTgu'
+import { amendedLawsOf, columnParagraphs, cutShort, decidingInRis, draftDeletes, joinLines, mergeParagraphs, onlyElided, onlyListed, packageArticles, paraId, renamedTo, renumberingsOf, replacementsOf, rowsOfItems, tguParagraphKey, searchPhrase, standsInRis, strikesOmitted, tguLines, tguParagraphs, tguUnits, withDocumentMarks, withHeadings, withoutDivision, withRenumberings, type ColumnRow, type TguParagraph, type TguReading } from './landTgu'
 import { headLines } from './texts/pageHead'
 import { isWienStampLine, withoutStampRuns } from './texts/signatureStamp'
 import { draftSource, isMailTitle, landPdfBytes, pagesOfBytes, type PagesReader } from './texts/read'

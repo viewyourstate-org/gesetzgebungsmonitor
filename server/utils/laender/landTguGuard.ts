@@ -45,12 +45,12 @@
  * against its own reprint.
  */
 import type { LandDraftUncheckedReason, LawDiffUnit } from '../../../shared/types'
+import { bareLawName } from '../../../shared/utils/landLawName'
 import type { TextBlock } from '../lawtext/lawUnits'
 import type { ComparisonRow } from '../annex/comparisonRows'
 import { designationKey } from '../annex/annexText'
 import { draftBags, draftReference, draftWordBag, rightColumnCheck, type DraftBags, type RightColumnCheck, type WordBag } from '../annex/rightColumn'
 import { draftUnits, type DraftUnit } from '../annex/annexDraft'
-import { bareLawName } from './landTgu'
 import { STRICT_UNCHECKED, draftWording, renumberedWording, strictCheck, strictTokens, type LawWording, type StrictCheck } from './landTguStrict'
 
 /** „§5" → „§ 5"; an article or annex id as it stands („Art. 46a", „Anlage 2"). */

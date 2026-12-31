@@ -17,7 +17,7 @@ import { IN_FORCE_MARK, moveTargets, reachesGroups, renumberedNote, withheldGrou
 import { annexDroppedPagesNote, standingTextNote } from '~/utils/annexNotes'
 import { landLawPartsUncomparedNote } from '~/utils/landLaw'
 import { landReasoningGapNote, REASONING_NOT_COMPARED_DE, reasoningGapNote } from '~/utils/reasoningNotes'
-import { comparisonLaws, landReasonsAt, unplacedLandReasons } from '~/utils/landReasons'
+import { landReasonPlaces, type LandReason } from '~/utils/landReasons'
 import { unitList } from '~/utils/lesefassung'
 import { landAddedTextDe, landDroppedTextDe, landReplacedArticleDe, type LandFurtherLaw } from '~/utils/landDraftFacts'
 import { citeLineDe, dividedText, landTextCiteDe, lawUnitCiteDe } from '#shared/utils/citations'
@@ -114,15 +114,10 @@ const explanations: Ref<LandExplanationsResponse | null | undefined> = props.fro
     { key: () => landExplanationsKey(props.land, props.number), lazy: true, server: false, dedupe: 'defer' },
   ).data
   : shallowRef(null)
-/* The laws the comparison holds: beside more than one, a passage stands only at its own law's § (`landReasonsAt`). */
-const comparisonLawList = computed(() => (data.value?.available ? comparisonLaws(data.value) : []))
-function reasonsFor(u: LawDiffUnit) {
-  if (props.from !== 'geltend') return []
-  return landReasonsAt(explanations.value?.particular ?? [], u, printedAs.value, comparisonLawList.value)
-}
-/* A package's passages filed under no law: at the end of the list, under the §§ they name (`unplacedLandReasons`). */
-const unplacedReasons = computed(() => (props.from === 'geltend' ? unplacedLandReasons(explanations.value?.particular ?? [], comparisonLawList.value) : []))
-const unplacedParas = computed(() => unitList([...new Set(unplacedReasons.value.flatMap((e) => e.paras))]))
+/* Where each passage stands: at its §, at the end of its law, or under a law the comparison has no group for (`landReasonPlaces`).
+   Over the whole comparison: a search that hides a § moves no passage. */
+const reasonPlaces = computed(() => (props.from === 'geltend' && data.value?.available ? landReasonPlaces(explanations.value?.particular ?? [], data.value) : null))
+const explained = (entries: readonly LandReason[]) => unitList([...new Set(entries.flatMap((e) => e.paras))])
 
 /* The Land's reasoning, draft against Vorlage, at each change after the
    Begutachtung — the Ministerialentwurf's Begründungsvergleich, by the same
@@ -248,7 +243,7 @@ interface UnitView { unit: LawDiffUnit; label: string | null }
    reason): the template asked for the Begründung up to five times a row, on
    every keystroke of the search. */
 type Block =
-  | ({ kind: 'unit'; from: LawDiffSegment[]; to: LawDiffSegment[]; split: boolean; reasoning: ReasoningDiffEntry | null; gap: string | null; reasons: ReturnType<typeof reasonsFor>; cite: { text: string; subject: string } | null; check: 'unchecked' | 'unconfirmed' | null; checkNote: string | null; fold: ComparisonUnit | null; subject: string } & UnitView)
+  | ({ kind: 'unit'; from: LawDiffSegment[]; to: LawDiffSegment[]; split: boolean; reasoning: ReasoningDiffEntry | null; gap: string | null; reasons: readonly LandReason[]; cite: { text: string; subject: string } | null; check: 'unchecked' | 'unconfirmed' | null; checkNote: string | null; fold: ComparisonUnit | null; subject: string } & UnitView)
   | { kind: 'context'; units: UnitView[] }
 
 const viewOf = (u: LawDiffUnit): UnitView => ({ unit: u, label: unitName(u, null, diffUnitKey(u)) ?? extraHeading(u) })
@@ -407,7 +402,7 @@ const groups = computed(() => {
         split: readsSideBySide(u.segments),
         reasoning: reasoningOf(u),
         gap: gapOf(u),
-        reasons: reasonsFor(u),
+        reasons: reasonPlaces.value?.at.get(u) ?? [],
         cite: unitCite(u),
         check: differing ? 'unconfirmed' : mark ? 'unchecked' : null,
         // Its own reason under the pill's definition, in its law's line's words.
@@ -580,12 +575,7 @@ const hasUnits = computed(() => units.value.length > 0)
                    ministry's disclosure on the Bund's page, same shape. -->
               <Disclosure v-if="b.reasons.length" size="xs" tone="ink" class="mb-2">
                 <template #summary>Begründung des Landes</template>
-                <div class="mt-1 pl-6">
-                  <div v-for="(e, ei) in b.reasons" :key="ei" :class="ei > 0 ? 'mt-3' : ''">
-                    <p class="text-xs text-ink-muted">{{ e.heading }}</p>
-                    <p v-for="(t, ti) in e.text" :key="ti" class="mt-1 hyphens-auto text-sm leading-relaxed text-ink-secondary">{{ t }}</p>
-                  </div>
-                </div>
+                <ExplanationPassages :passages="b.reasons" />
               </Disclosure>
               <DiffBody
                 :badge="lawUnitBadge(b.unit)"
@@ -646,22 +636,25 @@ const hasUnits = computed(() => units.value.length > 0)
               </DiffBody>
             </DiffUnitFold>
           </template>
+          <!-- The Land's passages on §§ of this law without a row above, once
+               the group is shown whole: in the shape the Bund's annex gives a
+               passage without a § block (`AnnexLawEnd`). -->
+          <section v-if="!g.hidden && reasonPlaces?.ends.has(g.article)" class="border-b border-hairline px-4 py-3 last:border-b-0">
+            <Disclosure size="xs" tone="ink">
+              <template #summary>Begründung des Landes zu {{ explained(reasonPlaces.ends.get(g.article)!) }}</template>
+              <ExplanationPassages :passages="reasonPlaces.ends.get(g.article)!" />
+            </Disclosure>
+          </section>
         </DiffGroup>
         <LandRepealedLaws :laws="repealedLaws" />
-        <!-- The Land's passages on §§ of a package the reader could not file
-             under one of its laws: at no law's § of that number, and not
-             lost either — at the list's end, in the shape the Bund's annex
-             gives a passage without a § block (`AnnexLawEnd`). -->
-        <section v-if="unplacedReasons.length" class="border-b border-hairline px-4 py-3 last-of-type:border-b-0">
-          <p class="text-sm font-semibold text-ink">{{ UNFILED }}</p>
+        <!-- Passages on §§ of a law without a group above, or of a package's
+             law the reader could not tell: at no law's § of that number, and
+             not lost either — at the list's end. -->
+        <section v-for="o in reasonPlaces?.outside ?? []" :key="o.law ?? ''" class="border-b border-hairline px-4 py-3 last-of-type:border-b-0">
+          <p class="text-sm font-semibold text-ink">{{ o.law ? landLawGroupTitle(o.law) : UNFILED }}</p>
           <Disclosure size="xs" tone="ink" class="mt-1">
-            <template #summary>Begründung des Landes zu {{ unplacedParas }}</template>
-            <div class="mt-1 pl-6">
-              <div v-for="(e, ei) in unplacedReasons" :key="ei" :class="ei > 0 ? 'mt-3' : ''">
-                <p class="text-xs text-ink-muted">{{ e.heading }}</p>
-                <p v-for="(t, ti) in e.text" :key="ti" class="mt-1 hyphens-auto text-sm leading-relaxed text-ink-secondary">{{ t }}</p>
-              </div>
-            </div>
+            <template #summary>Begründung des Landes zu {{ explained(o.entries) }}</template>
+            <ExplanationPassages :passages="o.entries" />
           </Disclosure>
         </section>
         <NoMatches v-if="hasUnits" :found="visible.length > 0 || withheldByGroup.size > 0 || repealedLaws.length > 0" />

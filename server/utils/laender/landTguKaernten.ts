@@ -58,7 +58,8 @@
  */
 import type { AnnexItem, AnnexPage } from '../annex/annexPdf'
 import { SESSION_STAMP_RE } from './draftPdfLaw'
-import { joinLines, lawName, type TguParagraph, type TguReading } from './landTgu'
+import { lawName } from '../../../shared/utils/landLawName'
+import { joinLines, type TguParagraph, type TguReading } from './landTgu'
 import { absatzOffIndent, composeWording, type WordingResult } from './landTguKaerntenWording'
 
 /**

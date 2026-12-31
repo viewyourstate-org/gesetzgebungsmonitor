@@ -1,14 +1,12 @@
 <script setup lang="ts">
 /**
- * The Ressort's passages under one „Begründung des Ministeriums" disclosure:
- * each under its own heading, unaltered and uncut. Indented without a rule —
- * a rule on the left is the gutter that marks a change in these sections
- * (18.09.2026). Written out at three places until 30.10.2026: the annex's §,
- * the end of a law, and a new law's §.
+ * The passages under one „Begründung des Ministeriums" or „Begründung des
+ * Landes" disclosure: each under its own heading, unaltered and uncut.
+ * Indented without a rule — a rule on the left is the gutter that marks a
+ * change in these sections (18.09.2026). One component for every place they
+ * stand at: a §, the end of a law, a new law's §, a Land's comparison.
  */
-import type { ParagraphExplanationView } from '#shared/types'
-
-defineProps<{ passages: readonly ParagraphExplanationView[] }>()
+defineProps<{ passages: readonly { heading: string; text: readonly string[] }[] }>()
 </script>
 
 <template>

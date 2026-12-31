@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { draftNameOf, isDraftTgu, kaerntenDated, readableLawName, tirolDated, wienTguStart } from '../server/utils/laender/landTguService'
 import { parseAnnexPdf, type AnnexItem, type AnnexPage } from '../server/utils/annex/annexPdf'
-import { amendedLawOf, amendedLawsOf, bareLawName, columnParagraphs, comparableWords, cutShort, decidingInRis, risLawText, withMarkedOmissions, draftDeletes, joinLines, mergeParagraphs, onlyElided, onlyListed, packageArticles, renamedTo, renumberingsOf, replacementsOf, searchPhrase, shareInRis, STANDS_IN_RIS, standsInRis, strikesOmitted, tguLines, tguParagraphs, tguUnits, withHeadings, withoutDivision, withRenumberings, type Renumbering, type TguLine, type TguPage, type TguParagraph } from '../server/utils/laender/landTgu'
+import { bareLawName } from '../shared/utils/landLawName'
+import { amendedLawOf, amendedLawsOf, columnParagraphs, comparableWords, cutShort, decidingInRis, risLawText, withMarkedOmissions, draftDeletes, joinLines, mergeParagraphs, onlyElided, onlyListed, packageArticles, renamedTo, renumberingsOf, replacementsOf, searchPhrase, shareInRis, STANDS_IN_RIS, standsInRis, strikesOmitted, tguLines, tguParagraphs, tguUnits, withHeadings, withoutDivision, withRenumberings, type Renumbering, type TguLine, type TguPage, type TguParagraph } from '../server/utils/laender/landTgu'
 import { diffLawUnits } from '../server/utils/diff/lawDiff'
 import type { LawDiffSegment } from '../shared/types'
 

@@ -25,9 +25,10 @@
  *
  * `--tgu <file>`: the Textgegenüberstellungen as a run of the land guard
  * recorded them (its `tgu.jsonl`, `scripts/harness/landGuard.ts`) — every
- * changed § of each, with the entries the page sets at it (`landReasonsAt`).
- * Without the record's renamed laws: an entry under a law RIS has renamed
- * since counts as not at its §.
+ * changed § of each, with the entries the page sets at it, and those it sets
+ * at a law's end or under a law of its own (`landReasonPlaces`). Without the
+ * record's renamed laws: an entry under a law RIS has renamed since counts
+ * as not at its §.
  *
  * Output: `<dir>/explanations.jsonl` (per draft every entry: heading, law,
  * §§), `<dir>/reasoning.jsonl` (per draft with a Vorlage: every change of
@@ -51,7 +52,7 @@
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { LaenderResponse, LandCode, LandTextStation } from '../../shared/types'
+import type { LaenderResponse, LandCode, LandLawDiffResponse, LandTextStation, LawDiffUnit } from '../../shared/types'
 import { argPair } from '../lib/args'
 import { savedLandDetail } from '../lib/savedLandDetail'
 import { DERIVED_CACHE } from '../../server/utils/cache/base'
@@ -61,7 +62,7 @@ import { LAND_DRAFTS_CLOSED } from '../../shared/utils/laender'
 import { isParagraphUnit } from '../../shared/utils/unitName'
 import { headingAddress, leadingAddress, ziffernOf } from '../../server/utils/explanations/risExplanations'
 import { articleNumberKey } from '../../server/utils/text/designation'
-import { landReasonsAt, unplacedLandReasons } from '../../app/utils/landReasons'
+import { landReasonPlaces } from '../../app/utils/landReasons'
 
 const outDir = argPair('out')
 const onlyLand = argPair('land') as LandCode | null
@@ -221,23 +222,27 @@ for (const item of items) {
 process.stderr.write('\n')
 
 // --- At the Textgegenüberstellung's §§ (`--tgu`) -------------------------
-interface AttachmentLine { land: LandCode; draft: string; laws: number; units: { unit: string; entries: number[] }[]; unplaced?: number[] }
+interface AttachmentLine { land: LandCode; draft: string; laws: number; units: { unit: string; entries: number[] }[]; ends?: Record<string, number[]>; outside?: { law: string | null; entries: number[] }[]; unplaced: number[] }
 const attachments: AttachmentLine[] = []
 if (tguFile) {
   const byDraft = new Map(explanations.map((l) => [l.draft, l]))
   for (const line of readFileSync(tguFile, 'utf8').split('\n').filter(Boolean)) {
-    const t = JSON.parse(line) as { land: LandCode; draft: string; available: boolean; units: { law: string | null; id: string; change: string }[]; withheld?: { law: string | null }[] }
+    const t = JSON.parse(line) as { land: LandCode; draft: string; available: boolean; units: (Omit<LawDiffUnit, 'article'> & { law: string | null })[]; withheld?: LandLawDiffResponse['withheld'] }
     const e = byDraft.get(t.draft)
     if (!t.available || !e) continue
     const particular = e.entries.map((x) => ({ ...x, text: [] as string[] }))
-    // The record holds no enacted laws (`comparisonLaws` counts them too): a package of one amended and one enacted law reads as one law here.
-    const laws = [...t.units.map((u) => u.law), ...(t.withheld ?? []).map((w) => w.law)]
+    const indexes = (entries: readonly (typeof particular)[number][] = []) => entries.map((x) => particular.indexOf(x))
+    // The record holds no enacted laws, which the page's comparison names too: a package of one amended and one enacted law reads as one law here.
+    const units = t.units.map((u) => ({ ...u, article: u.law }))
+    const places = landReasonPlaces(particular, { units, withheld: t.withheld ?? [] })
     attachments.push({
       land: t.land,
       draft: t.draft,
-      laws: new Set(laws.filter(Boolean)).size,
-      units: t.units.filter((u) => u.change !== 'unchanged').map((u) => ({ unit: `${u.law ?? '-'}|${u.id}`, entries: landReasonsAt(particular, { id: u.id, article: u.law }, new Map(), laws).map((x) => particular.indexOf(x)) })),
-      unplaced: unplacedLandReasons(particular, laws).map((x) => particular.indexOf(x)),
+      laws: new Set([...units.map((u) => u.law), ...(t.withheld ?? []).map((w) => w.law)].filter(Boolean)).size,
+      units: units.filter((u) => u.change !== 'unchanged').map((u) => ({ unit: `${u.law ?? '-'}|${u.id}`, entries: indexes(places.at.get(u)) })),
+      ends: Object.fromEntries([...places.ends].map(([law, entries]) => [law, indexes(entries)])),
+      outside: places.outside.map((o) => ({ law: o.law, entries: indexes(o.entries) })),
+      unplaced: indexes(particular.filter((x) => !x.paras.length)),
     })
   }
 }
@@ -294,9 +299,9 @@ for (const l of own) out.push(`| ${l.draft} | ${l.laws} | ${l.paragraphUnits} | 
 if (tguFile) {
   const at = attachments.flatMap((a) => a.units.map((u) => ({ a, u })))
   out.push('')
-  out.push('## An den Paragraphen der Textgegenüberstellung (landReasonsAt)')
+  out.push('## An den Paragraphen der Textgegenüberstellung (landReasonPlaces)')
   out.push('')
-  out.push(`Entwürfe: ${attachments.length}, davon Pakete: ${attachments.filter((a) => a.laws > 1).length}; geänderte §§: ${at.length}, mit Begründung: ${at.filter(({ u }) => u.entries.length).length}, Zuordnungen: ${at.reduce((n, { u }) => n + u.entries.length, 0)}; am Ende der Liste, ohne Gesetz: ${attachments.reduce((n, a) => n + (a.unplaced?.length ?? 0), 0)}`)
+  out.push(`Entwürfe: ${attachments.length}, davon Pakete: ${attachments.filter((a) => a.laws > 1).length}; geänderte §§: ${at.length}, mit Begründung: ${at.filter(({ u }) => u.entries.length).length}, Zuordnungen: ${at.reduce((n, { u }) => n + u.entries.length, 0)}; am Ende ihres Gesetzes: ${attachments.reduce((n, a) => n + Object.values(a.ends ?? {}).flat().length, 0)}; unter einem eigenen Gesetz oder ohne Gesetz: ${attachments.reduce((n, a) => n + (a.outside ?? []).flatMap((o) => o.entries).length, 0)}; ohne Paragraph, nicht gezeigt: ${attachments.reduce((n, a) => n + a.unplaced.length, 0)}`)
 }
 writeFileSync(join(outDir, 'summary.md'), out.join('\n') + '\n')
 console.log(out.join('\n'))
@@ -341,9 +346,13 @@ if (against) {
         const named = (xs: number[]) => xs.map((i) => entryText(entriesOf.get(l.draft)![i]!)).join(' ¦ ') || '–'
         moved.push(`${l.draft} an ${u.unit}: ${named(was.filter((i) => !u.entries.includes(i)))} weg; ${named(u.entries.filter((i) => !was.includes(i)))} dazu`)
       }
-      const wasEnd = beforeA.get(l.draft)?.unplaced ?? []
-      const isEnd = l.unplaced ?? []
-      if (wasEnd.join() !== isEnd.join()) moved.push(`${l.draft} am Ende der Liste: ${isEnd.map((i) => entryText(entriesOf.get(l.draft)![i]!)).join(' ¦ ') || '–'} (vorher ${wasEnd.length})`)
+      // A run of before 31.12.2026 has neither, and its `unplaced` held what `outside` holds under no law.
+      const atEnds = (a: AttachmentLine | undefined) => [...Object.entries(a?.ends ?? {}), ...(a?.outside ?? []).map((o) => [`eigene Gruppe ${o.law ?? '–'}`, o.entries] as const)]
+      const oldEnds = new Map(atEnds(beforeA.get(l.draft)))
+      for (const [law, entries] of atEnds(l)) {
+        const was = oldEnds.get(law) ?? []
+        if (was.join() !== entries.join()) moved.push(`${l.draft} am Ende von ${law}: ${entries.map((i) => entryText(entriesOf.get(l.draft)![i]!)).join(' ¦ ') || '–'} (vorher ${was.length})`)
+      }
     }
   }
   console.log(`\n## Bewegt gegen ${against}: ${moved.length}\n`)
