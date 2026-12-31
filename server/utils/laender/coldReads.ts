@@ -2,8 +2,8 @@
  * Reads that take longer than any request waits, minutes after a restart
  * (Steiermark's closed periods, Vorarlberg's project pages, each at the pace
  * its site is asked): what is not in within the budget goes on behind the
- * answer, and the Land is „nicht abrufbar" meanwhile, unless its last whole
- * reading stands in (Steiermark's, `stmkInOrHeld` in `sources.ts`).
+ * answer, and the Land is „nicht abrufbar" meanwhile — Steiermark only where
+ * no whole reading of its period stands on disk (`stmkHeldList` in `sources.ts`).
  *
  * Whether such a read is still coming or has failed is told apart for the
  * uptime probe (26.12.2026), which else took every restart for a broken
@@ -31,6 +31,11 @@ export function coldReads(land: LandCode, budgetMs: number) {
   }
   return {
     settled,
+    /** The read, by its name, or null where it is not in within the budget. */
+    async within<T>(name: string, read: Promise<T>): Promise<T | null> {
+      const outcome = await settled(name, read)
+      return outcome.state === 'answered' ? outcome.value : null
+    },
     /** What to throw where a read is not in. */
     notIn(): LandSourceError {
       return failed.size

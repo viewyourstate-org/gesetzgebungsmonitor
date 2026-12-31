@@ -206,7 +206,8 @@ ExecStart=/usr/bin/curl -fsS -o /dev/null --max-time 60 http://127.0.0.1:3000/ap
 # answers `pending` meanwhile, so the reads go on after this call returns —
 # the list asks again on its own. Steiermark is never waited for: PALLAST is
 # read at its pace by the Länder call, and a cold Steiermark answers
-# „nicht abrufbar" here within its 2 s budget instead of queueing more pages.
+# „nicht abrufbar" here within its 2 s budget instead of queueing more pages
+# (readers get its last whole reading meanwhile, `stmkHeldList`).
 ExecStart=/usr/bin/curl -fsS -o /dev/null --max-time 300 http://127.0.0.1:3000/api/laender/gesetze
 # Since 26.12.2026: the Landtag motions of Burgenland, Oberösterreich and
 # Vorarlberg, which the restart empties from memory. Their registers are read
