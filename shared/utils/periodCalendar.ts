@@ -21,7 +21,7 @@
  * the tests run on fixture calendars and never on dates entered here.
  */
 import type { LandCode } from '../types'
-import { formatDateDe, todayIso } from './format'
+import { daysBefore, formatDateDe, todayIso } from './format'
 import { GP_STARTS, gpWindow, romanToInt } from './gp'
 import { LAND_CODES, LAND_NAME } from './laender'
 
@@ -136,13 +136,6 @@ export interface DateWindow {
   to: string | null
 }
 
-/** The day before an ISO date. */
-function dayBefore(iso: string): string {
-  const d = new Date(`${iso}T12:00:00Z`)
-  d.setUTCDate(d.getUTCDate() - 1)
-  return d.toISOString().slice(0, 10)
-}
-
 /** A Land's periods, newest first; empty where its calendar is. */
 export function landPeriodsOf(land: LandCode, calendars: LandPeriodCalendars = LAND_PERIODS): LandPeriod[] {
   return [...(calendars[land] ?? [])].sort((a, b) => b.start.localeCompare(a.start))
@@ -159,7 +152,7 @@ export function landPeriodWindow(land: LandCode, id: number, calendars: LandPeri
   const i = periods.findIndex((p) => p.id === id)
   if (i < 0) return null
   const next = periods[i - 1]
-  return { from: periods[i]!.start, to: next ? dayBefore(next.start) : null }
+  return { from: periods[i]!.start, to: next ? daysBefore(next.start) : null }
 }
 
 /* ------------------------------------------------------------------ *
@@ -395,7 +388,7 @@ export function customSpanOf(von: string, bis: string): CustomSpan | null {
   return {
     gp,
     window: { from, to },
-    cut: asked.from < g.from ? { from: asked.from, to: dayBefore(g.from) } : null,
+    cut: asked.from < g.from ? { from: asked.from, to: daysBefore(g.from) } : null,
   }
 }
 

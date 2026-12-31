@@ -24,6 +24,7 @@ import { RIS_API_BASE, risJson, upstreamText, type UpstreamPolicy } from '../ups
 import { readPages, risPageCount } from '../upstream/pages'
 import { safeExternalUrl } from '../../../shared/utils/safeExternalUrl'
 import { amendmentsOf } from '../../../shared/utils/citations'
+import { daysBefore } from '../../../shared/utils/format'
 
 const TIMEOUT_MS = 20_000
 /**
@@ -722,12 +723,6 @@ function issuedBy(organ: string | null, date: string, issuedOn: ReadonlyMap<stri
   return day === null ? null : day <= date
 }
 
-function dayBefore(iso: string): string {
-  const d = new Date(`${iso}T00:00:00Z`)
-  d.setUTCDate(d.getUTCDate() - 1)
-  return d.toISOString().slice(0, 10)
-}
-
 /**
  * The law as it stood on `date`, not as RIS reads that day today
  * (20.11.2026).
@@ -787,7 +782,7 @@ export async function standingOnDay(law: KonsLawAtDate, date: string, sources: S
   for (const [label, ref] of late) {
     const start = ref.inkrafttreten
     if (!start) continue
-    const before = dayBefore(start)
+    const before = daysBefore(start)
     const candidates = (await versionsOf(label, before))
       .filter((v) => v.nor !== ref.nor && v.inkrafttreten !== null)
       .filter((v) => (v.ausserkrafttreten === before && v.inkrafttreten! <= before) || (v.inkrafttreten === start && v.ausserkrafttreten !== null && v.ausserkrafttreten < start))

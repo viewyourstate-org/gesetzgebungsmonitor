@@ -13,7 +13,6 @@ import {
   bgblVerdictAmong,
   bgblVerdictState,
   isRunningYear,
-  joinDraftToBgbl,
   type BgblJoinDraft,
   type BgblRecord,
 } from '../server/utils/ris/bgblJoin'
@@ -47,6 +46,9 @@ function draft(over: Partial<BgblJoinDraft> = {}): BgblJoinDraft {
     ...over,
   }
 }
+
+/** The match alone, without the drafts around it. */
+const matchOf = (d: BgblJoinDraft, records: readonly BgblRecord[]) => bgblVerdict(d, records).match
 
 describe('bgblTitleCore', () => {
   it('drops the formulaic preamble, which says only what the Ressort field says', () => {
@@ -84,7 +86,7 @@ describe('bgblTitleCore', () => {
   })
 })
 
-describe('joinDraftToBgbl — the ministry name is no evidence', () => {
+describe('the Kundmachung found — the ministry name is no evidence', () => {
   it('does not give eight BMLUK drafts the one Schutzwaldverordnung', () => {
     const bmluk = 'BMLUK (Bundesministerium für Land- und Forstwirtschaft, Klima- und Umweltschutz, Regionen und Wasserwirtschaft)'
     const schutzwald = record({
@@ -98,19 +100,19 @@ describe('joinDraftToBgbl — the ministry name is no evidence', () => {
     const pre = 'Verordnung des Bundesministers für Land- und Forstwirtschaft, Klima- und Umweltschutz, Regionen und Wasserwirtschaft'
     const eier = draft({ kurztitel: 'Verordnung über die Vermarktung von Eiern', titel: `${pre} über die Vermarktung von Eiern`, stelle: bmluk, ende: '2026-06-15' })
     const own = draft({ kurztitel: 'Verordnung, mit der die Schutzwaldverordnung geändert wird', titel: `${pre}, mit der die Schutzwaldverordnung geändert wird`, stelle: bmluk, ende: '2026-06-24' })
-    expect(joinDraftToBgbl(eier, [schutzwald])).toBeNull()
-    expect(joinDraftToBgbl(own, [schutzwald])?.record.nummer).toBe('BGBl. II Nr. 303/2026')
+    expect(matchOf(eier, [schutzwald])).toBeNull()
+    expect(matchOf(own, [schutzwald])?.record.nummer).toBe('BGBl. II Nr. 303/2026')
   })
 })
 
-describe('joinDraftToBgbl — what it compares, and what it skips', () => {
+describe('the Kundmachung found — what it compares, and what it skips', () => {
   it('lets no foreign Stelle stand in the way of the own Ressort', () => {
     // Since 22.10.2026 a foreign record is skipped before its title is
     // compared — the verdict is the one the filtered ranking always gave: a
     // foreign Kundmachung with the same title is no rival, and no tie.
     const own = record({ id: 'OWN' })
     const foreign = record({ id: 'FOREIGN', datum: '2026-03-20', stelle: 'Vorstand der E-Control' })
-    expect(joinDraftToBgbl(draft(), [foreign, own])?.record.id).toBe('OWN')
+    expect(matchOf(draft(), [foreign, own])?.record.id).toBe('OWN')
     // The measurement still sees both.
     expect(bgblCandidates(draft(), [foreign, own]).map((c) => c.record.id)).toEqual(['OWN', 'FOREIGN'])
   })
@@ -119,11 +121,11 @@ describe('joinDraftToBgbl — what it compares, and what it skips', () => {
     // What is kept per record (issue day, Stelle, title cores) must carry
     // nothing of the draft that asked first.
     const r = record()
-    expect(joinDraftToBgbl(draft({ ende: '2026-01-15' }), [r])?.days).toBe(60)
-    expect(joinDraftToBgbl(draft({ ende: '2026-03-01' }), [r])?.days).toBe(15)
-    expect(joinDraftToBgbl(draft({ ende: '2026-03-01', stelle: 'BMF (Bundesministerium für Finanzen)' }), [r])).toBeNull()
+    expect(matchOf(draft({ ende: '2026-01-15' }), [r])?.days).toBe(60)
+    expect(matchOf(draft({ ende: '2026-03-01' }), [r])?.days).toBe(15)
+    expect(matchOf(draft({ ende: '2026-03-01', stelle: 'BMF (Bundesministerium für Finanzen)' }), [r])).toBeNull()
     // Whole days across a leap day, as `daysBetween` counts them.
-    expect(joinDraftToBgbl(draft({ ende: '2024-02-28' }), [record({ datum: '2024-03-01' })])?.days).toBe(2)
+    expect(matchOf(draft({ ende: '2024-02-28' }), [record({ datum: '2024-03-01' })])?.days).toBe(2)
   })
 })
 
@@ -155,9 +157,9 @@ describe('bgblTitleScore', () => {
   })
 })
 
-describe('joinDraftToBgbl', () => {
+describe('the Kundmachung found', () => {
   it('finds the Kundmachung of a draft', () => {
-    const hit = joinDraftToBgbl(draft(), [record()])
+    const hit = matchOf(draft(), [record()])
     expect(hit?.record.nummer).toBe('BGBl. II Nr. 50/2026')
     expect(hit?.days).toBe(60)
   })
@@ -165,7 +167,7 @@ describe('joinDraftToBgbl', () => {
   it('refuses a record of another Stelle, however well the title fits', () => {
     // Two bodies cannot promulgate the same Verordnung. A title can coincide;
     // this cannot — so it is a hard no, not a deduction.
-    const hit = joinDraftToBgbl(draft(), [record({ stelle: 'Vorstand der E-Control' })])
+    const hit = matchOf(draft(), [record({ stelle: 'Vorstand der E-Control' })])
     expect(hit).toBeNull()
   })
 
@@ -174,7 +176,7 @@ describe('joinDraftToBgbl', () => {
     // a lineage group in `risJoin`, and without it every draft that straddles
     // March 2025 would read as "never promulgated".
     const d = draft({ stelle: 'BMK (Bundesministerium für Klimaschutz)', kurztitel: 'Honigverordnung, Änderung' })
-    const hit = joinDraftToBgbl(d, [record({ stelle: 'BMLUK (Bundesministerium für Land- und Forstwirtschaft)' })])
+    const hit = matchOf(d, [record({ stelle: 'BMLUK (Bundesministerium für Land- und Forstwirtschaft)' })])
     expect(hit?.ministry).toBe(0.5)
   })
 
@@ -186,7 +188,7 @@ describe('joinDraftToBgbl', () => {
     const d = draft({ kurztitel: 'GuK-LFV-Novelle 2018', titel, stelle: 'BMASGK (Bundesministerium für Arbeit, Soziales, Gesundheit und Konsumentenschutz)', beginn: '2018-09-04', ende: '2018-10-03' })
     const own = record({ id: 'OWN', nummer: 'BGBl. II Nr. 365/2018', datum: '2018-12-21', kurztitel: 'GuK-LFV-Novelle 2018', titel: `${titel} (GuK-LFV-Novelle 2018)`, stelle: 'BMGF (Bundesministerium für Gesundheit und Frauen)' })
     const next = record({ id: 'NEXT', nummer: 'BGBl. II Nr. 357/2019', datum: '2019-11-28', kurztitel: 'GuK-LFV-Novelle 2019', titel: `${titel} (GuK-LFV-Novelle 2019)`, stelle: 'BMASGK (Bundesministerium für Arbeit, Soziales, Gesundheit und Konsumentenschutz)' })
-    expect(joinDraftToBgbl(d, [next, own])?.record.id).toBe('OWN')
+    expect(matchOf(d, [next, own])?.record.id).toBe('OWN')
   })
 
   it('finds the Kundmachung the successor issued under the same name (Geflügelhygieneverordnung 2007)', () => {
@@ -194,7 +196,7 @@ describe('joinDraftToBgbl', () => {
     const about = `über Gesundheitskontrollen und Hygienemaßnahmen in Geflügel-Betrieben (${name})`
     const d = draft({ kurztitel: name, titel: `Verordnung der Bundesministerin für Gesundheit und Frauen ${about}`, stelle: 'BMGF (Bundesministerium für Gesundheit und Frauen)', beginn: '2007-01-11', ende: '2007-02-09' })
     const own = record({ id: 'OWN', nummer: 'BGBl. II Nr. 100/2007', datum: '2007-04-30', kurztitel: name, titel: `Verordnung der Bundesministerin für Gesundheit, Familie und Jugend ${about}`, stelle: 'BMGFJ (Bundesministerium für Gesundheit, Familie und Jugend)' })
-    expect(joinDraftToBgbl(d, [own])?.record.id).toBe('OWN')
+    expect(matchOf(d, [own])?.record.id).toBe('OWN')
   })
 
   it('does not count the BMWF as the BMBWK\'s successor (Doktoratsstudium, 2007)', () => {
@@ -205,17 +207,17 @@ describe('joinDraftToBgbl', () => {
     const d = draft({ ...of('Masterstudiengängen technischer Richtung'), stelle: 'BMBWK (Bundesministerium für Bildung, Wissenschaft und Kultur)', beginn: '2007-04-16', ende: '2007-04-30' })
     const own = record({ id: 'OWN', datum: '2007-09-06', ...of('Studiengängen technischer Richtung'), stelle: 'BMBWK (Bundesministerium für Bildung, Wissenschaft und Kultur)' })
     const next = record({ id: 'NEXT', datum: '2008-07-15', ...of('Masterstudiengängen'), stelle: 'BMWF (Bundesministerium für Wissenschaft und Forschung)' })
-    expect(joinDraftToBgbl(d, [own, next])?.record.id).toBe('OWN')
+    expect(matchOf(d, [own, next])?.record.id).toBe('OWN')
   })
 
   it('ignores Teil I — a Verordnung is never promulgated there', () => {
-    expect(joinDraftToBgbl(draft(), [record({ teil: 'Teil1' })])).toBeNull()
+    expect(matchOf(draft(), [record({ teil: 'Teil1' })])).toBeNull()
   })
 
   it('ignores a Kundmachung outside the window', () => {
     const early = record({ datum: '2025-11-01' })
     const late = record({ datum: '2028-01-01' })
-    expect(joinDraftToBgbl(draft(), [early, late])).toBeNull()
+    expect(matchOf(draft(), [early, late])).toBeNull()
     expect(BGBL_WINDOW_DAYS[0]).toBeLessThan(0)
   })
 
@@ -227,7 +229,7 @@ describe('joinDraftToBgbl', () => {
     // 1.000 (`pnpm corpus:bgbl2`).
     const a = record({ id: 'A', nummer: 'BGBl. II Nr. 50/2026', datum: '2026-03-16' })
     const b = record({ id: 'B', nummer: 'BGBl. II Nr. 180/2026', datum: '2026-07-01' })
-    expect(joinDraftToBgbl(draft(), [a, b])?.record.id).toBe('A')
+    expect(matchOf(draft(), [a, b])?.record.id).toBe('A')
   })
 
   it('still refuses when the tied Kundmachungen sit close together', () => {
@@ -236,17 +238,17 @@ describe('joinDraftToBgbl', () => {
     // would be a coin toss dressed up as a fact.
     const a = record({ id: 'A', nummer: 'BGBl. II Nr. 50/2026', datum: '2026-03-16' })
     const b = record({ id: 'B', nummer: 'BGBl. II Nr. 60/2026', datum: '2026-04-02' })
-    expect(joinDraftToBgbl(draft(), [a, b])).toBeNull()
+    expect(matchOf(draft(), [a, b])).toBeNull()
   })
 
   it('takes the earlier Kundmachung when the margin is clear', () => {
     const a = record({ id: 'A', nummer: 'BGBl. II Nr. 50/2026', datum: '2026-03-16' })
     const b = record({ id: 'B', nummer: 'BGBl. II Nr. 180/2026', datum: '2026-07-01', kurztitel: 'Änderung der Zeugnisformularverordnung', titel: null })
-    expect(joinDraftToBgbl(draft(), [a, b])?.record.id).toBe('A')
+    expect(matchOf(draft(), [a, b])?.record.id).toBe('A')
   })
 
   it('says nothing about a draft without a deadline', () => {
-    expect(joinDraftToBgbl(draft({ ende: null }), [record()])).toBeNull()
+    expect(matchOf(draft({ ende: null }), [record()])).toBeNull()
     expect(bgblCandidates(draft({ ende: null }), [record()])).toEqual([])
   })
 
@@ -265,7 +267,7 @@ describe('joinDraftToBgbl', () => {
  * right Kundmachung of the same day and kept that draft from its own.
  * The titles below are the corpus's own.
  */
-describe('joinDraftToBgbl — one word is no title', () => {
+describe('the Kundmachung found — one word is no title', () => {
   const bmg = 'BMGF (Bundesministerium für Gesundheit und Frauen)'
 
   it('does not let a word stand for the Verordnung it only begins', () => {
@@ -285,7 +287,7 @@ describe('joinDraftToBgbl — one word is no title', () => {
       stelle: bmg,
     })
     expect(bgblTitleScore(d, r)).toBeLessThan(BGBL_ACCEPT)
-    expect(joinDraftToBgbl(d, [r])).toBeNull()
+    expect(matchOf(d, [r])).toBeNull()
   })
 
   it('still counts the one word where the other side carries it whole', () => {
@@ -316,7 +318,7 @@ describe('joinDraftToBgbl — one word is no title', () => {
     })
     const liste = record({ id: 'LISTE', nummer: 'BGBl. II Nr. 120/2016', datum: '2016-05-30', kurztitel: 'Änderung der Lehrberufsliste', titel: null, stelle: bmwfw })
     const own = record({ id: 'OWN', nummer: 'BGBl. II Nr. 126/2016', datum: '2016-05-30', kurztitel: 'Klavierbau-Ausbildungsordnung 2016', titel: null, stelle: bmwfw })
-    expect(joinDraftToBgbl(d, [liste, own])?.record.id).toBe('OWN')
+    expect(matchOf(d, [liste, own])?.record.id).toBe('OWN')
   })
 })
 
@@ -325,7 +327,7 @@ describe('joinDraftToBgbl — one word is no title', () => {
  * the end of the Frist — what the comments always said, and what the plain
  * day count did not do, because the window's negative days sorted first.
  */
-describe('joinDraftToBgbl — before and after the Frist', () => {
+describe('the Kundmachung found — before and after the Frist', () => {
   const bmaw = 'BMAW (Bundesministerium für Arbeit und Wirtschaft)'
   const lehrberufsliste = (over: Partial<BgblRecord>) =>
     record({
@@ -346,14 +348,14 @@ describe('joinDraftToBgbl — before and after the Frist', () => {
   const after = lehrberufsliste({ id: 'AFTER', nummer: 'BGBl. II Nr. 376/2024', datum: '2024-12-18' })
 
   it('takes the first Kundmachung after the Frist over one issued during the Begutachtung', () => {
-    const hit = joinDraftToBgbl(d, [during, after])
+    const hit = matchOf(d, [during, after])
     expect(hit?.record.id).toBe('AFTER')
     expect(hit?.days).toBe(146)
     expect(bgblCandidates(d, [during, after]).map((c) => c.record.id)).toEqual(['AFTER', 'DURING'])
   })
 
   it('keeps one before the Frist where nothing equal came after it', () => {
-    expect(joinDraftToBgbl(d, [during])?.days).toBe(-22)
+    expect(matchOf(d, [during])?.days).toBe(-22)
   })
 
   it('still refuses when the one before the Frist lies close to the one after it', () => {
@@ -362,7 +364,7 @@ describe('joinDraftToBgbl — before and after the Frist', () => {
     // pick the second; 39 days apart, the time says nothing.
     const soon = lehrberufsliste({ id: 'SOON', datum: '2024-08-20' })
     const close = lehrberufsliste({ id: 'CLOSE', datum: '2024-07-18' })
-    expect(joinDraftToBgbl(d, [close, soon, after])).toBeNull()
+    expect(matchOf(d, [close, soon, after])).toBeNull()
   })
 
   it('refuses where the score prefers the one before the Frist and the time the one after it', () => {
@@ -375,7 +377,7 @@ describe('joinDraftToBgbl — before and after the Frist', () => {
     // 1,000 against 0,923: within the margin, so the time would decide — and
     // it points the other way.
     expect(bgblTitleScore(nearTie, before) - bgblTitleScore(nearTie, later)).toBeLessThan(0.08)
-    expect(joinDraftToBgbl(nearTie, [before, later])).toBeNull()
+    expect(matchOf(nearTie, [before, later])).toBeNull()
   })
 })
 
@@ -384,25 +386,25 @@ describe('joinDraftToBgbl — before and after the Frist', () => {
  * (22.10.2026). The window reaches 30 days back from the end of the Frist,
  * past the Beginn of every shorter Begutachtung.
  */
-describe('joinDraftToBgbl — not before the Begutachtung began', () => {
+describe('the Kundmachung found — not before the Begutachtung began', () => {
   // Beginn 01.01., Frist 15.01.: the window opens on 16.12.
   const d = draft({ ende: '2026-01-15', beginn: '2026-01-01' })
 
   it('never chooses a Kundmachung issued the day before the Begutachtung began', () => {
     const dayBefore = record({ datum: '2025-12-31' })
-    expect(joinDraftToBgbl(d, [dayBefore])).toBeNull()
+    expect(matchOf(d, [dayBefore])).toBeNull()
     // The measurement still sees it, flagged.
     expect(bgblCandidates(d, [dayBefore])[0]?.beforeBeginn).toBe(true)
   })
 
   it('can still choose one issued on the day it began', () => {
-    const hit = joinDraftToBgbl(d, [record({ datum: '2026-01-01' })])
+    const hit = matchOf(d, [record({ datum: '2026-01-01' })])
     expect(hit?.days).toBe(-14)
     expect(hit?.beforeBeginn).toBe(false)
   })
 
   it('joins a draft without a Beginn as before', () => {
-    expect(joinDraftToBgbl(draft({ ende: '2026-01-15' }), [record({ datum: '2025-12-31' })])?.days).toBe(-15)
+    expect(matchOf(draft({ ende: '2026-01-15' }), [record({ datum: '2025-12-31' })])?.days).toBe(-15)
   })
 
   it('does not count one from before the Beginn as a rival either', () => {
@@ -434,8 +436,8 @@ describe('joinDraftToBgbl — not before the Begutachtung began', () => {
       titel: `${pre} A 12 Inntalautobahn und die A 13 Brennerautobahn an bestimmten Samstagen im Winter 2024 ein Fahrverbot für Lastkraftfahrzeuge verfügt wird (Winterfahrverbotskalender 2024)`,
       stelle: bmk,
     })
-    expect(joinDraftToBgbl({ ...salzburg, beginn: null }, [tirol, a10])).toBeNull()
-    expect(joinDraftToBgbl(salzburg, [tirol, a10])?.record.id).toBe('A10')
+    expect(matchOf({ ...salzburg, beginn: null }, [tirol, a10])).toBeNull()
+    expect(matchOf(salzburg, [tirol, a10])?.record.id).toBe('A10')
   })
 })
 
@@ -482,7 +484,7 @@ describe('bgblVerdict — the same name before the score', () => {
       ende: '2015-07-22',
     })
     expect(bgblTitleScore(d, amendment)).toBeGreaterThan(bgblTitleScore(d, rksv))
-    expect(joinDraftToBgbl(d, [rksv, amendment])?.record.id).toBe('RKSV')
+    expect(matchOf(d, [rksv, amendment])?.record.id).toBe('RKSV')
   })
 
   it('reads „-VO" and „V" as one Abkürzung (EKB-InvestitionsV)', () => {
@@ -514,7 +516,7 @@ describe('bgblVerdict — the same name before the score', () => {
     const d = draft({ kurztitel: 'EKB-Investitions-VO', titel: titel('EKB-Investitions-VO'), stelle: BMF, beginn: '2023-03-16', ende: '2023-03-30' })
     expect([...bgblNames(d.kurztitel, d.titel)]).toContain('ekbinvestitionsv')
     expect(bgblAmends(amendment.kurztitel, amendment.titel)).toBe(true)
-    expect(joinDraftToBgbl(d, [own, amendment, foreign])?.record.id).toBe('EKB')
+    expect(matchOf(d, [own, amendment, foreign])?.record.id).toBe('EKB')
   })
 
   it('does not take a dash for an Abkürzung (Metalltechnik – Ausbildungsordnung)', () => {
@@ -545,7 +547,7 @@ describe('bgblVerdict — the same name before the score', () => {
       ende: '2018-04-25',
     })
     expect(bgblNames(d.kurztitel, d.titel).has('ausbildungsordnung')).toBe(false)
-    expect(joinDraftToBgbl(d, [glas, own])?.record.id).toBe('METALL')
+    expect(matchOf(d, [glas, own])?.record.id).toBe('METALL')
   })
 
   it('does not count a description as a name (Änderung der …)', () => {
@@ -574,7 +576,7 @@ describe('bgblVerdict — the same name before the score', () => {
       ende: '2015-12-28',
     })
     expect(bgblNames(d.kurztitel, d.titel).size).toBe(0)
-    expect(joinDraftToBgbl(d, [next, own])?.record.id).toBe('MELDEV')
+    expect(matchOf(d, [next, own])?.record.id).toBe('MELDEV')
   })
 
   it('does not count a running number as a name (37. MBA-Verordnung)', () => {
@@ -591,7 +593,7 @@ describe('bgblVerdict — the same name before the score', () => {
     const own = record({ id: 'MBA39', nummer: 'BGBl. II Nr. 494/2006', datum: '2006-12-21', kurztitel: '39. MBA-Verordnung', titel: MBA_SOZIAL, stelle: BMBWK })
     const d = draft({ kurztitel: '37. MBA-Verordnung', titel: MBA_SOZIAL, stelle: BMBWK, beginn: '2006-04-26', ende: '2006-05-31' })
     expect(bgblNames(d.kurztitel, d.titel).size).toBe(0)
-    expect(joinDraftToBgbl(d, [other, own])?.record.id).not.toBe('MBA37')
+    expect(matchOf(d, [other, own])?.record.id).not.toBe('MBA37')
   })
 
   it('does not count the re-issue of the Verordnung an amending draft names (Lehrberufsliste)', () => {
@@ -617,7 +619,7 @@ describe('bgblVerdict — the same name before the score', () => {
     expect([...bgblNames(d.kurztitel, d.titel)]).toEqual([...bgblNames(reissue.kurztitel, reissue.titel)])
     expect(bgblAmends(d.kurztitel, d.titel)).toBe(true)
     expect(bgblAmends(reissue.kurztitel, reissue.titel)).toBe(false)
-    expect(joinDraftToBgbl(d, [reissue, own])?.record.id).not.toBe('REISSUE')
+    expect(matchOf(d, [reissue, own])?.record.id).not.toBe('REISSUE')
   })
 
   it('reads „Änderung" although „ä" is no word character to a JavaScript pattern', () => {
@@ -650,7 +652,7 @@ describe('bgblVerdict — the same name before the score', () => {
     })
     expect(bgblNames(d.kurztitel, d.titel).size).toBe(0)
     expect(bgblTitleScore(d, sch)).toBeLessThan(BGBL_ACCEPT)
-    expect(joinDraftToBgbl(d, [sch])).toBeNull()
+    expect(matchOf(d, [sch])).toBeNull()
   })
 })
 
@@ -824,7 +826,7 @@ describe('bgblVerdictAmong — a Kundmachung that is a later draft\'s', () => {
   })
 
   it('gives the earlier draft its own, from before the later Begutachtung (Lehrberufslisteverordnung 2021)', async () => {
-    expect(joinDraftToBgbl(lehrberufe2021, [ii332, ii94])?.record.id).toBe('94/2022')
+    expect(matchOf(lehrberufe2021, [ii332, ii94])?.record.id).toBe('94/2022')
     expect(await among([lehrberufe2021, lehrberufe2022], [ii332, ii94])).toBe('332/2021')
     expect(await among([lehrberufe2022, lehrberufe2021], [ii332, ii94])).toBe('94/2022')
   })
@@ -898,7 +900,7 @@ describe('bgblVerdictAmong — a Kundmachung that is a later draft\'s', () => {
     // The later draft fits 10/2025 too, and the earlier one fits 394/2024: „fits at all" would have moved it.
     expect(bgblTitleScore(later, ii10)).toBeGreaterThanOrEqual(BGBL_ACCEPT)
     expect(bgblTitleScore(tier, ii394)).toBeGreaterThanOrEqual(BGBL_ACCEPT)
-    expect(joinDraftToBgbl(later, [ii10, ii394, ii60])?.record.id).toBe('60/2025')
+    expect(matchOf(later, [ii10, ii394, ii60])?.record.id).toBe('60/2025')
     expect(await among([tier, later], [ii10, ii394, ii60])).toBe('10/2025')
   })
 
@@ -926,7 +928,7 @@ describe('bgblVerdictAmong — a Kundmachung that is a later draft\'s', () => {
 
   it('leaves a Kundmachung that only resembles a title to the draft whose title it carries (Lehrpläne 2026)', async () => {
     const sourcesOf = (drafts: BgblJoinDraft[]) => ({ recordsFor: async () => [ii323], draftsBegun: async (from: string, to: string) => drafts.filter((d) => d.beginn! >= from && d.beginn! <= to) })
-    expect(joinDraftToBgbl(humanberuflich, [ii323])?.record.id).toBe('323/2026')
+    expect(matchOf(humanberuflich, [ii323])?.record.id).toBe('323/2026')
     // Not „keine Kundmachung": that the one found is another's proves nothing about this draft's.
     expect(await bgblVerdictAmong(humanberuflich, sourcesOf([humanberuflich, allgemeinbildend]))).toEqual({ match: null, undecided: true })
     expect(await among([allgemeinbildend, humanberuflich], [ii323])).toBe('323/2026')

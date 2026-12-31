@@ -16,7 +16,7 @@
  * the kind of rule that still changes.
  */
 import type { BgblOutcome, RisConsultation } from '#shared/types'
-import { BGBL_WINDOW_DAYS, bgblRecordOf, bgblVerdictAmong, bgblVerdictState, dayBefore, isRunningYear, type BgblJoinDraft, type BgblRecord, type BgblVerdict, type BgblVerdictSources } from './bgblJoin'
+import { BGBL_WINDOW_DAYS, bgblRecordOf, bgblVerdictAmong, bgblVerdictState, isRunningYear, type BgblJoinDraft, type BgblRecord, type BgblVerdict, type BgblVerdictSources } from './bgblJoin'
 import { bgblIRecordsOfItem, pickBgblForTreaty } from './bgblVorlage'
 import { DERIVED_CACHE, DOCUMENT_CACHE } from '../cache/base'
 import { BGBL_RUNNING_STALE_S, PUBLISHED_DOCUMENT_TTL_S, UNFOUND_MS } from '../cache/ttl'
@@ -26,7 +26,7 @@ import { storageKeyOf } from '../cache/key'
 import { getRegulationsBegun, getRisConsultation, getRisOnlyForGp } from './risOnly'
 import { withRisActiveOn } from './risRecord'
 import { RIS_API_BASE, risJson, type UpstreamPolicy } from '../upstream/fetch'
-import { bgblLong, bgblShort, todayIso } from '#shared/utils/format'
+import { bgblLong, bgblShort, daysBefore, todayIso } from '#shared/utils/format'
 import { safeExternalUrl } from '#shared/utils/safeExternalUrl'
 
 const TIMEOUT_MS = 20_000
@@ -583,7 +583,7 @@ export const getBgblOutcomesForGp = defineCachedFunction(
     let all: Promise<BgblJoinDraft[]> | null = null
     const first = relevant.map((i) => i.deadline!).sort()[0]
     const sources = verdictSources(async (from, to) =>
-      (await (all ??= getRegulationsBegun(dayBefore(first!, BGBL_WINDOW_DAYS[1] - BGBL_WINDOW_DAYS[0]), todayIso()).then((drafts) => drafts.map(draftOf)))).filter((d) => d.beginn! >= from && d.beginn! <= to),
+      (await (all ??= getRegulationsBegun(daysBefore(first!, BGBL_WINDOW_DAYS[1] - BGBL_WINDOW_DAYS[0]), todayIso()).then((drafts) => drafts.map(draftOf)))).filter((d) => d.beginn! >= from && d.beginn! <= to),
     )
     // The period's Jahrgänge at once; the loop below finds them read.
     await Promise.all([...new Set(relevant.map((i) => i.deadline!))].map((ende) => sources.recordsFor(ende)))

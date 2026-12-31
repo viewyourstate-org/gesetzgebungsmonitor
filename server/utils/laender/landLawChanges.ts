@@ -33,6 +33,7 @@ import type { LawUnit, TextBlock } from '../lawtext/lawUnits'
 import { normalizeText, stripMarkup } from '../lawtext/normalize'
 import { decodeEntities } from '../parliament/htmlText'
 import { FIGURE_MARK } from '../../../shared/utils/figureMark'
+import { daysBefore } from '../../../shared/utils/format'
 import { joinTwoLines } from './draftPdfLaw'
 import { ownHeadings, type KonsHeading } from './konsHeadings'
 import { lgblWords } from './lgblSearch'
@@ -118,8 +119,6 @@ export function shiftedRecord(v: Pick<LandKonsVersion, 'from' | 'to'>, promulgat
   return promulgated !== null && v.from !== null && v.from < promulgated && v.to !== null
 }
 
-const dayBefore = (iso: string) => new Date(Date.parse(iso) - 86_400_000).toISOString().slice(0, 10)
-
 /** The earlier wording of a § against its new one, or why there is none to compare. */
 export type PairResult =
   | { kind: 'pair'; old: LandKonsVersion }
@@ -137,7 +136,7 @@ export function pairOf(neu: LandKonsVersion, history: readonly LandKonsVersion[]
   if (!neu.from) return { kind: 'unpaired', why: 'no-date' }
   if (shiftedRecord(neu, promulgated)) return { kind: 'unpaired', why: 'early' }
   const same = history.filter((v) => v.gesetzesnummer === neu.gesetzesnummer && v.key === neu.key && v.xmlUrl !== neu.xmlUrl)
-  const before = dayBefore(neu.from)
+  const before = daysBefore(neu.from)
   const candidates = same.filter((v) => v.to === before)
   if (candidates.length === 1) return { kind: 'pair', old: candidates[0]! }
   if (candidates.length > 1) return { kind: 'unpaired', why: 'several' }

@@ -300,6 +300,11 @@ function precedingDraftOf(item: { title: string; date: string | null }, input: S
   const skip = antrag !== null && chains
     ? (d: DraftSummary) => d.gp === input.gp && wentElsewhere(chains[d.inr], input.gp, vorlagen, lawNumber) && wordingClears(wording, antrag, d.inr)
     : undefined
+  return precedingByTitle(item, input, skip)
+}
+
+/** The draft before an item by its title: one of the period, or one the period before left over. */
+function precedingByTitle(item: { title: string; date: string | null }, input: SkippedLawsInput, skip?: (d: DraftSummary) => boolean): DraftSummary | null {
   return findPrecedingDraft(item, input.drafts ?? [], skip) ?? leftOverDraft(item, input.before)
 }
 
@@ -435,7 +440,7 @@ function relatedReason(bua: AusschussantragItem, input: SkippedLawsInput, idx: C
     const own = rel.gp === input.gp ? (rel.ityp === 'I' ? maps.vorlagen : maps.antraege)?.get(rel.inr) ?? null : null
     if (!own || !input.drafts) return 'unchecked'
     // The title alone, as for every committee's motion (`precedingDraftOf`).
-    if ((findPrecedingDraft(own, input.drafts) ?? leftOverDraft(own, input.before)) !== null) return 'preceding-draft'
+    if (precedingByTitle(own, input)) return 'preceding-draft'
   }
   return null
 }
@@ -456,7 +461,7 @@ function classifyAusschussantrag(r: BgblRecord, bua: AusschussantragItem, input:
   // A part of a consulted draft's text in the motion: neither (04.12.2026).
   if ((input.ausschussPartial?.[input.gp] ?? []).includes(bua.inr)) return { kind: 'unknown', reason: 'partial-text', ...carrying }
   if (!input.drafts) return { kind: 'unknown', reason: 'unchecked', ...carrying }
-  if ((findPrecedingDraft(bua, input.drafts) ?? leftOverDraft(bua, input.before)) !== null) return { kind: 'unknown', reason: 'preceding-draft', ...carrying }
+  if (precedingByTitle(bua, input)) return { kind: 'unknown', reason: 'preceding-draft', ...carrying }
   return { kind: 'none', ...carrying }
 }
 

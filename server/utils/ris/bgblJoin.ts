@@ -25,7 +25,7 @@
  * the window cannot decide yet.
  */
 import type { BgblOutcomeState } from '../../../shared/types'
-import { daysUntil } from '../../../shared/utils/format'
+import { daysBefore, daysUntil } from '../../../shared/utils/format'
 import { ministryCodeOf, ministryScore } from './ministryCodes'
 import { daysBetween, normalizeTitleText, titleComponents, titleTokens, type TitleComponents } from './titleSimilarity'
 
@@ -875,15 +875,10 @@ async function carriedByAnother(draft: BgblJoinDraft, match: BgblMatch, sources:
   if (match.named || match.score >= BGBL_CARRIED) return false
   const codes = new Set([ministryCodeOf(draft.stelle)])
   const { datum } = match.record
-  const others = (await sources.draftsBegun(dayBefore(datum, BGBL_WINDOW_DAYS[1]), datum))
+  const others = (await sources.draftsBegun(daysBefore(datum, BGBL_WINDOW_DAYS[1]), datum))
     .filter((o) => o.ende && ministryScore(codes, ministryCodeOf(o.stelle)) > 0 && bgblTitleScore(o, match.record) >= BGBL_CARRIED)
   for (const other of others) if (await holds(other)) return true
   return false
-}
-
-/** The day so many days before another, ISO. */
-export function dayBefore(iso: string, days: number): string {
-  return new Date(Date.parse(iso) - days * 86_400_000).toISOString().slice(0, 10)
 }
 
 /** The drafts that began after this one's Frist, of its Ministerium or a successor, whose title the Kundmachung fits; the earliest first. */
@@ -909,9 +904,4 @@ function reaches(records: readonly BgblRecord[], ende: string): boolean {
     if (year > last) last = year
   }
   return daysBetween(`${first}-01-01`, ende) >= -BGBL_WINDOW_DAYS[0] && daysBetween(ende, `${last}-12-31`) >= BGBL_WINDOW_DAYS[1]
-}
-
-/** The match alone, without the drafts around it. */
-export function joinDraftToBgbl(draft: BgblJoinDraft, records: readonly BgblRecord[]): BgblMatch | null {
-  return bgblVerdict(draft, records).match
 }

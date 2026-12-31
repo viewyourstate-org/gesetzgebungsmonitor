@@ -176,6 +176,11 @@ export function todayIso(now: Date = new Date()): string {
   return `${part('year')}-${part('month')}-${part('day')}`
 }
 
+/** The day so many days before an ISO date. */
+export function daysBefore(iso: string, days = 1): string {
+  return new Date(utcDay(iso) - days * 86_400_000).toISOString().slice(0, 10)
+}
+
 /**
  * Whole days from today until the given ISO date (date-only math, UTC).
  * 0 = today, negative = past.

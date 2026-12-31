@@ -23,6 +23,7 @@
  * answer stands first, so the pager alone keeps the page short, and the
  * same way under every answer.
  */
+import { daysBefore } from './format'
 import {
   SITE_CHANGE_TITLE_MAX,
   SITE_FEEDBACK_SET_STATUSES,
@@ -66,12 +67,6 @@ export function isDay(s: unknown): s is string {
   const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])]
   const date = new Date(Date.UTC(y, mo - 1, d))
   return date.getUTCFullYear() === y && date.getUTCMonth() === mo - 1 && date.getUTCDate() === d
-}
-
-/** The day `days` before `day`: `2026-12-01`, 7 → `2026-11-24`. */
-function daysBefore(day: string, days: number): string {
-  const [y, m, d] = day.split('-').map(Number) as [number, number, number]
-  return new Date(Date.UTC(y, m - 1, d - days)).toISOString().slice(0, 10)
 }
 
 /** The month a day lies in: `2026-11-30` → `2026-11`. */

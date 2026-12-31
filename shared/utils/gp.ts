@@ -5,7 +5,7 @@
  * (auto-imported; pure module so vitest can import it relatively).
  */
 
-import { formatDateDe } from './format'
+import { daysBefore, formatDateDe } from './format'
 
 /**
  * Valid GP code: a canonical Roman numeral from I to XCIX — never empty,
@@ -130,10 +130,7 @@ export function gpEndedOn(gp: string): string | null {
   const n = romanToInt(gp)
   if (n === null) return null
   const nextStart = GP_STARTS[intToRoman(n + 1)]
-  if (!nextStart) return null
-  const d = new Date(`${nextStart}T12:00:00Z`)
-  d.setUTCDate(d.getUTCDate() - 1)
-  return d.toISOString().slice(0, 10)
+  return nextStart ? daysBefore(nextStart) : null
 }
 
 /**
