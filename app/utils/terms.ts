@@ -111,7 +111,7 @@ export const TERMS = {
   enthalten: {
     label: 'enthalten',
     definition:
-      'Manchmal führt ein Ministerium einen Entwurf in eine andere Regierungsvorlage über, und das Parlament verknüpft die beiden nicht. „Enthalten“ heißt: Mehr als die Hälfte des Gesetzestexts dieses Entwurfs steht wörtlich in der Vorlage, darunter mindestens eine längere Stelle am Stück. Nicht gezählt wird ein Text, der auch in einem zur selben Zeit begutachteten Entwurf steht, zu dem die Vorlage gehört.',
+      'Manchmal führt ein Ministerium einen Entwurf in eine andere Regierungsvorlage über, und das Parlament verknüpft die beiden nicht. „Enthalten“ heißt: Mehr als die Hälfte des Gesetzestexts dieses Entwurfs steht wörtlich in der Vorlage, darunter mindestens eine längere Stelle am Stück. Nicht gezählt wird ein Text, der auch in einem zur selben Zeit oder davor begutachteten Entwurf steht, zu dem die Vorlage gehört.',
   },
   /**
    * A Regierungsvorlage or Initiativantrag no Ministerialentwurf preceded

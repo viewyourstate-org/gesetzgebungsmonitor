@@ -173,6 +173,36 @@ export interface WitnessVorlage {
   url: string
 }
 
+/** The entries of `preconst` this reads: what the item came out of, a Ministerialentwurf among them. */
+type Preconst = readonly { gp_code?: string | null; ityp?: string | null; inr?: number | string | null; zitation?: string | null; betreff?: string | null }[] | null | undefined
+
+/** The drafts the Vorlage's own record names (`preconst`), which Parliament does not always fill. */
+export function linkedDraftsOfRecord(preconst: Preconst): LinkedDraft[] {
+  return (preconst ?? [])
+    .filter((p) => p?.ityp === 'ME' && p.gp_code && p.inr != null)
+    .map((p) => ({ gp: String(p.gp_code), inr: Number(p.inr), citation: String(p.zitation ?? `${p.inr}/ME`), title: String(p.betreff ?? '') }))
+}
+
+/** The other side's word: „gp/inr" of a Vorlage → the drafts whose own stage record links it. */
+export type DraftsByVorlage = ReadonlyMap<string, readonly LinkedDraft[]>
+
+export function draftsByVorlage(drafts: readonly LinkedDraft[], rvLinksOf: (inr: number) => readonly { gp: string; inr: number }[] | undefined): DraftsByVorlage {
+  const out = new Map<string, LinkedDraft[]>()
+  for (const { gp, inr, citation, title } of drafts) {
+    for (const l of rvLinksOf(inr) ?? []) {
+      const key = `${l.gp}/${l.inr}`
+      out.set(key, [...(out.get(key) ?? []), { gp, inr, citation, title }])
+    }
+  }
+  return out
+}
+
+/** Whom Parliament links a Vorlage to, by either side's record. */
+export function linkedDraftsOf(v: { gp: string; inr: number }, preconst: Preconst, byVorlage: DraftsByVorlage): LinkedDraft[] {
+  const own = linkedDraftsOfRecord(preconst)
+  return [...own, ...(byVorlage.get(`${v.gp}/${v.inr}`) ?? []).filter((l) => !own.some((k) => k.gp === l.gp && k.inr === l.inr))]
+}
+
 /** One Vorlage read: where its Erläuterungen are, what they say, and whom Parliament links it to. */
 export interface VorlageReading {
   /** The Erläuterungen as Parliament's HTML; null where none is published (a PDF only, or none). */
@@ -547,7 +577,7 @@ export interface NamedIndexInput {
   /** List 101 of the period. */
   vorlagen: readonly VorlageRow[]
   /** The drafts the station map links to a Vorlage, beside what the Vorlage's own record names. */
-  linksOf: (v: WitnessVorlage) => LinkedDraft[]
+  linksOf: (v: WitnessVorlage) => readonly LinkedDraft[]
   read: (v: WitnessVorlage) => Promise<VorlageReading>
   /** A PDF's text, a page per line (`pdfParagraphs`); null where pdf.js cannot read it. Throws on a failed fetch. */
   readPdf: (url: string) => Promise<string | null>

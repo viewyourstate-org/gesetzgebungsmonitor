@@ -49,6 +49,7 @@ import {
 import { getStatementsWithFallback } from './statements'
 import { bundesratDecisionOf, objectionBlocksPromulgation, readBundesratObjection } from './bundesratObjection'
 import { findRelatedDrafts } from './related'
+import { standsInOtherRv } from './heldInRv'
 import { stripHtmlToText } from './htmlText'
 import { RIS_JOIN_BUDGET_MS, answerWithinBudget, withinBudget, type Budgeted } from '../http/budget'
 import { risBgblQueryOf, risSetsAsideLink } from '../ris/bgblRisKey'
@@ -674,7 +675,10 @@ function relatedPreviousGp(gp: string): string | null {
  * Enrichment, never a dependency: a failing list or Gegenstand claims no
  * relation. A predecessor is kept only when it produced NO
  * Regierungsvorlage — that is the "second attempt" fact; a predecessor
- * that passed is a different amendment cycle and stays silent.
+ * that passed is a different amendment cycle and stays silent. So does one
+ * whose text stands in another draft's Vorlage (`standsInOtherRv`): the page
+ * says „ohne Regierungsvorlage" of the one it keeps, and 7/ME XXVI, held in
+ * 107 d.B., says the opposite on its own.
  */
 async function findRelated(
   summary: DraftSummary,
@@ -705,7 +709,10 @@ async function findRelated(
       const prevHasRv = findLastRvLink(parseStages(prev.content?.stages)) !== null
       // A predecessor whose text became law as an Initiativantrag passed
       // too — a different cycle, not a second attempt (`motionPath.ts`).
-      if (!prevHasRv && !carriesDraft((await routesOf(predecessor.gp)).paths[predecessor.inr])) {
+      if (
+        !prevHasRv && !carriesDraft((await routesOf(predecessor.gp)).paths[predecessor.inr]) &&
+        !standsInOtherRv(predecessor.gp, predecessor.inr, await namedInRvWithin(predecessor.gp, NAMED_IN_RV_BUDGET_MS))
+      ) {
         checkedPredecessor = { ...predecessor, hasRv: false }
       }
     } catch {

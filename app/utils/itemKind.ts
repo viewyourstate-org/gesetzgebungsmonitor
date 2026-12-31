@@ -290,3 +290,11 @@ export function alsoCarriedDe(motionTitle: string, others: readonly { gp: string
 
 /** The facts of the Begutachtung station where no draft stands whole in the Antrag (`carriedDraftsDe`). */
 export const CARRIED_PART_FACTS_DE: readonly string[] = ['nicht feststellbar', 'für den Antrag als Ganzes']
+
+/** The facts of the Begutachtung station of a Vorlage that holds drafts' text unlinked (`VorlageDetail.heldDrafts`, 31.12.2026): the share known is each draft's, so of the Vorlage as a whole nothing is told. */
+export const HELD_DRAFTS_FACTS_DE: readonly string[] = ['nicht feststellbar', 'für die Regierungsvorlage als Ganzes']
+
+/** Its second line, each draft linked: „enthält Text aus 27/ME, 28/ME und 30/ME, zugeordnet über den Wortlaut". */
+export function heldDraftsFollowUpDe(drafts: NonNullable<VorlageDetail['heldDrafts']>): LinkedSentence {
+  return { before: 'enthält Text aus ', links: drafts.map((d) => ({ href: draftPath(d.gp, d.inr), label: `${d.inr}/ME` })), after: ', zugeordnet über den Wortlaut' }
+}

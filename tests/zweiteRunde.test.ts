@@ -25,6 +25,9 @@ vi.mock('../server/utils/parliament/statements', () => ({
   getStatementsForRv: vi.fn(async () => ({ total: 2 })),
 }))
 
+vi.mock('../server/utils/parliament/namedInRvIndex', () => ({ namedInRvWithin: vi.fn(async () => ({ named: {}, held: {} })) }))
+
+const { namedInRvWithin } = vi.mocked(await import('../server/utils/parliament/namedInRvIndex'))
 const { getItemsForGp, getGegenstand } = vi.mocked(await import('../server/utils/parliament/drafts'))
 const { default: handler } = await import('../server/api/dashboard/zweite-runde.get')
 const { secondRoundCandidates, STATUS_IN_PROCEDURE } = await import('../server/utils/parliament/openVorlagen')
@@ -108,6 +111,27 @@ describe('the rows', () => {
     expect(answer.items.map((i) => [i.kind, i.consultation])).toEqual([['regierungsvorlage', { kind: 'draft', gp: 'XXVIII', inr: 32 }]])
     // In Behandlung in the Nationalrat: the Regierungsvorlage's tab.
     expect(answer.items[0]!.station).toBe('rv')
+  })
+})
+
+/* „ohne Begutachtung" needs both checks (31.12.2026): no draft of like title,
+ * and none whose text the Vorlage holds. */
+describe('a Regierungsvorlage without a draft in its record', () => {
+  const consultationOf = async (inr: number) => {
+    getItemsForGp.mockResolvedValue([row(inr, 'RV', '2')] as never)
+    getGegenstand.mockResolvedValue({ content: { statementsstate: '1' } } as never)
+    return (await (handler as unknown as () => Promise<{ items: OpenVorlage[] }>)()).items[0]?.consultation
+  }
+  it('is without one where both checks ran and found none', async () => {
+    expect(await consultationOf(700)).toEqual({ kind: 'none' })
+  })
+  it('claims nothing where it holds a draft\'s text, or where the texts were not all read', async () => {
+    // 523 d.B. holds 104/ME and 110/ME (`heldInRvTable.ts`).
+    expect(await consultationOf(523)).toEqual({ kind: 'unknown' })
+    namedInRvWithin.mockResolvedValueOnce({ named: {}, held: null })
+    expect(await consultationOf(700)).toEqual({ kind: 'unknown' })
+    namedInRvWithin.mockResolvedValueOnce(null)
+    expect(await consultationOf(700)).toEqual({ kind: 'unknown' })
   })
 })
 

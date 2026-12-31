@@ -322,8 +322,8 @@ holds, and the other areas: `docs/decisions.md`.
 - **What became of the drafts is a plain fact, no yardstick** (maintainer;
   `#entwuerfe`, `shared/utils/bedingungenStationen.ts`). Each
   Ministerialentwurf of the period stands once, at the furthest station its
-  chain reached. „In der Regierungsvorlage eines anderen Entwurfs genannt" is
-  a class of its own. The script stops rather than count a gap as a step
+  chain reached. „In einer anderen Regierungsvorlage genannt oder enthalten"
+  is a class of its own. The script stops rather than count a gap as a step
   (`stationenRecordOf`): above all, a list answered without its station map
   must never become „Bisher keine Regierungsvorlage". It has a record of its
   own, because stations move every week and it can be counted between two

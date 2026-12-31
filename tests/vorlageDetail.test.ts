@@ -243,6 +243,18 @@ describe('vorlageStations', () => {
     expect(vorlageStations(d({ withoutBegutachtung: false }))[0]).toMatchObject({ state: 'never', trail: 'unknown', facts: ['nicht feststellbar', 'ob ein Ministerialentwurf vorausging, ist hier nicht belegt'] })
     expect(vorlageStations(d())[0]!.trail).toBe('not-walked')
   })
+  it('names the drafts whose text a Vorlage holds, and never says „ohne Begutachtung" beside them (31.12.2026)', () => {
+    const rv = (heldDrafts: VorlageDetail['heldDrafts']) => assembleVorlageDetail({ root: { gp: 'XXVIII', ityp: 'I', inr: 589 }, content: record('XXVIII-I-589'), enactment: enactment({ rvCitation: '589 d.B.' }), currentGp: 'XXVIII', withoutBegutachtung: true, heldDrafts })
+    expect(vorlageStations(rv([]))[0]).toMatchObject({ trail: 'not-walked', facts: ['ohne Begutachtung', 'kein Ministerialentwurf'] })
+    const held = rv([{ gp: 'XXVIII', inr: 27, draftShare: 0.81 }, { gp: 'XXVIII', inr: 28, draftShare: 0.9 }])
+    expect(held.withoutBegutachtung).toBe(false)
+    expect(vorlageStations(held)[0]).toMatchObject({
+      state: 'never',
+      trail: 'unknown',
+      facts: ['nicht feststellbar', 'für die Regierungsvorlage als Ganzes'],
+      followUp: { before: 'enthält Text aus ', links: [{ href: '/bund/entwuerfe/XXVIII/27', label: '27/ME' }, { href: '/bund/entwuerfe/XXVIII/28', label: '28/ME' }], after: ', zugeordnet über den Wortlaut' },
+    })
+  })
   it('says „Budgetverfahren" for a law of the budget procedure, as its row in the list does (10.12.2026)', () => {
     expect(vorlageStations(d({ withoutBegutachtung: false, budgetProcedure: true }))[0]).toMatchObject({ state: 'never', trail: 'not-walked', facts: ['Budgetverfahren'] })
     // The committee's own consultation is a fact of the record and stays first.

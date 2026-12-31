@@ -66,7 +66,7 @@ import { kept, lined, markedStation, stationLines, type RailLine, type Station, 
 import { SECTION_ID } from './detailPage'
 import { landLawBegutachtungFacts } from './landLaw'
 import { heldInRvFactDe, heldInRvShortDe, motionRouteFactDe, namedInRvFactDe, namedInRvShortDe } from './outcomes'
-import { CARRIED_PART_FACTS_DE, ITEM_KIND_DE, RELATED_CONSULTED_FACTS_DE, carriedDraftsDe, draftNounDe, itemCopyDe, noRvReasonDe, relatedConsultedDe, relatedFollowUpDe } from './itemKind'
+import { CARRIED_PART_FACTS_DE, HELD_DRAFTS_FACTS_DE, ITEM_KIND_DE, RELATED_CONSULTED_FACTS_DE, carriedDraftsDe, draftNounDe, heldDraftsFollowUpDe, itemCopyDe, noRvReasonDe, relatedConsultedDe, relatedFollowUpDe } from './itemKind'
 import { LAW_ROUTE_DE } from '#shared/utils/lawRoutes'
 
 /**
@@ -1540,6 +1540,8 @@ function vorlageBegutachtung(d: VorlageDetail): Station {
   // `/zahlen` name, pale as a station without a Begutachtung; what it means
   // opens under the rail (`bedingungen-budgetverfahren`).
   if (d.budgetProcedure) return begutachtungStation([LAW_ROUTE_DE.exempt], 'not-walked')
+  // A Vorlage that holds drafts' text without Parliament linking them (31.12.2026).
+  if (d.heldDrafts?.length) return { ...begutachtungStation([...HELD_DRAFTS_FACTS_DE], 'unknown'), followUp: heldDraftsFollowUpDe(d.heldDrafts) }
   if (d.withoutBegutachtung) {
     const none = begutachtungStation(['ohne Begutachtung', 'kein Ministerialentwurf'], 'not-walked')
     return related ? { ...none, followUp: related } : none

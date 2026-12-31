@@ -215,7 +215,7 @@ export const STATIONEN_HEADING_DE = 'Was aus den Entwürfen wurde'
 export const STATION_CLASS_DE: Record<StationClass, string> = {
   running: 'Begutachtung läuft',
   noVorlage: 'Bisher keine Regierungsvorlage',
-  named: 'In der Regierungsvorlage eines anderen Entwurfs genannt oder enthalten',
+  named: 'In einer anderen Regierungsvorlage genannt oder enthalten',
   rv: 'Regierungsvorlage liegt vor',
   parlament: 'Im Nationalrat beschlossen',
   bgbl: 'Gesetz geworden',

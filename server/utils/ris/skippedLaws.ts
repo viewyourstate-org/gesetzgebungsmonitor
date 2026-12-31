@@ -161,6 +161,13 @@ export interface SkippedLawsInput {
   antragPartial?: Readonly<Record<string, readonly number[]>>
   /** The same for the committees' motions, by Ausschussbericht number (04.12.2026). Optional: absent means none. */
   ausschussPartial?: Readonly<Record<string, readonly number[]>>
+  /**
+   * The Vorlagen of `gp` that hold a consulted draft's text without
+   * Parliament linking the two (`vorlagenHolding`, 31.12.2026). The share is
+   * the draft's: how much of the law was consulted it does not say, so such
+   * a law says nothing either (`partial-text`). Optional: absent means none.
+   */
+  heldVorlagen?: ReadonlySet<number>
   /** List 101's Regierungsvorlagen of `gp`; null where the list could not be read. */
   vorlagen: readonly ParliamentItem[] | null
   /** List 101's selbständige Anträge of `gp`; null where unread. */
@@ -523,6 +530,7 @@ function classifyOne(r: BgblRecord, input: SkippedLawsInput, idx: ConsultedIndex
   // little to call it consulted, too much to call it „ohne Begutachtung".
   const partial = new Set(input.antragPartial?.[gp] ?? [])
   if (r.initiativantraege.some((inr) => partial.has(inr))) return { kind: 'unknown', reason: 'partial-text', ...carrying }
+  if (r.regierungsvorlagen.some((inr) => input.heldVorlagen?.has(inr))) return { kind: 'unknown', reason: 'partial-text', ...carrying }
 
   // Every item has to be checked: a missing list or a row the list does not
   // hold is a check that did not run, and that never becomes the claim.

@@ -39,6 +39,8 @@ import { budgetExemptReason } from '#shared/utils/budgetExempt'
 import { stationFor } from '#shared/utils/draftStations'
 import { isFilingOpen, readCommitteeConsultation } from './detailJson'
 import { getCurrentGp, getDraftsForGp, getGegenstand, getItemsForGp } from './drafts'
+import { vorlagenHolding } from './heldInRv'
+import { namedInRvWithin } from './namedInRvIndex'
 import { findPrecedingDraft } from './precedingDraft'
 import { bundesratVariantOf, committeeOfDescription } from './vorlageDetailAssembly'
 import { getStatementsForRv } from './statements'
@@ -60,6 +62,9 @@ import { mapWithConcurrency } from '../pool'
  * way; stalled, every width ends at the deadline.
  */
 const READ_CONCURRENCY = 8
+
+/** What the cross-check waits for the index of the texts (`namedInRvWithin`), as a draft's page does. */
+const NAMED_IN_RV_BUDGET_MS = 2_000
 
 /**
  * Upstream's "still in the parliamentary procedure" (`mapVorlageRow`) —
@@ -110,7 +115,7 @@ export function secondRoundCandidates<T extends { doktyp: string; status: string
 
 /** One row, before the cross-check has decided about the missing pointer. */
 type PendingVorlage = Omit<OpenVorlage, 'consultation'> & {
-  consultation: OpenVorlage['consultation'] | { kind: 'unresolved' }
+  consultation: OpenVorlage['consultation'] | { kind: 'unresolved'; inr: number }
 }
 
 export async function getOpenVorlagen(gp: string): Promise<DashboardSecondRound> {
@@ -174,7 +179,7 @@ export async function getOpenVorlagen(gp: string): Promise<DashboardSecondRound>
                 ? { kind: 'committee' as const }
                 : unchecked
                   ? { kind: 'unknown' as const }
-                  : { kind: 'unresolved' as const },
+                  : { kind: 'unresolved' as const, inr: v.inr },
         }
       } catch {
         // Per-item tolerance, as in the outcomes section: one failing
@@ -197,15 +202,20 @@ export async function getOpenVorlagen(gp: string): Promise<DashboardSecondRound>
    * anyway.
    *
    * If it fails, the row stays `unknown` and says nothing: a failure of the
-   * check must not turn into the claim it was meant to support.
+   * check must not turn into the claim it was meant to support. Since
+   * 31.12.2026 the same holds of the text: a Vorlage that holds a draft's
+   * (`heldInRv.ts`) is not without one, whatever the two are called.
    */
   const unresolved = rows.filter((v) => v.consultation.kind === 'unresolved')
-  const drafts = unresolved.length ? await getDraftsForGp(gp).then((d) => d.items).catch(() => null) : []
+  const [drafts, otherRv] = unresolved.length
+    ? await Promise.all([getDraftsForGp(gp).then((d) => d.items).catch(() => null), namedInRvWithin(gp, NAMED_IN_RV_BUDGET_MS)])
+    : [[], null]
+  const holding = otherRv?.held ? vorlagenHolding(gp, otherRv.held) : null
 
   const items: OpenVorlage[] = rows
     .map((v): OpenVorlage => {
       if (v.consultation.kind !== 'unresolved') return v as OpenVorlage
-      const checked = drafts !== null && findPrecedingDraft(v, drafts) === null
+      const checked = drafts !== null && holding !== null && !holding.has(v.consultation.inr) && findPrecedingDraft(v, drafts) === null
       return { ...v, consultation: checked ? { kind: 'none' } : { kind: 'unknown' } }
     })
     .sort((a, b) => b.date.localeCompare(a.date) || b.citation.localeCompare(a.citation))

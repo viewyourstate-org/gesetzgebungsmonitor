@@ -109,6 +109,13 @@ describe('whether the „genannt" index was read', () => {
     expect(answer.items.find((i) => i.inr === 44)?.chain?.namedInRvCitation).toBeUndefined()
   })
 
+  it('keeps the one half where the other is not whole, and says so (31.12.2026)', async () => {
+    namedIndex.mockResolvedValue({ ...INDEX, held: null })
+    const answer = await (await handler())(request())
+    expect(answer.items.find((i) => i.inr === 44)?.chain?.namedInRvCitation).toBe('298 d.B.')
+    expect(answer.namedInRvAvailable).toBe(false)
+  })
+
   it('says not when the station map was not read: the index is applied to no row', async () => {
     stationMap.mockResolvedValue(null)
     const answer = await (await handler())(request())

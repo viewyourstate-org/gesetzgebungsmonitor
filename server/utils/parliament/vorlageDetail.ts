@@ -15,6 +15,8 @@ import { withinBudget } from '../http/budget'
 import { getFederalLaws } from '../ris/skippedLawsService'
 import { enactmentOfItem } from './draftDetail'
 import { getCurrentGp, getDraftsForGp, getGegenstand } from './drafts'
+import { draftsHeldIn } from './heldInRv'
+import { namedInRvWithin } from './namedInRvIndex'
 import { findPrecedingDraft } from './precedingDraft'
 import { ROUTES_BUDGET_MS, routePathsWithin, type RoutePaths } from './routePathsService'
 import { textVersionsWithin, withVersions } from './textVersionsService'
@@ -110,7 +112,8 @@ async function lawPathOfEbr(root: VorlageRoot, content: EbrContent): Promise<str
  * a Begutachtung, which ran every check there is. A Vorlage not yet
  * promulgated: the second round's check (`openVorlagen.ts`) — no draft
  * in its record, not a budget law, and no draft of the period plausibly
- * behind it by title. Any other kind not yet promulgated: no check exists,
+ * behind it by title, and none whose text it holds (`heldInRv.ts`; the
+ * caller asks). Any other kind not yet promulgated: no check exists,
  * so no fact. Every failure, every late answer: false.
  */
 async function evidenceOfNoBegutachtung(
@@ -156,7 +159,9 @@ export async function getVorlageDetail(root: VorlageRoot): Promise<VorlageDetail
   // The motion routes of the page's period, beside the other reads.
   const motionRoute: MotionRoute | null = itemKind === 'initiativantrag' || itemKind === 'ausschussantrag' ? itemKind : null
   const routesP = motionRoute ? routePathsWithin(root.gp, ROUTES_BUDGET_MS) : Promise.resolve(null)
-  const [evidence, relatedItems, routes, soleDraft] = await Promise.all([
+  // The drafts whose text a Vorlage holds unlinked: the running period's index, a closed period's table.
+  const running = root.gp === currentGp
+  const [evidence, relatedItems, routes, soleDraft, otherRv] = await Promise.all([
     named ? false : evidenceOfNoBegutachtung(root, itemKind, content, Boolean(enactment.bgblNumber)),
     // Only a committee's motion links what it relates to (its parent); the
     // other kinds name nothing on the page yet, so no record is read. A
@@ -168,7 +173,11 @@ export async function getVorlageDetail(root: VorlageRoot): Promise<VorlageDetail
     routesP,
     // An Antrag that is one draft leads to its page; asked once the routes are there, beside the rest.
     routesP.then((r) => (r && motionRoute ? soleDraftPageOf(root, motionRoute, r) : null)),
+    itemKind === 'regierungsvorlage' && !named && running ? namedInRvWithin(root.gp, EVIDENCE_BUDGET_MS) : Promise.resolve(null),
   ])
+  const heldDrafts = itemKind === 'regierungsvorlage' && !named ? draftsHeldIn(root.gp, root.inr, otherRv?.held) : []
+  // An index that did not answer is a check that did not run.
+  const textChecked = itemKind !== 'regierungsvorlage' || !running || Boolean(otherRv?.held)
   /* The drafts whose text this motion carries (04.12.2026; several since
    * 05.12.2026): the motion routes, read on the server, so the page says
    * what each draft's page says. */
@@ -176,14 +185,14 @@ export async function getVorlageDetail(root: VorlageRoot): Promise<VorlageDetail
   // A parent this page names as consulted outranks the list: the station
   // says so, and „ohne Begutachtung" beside it would contradict it — the
   // list's own rule (`related-consulted`), read off the parent's record here.
-  const withoutBegutachtung = evidence && !relatedItems.some((r) => r.consultedDraft)
+  const withoutBegutachtung = evidence && textChecked && !relatedItems.some((r) => r.consultedDraft)
   /* The budget procedure by the classification's own rule (10.12.2026), so
    * the page says what the list's row says: the item's number in the
    * curated table, or its title. */
   const ityp = itemKind === 'initiativantrag' ? 'A' as const : 'I' as const
   const budgetProcedure = lawItemKindOf(itemKind) !== null &&
     budgetExemptReason(root.gp, [{ ityp, inr: root.inr }], [(content.title ?? '').trim()]) !== null
-  return assembleVorlageDetail({ root, itemKind, content: withVersions(content, versions.documents), enactment, currentGp, withoutBegutachtung, budgetProcedure, relatedItems, carriedDrafts, soleDraft })
+  return assembleVorlageDetail({ root, itemKind, content: withVersions(content, versions.documents), enactment, currentGp, withoutBegutachtung, budgetProcedure, relatedItems, carriedDrafts, heldDrafts, soleDraft })
 }
 
 /**

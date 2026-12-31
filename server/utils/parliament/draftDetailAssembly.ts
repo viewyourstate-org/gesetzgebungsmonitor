@@ -249,7 +249,7 @@ export function assembleDraftDetail(input: DraftDetailInputs): DraftDetail {
   /* „In 298 d.B. genannt" only where every other state is ruled out by the
    * draft's own record (`mayBeNamed`) — the index checked the Antrag and the
    * successor too, but against its own lists, which may be older. */
-  const named = input.namedIndex?.named[summary.inr] ?? null
+  const named = input.namedIndex?.named?.[summary.inr] ?? null
   const namedInRv =
     named &&
     mayBeNamed({

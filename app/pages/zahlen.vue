@@ -417,7 +417,7 @@ const SOURCES_MINISTRIES: SourceEntry[] = [MINISTERIALENTWUERFE, REGIERUNGSVORLA
 const SOURCES_STATIONEN: SourceEntry[] = [
   MINISTERIALENTWUERFE,
   at(parliamentProcedureSource('Gesetzesvorschläge'), PARLIAMENT_RV_LIST),
-  at(parliamentDocumentSource('Erläuterungen der Regierungsvorlagen', 'rv'), PARLIAMENT_RV_LIST),
+  at(parliamentDocumentSource('Gesetzestext und Erläuterungen der Regierungsvorlagen', 'rv'), PARLIAMENT_RV_LIST),
   at(risSource('Bundesgesetzblatt'), RIS_BGBL),
 ]
 /* The two figures of the laws one by one: Parliament's Gesetzesvorschläge (CC BY) give the Einlangen and name the movers, RIS's Bundesgesetzblatt the law and its Beschluss. */

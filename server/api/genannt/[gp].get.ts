@@ -12,8 +12,8 @@
  * waits. The draft page and the list read the index under a 2-s brake and
  * show what they showed before until it is there.
  *
- * `complete: false`: a read failed, and nothing is claimed from the index
- * until a rebuild succeeds (ten minutes on). Still a 200, so the prewarm
+ * `complete: false`: a read failed, and nothing is claimed from the half it
+ * belongs to until a rebuild succeeds (ten minutes on). Still a 200, so the prewarm
  * unit's later lines and its OnSuccess= run.
  */
 import { gpFromParam, readGpParam, requirePlausibleGp } from '../../utils/http/params'
@@ -24,8 +24,8 @@ export default defineEventHandler(async (event) => {
   const index = await getNamedInRvIndex(gp)
   return {
     gp,
-    complete: index !== null,
-    named: Object.entries(index?.named ?? {}).map(([inr, n]) => ({ inr: Number(inr), rv: n.rv.citation, daysAfterFrist: n.daysAfterFrist })),
-    held: Object.entries(index?.held ?? {}).map(([inr, h]) => ({ inr: Number(inr), rv: h.rv.citation, draftShare: h.draftShare })),
+    complete: index.named !== null && index.held !== null,
+    named: Object.entries(index.named ?? {}).map(([inr, n]) => ({ inr: Number(inr), rv: n.rv.citation, daysAfterFrist: n.daysAfterFrist })),
+    held: Object.entries(index.held ?? {}).map(([inr, h]) => ({ inr: Number(inr), rv: h.rv.citation, draftShare: h.draftShare })),
   }
 })

@@ -316,6 +316,16 @@ describe('classifySkippedLaws — unknown', () => {
     expect(classOf(input({ antragPartial: { XXVIII: [667] }, drafts: null }))[0]).toEqual({ kind: 'unknown', reason: 'partial-text' })
   })
 
+  it('where a Vorlage holds a consulted draft\'s text without Parliament linking the two (31.12.2026)', () => {
+    const r = record({ regierungsvorlagen: [300], initiativantraege: [] })
+    const law = { records: [r], vorlagen: [vorlage(300, 'Medizinproduktegesetz, Änderung')] }
+    expect(classOf(input(law))[0]!.kind).toBe('none')
+    expect(classOf(input({ ...law, heldVorlagen: new Set([300]) }))[0]).toEqual({ kind: 'unknown', reason: 'partial-text' })
+    expect(classOf(input({ ...law, heldVorlagen: new Set([301]) }))[0]!.kind).toBe('none')
+    // Parliament's own link wins.
+    expect(classOf(input({ ...law, heldVorlagen: new Set([300]), chains: [{ bgblNumber: 'Bundesgesetzblatt I Nr. 14/2026' }] }))[0]).toEqual({ kind: 'consulted', via: 'bgbl' })
+  })
+
   it('but consulted and exempt still win over a partial text', () => {
     const partial = { XXVIII: [667] }
     expect(classOf(input({ antragPartial: partial, chains: [{ bgblNumber: 'Bundesgesetzblatt I Nr. 14/2026' }] }))[0]).toEqual({ kind: 'consulted', via: 'bgbl' })

@@ -1,17 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildHeldIndex,
+  draftsHeldIn,
   heldInRvOf,
   heldShare,
   isSibling,
   mayBeHeld,
+  standsInOtherRv,
+  vorlagenHolding,
   type HeldCandidate,
   type HeldIndexInput,
 } from '../server/utils/parliament/heldInRv'
 import type { LinkedDraft, WitnessVorlage } from '../server/utils/parliament/namedInRv'
 import { lawTextShingles, type LawTextShingles } from '../server/utils/lawtext/textMatch'
 import { HELD_IN_RV } from '../shared/utils/heldInRvTable'
-import type { HeldInRv, MotionPath } from '../shared/types'
+import type { HeldInRv, MotionPath, NamedInRv } from '../shared/types'
 
 /**
  * „In 523 d.B. enthalten" (`server/utils/parliament/heldInRv.ts`): each
@@ -178,5 +181,33 @@ describe('the measured table behind the index', () => {
     expect(heldInRvOf('XXVI', 1, null)).toBeNull()
     const live = { ...HELD_IN_RV.XXVIII![104]!, draftShare: 0.9 } satisfies HeldInRv
     expect(heldInRvOf('XXVIII', 104, { 104: live })).toBe(live)
+  })
+})
+
+/* The same finding from the Vorlage's side (31.12.2026): 367 d.B. XXVI read
+ * „kein Ministerialentwurf" beside a draft page that said 73 % of 94/ME
+ * stands in it. */
+describe('what the Vorlage\'s side and a later draft read of it', () => {
+  const live = { 200: { ...HELD_IN_RV.XXVIII![104]!, rv: { ...HELD_IN_RV.XXVIII![104]!.rv, inr: 900, citation: '900 d.B.' } } }
+
+  it('is every draft a Vorlage holds, by number, from the table and the running index', () => {
+    expect(draftsHeldIn('XXVI', 367, null).map((d) => d.inr)).toEqual([94])
+    expect(draftsHeldIn('XXVI', 108, null).map((d) => d.inr)).toEqual([27, 28, 30, 31, 32, 33])
+    expect(draftsHeldIn('XXVIII', 900, live)).toEqual([{ gp: 'XXVIII', inr: 200, draftShare: HELD_IN_RV.XXVIII![104]!.draftShare }])
+    expect(draftsHeldIn('XXVIII', 900, null)).toEqual([])
+    // The same number in another period is another Vorlage.
+    expect(draftsHeldIn('XXVII', 367, null)).toEqual([])
+  })
+  it('is the set of the period\'s Vorlagen that hold one', () => {
+    expect(vorlagenHolding('XXVI', null).has(108)).toBe(true)
+    expect(vorlagenHolding('XXVI', null).has(109)).toBe(false)
+    expect([...vorlagenHolding('XXVIII', live)].sort()).toEqual([523, 900])
+    expect(vorlagenHolding('XXV', null).size).toBe(0)
+  })
+  it('keeps a predecessor from being called „ohne Regierungsvorlage", named or held (7/ME XXVI)', () => {
+    expect(standsInOtherRv('XXVI', 7, null)).toBe(true)
+    expect(standsInOtherRv('XXVI', 1, null)).toBe(false)
+    expect(standsInOtherRv('XXVI', 1, { named: { 1: {} as NamedInRv }, held: null })).toBe(true)
+    expect(standsInOtherRv('XXVIII', 200, { named: null, held: live })).toBe(true)
   })
 })

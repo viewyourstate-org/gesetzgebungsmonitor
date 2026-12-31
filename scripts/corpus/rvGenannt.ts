@@ -33,7 +33,7 @@ import { mapDocuments, findRvLinks, parseStages, type RawDocumentGroup, type Raw
 import { dedupeDraftList } from '../../server/utils/parliament/draftList'
 import { mapDraftRow } from '../../server/utils/parliament/list81'
 import { mapVorlageRow } from '../../server/utils/parliament/list101'
-import { buildNamedIndex, explanationsFormats, pdfParagraphs, type LinkedDraft, type VorlageReading, type WitnessVorlage } from '../../server/utils/parliament/namedInRv'
+import { buildNamedIndex, draftsByVorlage, explanationsFormats, linkedDraftsOfRecord, pdfParagraphs, type VorlageReading, type WitnessVorlage } from '../../server/utils/parliament/namedInRv'
 import { decodeHtml } from '../../server/utils/upstream/decodeHtml'
 import { upstreamBytes } from '../../server/utils/upstream/fetch'
 import { cachedJson, cachedText } from '../lib/diskCache'
@@ -104,6 +104,7 @@ await pool(drafts, CONCURRENCY, async (d) => {
 const anyLinked = [...linkedRvs.values()].some((l) => l.length > 0)
 
 // --- the rule, through the production module ---------------------------------
+const linkedTo = draftsByVorlage(drafts, (inr) => linkedRvs.get(inr))
 let readVorlagen = 0
 const result = await buildNamedIndex({
   gp,
@@ -113,16 +114,11 @@ const result = await buildNamedIndex({
   laterDrafts,
   linked: (inr) => (linkedRvs.get(inr)?.length ?? 0) > 0,
   vorlagen,
-  linksOf: (v: WitnessVorlage): LinkedDraft[] =>
-    drafts
-      .filter((d) => linkedRvs.get(d.inr)?.some((l) => l.gp === v.gp && l.inr === v.inr))
-      .map((d) => ({ gp: d.gp, inr: d.inr, citation: d.citation, title: d.title })),
+  linksOf: (v: WitnessVorlage) => linkedTo.get(`${v.gp}/${v.inr}`) ?? [],
   read: async (v): Promise<VorlageReading> => {
     const det = await detail(v.gp, 'I', v.inr)
     if (++readVorlagen % 50 === 0) console.error(`  Vorlagen ${readVorlagen}/${vorlagen.length}`)
-    const linkedDrafts: LinkedDraft[] = (det.content?.preconst ?? [])
-      .filter((p) => p?.ityp === 'ME' && p.gp_code && p.inr != null)
-      .map((p) => ({ gp: String(p.gp_code), inr: Number(p.inr), citation: String(p.zitation ?? `${p.inr}/ME`), title: String(p.betreff ?? '') }))
+    const linkedDrafts = linkedDraftsOfRecord(det.content?.preconst)
     const { html, pdf: pdfUrl } = explanationsFormats(mapDocuments(det.content?.documents))
     if (!html) return { explanationsUrl: null, html: null, pdfUrl, linkedDrafts }
     const text = await cachedText(join(cacheDir, 'docs', `${sha1(html)}.html`), async () => {

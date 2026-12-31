@@ -39,7 +39,7 @@ import { buildHeldIndex, type HeldCandidate, type HeldIndexInput } from '../../s
 import { absolutizeUrl } from '../../server/utils/parliament/htmlText'
 import { mapVorlageRow } from '../../server/utils/parliament/list101'
 import { mapDraftRow } from '../../server/utils/parliament/list81'
-import type { LinkedDraft, WitnessVorlage } from '../../server/utils/parliament/namedInRv'
+import { draftsByVorlage, linkedDraftsOf, type WitnessVorlage } from '../../server/utils/parliament/namedInRv'
 import { decodeHtml } from '../../server/utils/upstream/decodeHtml'
 import { upstreamBytes } from '../../server/utils/upstream/fetch'
 import { argFlag } from '../lib/args'
@@ -96,17 +96,7 @@ for (const gp of GPS) {
   const byInr = new Map(drafts.map((d) => [d.inr, d]))
   const links = new Map<number, { gp: string; inr: number }[]>()
   for (const d of drafts) links.set(d.inr, findRvLinks(parseStages((await detail(gp, 'ME', d.inr)).content?.stages)).map((l) => ({ gp: l.gp, inr: l.inr })))
-  const linkedDraftsOf = (v: WitnessVorlage, det: Detail): LinkedDraft[] => {
-    const named: LinkedDraft[] = (det.content?.preconst ?? [])
-      .filter((p) => p?.ityp === 'ME' && p.gp_code && p.inr != null)
-      .map((p) => ({ gp: String(p.gp_code), inr: Number(p.inr), citation: String(p.zitation ?? `${p.inr}/ME`), title: String(p.betreff ?? '') }))
-    for (const d of drafts) {
-      if (links.get(d.inr)?.some((l) => l.gp === v.gp && l.inr === v.inr) && !named.some((n) => n.gp === d.gp && n.inr === d.inr)) {
-        named.push({ gp: d.gp, inr: d.inr, citation: d.citation, title: d.title })
-      }
-    }
-    return named
-  }
+  const linkedTo = draftsByVorlage(drafts, (inr) => links.get(inr))
   const read: Omit<HeldIndexInput, 'candidates'> = {
     vorlagen,
     readDraft: async (g, inr) => ({
@@ -115,7 +105,7 @@ for (const gp of GPS) {
     }),
     readVorlage: async (v) => {
       const det = await detail(v.gp, 'I', v.inr)
-      return { text: await vorlageText(v, det), linkedDrafts: linkedDraftsOf(v, det) }
+      return { text: await vorlageText(v, det), linkedDrafts: linkedDraftsOf(v, det.content?.preconst, linkedTo) }
     },
     startOf: (l) => {
       const d = l.gp === gp ? byInr.get(l.inr) : undefined

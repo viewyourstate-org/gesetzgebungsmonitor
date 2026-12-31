@@ -144,6 +144,15 @@ export interface VorlageDetail {
    * none is matched. Absent in an older payload: read as empty.
    */
   carriedDrafts?: { gp: string; inr: number; path: MotionPath }[]
+  /**
+   * A Regierungsvorlage's page: the drafts whose text it holds without
+   * Parliament linking the two (`draftsHeldIn`, 31.12.2026), each with the
+   * share of ITS text that stands here. Then `withoutBegutachtung` is false,
+   * and the page names them: 367 d.B. XXVI read „kein Ministerialentwurf"
+   * while the page of 94/ME said 73 % of its text stands in it. Absent
+   * where none does, and in an older payload.
+   */
+  heldDrafts?: { gp: string; inr: number; draftShare: number }[]
   /** The Klubs of an Antrag's movers, in upstream order, by upstream's own
    *  club names; null on a Vorlage, or where a code could not be named — the
    *  byline then says „von Abgeordneten" without clubs rather than half of

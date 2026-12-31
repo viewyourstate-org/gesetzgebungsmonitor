@@ -57,11 +57,11 @@ import { FLOOR_SHARE, MIN_JUDGED_SHINGLES, SHARED_PASSAGE, STRONG_SHARE, longest
 import { mapWithConcurrency } from '../pool'
 import type { LinkedDraft, WitnessVorlage } from './namedInRv'
 
-/** Which drafts of a period another draft's Vorlage names, and which it holds. */
+/** Which drafts of a period another draft's Vorlage names, and which it holds; each half null where its own scan was not whole. */
 export interface OtherRvIndex {
-  named: Record<number, NamedInRv>
+  named: Record<number, NamedInRv> | null
   /** The running period's; empty for a closed one, whose table answers (`heldInRvOf`). */
-  held: Record<number, HeldInRv>
+  held: Record<number, HeldInRv> | null
 }
 
 /** A draft whose text is looked for. */
@@ -209,4 +209,27 @@ const round2 = (x: number): number => Math.round(x * 100) / 100
  */
 export function heldInRvOf(gp: string, inr: number, live: Readonly<Record<number, HeldInRv>> | null | undefined): HeldInRv | null {
   return live?.[inr] ?? HELD_IN_RV[gp]?.[inr] ?? null
+}
+
+/** Every entry of a period, the measured ones and the running index's over them. */
+const heldOfPeriod = (gp: string, live: OtherRvIndex['held'] | undefined): Readonly<Record<number, HeldInRv>> => ({ ...HELD_IN_RV[gp], ...live })
+
+/**
+ * The same finding from the Vorlage's side: the drafts whose text it holds
+ * without Parliament linking the two, by number. Such a Vorlage is never „ohne
+ * Begutachtung" (367 d.B. XXVI holds 94/ME); and since the share is the
+ * DRAFT's, nothing says that all of the Vorlage was consulted.
+ */
+export function draftsHeldIn(gp: string, rvInr: number, live: OtherRvIndex['held'] | undefined): { gp: string; inr: number; draftShare: number }[] {
+  return Object.entries(heldOfPeriod(gp, live)).flatMap(([inr, h]) => (h.rv.gp === gp && h.rv.inr === rvInr ? [{ gp, inr: Number(inr), draftShare: h.draftShare }] : []))
+}
+
+/** The numbers of the period's Vorlagen that hold a draft so. */
+export function vorlagenHolding(gp: string, live: OtherRvIndex['held'] | undefined): ReadonlySet<number> {
+  return new Set(Object.values(heldOfPeriod(gp, live)).flatMap((h) => (h.rv.gp === gp ? [h.rv.inr] : [])))
+}
+
+/** Whether a Vorlage names this draft or holds its text: then nobody may say of it „ohne Regierungsvorlage". */
+export function standsInOtherRv(gp: string, inr: number, index: OtherRvIndex | null): boolean {
+  return Boolean(index?.named?.[inr]) || heldInRvOf(gp, inr, index?.held) !== null
 }

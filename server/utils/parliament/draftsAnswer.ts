@@ -37,7 +37,7 @@ import type { ListAnswerOptions } from '../lists/listData'
  */
 function otherRvChain(item: DraftSummary, chain: DraftChain | undefined, index: OtherRvIndex | null): DraftChain | undefined {
   if (!chain || item.active || chain.station !== 'begutachtung' || chain.rvCitation || chain.motionCitation) return chain
-  const named = index?.named[item.inr]
+  const named = index?.named?.[item.inr]
   if (named) return { ...chain, namedInRvCitation: named.rv.citation }
   const held = heldInRvOf(item.gp, item.inr, index?.held)
   return held ? { ...chain, heldInRvCitation: held.rv.citation } : chain
@@ -206,8 +206,9 @@ export async function draftsAnswer(rawQuery: Record<string, unknown>, { everyFri
     stationsAvailable: Boolean(speakable),
     routesCheckedThrough: speakable ? (routesReach ?? null) : null,
     /* Only where the rows carry a station is the index applied at all
-     * (`otherRvChain`); null from `namedInRvWithin` is „not ready". */
-    namedInRvAvailable: Boolean(speakable) && named !== null,
+     * (`otherRvChain`); null from `namedInRvWithin` is „not ready", a half
+     * of it null „not whole". */
+    namedInRvAvailable: Boolean(speakable) && Boolean(named?.named && named.held),
     euAvailable: markers !== null,
     topicsAvailable,
     topicOptions: topics.options,

@@ -34,6 +34,8 @@ import { staleWithin } from '../cache/stale'
 import { DAY_STALE_S } from '../cache/ttl'
 import { STATION_MAP_BUDGET_MS, settleWithinBudget } from '../http/budget'
 import { getAntraegeForGp, getDraftsForGp, getGegenstand, getItemsForGp } from '../parliament/drafts'
+import { vorlagenHolding } from '../parliament/heldInRv'
+import { namedInRvWithin } from '../parliament/namedInRvIndex'
 import { getStationMapForGp } from '../parliament/stationMap'
 import { getBgblTeil1Year } from './bgblService'
 import { BGBL_AUTH_FROM, classifySkippedLaws, isLawOfPeriod, lawRowsOf, mentionDocuments, mentionsBegutachtung, refineByCommittee, refineByMention, yearsOfPeriod, type AusschussantragItem, type CarryingItem, type ParliamentItem } from './skippedLaws'
@@ -204,6 +206,11 @@ const buildSkippedLaws = defineCachedFunction(
      * Begutachtung". Where the live match did not finish, the list is
      * built again within ten minutes. */
     const routes = await getRoutePaths(gp)
+    /* And the Vorlagen that hold a draft's text (31.12.2026): the running
+     * period's index, a closed period's table. Not there in time: built
+     * again within ten minutes. */
+    const running = gp === currentGp
+    const held = running ? (await namedInRvWithin(gp, COMMITTEE_BUDGET_MS))?.held ?? null : null
     const classified = classifySkippedLaws({
       gp,
       records,
@@ -211,6 +218,7 @@ const buildSkippedLaws = defineCachedFunction(
       motionPaths: { ...ANTRAG_PATHS, [gp]: routes.paths },
       antragPartial: { ...ANTRAG_PARTIAL, [gp]: [...routes.partial.initiativantrag] },
       ausschussPartial: { [gp]: [...routes.partial.ausschussantrag] },
+      heldVorlagen: vorlagenHolding(gp, held),
       vorlagen,
       antraege,
       drafts,
@@ -261,7 +269,7 @@ const buildSkippedLaws = defineCachedFunction(
     // from the leaf cache.
     return {
       value: { gp, available: true, gap: null, coversFrom: BGBL_AUTH_FROM, withoutDraft, others },
-      complete: vorlagen !== null && antraege !== null && drafts !== null && ausschussantraege !== null && !unread && !unmatched &&
+      complete: (!running || held !== null) && vorlagen !== null && antraege !== null && drafts !== null && ausschussantraege !== null && !unread && !unmatched &&
         ausschussantraege.every((a) => a.related !== undefined),
       ...(unread ? { pending: true } : {}),
     }

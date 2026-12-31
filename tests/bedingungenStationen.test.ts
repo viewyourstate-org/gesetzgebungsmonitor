@@ -173,7 +173,7 @@ describe('the section\'s words', () => {
     expect(rows.map((m) => m.label)).toEqual([
       'Begutachtung läuft',
       'Bisher keine Regierungsvorlage',
-      'In der Regierungsvorlage eines anderen Entwurfs genannt oder enthalten',
+      'In einer anderen Regierungsvorlage genannt oder enthalten',
       'Regierungsvorlage liegt vor',
       'Im Nationalrat beschlossen',
       'Gesetz geworden',

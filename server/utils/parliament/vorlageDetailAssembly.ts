@@ -346,6 +346,8 @@ export interface VorlageDetailInputs {
   budgetProcedure?: boolean
   /** A motion's page: the drafts whose text it carries (`draftsCarriedBy` over the motion routes); absent or empty elsewhere. */
   carriedDrafts?: VorlageDetail['carriedDrafts']
+  /** A Vorlage's page: the drafts whose text it holds (`draftsHeldIn`); absent or empty elsewhere. */
+  heldDrafts?: VorlageDetail['heldDrafts']
   /** An Initiativantrag that is one draft and leads to its page (`soleCarriedDraft`, `soleDraftPageOf`); absent or null elsewhere. */
   soleDraft?: { gp: string; inr: number; match: 'measured' | 'live' } | null
 }
@@ -385,6 +387,7 @@ export function assembleVorlageDetail(input: VorlageDetailInputs): VorlageDetail
     filing: kind === 'staatsvertrag' ? { possible: false, reason: 'treaty' } : { possible: true },
     relatedItems: input.relatedItems ?? relatedItemsOf(content.reference),
     carriedDrafts: input.carriedDrafts ?? [],
+    ...(input.heldDrafts?.length ? { heldDrafts: input.heldDrafts } : {}),
     moverClubs: kind === 'initiativantrag' ? moverClubsOf(content.names, content.vote) : null,
     documents,
     // Parliament's own versions only: the list opens with the item's text,
@@ -392,8 +395,8 @@ export function assembleVorlageDetail(input: VorlageDetailInputs): VorlageDetail
     textEvolution: itemTextEvolution(content),
     enactment,
     // The item's own record outranks the list: a committee consultation is a
-    // Begutachtung, so „ohne Begutachtung" is never said beside it.
-    withoutBegutachtung: input.withoutBegutachtung && committeeConsultation === null,
+    // Begutachtung, so „ohne Begutachtung" is never said beside it. Nor beside a consulted draft's text.
+    withoutBegutachtung: input.withoutBegutachtung && committeeConsultation === null && !input.heldDrafts?.length,
     budgetProcedure: input.budgetProcedure ?? false,
     committeeConsultation,
     gpEnded: gpHasEnded(root.gp, currentGp),

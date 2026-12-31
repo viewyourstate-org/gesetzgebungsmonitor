@@ -26,15 +26,18 @@
  * fingerprint of the two lists is that signal (`listsFingerprint`): a
  * different one counts the entry as expired, and Nitro serves the old index
  * while it rebuilds (SWR; the old index stays true — a Vorlage that named a
- * draft still does). Otherwise a week (`SETTLED_TTL_S`), as our reading of
+ * draft still does). Whom Parliament links a Vorlage to is in it as well: a
+ * link can follow the Vorlage by days, and „enthalten" rests on it.
+ * Otherwise a week (`SETTLED_TTL_S`), as our reading of
  * settled documents.
  *
  * FAILURE IS AN ANSWER: a Vorlage whose record or document could not be
  * fetched, a draft the station map could not read, a list that failed — the index is
  * incomplete, kept ten minutes so a failing upstream is not asked again on
- * every page, and NEVER read (`namedInRvFor`): a partial scan could miss the
+ * every page, and NEVER read (`getNamedInRvIndex`): a partial scan could miss the
  * second witness that would have refused the state. The page then shows what
- * it showed before the index existed.
+ * it showed before the index existed. Each half by itself: one Gesetzestext
+ * that did not arrive says nothing about who is „genannt".
  */
 import { createHash } from 'node:crypto'
 import type { DraftSummary } from '#shared/types'
@@ -52,7 +55,7 @@ import { gatheredFromParliament } from '../upstream/parliament'
 import { mapDocuments } from './detailJson'
 import { dedupeDraftList } from './draftList'
 import { getCurrentGp, getDraftsForGp, getGegenstand, getVorlagenForGp } from './drafts'
-import { buildNamedIndex, explanationsFormats, pdfParagraphs, type LinkedDraft, type VorlageReading, type WitnessVorlage } from './namedInRv'
+import { buildNamedIndex, draftsByVorlage, explanationsFormats, linkedDraftsOf, linkedDraftsOfRecord, pdfParagraphs, type VorlageReading, type WitnessVorlage } from './namedInRv'
 import { buildHeldIndex, type OtherRvIndex } from './heldInRv'
 import { getStationMapForGp } from './stationMap'
 import { draftTextReader, getRoutePaths, shinglesOfRecord } from './routePathsService'
@@ -78,18 +81,13 @@ interface NamedIndex extends OtherRvIndex {
   fingerprint: string
 }
 
-/** The drafts the Vorlage's own record names (`preconst`), which Parliament does not always fill. */
-function linkedDraftsOfRecord(detail: Awaited<ReturnType<typeof getGegenstand>>): LinkedDraft[] {
-  return (detail.content?.preconst ?? [])
-    .filter((p) => p?.ityp === 'ME' && p.gp_code && p.inr != null)
-    .map((p) => ({ gp: String(p.gp_code), inr: Number(p.inr), citation: String(p.zitation ?? `${p.inr}/ME`), title: String(p.betreff ?? '') }))
-}
+type Chains = Awaited<ReturnType<typeof getStationMapForGp>>
 
-/** The lists the index rests on, as one hash: the Vorlagen (number, Einlangen) and the drafts (number, title, Frist). */
-function listsFingerprint(drafts: readonly DraftSummary[], vorlagen: readonly { inr: number; date: string }[]): string {
+/** What the index rests on, as one hash: the Vorlagen (number, Einlangen) and the drafts (number, title, Frist, the Vorlagen linked to it). */
+function listsFingerprint(drafts: readonly DraftSummary[], vorlagen: readonly { inr: number; date: string }[], chains: Chains): string {
   const h = createHash('sha1')
   for (const v of vorlagen) h.update(`v${v.inr}|${v.date};`)
-  for (const d of drafts) h.update(`d${d.inr}|${d.title}|${d.deadline};`)
+  for (const d of drafts) h.update(`d${d.inr}|${d.title}|${d.deadline}|${(chains[d.inr]?.rvLinks ?? []).map((l) => `${l.gp}/${l.inr}`).join(',')};`)
   return h.digest('hex')
 }
 
@@ -124,25 +122,13 @@ const buildIndex = defineCachedFunction(
 
     // Whom the station map links each Vorlage to — beside the Vorlage's own
     // `preconst`, which 32 of 117 Vorlagen of GP XXVIII do not carry.
-    const linkedTo = new Map<string, LinkedDraft[]>()
-    for (const d of drafts) {
-      for (const l of chains[d.inr]?.rvLinks ?? []) {
-        const key = `${l.gp}/${l.inr}`
-        linkedTo.set(key, [...(linkedTo.get(key) ?? []), { gp: d.gp, inr: d.inr, citation: d.citation, title: d.title }])
-      }
-    }
+    const linkedTo = draftsByVorlage(drafts, (inr) => chains[inr]?.rvLinks)
 
     /* The motion routes, the running period's matched live: a draft whose
      * text a motion carries is no candidate (condition 1). Where the live
      * match did not finish, the index is not whole. */
     const routes = await getRoutePaths(gp)
     if (routes.checkedThrough !== null) complete = false
-
-    const linkedDraftsOf = async (v: WitnessVorlage): Promise<LinkedDraft[]> => {
-      const links = linkedDraftsOfRecord(await getGegenstand(v.gp, 'I', v.inr))
-      for (const l of linkedTo.get(`${v.gp}/${v.inr}`) ?? []) if (!links.some((k) => k.gp === l.gp && k.inr === l.inr)) links.push(l)
-      return links
-    }
 
     const result = await buildNamedIndex({
       gp,
@@ -158,7 +144,7 @@ const buildIndex = defineCachedFunction(
       linksOf: (v: WitnessVorlage) => linkedTo.get(`${v.gp}/${v.inr}`) ?? [],
       read: async (v): Promise<VorlageReading> => {
         const detail = await getGegenstand(v.gp, 'I', v.inr)
-        const linkedDrafts = linkedDraftsOfRecord(detail)
+        const linkedDrafts = linkedDraftsOfRecord(detail.content?.preconst)
         const { html, pdf: pdfUrl } = explanationsFormats(mapDocuments(detail.content?.documents))
         return { explanationsUrl: html, html: html ? await fetchDocument(html) : null, pdfUrl, linkedDrafts }
       },
@@ -187,8 +173,9 @@ const buildIndex = defineCachedFunction(
             return { text: typeof read === 'string' ? null : read, fromRis }
           },
           readVorlage: async (v) => {
-            const read = await shinglesOfRecord(await getGegenstand(v.gp, 'I', v.inr))
-            return { text: typeof read === 'string' ? null : read, linkedDrafts: await linkedDraftsOf(v) }
+            const detail = await getGegenstand(v.gp, 'I', v.inr)
+            const read = await shinglesOfRecord(detail)
+            return { text: typeof read === 'string' ? null : read, linkedDrafts: linkedDraftsOf(v, detail.content?.preconst, linkedTo) }
           },
           startOf: (l) => {
             const d = l.gp === gp ? byInr.get(l.inr) : undefined
@@ -198,7 +185,9 @@ const buildIndex = defineCachedFunction(
         })
 
     builtFrom.set(gp, fingerprint)
-    return { value: { named: result.named, held: held.held, fingerprint }, complete: complete && result.complete && held.complete }
+    const named = complete && result.complete ? result.named : null
+    const holds = complete && held.complete ? held.held : null
+    return { value: { named, held: holds, fingerprint }, complete: named !== null && holds !== null }
   }),
   {
     // `-v2` since 31.12.2026: the value holds „enthalten" too.
@@ -216,14 +205,16 @@ const buildIndex = defineCachedFunction(
 )
 
 /**
- * The period's index, or null where it is incomplete or could not be built —
- * never a partial one. Waits as long as the build takes: the prewarm's call,
- * and the caller's own budget (`namedInRvWithin`).
+ * The period's index, a half null where it is incomplete — never a partial
+ * one. Waits as long as the build takes: the prewarm's call, and the
+ * caller's own budget (`namedInRvWithin`).
  */
-export async function getNamedInRvIndex(gp: string): Promise<OtherRvIndex | null> {
-  const [{ items }, vorlagen] = await Promise.all([getDraftsForGp(gp), getVorlagenForGp(gp)])
-  const built = await buildIndex(gp, listsFingerprint(items, vorlagen))
-  return built.complete ? { named: built.value.named, held: built.value.held } : null
+export async function getNamedInRvIndex(gp: string): Promise<OtherRvIndex> {
+  const [{ items }, vorlagen, chains] = await Promise.all([getDraftsForGp(gp), getVorlagenForGp(gp), getStationMapForGp(gp).catch(() => null)])
+  // A station map that did not answer says nothing has moved: the index built from the last one stands.
+  const fingerprint = (chains ? null : builtFrom.get(gp)) ?? listsFingerprint(items, vorlagen, chains ?? {})
+  const { named, held } = (await buildIndex(gp, fingerprint)).value
+  return { named, held }
 }
 
 /**

@@ -51,7 +51,7 @@ async function resolveOutcome(item: DraftSummary, routesOf: (gp: string) => Prom
      * what it said before. */
     if (!outcome.rvCitation) {
       const index = await namedInRvWithin(item.gp, NAMED_IN_RV_BUDGET_MS)
-      const named = path ? undefined : index?.named[item.inr]
+      const named = path ? undefined : index?.named?.[item.inr]
       if (named) return { ...item, rvCitation: null, bgblNumber: null, namedInRvCitation: named.rv.citation }
       const held = heldInRvOf(item.gp, item.inr, index?.held)
       if (held) return { ...item, rvCitation: null, bgblNumber: null, heldInRvCitation: held.rv.citation }
