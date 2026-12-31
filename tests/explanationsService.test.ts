@@ -130,6 +130,26 @@ describe('a Ministerialentwurf whose own text does not arrive', () => {
   })
 })
 
+describe('the passages that stand at no § (31.12.2026)', () => {
+  // An Anlage's Begründung has no § to stand at; the page left it out without a word.
+  it('are counted for the page to name', async () => {
+    getText.mockResolvedValue(ERLAEUTERUNGEN.replace('</abschnitt>', `${head('Zu Z 3 (Anlage 1):')}${para('Der Tarif steigt.')}${head('Zu Z 4 (Anlage 2):')}</abschnitt>`))
+    getDraftArticles.mockResolvedValue(DRAFT)
+    const out = await getExplanations('XXVIII', 5)
+    expect(out.paragraphs.map((p) => p.para)).toEqual(['12', '12b'])
+    // The heading over Anlage 2 has no text: nothing is missing there.
+    expect(out.unplaced).toBe(1)
+  })
+
+  it('are none where every passage is shown as the part itself', async () => {
+    getText.mockResolvedValue(doc(part('Erläuterungen') + head('Zu § 12:') + para('Die Bestimmung entfällt.') + head('Zu Anlage 1:') + para('Der Tarif steigt.')))
+    getDraftArticles.mockResolvedValue(DRAFT)
+    const out = await getExplanations('XXVIII', 5)
+    expect(out.passages.map((p) => p.heading)).toEqual(['Zu § 12:', 'Zu Anlage 1:'])
+    expect([out.hasSpecial, out.unplaced]).toEqual([false, 0])
+  })
+})
+
 describe('Erläuterungen without an Allgemeiner Teil (30.12.2026)', () => {
   // KLRV Universitäten (BEGUT_90C297D5): „Besonderer Teil" and nothing before
   // it. Until then the refusal took the Begründung of every § with it.

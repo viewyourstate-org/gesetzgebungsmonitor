@@ -15,8 +15,14 @@
 import type { LandCode, LandExplanationsResponse } from '#shared/types'
 import { landExplanationsKey } from '#shared/utils/laender'
 import { foldByBudget } from '~/utils/foldByBudget'
+import { reasonsNotShownDe } from '~/utils/reasonsNotShown'
 
-const props = defineProps<{ land: LandCode; number: string }>()
+const props = defineProps<{
+  land: LandCode
+  number: string
+  /** Whether the page holds the Land's Textgegenüberstellung against the law in force, at whose §§ the particular part stands. */
+  hasComparison: boolean
+}>()
 
 /* Keyed, so the Textgegenüberstellung's request is this one (`landExplanationsKey`). */
 const { data, status } = useFetch<LandExplanationsResponse>(
@@ -34,6 +40,13 @@ const items = computed<Item[]>(() =>
     ...p.text.map((t) => ({ kind: 'text' as const, text: t })),
   ]))
 
+/* What of the particular part the page shows nowhere, in the words of the ministry's section. An entry that names a § always has a place there (`landReasonPlaces`). */
+const notShown = computed(() => {
+  const particular = data.value?.available ? data.value.particular : []
+  const placed = particular.filter((e) => e.paras.length > 0).length
+  return reasonsNotShownDe({ placed, unplaced: particular.length - placed, shown: props.hasComparison })
+})
+
 /* The same budget as the ministry's: the first paragraphs shown, the rest one click away. */
 const BUDGET = 1400
 const fold = computed(() => foldByBudget(items.value, BUDGET))
@@ -47,11 +60,13 @@ const foldedParagraphs = computed(() => fold.value.folded.filter((i) => i.kind =
     </p>
     <GapNote v-else-if="status === 'error' || !data" kind="unavailable" text="die Erläuterungen." class="text-sm text-ink-secondary" />
     <!-- What the monitor cannot read, a person can: the gap and the document looked in, one row (`ExplanationsGapRow`). -->
-    <ExplanationsGapRow
-      v-else-if="!data.available || !items.length"
-      :reason="data.unavailableReason ?? 'Nicht lesbar: Einen allgemeinen Teil der Erläuterungen fand der Monitor nicht.'"
-      :document="data.document"
-    />
+    <template v-else-if="!data.available || !items.length">
+      <ExplanationsGapRow
+        :reason="data.unavailableReason ?? 'Nicht lesbar: Einen allgemeinen Teil der Erläuterungen fand der Monitor nicht.'"
+        :document="data.document"
+      />
+      <GapNote v-if="notShown" :text="notShown" class="mt-3 text-sm text-ink-secondary" />
+    </template>
     <template v-else>
       <p v-if="!data.labelled" class="mb-3 text-sm text-ink-muted">
         Das Land gliedert diese Erläuterungen nicht selbst; wo der allgemeine Teil endet, haben wir abgegrenzt.
@@ -72,6 +87,7 @@ const foldedParagraphs = computed(() => fold.value.folded.filter((i) => i.kind =
           </template>
         </div>
       </Disclosure>
+      <GapNote v-if="notShown" :text="notShown" class="mt-4 text-sm text-ink-secondary" />
       <SectionCredits :sources="[]" :marked="false">
         <span>{{ data.publisher }}: <ExternalLink v-if="data.document" :href="data.document.url" class="link-muted">{{ data.document.label }}</ExternalLink></span>
       </SectionCredits>

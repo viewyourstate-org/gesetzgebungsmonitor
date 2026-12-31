@@ -32,7 +32,7 @@
 import { gapDe } from '#shared/utils/gaps'
 import type { ExplanationsResponse, TraceLink } from '#shared/types'
 import { hasReadableText, parseExplanations, type ExplanationsDocument, type ExplanationsPart } from './risExplanations'
-import { explanationsByParagraph } from './explanationsJoin'
+import { explanationsByParagraph, unplacedPassages } from './explanationsJoin'
 import type { DraftArticle } from '../lawtext/draftArticles'
 import { draftArticlesOfXml, getDraftArticles, type DraftText } from '../lawtext/draftArticlesService'
 import { DERIVED_CACHE, DOCUMENT_CACHE } from '../cache/base'
@@ -80,6 +80,7 @@ function empty(reason: string, document: TraceLink | null = null): ExplanationsR
     dropped: 0,
     hasSpecial: false,
     paragraphs: [],
+    unplaced: 0,
     paragraphsAtAnnex: false,
     enactedLaws: [],
   }
@@ -100,6 +101,9 @@ function view(
   annex: boolean,
   enactedLaws: string[],
 ): ExplanationsResponse {
+  // Where the document is nothing but its addressed passages, the part shown
+  // is all of it (`divide`): there is no other half to tell the reader about.
+  const hasSpecial = doc.special !== null && !(doc.specialInferred && doc.special.chars === part.chars)
   return {
     available: true,
     unavailableReason: null,
@@ -110,10 +114,9 @@ function view(
     passages: part.passages.map((p) => ({ heading: p.heading, text: p.text })),
     chars: part.chars,
     dropped: part.dropped,
-    // Where the document is nothing but its addressed passages, the part shown
-    // is all of it (`divide`): there is no other half to tell the reader about.
-    hasSpecial: doc.special !== null && !(doc.specialInferred && doc.special.chars === part.chars),
+    hasSpecial,
     paragraphs,
+    unplaced: hasSpecial ? unplacedPassages(doc, paragraphs) : 0,
     // The second condition — the join bound passages at all — already sits
     // inside `annex`: without it the question is never asked (see `read`).
     paragraphsAtAnnex: annex,
@@ -181,7 +184,7 @@ async function read(
   }
   const articles = parsed.special ? await articlesOf(draftText) : []
   // Without the Artikel, no passage at a Paragraph — and the page then says
-  // that the rest stands in the document, which is true (`paragraphsAtAnnex`).
+  // how many it does not show, which is true (`unplaced`).
   const paragraphs = articles ? explanationsByParagraph(parsed, articles) : []
   const enactedLaws = (articles ?? []).flatMap((a) => (!a.amends && a.key ? [a.key] : []))
   if (!parsed.general) {
@@ -199,6 +202,7 @@ async function read(
       value: {
         ...empty(gapDe('unreadable', `Die Erläuterungen dieses Entwurfs heben keinen Allgemeinen Teil hervor. ${rest}`), documentLink(formats)),
         paragraphs,
+        unplaced: unplacedPassages(parsed, paragraphs),
         paragraphsAtAnnex: atAnnex,
         enactedLaws,
       },

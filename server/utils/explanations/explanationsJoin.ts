@@ -327,3 +327,13 @@ export function explanationsByParagraph(
   }
   return out
 }
+
+/**
+ * How many passages of the Besonderer Teil stand at no § (31.12.2026): those
+ * with text of which `explanationsByParagraph` returned nothing. Told by the
+ * text's identity — it hands each passage's own array on, once per §.
+ */
+export function unplacedPassages(doc: ExplanationsDocument, placed: readonly ParagraphExplanation[]): number {
+  const texts = new Set(placed.map((e) => e.text))
+  return (doc.special?.passages ?? []).filter((p) => p.text.length > 0 && !texts.has(p.text)).length
+}

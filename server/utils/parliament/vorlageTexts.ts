@@ -40,7 +40,7 @@ import { parseTextComparison } from '../annex/comparisonRows'
 import { emptyComparison, readAndCheck } from '../annex/textComparisonService'
 import { DERIVED_CACHE } from '../cache/base'
 import { DERIVED_ANALYSIS_TTL_S } from '../cache/ttl'
-import { explanationsByParagraph } from '../explanations/explanationsJoin'
+import { explanationsByParagraph, unplacedPassages } from '../explanations/explanationsJoin'
 import { explanationsDocumentOfHtml, parseExplanationBlocks, parseExplanationsHtml, type HtmlExplanations } from '../explanations/explanationsHtml'
 import { explanationBlocks, explanationPagesOf, isSoundExplanationsRead } from '../explanations/explanationsPdf'
 import { getRootDraftArticles } from '../lawtext/draftArticlesService'
@@ -147,6 +147,7 @@ function emptyExplanations(reason: string, document: TraceLink | null): Explanat
     dropped: 0,
     hasSpecial: false,
     paragraphs: [],
+    unplaced: 0,
     paragraphsAtAnnex: false,
     enactedLaws: [],
   }
@@ -241,6 +242,7 @@ export const getVorlageExplanations = defineCachedFunction(
       dropped: read.dropped,
       hasSpecial: doc.special !== null,
       paragraphs,
+      unplaced: unplacedPassages(doc, paragraphs),
       paragraphsAtAnnex: annex,
       enactedLaws: articles.flatMap((a) => (!a.amends && a.key ? [a.key] : [])),
     }

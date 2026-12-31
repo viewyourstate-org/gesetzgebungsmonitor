@@ -28,6 +28,7 @@
 import { parliamentDocumentSource, risSource, type SourceEntry } from '#shared/utils/provenance'
 import { foldByBudget } from '~/utils/foldByBudget'
 import { gapDe } from '#shared/utils/gaps'
+import { reasonsNotShownDe } from '~/utils/reasonsNotShown'
 
 /* The reason where an answer that is not available names none; `empty()` always names one today. */
 const NO_REASON_DE = gapDe('unreadable', 'die Erläuterungen.')
@@ -37,13 +38,15 @@ const NO_REASON_DE = gapDe('unreadable', 'die Erläuterungen.')
  * differently: the Ministerialentwurf through the RIS↔ME join, a Begutachtung
  * without a Gegenstand straight through its RIS id.
  */
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   gp?: string
   inr?: number
   risId?: string
   /** The page of a Regierungsvorlage without a Begutachtung (10.11.2026). */
   apiBase?: string
-}>()
+  /** Whether the page sets the passages at a new law's own text (`NewLawSection`), where there is no annex; null while it does not know yet. */
+  atNewLaw?: boolean | null
+}>(), { atNewLaw: false })
 
 const { data, status } = useExplanations(() => ({ gp: props.gp, inr: props.inr, risId: props.risId, apiBase: props.apiBase }))
 
@@ -68,6 +71,14 @@ const items = computed<Item[]>(() =>
     ...p.text.map((t) => ({ kind: 'text' as const, text: t })),
   ]),
 )
+
+/** What of the Besonderer Teil the page shows nowhere. In an answer without a general part its own sentence says where the rest is. */
+const notShown = computed(() => {
+  const d = data.value
+  return d?.available && d.hasSpecial
+    ? reasonsNotShownDe({ placed: d.paragraphs.length, unplaced: d.unplaced, shown: d.paragraphsAtAnnex || props.atNewLaw })
+    : null
+})
 
 /** Where the fold goes: a character budget, the first paragraph always
  *  shown, never a dangling heading (`foldByBudget`, where the numbers
@@ -188,6 +199,7 @@ const loadAnnouncement = computed(() => {
       <p v-if="data.dropped" class="mt-4 text-sm text-ink-muted">
         Tabellen und Abbildungen des Dokuments stehen hier nicht.
       </p>
+      <GapNote v-if="notShown" :text="notShown" :class="data.dropped ? 'mt-1' : 'mt-4'" class="text-sm text-ink-secondary" />
 
       <!-- The same line as under the comparisons since 01.10.2026, where a
            hand-written „Quelle (CC BY 4.0, RIS):" stood: the publisher here,

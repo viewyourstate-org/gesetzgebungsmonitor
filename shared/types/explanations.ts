@@ -54,8 +54,8 @@ export interface ExplanationsResponse {
   /** Figures and table cells not printed here; > 0 means "read the document". */
   dropped: number
   /**
-   * Whether the document also carries a Besonderer Teil — the per-§ half.
-   * The page uses it to say where the rest is.
+   * Whether the document also carries a Besonderer Teil — the per-§ half —
+   * beside the part shown.
    */
   hasSpecial: boolean
   /**
@@ -72,20 +72,25 @@ export interface ExplanationsResponse {
   /**
    * Whether those passages really stand at a § on this page.
    *
-   * The general part names what it does not print, and since the Besonderer Teil is
-   * resolved onto the §§, that
-   * sentence has two true versions: „steht im Dokument selbst", and „steht
-   * unten an den Paragraphen". Which one is true is not a property of the
+   * The section names what the page does not show (`reasonsNotShownDe`), and
+   * whether a passage resolved onto a § is shown is not a property of the
    * Erläuterungen — it is a property of the page, so it is decided where the
    * annex is known (the same join row, no second call) rather than guessed
    * from `paragraphs.length`.
    *
    * False where the ressort published no Textgegenüberstellung (23 of 132
-   * GP-XXVIII drafts) and on the RIS-only page, which links the annex instead
-   * of rendering it: a pointer to a section that is not there is worse than
-   * the sentence it replaced.
+   * GP-XXVIII drafts). A new law's passages stand at its text instead, which
+   * the draft page knows and this answer does not (`ExplanationsSection`).
    */
   paragraphsAtAnnex: boolean
+  /**
+   * Passages of the Besonderer Teil in none of `paragraphs`: they name no §
+   * — an Anlage, the Inhaltsverzeichnis, a whole Artikel — or the law of
+   * theirs could not be told (`unplacedPassages`). 0 where the document has
+   * no other part than the one shown. The page says how many it does not
+   * show (`reasonsNotShownDe`).
+   */
+  unplaced: number
   /**
    * The law keys (`ParagraphExplanationView.law`) of the Artikel that enact a
    * law rather than amend one — no Promulgationsklausel (`DraftArticle.amends`).

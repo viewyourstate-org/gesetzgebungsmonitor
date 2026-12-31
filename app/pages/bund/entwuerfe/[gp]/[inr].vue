@@ -734,7 +734,7 @@ const ministryLinks = computed(() => {
         </PageSubsection>
 
         <PageSubsection id="erlaeuterungen" heading="Was das Ministerium begründet">
-          <ExplanationsSection :gp="data.gp" :inr="data.inr" />
+          <ExplanationsSection :gp="data.gp" :inr="data.inr" :at-new-law="amendedLaws ? amendedLaws.createsNewLaw : null" />
         </PageSubsection>
 
         <!-- Both document lists in ONE fold, the house fold with the

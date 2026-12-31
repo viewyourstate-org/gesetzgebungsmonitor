@@ -424,7 +424,7 @@ useDetailShareImage(() => (draft.value ? { path: landDraftPath(props.land, draft
         </PageSubsection>
         <!-- The Land's reasons, after what the draft changes — the order of
              the Ministerialentwurf's page. -->
-        <LandExplanationsSection v-if="!detail.documentsElsewhere && !detail.documentsGap" :land="land" :number="number" />
+        <LandExplanationsSection v-if="!detail.documentsElsewhere && !detail.documentsGap" :land="land" :number="number" :has-comparison="hasTgu" />
         <!-- Named like the Dokumente of the other draft pages, and OPEN
              where they fold (22.10.2026): there the documents follow the
              comparison and the Erläuterungen, here they are the only way
