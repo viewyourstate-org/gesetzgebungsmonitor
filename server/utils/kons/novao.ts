@@ -71,11 +71,12 @@ function spellDesignators(t: string): string {
  * left out behind the „samt" that lists it, and the § stays the target. An
  * entry with a § of its own („samt dem Eintrag zu § 5 …") is left as written.
  *
- * Outside the quotations only (`spellDesignators`).
+ * Outside the quotations only (`spellDesignators`). Exported for the
+ * word-for-word check, as `withoutHeadingOfRepealed`.
  */
-const TOC_ENTRY = String.raw`(?:(?:dem|den|ihrem|ihren|jeweiligem|jeweiligen|zugehörigem|zugehörigen)\s+){0,2}(?:Eintrag|Einträgen)\s+im\s+Inhalts?verzeichnis(?![\p{L}])`
-const HEADING_AND_TOC_ENTRY_RE = new RegExp(String.raw`(?<![\p{L}])(samt\s+(?:(?:der|den|ihrer|ihren|jeweiliger|jeweiligen)\s+)?Überschrift(?:en)?)\s+und\s+${TOC_ENTRY}`, 'gu')
-function withoutTocEntry(t: string): string {
+const WITH_TOC_ENTRY = String.raw`(?:(?:dem|den|ihrem|ihren|jeweiligem|jeweiligen|zugehörigem|zugehörigen)\s+){0,2}(?:Eintrag|Einträgen)\s+im\s+Inhalts?verzeichnis(?![\p{L}])`
+const HEADING_AND_TOC_ENTRY_RE = new RegExp(String.raw`(?<![\p{L}])(samt\s+(?:(?:der|den|ihrer|ihren|jeweiliger|jeweiligen)\s+)?Überschrift(?:en)?)\s+und\s+${WITH_TOC_ENTRY}`, 'gu')
+export function withoutTocEntry(t: string): string {
   return t
     .split('"')
     .map((part, i) => (i % 2 ? part : part.replace(HEADING_AND_TOC_ENTRY_RE, '$1')))

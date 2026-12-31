@@ -45,32 +45,34 @@ describe('stmkColumnPages', () => {
 })
 
 const pair = (current: string, proposed: string, over: Partial<ColumnRow> = {}): ColumnRow => ({ kind: 'pair', law: null, heading: null, para: '§ 4.', current, proposed, changed: true, ...over })
+/** Pages that print no title under a designation. */
+const NONE = new Map<string, readonly string[]>()
 
 describe('withoutOrientation', () => {
   it('drops a division\'s heading both columns print over the §', () => {
-    const [r] = withoutOrientation([pair('2. Abschnitt Landesarchiv § 4. Qualifikation (1) Alt.', '2. Abschnitt Landesarchiv § 4. Qualifikation (1) Neu.')])
+    const [r] = withoutOrientation([pair('2. Abschnitt Landesarchiv § 4. Qualifikation (1) Alt.', '2. Abschnitt Landesarchiv § 4. Qualifikation (1) Neu.')], NONE)
     expect([r!.current, r!.proposed]).toEqual(['§ 4. Qualifikation (1) Alt.', '§ 4. Qualifikation (1) Neu.'])
   })
 
   it('keeps a heading the draft changes, and one over a § it adds', () => {
     const changed = pair('5. Abschnitt Beiträge zu Lehrgängen § 4. (1) Alt.', '5. Abschnitt Beiträge § 4. (1) Neu.')
     const added = pair('', 'XI. Abschnitt Sondervorschriften § 4. Verfahren (1) Neu.')
-    expect(withoutOrientation([changed, added])).toEqual([changed, added])
+    expect(withoutOrientation([changed, added], NONE)).toEqual([changed, added])
   })
 
   it('drops the table of contents, whose entries the draft may change', () => {
-    const [r] = withoutOrientation([pair('Inhaltsverzeichnis § 1 Ziel § 4 Zweck § 4. (1) Alt.', 'Inhaltsverzeichnis § 1 Ziel § 4 Aufgaben § 4. (1) Neu.')])
+    const [r] = withoutOrientation([pair('Inhaltsverzeichnis § 1 Ziel § 4 Zweck § 4. (1) Alt.', 'Inhaltsverzeichnis § 1 Ziel § 4 Aufgaben § 4. (1) Neu.')], NONE)
     expect([r!.current, r!.proposed]).toEqual(['§ 4. (1) Alt.', '§ 4. (1) Neu.'])
   })
 
   it('drops the divisions passed over after an omission, where both columns print them', () => {
     const tail = ' […] 3. Teil Örtliche Raumordnung 2. Abschnitt Örtliches Entwicklungskonzept […]'
-    const [r] = withoutOrientation([pair(`§ 4. Verfahren (1) Alt.${tail}`, `§ 4. Verfahren (1) Neu.${tail}`)])
+    const [r] = withoutOrientation([pair(`§ 4. Verfahren (1) Alt.${tail}`, `§ 4. Verfahren (1) Neu.${tail}`)], NONE)
     expect([r!.current, r!.proposed]).toEqual(['§ 4. Verfahren (1) Alt. […]', '§ 4. Verfahren (1) Neu. […]'])
   })
 
   it('knows them in capitals too', () => {
-    const [r] = withoutOrientation([pair('§ 13. (1) Alt. (2) bis (15) ... III. TEIL Verfahrensbestimmungen', '§ 13. (1) Neu. (2) bis (15) ... III. TEIL Verfahrensbestimmungen')])
+    const [r] = withoutOrientation([pair('§ 13. (1) Alt. (2) bis (15) ... III. TEIL Verfahrensbestimmungen', '§ 13. (1) Neu. (2) bis (15) ... III. TEIL Verfahrensbestimmungen')], NONE)
     expect([r!.current, r!.proposed]).toEqual(['§ 13. (1) Alt. (2) bis (15) ...', '§ 13. (1) Neu. (2) bis (15) ...'])
   })
 
@@ -79,7 +81,7 @@ describe('withoutOrientation', () => {
     const [words, more] = withoutOrientation([
       pair('§ 29. (1) Alt. (2) und (3) ... Fünftes Hauptstück Wirkungskreis der Organe', '§ 29. (1) Neu. (2) und (3) ... Fünftes Hauptstück Wirkungskreis der Organe'),
       pair('§ 80b. (1) Alt. […] III. HAUPTSTÜCK Strafbestimmungen […] […]', '§ 80b. (1) Neu. […] III. HAUPTSTÜCK Strafbestimmungen […]'),
-    ])
+    ], NONE)
     expect([words!.current, words!.proposed]).toEqual(['§ 29. (1) Alt. (2) und (3) ...', '§ 29. (1) Neu. (2) und (3) ...'])
     expect([more!.current, more!.proposed]).toEqual(['§ 80b. (1) Alt. […]', '§ 80b. (1) Neu. […]'])
   })
@@ -87,7 +89,7 @@ describe('withoutOrientation', () => {
   it('keeps them where the columns differ, or an Absatz follows', () => {
     const differ = pair('§ 4. (1) Alt. … 3. Teil Raumordnung', '§ 4. (1) Neu. … 3. Teil Raumplanung')
     const goesOn = pair('§ 4. (1) … 3. Teil der Prüfung ist (2) Alt.', '§ 4. (1) … 3. Teil der Prüfung ist (2) Alt.')
-    expect(withoutOrientation([differ, goesOn])).toEqual([differ, goesOn])
+    expect(withoutOrientation([differ, goesOn], NONE)).toEqual([differ, goesOn])
   })
 })
 

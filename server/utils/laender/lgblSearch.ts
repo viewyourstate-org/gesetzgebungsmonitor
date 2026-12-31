@@ -304,7 +304,7 @@ interface Search { best: Claim | null; setAside: boolean }
  * Two capitals and no run of four small letters: „– EU-Anpassung" is a word
  * of the title and stays.
  */
-const DASHED_ABBREVIATION_RE = /\s[–—-]\s(?:(?:S|Bgld|Stmk|Oö|NÖ)\.\s?)?(?![^\s,;]*\p{Ll}{4})[\p{L}.-]*\p{Lu}[\p{L}.-]*\p{Lu}[\p{L}.-]*(?:\s(?:19|20)\d\d)?(?=[\s,;]|$)/gu
+const DASHED_ABBREVIATION_RE = /\s[–—-]\s(?:(?:S|Bgld|Stmk|Oö|NÖ)\.\s?)?(?![^\s,;]*\p{Ll}{4})(?=(?:[\p{Ll}.-]*\p{Lu}){2})[\p{L}.-]+(?:\s(?:19|20)\d\d)?(?=[\s,;]|$)/gu
 
 /** The best candidate for one draft. */
 function bestFor(draft: LandConsultation, index: readonly IndexedEntry[], ref: string, taken: ReadonlySet<string>): Claim | null {

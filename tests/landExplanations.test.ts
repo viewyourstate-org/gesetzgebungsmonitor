@@ -386,7 +386,8 @@ describe('the draft\'s own Erläuterungen, never the Vorlage\'s (20.11.2026)', (
 })
 
 describe('a hyphen at the line\'s end (31.12.2026)', () => {
-  it('stays before „bzw." as it does before „und"', () => {
+  it('stays before „bzw." and „bis" as it does before „und"', () => {
+    expect(joinWrapped('Die Frist wird zwei-', 'bis dreimal verlängert')).toBe('Die Frist wird zwei- bis dreimal verlängert')
     expect(joinWrapped('Zuwendungen an Senioren-', 'bzw. Pflegeheime')).toBe('Zuwendungen an Senioren- bzw. Pflegeheime')
     expect(joinWrapped('Zuwendungen an Senioren-', 'und Pflegeheime')).toBe('Zuwendungen an Senioren- und Pflegeheime')
     expect(joinWrapped('die Sportfachvertre-', 'tung')).toBe('die Sportfachvertretung')

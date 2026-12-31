@@ -759,7 +759,7 @@ function withDesignations(u: LawUnit): string[] | null {
  * Strafgesetzbuch Z 3, 30.12.2026). Quoted § headings were always in the text
  * for the same reason.
  */
-export function withQuotedLines(units: readonly LawUnit[]): LawUnit[] {
+function withQuotedLines(units: readonly LawUnit[]): LawUnit[] {
   return units.map((u) => {
     const designated = withDesignations(u)
     if (!u.quotedLines && !designated) return u

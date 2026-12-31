@@ -102,8 +102,13 @@ export function lineSegments(chars: readonly MarkedChar[], old: string, neu: str
 
 interface Token { type: LawDiffSegment['type']; text: string }
 
-/** What keeps the hyphen of the line above and its space: „Kinder-" „und Jugendhilfe", „Landes-" „bzw. Bundesstraße" (no `\b` behind the full stop: it never matched there, 31.12.2026). */
-export const HYPHEN_STAYS_RE = /^(?:(?:und|oder|sowie)\b|bzw\.)/
+/**
+ * What keeps the hyphen of the line above and its space: „Kinder-" „und
+ * Jugendhilfe", „Landes-" „bzw. Bundesstraße", „zwei-" „bis dreimal". One
+ * list for the Länder's texts: with one per reader, two lacked „bis". No
+ * `\b` behind the full stop, where it never matches.
+ */
+export const HYPHEN_STAYS_RE = /^(?:(?:und|oder|sowie|bis)\b|bzw\.)/
 
 /**
  * Whether a line runs on in the word above it (`joinLines`). A word broken at
@@ -115,8 +120,8 @@ export const HYPHEN_STAYS_RE = /^(?:(?:und|oder|sowie)\b|bzw\.)/
  * begins the lower line with the full stop alone — „vorzulegen .". Not the
  * „..." of an omission, nor the colon of „1 : 500".
  */
-export const runsOn = (before: string, next: string) => (/\p{L}-$/u.test(before) && !HYPHEN_STAYS_RE.test(next)) || /^(?:[.,;)](?!\.)|:(?!\s*\d))/.test(next)
-const continues = (before: string | undefined, next: string | undefined) => !!before && !!next && runsOn(before, next)
+export const wordRunsOn = (before: string, next: string) => (/\p{L}-$/u.test(before) && !HYPHEN_STAYS_RE.test(next)) || /^(?:[.,;)](?!\.)|:(?!\s*\d))/.test(next)
+const continues = (before: string | undefined, next: string | undefined) => !!before && !!next && wordRunsOn(before, next)
 
 /**
  * A §'s marked lines as one run of words, joined as `joinLines` joins its

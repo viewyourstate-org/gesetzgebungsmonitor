@@ -41,7 +41,7 @@ import { safeExternalUrl } from '#shared/utils/safeExternalUrl'
 import { formatDateDe } from '#shared/utils/format'
 import { diffLawUnits, summarizeDiff } from '../diff/lawDiff'
 import { lawInForce, paragraphByPhrase, paragraphText } from './landKons'
-import { amendedLawsOf, bareLawName, columnParagraphs, cutShort, draftDeletes, joinLines, mergeParagraphs, onlyElided, onlyListed, packageArticles, paraId, renamedTo, renumberingsOf, replacementsOf, tguParagraphKey, searchPhrase, standsInRis, strikesOmitted, tguLines, tguParagraphs, tguUnits, withDocumentMarks, withHeadings, withoutDivision, withRenumberings, type ColumnRow, type TguParagraph, type TguReading } from './landTgu'
+import { amendedLawsOf, bareLawName, columnParagraphs, cutShort, draftDeletes, joinLines, mergeParagraphs, onlyElided, onlyListed, packageArticles, paraId, renamedTo, renumberingsOf, replacementsOf, rowsOfItems, tguParagraphKey, searchPhrase, standsInRis, strikesOmitted, tguLines, tguParagraphs, tguUnits, withDocumentMarks, withHeadings, withoutDivision, withRenumberings, type ColumnRow, type TguParagraph, type TguReading } from './landTgu'
 import { headLines } from './texts/pageHead'
 import { isWienStampLine, withoutStampRuns } from './texts/signatureStamp'
 import { draftSource, isMailTitle, landPdfBytes, pagesOfBytes, type PagesReader } from './texts/read'
@@ -348,16 +348,11 @@ const WIEN_LABEL_RE = /^Art\. [IVX]+ Z \d+[a-z]?(?:(?:,| bis| und) \d+[a-z]?)*:$
  * — while „GZ: … Stand: …" stayed in each § over a page's end.
  */
 export function withoutWienHead<P extends { items: readonly { text: string; x: number; y: number }[] }>(page: P): P {
-  const rows: { y: number; items: P['items'][number][] }[] = []
-  for (const item of page.items.filter((i) => i.text.trim() !== '').sort((a, b) => b.y - a.y)) {
-    const row = rows.at(-1)
-    if (row && row.y - item.y < 2) row.items.push(item)
-    else rows.push({ y: item.y, items: [item] })
-  }
-  const texts = rows.map((row) => row.items.sort((a, b) => a.x - b.x).map((i) => i.text.trim()).join(' '))
+  const rows = rowsOfItems<P['items'][number]>(page.items)
+  const texts = rows.map((row) => row.map((i) => i.text.trim()).join(' '))
   const head = headLines(texts)
   const last = texts.findLastIndex((text) => !isWienStampLine(text) && !headLines([text]))
-  const out = new Set(rows.filter((_, k) => k < head || k > last || WIEN_LABEL_RE.test(texts[k]!)).flatMap((row) => row.items))
+  const out = new Set(rows.filter((_, k) => k < head || k > last || WIEN_LABEL_RE.test(texts[k]!)).flat())
   return out.size ? { ...page, items: page.items.filter((i) => !out.has(i)) } : page
 }
 

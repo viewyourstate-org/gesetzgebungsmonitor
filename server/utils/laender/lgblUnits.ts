@@ -15,7 +15,7 @@ import { segmentUnits, type LawUnit, type TextBlock } from '../lawtext/lawUnits'
 import { parseRisXml } from '../lawtext/risXml'
 import { leadingArticleKey } from '../text/designation'
 import { withAmendedLaws } from './amendedLaw'
-import { AMENDING_RE, romanNumeral } from './draftPdfLaw'
+import { AMENDING_RE, withCapitalI } from './draftPdfLaw'
 import { withoutSignature } from './lgblSignature'
 import { openQuotes, risPlainText } from './lgblXml'
 import { raisedPowers } from './raisedPowers'
@@ -93,7 +93,7 @@ export const articleDesignation = (heading: string): string | null => /^Artikel\
  * Inhaltsverzeichnis, right above its clause (LGBl. Nr. 55/2018).
  */
 const strayArticleHeadings = (xml: string): string => xml
-  .replace(/(<ueberschrift typ="(?:art|g1|g1min|g2)"[^>]*>\s*Artikel(?:\s|\u00a0|<nbsp\s*\/>)+)([IVXl]*l[IVXl]*)(?![\p{L}\d])/gu, (_, above: string, numeral: string) => above + romanNumeral(numeral))
+  .replace(/(<ueberschrift typ="(?:art|g1|g1min|g2)"[^>]*>\s*Artikel(?:\s|\u00a0|<nbsp\s*\/>)+)([IVXl]*l[IVXl]*)(?![\p{L}\d])/gu, (_, above: string, numeral: string) => above + withCapitalI(numeral))
   .replace(/<inhaltsvz typ="ueberschrift"([^>]*)>(\s*Artikel\s(?:(?!<\/inhaltsvz>)[\s\S])*)<\/inhaltsvz>(?=\s*<absatz\b[^>]*>((?:(?!<\/absatz>)[\s\S])*)<\/absatz>)/g,
     (entry: string, attrs: string, inner: string, below: string) => (AMENDING_RE.test(risPlainText(below)) ? `<ueberschrift typ="g1"${attrs}>${inner}</ueberschrift>` : entry))
 

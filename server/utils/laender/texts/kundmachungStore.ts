@@ -33,7 +33,7 @@ import type { KundmachungVerdict } from './kundmachung'
  * (`shingles`, `pickByWording`, `amendmentChain`), how a draft's PDF is read
  * (`draftSource`), or the thresholds.
  */
-export const KUNDMACHUNG_READER_VERSION = 1
+export const KUNDMACHUNG_READER_VERSION = 2
 
 interface KeptVerdict { verdict: KundmachungVerdict }
 

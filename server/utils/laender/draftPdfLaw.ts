@@ -28,6 +28,7 @@
 import type { TextBlock } from '../lawtext/lawUnits'
 import { ANNEX_CLS } from './annexesApart'
 import { RUNS_ON_RE } from './landTgu'
+import { HYPHEN_STAYS_RE } from './landTguMarks'
 import { SIGNING_OFFICE } from './lgblSignature'
 import { headLines } from './texts/pageHead'
 
@@ -106,12 +107,12 @@ const NUMBER_STOP_RE = /^(\d+[a-z]?)(?: \.|\.\.)\s?(?=(?:\p{Lu}\p{Ll}+ )?§)/u
 const CONTENTS_RE = /^Inhaltsverzeich?nis$/i
 
 /** An Artikel's numeral typed with a small L, „Artikel lI" (Oberösterreich LGBl. Nr. 92/2018 and its Vorlage; 30.12.2026). */
-export const romanNumeral = (numeral: string): string => numeral.replaceAll('l', 'I')
+export const withCapitalI = (numeral: string): string => numeral.replaceAll('l', 'I')
 const ARTICLE_WITH_L_RE = /^Artikel [IVXl]*l[IVXl]*(?=\.?$)/
 
 /** A page's lines of law text: without its running head and footer (`headLines` too), a session stamp at its head, and a bare number at its edge (`BARE_NUMBER_RE`). */
 function pageLines(page: string): string[] {
-  const all = page.split('\n').map((l) => l.replace(/\s+/g, ' ').trim().replace(NUMBER_STOP_RE, '$1. ').replace(ARTICLE_WITH_L_RE, (line) => `Artikel ${romanNumeral(line.slice(8))}`))
+  const all = page.split('\n').map((l) => l.replace(/\s+/g, ' ').trim().replace(NUMBER_STOP_RE, '$1. ').replace(ARTICLE_WITH_L_RE, (line) => `Artikel ${withCapitalI(line.slice(8))}`))
     .filter((l) => l && !RUNNING_HEAD_RE.test(l) && (BARE_NUMBER_RE.test(l) || !NOISE_RE.test(l)))
   const stamped = SESSION_STAMP_RE.test(all[0] ?? '') ? all.slice(1) : all
   const lines = stamped.filter((l, k) => !BARE_NUMBER_RE.test(l) || (k > 0 && k < stamped.length - 1))
@@ -421,13 +422,11 @@ const TOC_ENTRY_RE = /^[„"»]?§{1,2}\s*\d+[a-z]*(?:\s+\S|[“"«]?$)/
 /** A new law's § designation alone on its line („§ 2"); its title follows. */
 const BARE_PARAGRAPH_RE = /^§\s*(\d+[a-z]*)\.?$/
 
-/** A suspended compound part („Arbeits- und …") keeps its hyphen and its space. */
-const CONJUNCTION_RE = /^(?:(?:und|oder|sowie|bis)\b|bzw\.)/
-
 /** Two lines of one text as one. */
 export function joinTwoLines(a: string, b: string): string {
   if (!a.endsWith('-') || a.endsWith(' -')) return `${a} ${b}`
-  if (CONJUNCTION_RE.test(b)) return `${a} ${b}`
+  // A suspended compound part („Arbeits- und …") keeps its hyphen and its space.
+  if (HYPHEN_STAYS_RE.test(b)) return `${a} ${b}`
   // „Gleich-" + „behandlung": the line break split one word.
   if (/^\p{Ll}/u.test(b)) return `${a.slice(0, -1)}${b}`
   // „Agrarrecht-" + „Organisationsgesetz": a compound, hyphen and all.
@@ -774,9 +773,11 @@ export function lawBlocksFromPdfPages(pages: readonly string[]): TextBlock[] | n
      can be its title rather than the end of the § before. */
   let lastLine: string | null = null
   let lastLineAt = -1
-  /* The paragraph's lines, each with the paragraph as it stood before the
-     line was joined on — a title can run over several lines (below). */
+  /* The paragraph's last lines, each with the paragraph as it stood before
+     the line was joined on — a title can run over several lines (below).
+     No more than a title can take: each holds the whole paragraph again. */
   let joined: JoinedLine[] = []
+  const joinLine = (line: string, before: string) => { joined = [...joined, { before, line }].slice(-(TITLE_LINES + 1)) }
   /* A NEW law (no amending clause): „§ 2" opens a §, the line after it is
      its title, the paragraph after that carries the symbol — the shape the
      Landesgesetzblatt's XML has once its heading is taken apart
@@ -1025,7 +1026,7 @@ export function lawBlocksFromPdfPages(pages: readonly string[]): TextBlock[] | n
          Nor where a title and „(1)" follow it (27.12.2026): the last item of
          Burgenland's § 4 before it ends in a comma (LGBl. Nr. 50/2021). */
       if (bare && para !== null && lastLineAt === i - 1 && lastLine !== null && RUNS_ON_RE.test(lastLine) && !titleLinesToAbsatz(body, i + 1)) {
-        joined.push({ before: para, line })
+        joinLine(line, para)
         para = joinTwoLines(para, line)
         lastLine = line
         lastLineAt = i
@@ -1131,7 +1132,7 @@ export function lawBlocksFromPdfPages(pages: readonly string[]): TextBlock[] | n
       lastLineAt = i
       continue
     }
-    joined.push({ before: para, line })
+    joinLine(line, para)
     para = joinTwoLines(para, line)
     lastLine = line
     lastLineAt = i

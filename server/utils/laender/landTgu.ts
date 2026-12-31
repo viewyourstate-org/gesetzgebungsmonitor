@@ -28,7 +28,7 @@ import type { LawUnit } from '../lawtext/lawUnits'
 import type { DraftArticle } from '../lawtext/draftArticles'
 import { articleNumberKey, romanOf } from '../text/designation'
 import type { LawDiffSegment, LawDiffUnit } from '../../../shared/types'
-import { lineSegments, runsOn, withOwnMarks } from './landTguMarks'
+import { lineSegments, withOwnMarks, wordRunsOn } from './landTguMarks'
 
 /** One text run of a page, upright, in PDF user space (y upwards). */
 export interface TguItem {
@@ -540,6 +540,17 @@ const SIDE_DIVISION_RE = /^(?:\d+[a-z]?|[IVXL]+)\.\s*(?:Hauptstück|Abschnitt|Te
 /** At least this share of a document's lines starts, and ends, at its text's edges: its lists are set in, and most lines may be theirs (2026-16122). */
 const EDGE_SHARE = 0.03
 
+/** A page's printed rows from the top, each from left to right: text less than two points lower is on the same line. */
+export function rowsOfItems<T extends { text: string; x: number; y: number }>(items: readonly T[]): T[][] {
+  const rows: { y: number; items: T[] }[] = []
+  for (const item of items.filter((i) => i.text.trim() !== '').sort((a, b) => b.y - a.y)) {
+    const row = rows.at(-1)
+    if (row && row.y - item.y < 2) row.items.push(item)
+    else rows.push({ y: item.y, items: [item] })
+  }
+  return rows.map((row) => row.items.sort((a, b) => a.x - b.x))
+}
+
 /** The text's left and right edge: the outermost places enough of its lines start and end at; null without places. */
 export function textEdges(lines: readonly Pick<TguLine, 'x0' | 'x1'>[]): { left: number; right: number } | null {
   const at = (side: 'x0' | 'x1') => {
@@ -738,10 +749,10 @@ export function mergeParagraphs(paragraphs: readonly TguParagraph[]): TguParagra
   return [...byKey.values()]
 }
 
-/** Lines into running text, with a space between two of them unless the lower one runs on in the upper one's last word (`runsOn`). */
+/** Lines into running text, with a space between two of them unless the lower one runs on in the upper one's last word (`wordRunsOn`). */
 export function joinLines(lines: readonly string[]): string {
   let out = ''
-  for (const line of lines) out += !out || runsOn(out, line) ? line : ` ${line}`
+  for (const line of lines) out += !out || wordRunsOn(out, line) ? line : ` ${line}`
   return out.trim()
 }
 
@@ -1302,7 +1313,15 @@ function fromLastDivision(text: string): string {
 /** A heading line that opens with a division's designation: „2. Abschnitt Voraussetzungen … Einsatz des Einkommens". */
 const OPENS_DIVISION_RE = new RegExp(`^${DIVISION_NAME}(?!\\p{L})`, 'iu')
 
-/** What RIS's record prints over the § but the § itself, „Einsatz des Einkommens"; '' where it prints nothing. */
+/** A text's letters and figures alone, whatever spaces, dashes and case it is set in. */
+const letters = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
+
+/**
+ * What RIS's record prints over the § but the § itself, „Einsatz des
+ * Einkommens"; '' where it prints nothing. A division RIS prints there is
+ * part of it (`ownHeadings` takes it off): the document's line is then
+ * RIS's own as it is printed.
+ */
 function risTitle(risText: string): string {
   const text = /<ueberschrift typ="titel"[^>]*>\s*Text\s*<\/ueberschrift>([\s\S]*?)(?:<ueberschrift typ="titel"|$)/.exec(risText)?.[1] ?? ''
   return [...text.matchAll(/<ueberschrift\b[^>]*>([\s\S]*?)<\/ueberschrift>|<absatz\b[^>]*\bhalign="c"[^>]*>\s*<b>([^<]*)<\/b>\s*<\/absatz>/g)]
@@ -1329,7 +1348,6 @@ function risTitle(risText: string): string {
 export function withoutDivision(p: TguParagraph, risText: string): TguParagraph | null {
   const [head, ...rest] = p.old
   if (!head || !OPENS_DIVISION_RE.test(head)) return null
-  const letters = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
   /** The line after the words that spell `start`; null where it begins otherwise. */
   const after = (line: string, start: string): string | null => {
     const words = line.split(/\s+/)
@@ -1372,7 +1390,6 @@ function otherSide(text: string, designation: string): { cited: boolean; text: s
 
 /** „Wiener Tagesbetreuungsgesetz– WTBG" and „Wiener Tagesbetreuungsgesetz - WTBG": one name, set with other spaces and dashes. */
 function sameLetters(a: string, b: string): boolean {
-  const letters = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
   return letters(a) === letters(b)
 }
 

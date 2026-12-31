@@ -29,7 +29,7 @@
  * 1,282 are withheld, half of them for want of RIS's text (29.12.2026).
  */
 import type { AnnexPage } from '../annex/annexPdf'
-import { DIVISION_NAME, isTitleLine, textEdges, TITLE_LINES, type ColumnRow } from './landTgu'
+import { DIVISION_NAME, isTitleLine, rowsOfItems, textEdges, TITLE_LINES, type ColumnRow } from './landTgu'
 
 /** The two columns' items of a page. */
 const columnsOf = (page: AnnexPage): AnnexPage['items'][] => [page.items.filter((i) => i.x < page.width / 2), page.items.filter((i) => i.x >= page.width / 2)]
@@ -59,21 +59,15 @@ export function stmkColumnPages(pages: readonly AnnexPage[]): AnnexPage[] {
 }
 
 /** The titles the document prints under each §'s designation, by the §'s number: a package prints a „§ 5" per law. */
-export type TitlesUnder = ReadonlyMap<string, readonly string[]>
+type TitlesUnder = ReadonlyMap<string, readonly string[]>
 
 /** A designation alone on its line, as `stmkColumnPages` sets it: „§ 64.". */
 const DESIGNATION_RE = /^§\s*(\d+[a-z]*)\.$/
 
 /** A column's lines from the top: their text and where they stand. */
 function linesOf(column: AnnexPage['items']): { raw: string; x0: number; x1: number }[] {
-  const lines: { y: number; items: AnnexPage['items'][number][] }[] = []
-  for (const item of column.filter((i) => i.text.trim() !== '').sort((a, b) => b.y - a.y)) {
-    const line = lines.at(-1)
-    if (line && line.y - item.y < 2) line.items.push(item)
-    else lines.push({ y: item.y, items: [item] })
-  }
-  return lines.map(({ items }) => {
-    const [first, last] = [items.sort((a, b) => a.x - b.x)[0]!, items.at(-1)!]
+  return rowsOfItems(column).map((items) => {
+    const [first, last] = [items[0]!, items.at(-1)!]
     return { raw: items.map((i) => i.text).join('').trim(), x0: first.x, x1: last.x + last.width }
   })
 }
@@ -111,6 +105,16 @@ const unbroken = (text: string) => text.replace(/[\s\u00AD-]+/g, '')
 /** The longest a line of `columnParagraphs` may be and still be read as the § above its designation. */
 const TITLE_LENGTH = 120
 
+/** How many of the words from the first on spell `title`; 0 where they begin otherwise. No further than the title is long: the words are the whole §'s. */
+function wordsSpelling(title: string, words: readonly string[]): number {
+  let read = ''
+  for (let k = 0; k < words.length && read.length < title.length; k++) {
+    read += unbroken(words[k]!)
+    if (read === title) return k + 1
+  }
+  return 0
+}
+
 /** A § with the title it prints below its designation above it, where the Bund's template has it and `columnParagraphs` looks for it. */
 function titleAbove(text: string, titles: TitlesUnder): string {
   const [above, own] = atDesignation(text)
@@ -119,9 +123,8 @@ function titleAbove(text: string, titles: TitlesUnder): string {
   const words = own.slice(m[0].length).split(/\s+/)
   let end = 0
   for (const title of titles.get(m[1]!) ?? []) {
-    const n = words.findIndex((_, k) => unbroken(words.slice(0, k + 1).join('')) === unbroken(title))
     // The longest: „Verfahren" and „Verfahren bei Gefahr" may be the titles of two laws' § 5.
-    if (n >= end) end = n + 1
+    end = Math.max(end, wordsSpelling(unbroken(title), words))
   }
   const over = [above, ...words.slice(0, end)].filter(Boolean).join(' ')
   return end && end < words.length && over.length <= TITLE_LENGTH ? `${over} ${m[0].trim()} ${words.slice(end).join(' ')}` : text
@@ -149,7 +152,7 @@ function withoutDivisionsAfter(old: string, proposed: string): [string, string] 
  * the table of contents. A heading the columns print differently stays: the
  * draft changes or adds the division.
  */
-export function withoutOrientation(rows: readonly ColumnRow[], titles: TitlesUnder = new Map()): ColumnRow[] {
+export function withoutOrientation(rows: readonly ColumnRow[], titles: TitlesUnder): ColumnRow[] {
   return rows.map((row) => {
     if (row.kind !== 'pair' || !row.para) return row
     const r = withoutDivisions(row)
