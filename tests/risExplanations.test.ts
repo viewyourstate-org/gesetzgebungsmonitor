@@ -75,6 +75,14 @@ describe('parseExplanations — the parts', () => {
     expect(sent.map((p) => p.paragraphs)).toEqual([['§ 1'], []])
   })
 
+  it('takes no sentence on an Artikel for the heading of a law', () => {
+    const under = (line: string) => parseExplanations(doc(head('erlz', 'Besonderer Teil') + head('erll', 'Zu Z 5 (§ 9):') + text('Dazu.') + text(line) + text('Und dazu.') + head('erll', 'Zu Z 6 (§ 12):') + text('Folge.'))).special!.passages.map((p) => [p.article, p.paragraphs.join(), p.text.length])
+    expect(under('Zu Artikel 3 ist anzumerken, dass die Frist verlängert wird.')).toEqual([[null, '§ 9', 3], [null, '§ 12', 1]])
+    // Behind the colon stands the law's name, or the reasoning.
+    expect(under('Zu Artikel 3: Änderung des Kraftfahrgesetzes 1967')).toEqual([[null, '§ 9', 1], ['Zu Artikel 3: Änderung des Kraftfahrgesetzes 1967', '', 1], ['Zu Artikel 3: Änderung des Kraftfahrgesetzes 1967', '§ 12', 1]])
+    expect(under('Zu Artikel 3: Die Frist wird verlängert.')).toEqual([[null, '§ 9', 1], ['Zu Artikel 3:', '', 2], ['Zu Artikel 3:', '§ 12', 1]])
+  })
+
   it('matches part headings through numbering and letter-spacing', () => {
     // „E r l ä u t e r u n g e n" and „I. Allgemeiner Teil" both occur in the
     // corpus; RIS collapses the spacing to single spaces before we see it.

@@ -744,16 +744,19 @@ export function headedPart(heading: string): 'general' | 'special' | null {
  * Only an Artikel, or a § the passage it stands in does not name: „Zu § 7:"
  * under „Zu Z 8 (§ 7 und § 8):" is read in its place, at both. A line without
  * a colon counts where nothing follows its address, so „Zu § 8a wird
- * klargestellt, dass …" stays the sentence it is.
+ * klargestellt, dass …" and „Zu Artikel 3 ist anzumerken, dass …" stay the
+ * sentences they are. Behind „Zu Artikel 3:" stands the law's name, or a
+ * sentence of the reasoning.
  */
 function addressInText(text: string, above: readonly string[]): { address: string; rest: string } | null {
   if (!addressHeading(text) || isCitedArticle(text)) return null
   const flat = outsideBrackets(text)
   const at = flat.indexOf(':')
   const address = at === -1 ? text : text.slice(0, at + 1)
-  if (isArticleHeading(address)) return { address: text, rest: '' }
   if (at === -1 && (SENTENCE_END_RE.test(text) || flat.split(/\s+/).some((word) => RUN_ON_VERB_RE.test(word)))) return null
-  return headingAddress(address).paragraphs.some((para) => !above.includes(para)) ? { address, rest: text.slice(address.length).trim() } : null
+  const rest = text.slice(address.length).trim()
+  if (isArticleHeading(address)) return SENTENCE_END_RE.test(rest) ? { address, rest } : { address: text, rest: '' }
+  return headingAddress(address).paragraphs.some((para) => !above.includes(para)) ? { address, rest } : null
 }
 
 function kindOf(heading: string): ExplanationsPartKind {
@@ -868,12 +871,13 @@ export function parseExplanations(xml: string): ExplanationsDocument {
     }
     const inText = part.kind === 'special' || (unlabelled && part.kind !== 'wfa') ? addressInText(text, passage?.paragraphs ?? []) : null
     if (inText && !inTable) {
-      if (part.kind === 'special' && isArticleHeading(inText.address)) {
+      const law = part.kind === 'special' && isArticleHeading(inText.address)
+      if (law) {
         article = inText.address
         passage = null
-        continue
+        if (!inText.rest) continue
       }
-      passage = newPassage(inText.address)
+      passage = newPassage(law ? null : inText.address)
       part.passages.push(passage)
       if (!inText.rest) continue
       passage.text.push(inText.rest)
