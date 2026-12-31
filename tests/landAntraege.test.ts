@@ -300,7 +300,19 @@ describe('the page\'s rail', () => {
       { id: 'parlament', state: 'current', lines: [['10.03.2026', 'Initiativantrag'], ['20.03.2026', 'Ausschussbericht']] },
       { id: 'bgbl', state: 'open', lines: [['ausstehend']] },
     ])
-    expect(rail({ state: 'decided', stateDate: '2026-04-01' }).at(-1)).toEqual({ id: 'bgbl', state: 'open', lines: [['ausstehend']] })
+    expect(rail({ state: 'open' }).at(-1)).toEqual({ id: 'bgbl', state: 'open', lines: [['ausstehend']] })
+  })
+  it('says „nicht gefunden" of a passed motion whose law the monitor did not tie, with the way to check, and nothing where RIS did not answer (31.12.2026)', () => {
+    const law = (over: Partial<LandAntragRead>, joinsUnread?: boolean) => landAntragStations(motion('1', { state: 'decided', stateDate: '2026-04-01', ...over }), null, joinsUnread).at(-1)!
+    expect(law({})).toMatchObject({ id: 'bgbl', state: 'open', facts: ['nicht gefunden'], source: { lead: 'unsere Suche findet nicht jedes –', label: 'im RIS nachsehen' } })
+    expect(law({}).source!.href).toContain('Abfrage=LgblAuth')
+    // Before RIS's authentic Landesgesetzblätter the older collection holds it.
+    expect(law({ stateDate: '2011-04-01' }).source!.href).toContain('Abfrage=Lgbl&')
+    const unread = law({}, true)
+    expect(unread.facts).toEqual(['Gerade nicht abrufbar'])
+    expect(unread.source).toBeUndefined()
+    // Undecided, it is ahead whatever RIS says.
+    expect(law({ state: 'committee' }, true).facts).toEqual(['ausstehend'])
   })
   it('draws no Landesgesetzblatt where the motion cannot or may not get there, and never claims it was missed', () => {
     for (const state of ['rejected', 'withdrawn', 'ended', 'unknown'] as const) {

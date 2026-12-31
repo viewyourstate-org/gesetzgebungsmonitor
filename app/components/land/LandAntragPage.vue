@@ -80,7 +80,7 @@ const shortTitle = computed(() => (antrag.value ? landShortTitle(antrag.value.ti
 const identity = computed(() => (antrag.value ? `${LAND_ANTRAG_DE.one} ${antrag.value.number}` : LAND_ANTRAG_DE.one))
 
 /* The rail: the whole path, as on the Bund's motion (`landAntragStations`). */
-const stations = computed<Station[]>(() => (antrag.value ? landAntragStations(antrag.value, data.value?.join ?? null) : []))
+const stations = computed<Station[]>(() => (antrag.value ? landAntragStations(antrag.value, data.value?.join ?? null, data.value?.joinsUnread) : []))
 
 /* The facts frame: what the register says of the motion, each where it says it. */
 const facts = computed<Fact[]>(() => {

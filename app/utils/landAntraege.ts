@@ -8,8 +8,9 @@
 import type { LandAntrag, LandAntragJoin } from '#shared/types'
 import { draftStationLabel } from '#shared/utils/draftStations'
 import { formatDateDe } from '#shared/utils/format'
+import { GAP_LEAD_DE } from '#shared/utils/gaps'
 import { LAND_ANTRAG_DE, landAntragStateDay, landAntragStateDe } from '#shared/utils/landAntraege'
-import { begutachtungStation } from './spine'
+import { begutachtungStation, risLookup } from './spine'
 import { lined, type RailLine, type Station } from './rail'
 
 // Moved to `shared/utils/draftList/` so the server reads a list as the page
@@ -23,9 +24,24 @@ export { LAND_ANTRAG_JOINS_UNREAD_DE, LAND_ANTRAG_NO_KLUB_DE, landAntraegeWanted
  * dealt with together with another item („miterledigt", which may have
  * become law through that item), and not where the register's state is one
  * the reader does not know: the row would claim what the evidence does not
- * carry (branch review, 20.12.2026).
+ * carry (branch review, 20.12.2026). What the row says is `lawRow`'s.
  */
 const LAW_AHEAD: ReadonlySet<LandAntrag['state']> = new Set(['open', 'committee', 'decided'])
+
+/**
+ * The Landesgesetzblatt ahead of a motion. „ausstehend" until the Landtag
+ * has decided. A motion it passed whose law the monitor did not tie reads
+ * „nicht gefunden" (maintainer, 31.12.2026; „ausstehend" until then): the
+ * law may have stood in RIS for years, and only the tie failed. It is said
+ * of our search, with the way to check beside it, as on a Land's draft
+ * (`searchedRow` in `spine.ts`), and only where the search ran.
+ */
+function lawRow(a: LandAntrag, joinsUnread: boolean): Pick<Station, 'facts' | 'source'> {
+  if (a.state !== 'decided') return { facts: ['ausstehend'] }
+  if (joinsUnread) return { facts: [GAP_LEAD_DE.unavailable] }
+  const day = a.stateDate || a.date || null
+  return { facts: ['nicht gefunden'], source: { lead: 'unsere Suche findet nicht jedes –', ...risLookup({ land: a.land, startedAt: day, deadline: null }) } }
+}
 
 /**
  * A motion page's rail (`LandAntragPage`, 20.12.2026): the whole path, as on
@@ -37,10 +53,11 @@ const LAW_AHEAD: ReadonlySet<LandAntrag['state']> = new Set(['open', 'committee'
  * motion's day, then the register's state on a line of its own with its
  * day, current while the motion can still become law. The Landesgesetzblatt
  * reached with its number (else its day) once promulgated, ahead while the
- * motion can still get there (`LAW_AHEAD`), „ausstehend" as on the Bund's
- * rail, else not drawn.
+ * motion can still get there (`LAW_AHEAD`, `lawRow`), else not drawn.
+ *
+ * @param joinsUnread RIS's index did not answer, so nobody looked for the law (`LandAntragDetail.joinsUnread`).
  */
-export function landAntragStations(a: LandAntrag, join: LandAntragJoin | null): Station[] {
+export function landAntragStations(a: LandAntrag, join: LandAntragJoin | null, joinsUnread = false): Station[] {
   const promulgated = a.state === 'promulgated'
   const { label, detail } = landAntragStateDe(a, join)
   /** The state's own day, where line 2 of the row says it („vom 12.11.2026"), never the motion's („eingebracht am …"). */
@@ -62,6 +79,6 @@ export function landAntragStations(a: LandAntrag, join: LandAntragJoin | null): 
   /* A promulgated motion's `detail` is its citation, or the day where no number is known
      (`landAntragStateDe`); without either it falls back to the motion's own day, which the Landtag's line opens with. */
   if (promulgated) stations.push({ id: 'bgbl', name: draftStationLabel('bgbl', 'land'), state: 'done', day: stateDay, facts: detail && (join?.law ?? a.lgbl) ? [detail] : [], comparison: null })
-  else if (lawAhead) stations.push({ id: 'bgbl', name: draftStationLabel('bgbl', 'land'), state: 'open', facts: ['ausstehend'], comparison: null })
+  else if (lawAhead) stations.push({ id: 'bgbl', name: draftStationLabel('bgbl', 'land'), state: 'open', ...lawRow(a, joinsUnread), comparison: null })
   return stations
 }

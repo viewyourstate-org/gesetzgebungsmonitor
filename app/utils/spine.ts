@@ -1834,7 +1834,7 @@ type Lookup = Omit<NonNullable<Station['source']>, 'lead'>
  * it is the later one. The one that holds `nr` where a Landesgesetzblatt is
  * named beside the link.
  */
-function risLookup(d: Pick<LandConsultation, 'land' | 'startedAt' | 'deadline' | 'placedAt'>, nr?: string): Lookup {
+export function risLookup(d: Pick<LandConsultation, 'land' | 'startedAt' | 'deadline' | 'placedAt'>, nr?: string): Lookup {
   const older = nr ? isOlderLgbl(d.land, nr) : (spanInDays(d.deadline ?? d.startedAt ?? d.placedAt, LGBL_AUTHENTIC_FROM[d.land]) ?? 0) > 183
   return { href: `https://www.ris.bka.gv.at/Ergebnis.wxe?Abfrage=${older ? 'Lgbl' : 'LgblAuth'}&Bundesland=${encodeURIComponent(LAND_NAME[d.land])}`, label: 'im RIS nachsehen' }
 }
