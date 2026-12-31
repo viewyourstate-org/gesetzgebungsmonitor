@@ -12,8 +12,9 @@
  * join `stage.joined`. Open, closed and neither are the list's own: `active`
  * as the answer decided it, `fristUnknown` where the monitor can read no Frist.
  *
- * A LAND THE ANSWERS COULD NOT READ IS NOT COUNTED. One answer that says
- * `unavailable` for it is enough: its rows would be a part read as a whole.
+ * A LAND THE ANSWERS COULD NOT READ IS NOT COUNTED. One answer that did not
+ * bring it whole is enough (`landsNotWhole`: not read, or without its archive
+ * or single pages): its rows would be a part read as a whole.
  * It stands as `{ read: false }`, never as zeros. So do the Gesetzesentwürfe
  * of a Land that the monitor reads for its Verordnungsentwürfe alone
  * (`LAND_LAW_DRAFTS_CLOSED`, Tirol): the Verordnungen are counted.
@@ -31,6 +32,7 @@ import type {
   LandDraftKind,
 } from '../../shared/types'
 import { LAND_CODES, LAND_LAW_DRAFTS_CLOSED } from '../../shared/utils/laender'
+import { landsNotWhole } from '../../shared/utils/landUnreadEntries'
 import { isDraftTgu } from '../../server/utils/laender/landTguService'
 
 /** The fields a count reads of a row: never its title. */
@@ -41,7 +43,7 @@ export type DatenlageRow = Pick<LandConsultation, 'id' | 'land' | 'kind' | 'star
 /** One answer of `/api/laender`, named by the request it answered. */
 export interface DatenlageAnswer {
   query: string
-  response: Pick<LaenderResponse, 'sources' | 'undated'> & { items: readonly DatenlageRow[] }
+  response: Pick<LaenderResponse, 'sources' | 'undated' | 'gp'> & { items: readonly DatenlageRow[] }
 }
 
 /**
@@ -63,18 +65,21 @@ export function dedupeRows(answers: readonly DatenlageAnswer[]): DatenlageRow[] 
 }
 
 /**
- * The Länder some answer could not read, each with the requests that said so.
- * Not a Land whose Gesetzesentwürfe alone are not read: the running list
- * calls it `outOfScope`, since its Verordnungen carry no Frist and none can
- * stand there, and the periods' lists hold them all.
+ * The Länder an answer did not bring whole (`landsNotWhole`). Not a Land whose
+ * Gesetzesentwürfe alone are not read, in the running list, which has no
+ * `gp`: it calls the Land `outOfScope`, since its Verordnungen carry no Frist
+ * and none can stand there. A period's list holds them, so there it counts.
  */
+export function landsMissingIn({ response }: DatenlageAnswer): LandCode[] {
+  const lawsAlone = (s: LaenderResponse['sources'][number]) => !response.gp && s.state === 'outOfScope' && LAND_LAW_DRAFTS_CLOSED.includes(s.land)
+  return landsNotWhole(response.sources.filter((s) => !lawsAlone(s)))
+}
+
+/** The Länder some answer did not bring whole, each with the requests that said so. */
 export function unreadLands(answers: readonly DatenlageAnswer[]): Map<LandCode, string[]> {
   const unread = new Map<LandCode, string[]>()
   for (const answer of answers) {
-    for (const source of answer.response.sources) {
-      if (source.state === 'ok' || (source.state === 'outOfScope' && LAND_LAW_DRAFTS_CLOSED.includes(source.land))) continue
-      unread.set(source.land, [...(unread.get(source.land) ?? []), answer.query])
-    }
+    for (const land of landsMissingIn(answer)) unread.set(land, [...(unread.get(land) ?? []), answer.query])
   }
   return unread
 }

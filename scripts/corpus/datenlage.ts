@@ -47,7 +47,7 @@
  *  - a Textgegenüberstellung is a document `isDraftTgu` takes for one, the
  *    function the Land's page reads it with (`landTguService.ts`).
  *
- * A Land one answer could not read is `{ read: false }` with no counts:
+ * A Land one answer did not bring whole is `{ read: false }` with no counts:
  * never a zero for it. The same for the Gesetzesentwürfe of a Land read for
  * its Verordnungsentwürfe alone (`LAND_LAW_DRAFTS_CLOSED`).
  *
@@ -68,7 +68,7 @@ import { todayIso } from '../../shared/utils/format'
 import { GP_RE } from '../../shared/utils/gp'
 import { LAND_CODES, LAND_LAW_DRAFTS_CLOSED } from '../../shared/utils/laender'
 import { argFlag, argPair } from '../lib/args'
-import { datenlageCount, dedupeRows, formatDatenlageRecord, unreadLands, type DatenlageAnswer } from '../lib/datenlageCount'
+import { datenlageCount, dedupeRows, formatDatenlageRecord, landsMissingIn, unreadLands, type DatenlageAnswer } from '../lib/datenlageCount'
 
 const USAGE = 'Usage: pnpm corpus:datenlage -- --responses <dir> --gps <GP,GP,…> --date <YYYY-MM-DD> [--out <file>] [--todo]'
 
@@ -125,14 +125,14 @@ const unread = unreadLands(answers)
 console.log(`Angefragt: ${requested.length} Antworten (laufende Liste, GP ${gps.join(', ')}), abgerufen am ${date}`)
 for (const a of answers) {
   const per = LAND_CODES.map((l) => `${l} ${a.response.items.filter((r) => r.land === l).length}`).join(', ')
-  const notOk = a.response.sources.filter((s) => s.state !== 'ok').map((s) => s.land)
+  const notWhole = landsMissingIn(a).map((l) => [l, ...(a.response.sources.find((s) => s.land === l)?.unreadEntries ?? []).map((e) => `„${e.title}“`)].join(' '))
   /* A period's answer names the drafts a Land publishes that no period can hold (`undated`): requested, never reached. */
   const undated = Object.entries(a.response.undated ?? {}).map(([l, k]) => `${l} ${k}`)
-  console.log(`  ${a.query}: ${a.response.items.length} Zeilen (${per})${notOk.length ? `; nicht gelesen: ${notOk.join(', ')}` : ''}${undated.length ? `; in keinem Zeitraum: ${undated.join(', ')}` : ''}`)
+  console.log(`  ${a.query}: ${a.response.items.length} Zeilen (${per})${notWhole.length ? `; nicht oder nicht ganz gelesen: ${notWhole.join(', ')}` : ''}${undated.length ? `; in keinem Zeitraum: ${undated.join(', ')}` : ''}`)
 }
 console.log(`Erreicht: ${rows.length} Zeilen nach Entdoppelung (${LAND_CODES.map((l) => `${l} ${unread.has(l) ? 'nicht gelesen' : rows.filter((r) => r.land === l).length}`).join(', ')})`)
-for (const [land, queries] of unread) console.log(`  ${land}: nicht gezählt, nicht gelesen in ${queries.join(', ')}`)
-for (const land of LAND_LAW_DRAFTS_CLOSED) console.log(`  ${land}: nur die Verordnungsentwürfe gezählt, die Gesetzesentwürfe liest der Monitor nicht`)
+for (const [land, queries] of unread) console.log(`  ${land}: nicht gezählt, nicht oder nicht ganz gelesen in ${queries.join(', ')}`)
+for (const land of LAND_LAW_DRAFTS_CLOSED) if (!unread.has(land)) console.log(`  ${land}: nur die Verordnungsentwürfe gezählt, die Gesetzesentwürfe liest der Monitor nicht`)
 
 const record = datenlageCount(answers, { date, gps })
 

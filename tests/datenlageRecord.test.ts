@@ -12,7 +12,7 @@
  * may not have gone on.
  */
 import { describe, expect, it } from 'vitest'
-import type { DatenlageKindCount, DatenlageLandCount, DatenlageRecord, LandCode, LandStage } from '../shared/types'
+import type { DatenlageKindCount, DatenlageLandCount, DatenlageRecord, LandCode, LandSourceState, LandStage } from '../shared/types'
 import { countLands, datenlageCount, dedupeRows, formatDatenlageRecord, fristStateOf, groupCount, hasDraftTgu, sortedKeys, type DatenlageAnswer, type DatenlageRow } from '../scripts/lib/datenlageCount'
 import record from '../shared/data/datenlage.json'
 import { DATENLAGE_SOURCES } from '../shared/utils/datenlage'
@@ -29,9 +29,10 @@ function row(over: Partial<DatenlageRow> & Pick<DatenlageRow, 'id' | 'land'>): D
   return { kind: 'gesetz', startedAt: null, deadline: null, active: false, documents: [], ...over }
 }
 const found = (over: Partial<LandStage> = {}): LandStage => ({ station: 'bgbl', label: 'kundgemacht', detail: null, date: null, ...over })
-const answer = (query: string, items: DatenlageRow[], unavailable: LandCode[] = [], outOfScope: LandCode[] = []): DatenlageAnswer => ({
+/** An answer whose Länder all read, but those named; `gp` where it is a period's and not the running list's. */
+const answer = (query: string, items: DatenlageRow[], states: Partial<Record<LandCode, Partial<LandSourceState>>> = {}, gp?: string): DatenlageAnswer => ({
   query,
-  response: { items, sources: LAND_CODES.map((land) => ({ land, state: unavailable.includes(land) ? 'unavailable' : outOfScope.includes(land) ? 'outOfScope' : 'ok', listUrl: '' })) },
+  response: { items, sources: LAND_CODES.map((land) => ({ land, state: 'ok', listUrl: '', ...states[land] })), ...(gp ? { gp } : {}) },
 })
 
 describe('the count of the lists', () => {
@@ -48,7 +49,7 @@ describe('the count of the lists', () => {
   })
 
   it('counts no Land an answer could not read: no zero, no counts', () => {
-    const rec = datenlageCount([answer('a', [row({ id: 's', land: 'stmk' })]), answer('b', [], ['stmk'])], { date: '2026-12-03', gps: ['XXVIII'] })
+    const rec = datenlageCount([answer('a', [row({ id: 's', land: 'stmk' })]), answer('b', [], { stmk: { state: 'unavailable' } })], { date: '2026-12-03', gps: ['XXVIII'] })
     expect(rec.lands.stmk).toEqual({ read: false })
     expect(rec.lands.bgld).toMatchObject({ read: true, rows: 0 })
     expect(rec.answers).toEqual([{ query: 'a', rows: 1 }, { query: 'b', rows: 0 }])
@@ -58,10 +59,20 @@ describe('the count of the lists', () => {
    * could run and they are not read; Kärnten is so in every list. */
   it('counts a Land read for its Verordnungsentwürfe alone, and says that its Gesetzesentwürfe are not read', () => {
     const verordnung = row({ id: 't-v1', land: 't', kind: 'verordnung', fristUnknown: 'notPublished' })
-    const rec = datenlageCount([answer('running', [], [], ['t', 'ktn']), answer('gp', [verordnung], [], ['ktn'])], { date: '2026-12-31', gps: ['XXVIII'] })
-    expect(rec.lands.t).toMatchObject({ read: true, rows: 1, gesetz: { read: false }, verordnung: { read: true, rows: 1 } })
-    expect(rec.lands.ktn).toEqual({ read: false })
-    expect(datenlageCount([answer('gp', [verordnung], ['t'])], { date: '2026-12-31', gps: ['XXVIII'] }).lands.t).toEqual({ read: false })
+    const closed = { state: 'outOfScope' } as const
+    const count = (...answers: DatenlageAnswer[]) => datenlageCount(answers, { date: '2026-12-31', gps: ['XXVIII'] }).lands
+    const lands = count(answer('running', [], { t: closed, ktn: closed }), answer('gp', [verordnung], { ktn: closed }, 'XXVIII'))
+    expect(lands.t).toMatchObject({ read: true, rows: 1, gesetz: { read: false }, verordnung: { read: true, rows: 1 } })
+    expect(lands.ktn).toEqual({ read: false })
+    // A period's list holds the Verordnungsentwürfe: one that leaves Tirol out, for whatever reason, leaves them out.
+    expect(count(answer('running', [], { t: closed }), answer('gp', [], { t: closed }, 'XXVIII')).t).toEqual({ read: false })
+    expect(count(answer('gp', [verordnung], { t: { state: 'unavailable' } }, 'XXVIII')).t).toEqual({ read: false })
+  })
+
+  it('counts no Land that came without its archive', () => {
+    const archive = { title: 'Archiv der Verordnungsentwürfe', url: '', state: 'unavailable', archiveOf: 'verordnung' } as const
+    const gp = answer('gp', [row({ id: 'o', land: 'ooe' })], { ooe: { unreadEntries: [archive] } }, 'XXVIII')
+    expect(datenlageCount([gp], { date: '2026-12-31', gps: ['XXVIII'] }).lands.ooe).toEqual({ read: false })
   })
 
   it('splits open, closed and neither as the list does', () => {
@@ -192,7 +203,7 @@ describe('the record of 31.12.2026', () => {
     expect(openSum('sbg', (g) => g.rows)).toBe(3)
     expect(openSum('sbg', (g) => g.frist.deadline)).toBe(3)
 
-    // The Kundmachung. Burgenland's archive names it for most (read since 26.12.2026), the search finds the rest.
+    // The Kundmachung. Burgenland's archive names it for most (read since 26.12.2026), the search finds 37 of the other 48.
     expect([closedSum('bgld', (g) => g.rows), closedSum('bgld', (g) => g.kundmachung.found)]).toEqual([585, 574])
     expect([closedSum('bgld', (g) => g.kundmachung.byLand), closedSum('bgld', (g) => g.kundmachung.bySearch), closedSum('bgld', (g) => g.kundmachung.notUnique)]).toEqual([537, 37, 4])
     expect([closedSum('sbg', (g) => g.kundmachung.found), closedSum('sbg', (g) => g.kundmachung.bySearch), closedSum('sbg', (g) => g.kundmachung.notUnique)]).toEqual([716, 716, 277])
