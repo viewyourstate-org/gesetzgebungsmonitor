@@ -657,6 +657,7 @@ function withheldReason(cause: AnnexWithheldCause | null, unit: UnitKind): strin
                 :label="BADGE_LABEL[annexBadge(b.row)]"
                 :change="b.row.change"
                 :segments="b.row.segments"
+                :heading-segments="null"
                 :from="b.from"
                 :to="b.to"
                 :split="b.split"

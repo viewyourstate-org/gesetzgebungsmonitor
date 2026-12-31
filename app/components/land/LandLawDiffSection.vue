@@ -585,6 +585,7 @@ const hasUnits = computed(() => units.value.length > 0)
                 :label="BADGE_LABEL[lawUnitBadge(b.unit)]"
                 :change="b.unit.change"
                 :segments="b.unit.segments"
+                :heading-segments="b.unit.headingSegments ?? null"
                 :from="b.from"
                 :to="b.to"
                 :split="b.split"

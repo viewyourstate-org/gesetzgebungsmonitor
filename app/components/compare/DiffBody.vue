@@ -30,8 +30,13 @@ const props = defineProps<{
   change: LawUnitChange
   /** The word diff; null where it stopped at its ceiling (`NO_WORD_DIFF_DE`) or another text stands at the place. */
   segments: LawDiffSegment[] | null
-  /** The § heading's own word diff, where the two texts print two (`LawDiffUnit.headingSegments`). */
-  headingSegments?: LawDiffSegment[]
+  /**
+   * The § heading's own word diff, where the two texts print two
+   * (`LawDiffUnit.headingSegments`), else null. Asked of every section that
+   * shows a change: the Länder's left it out while it was optional, and a §
+   * whose heading alone had changed read „geändert" over a text without a mark.
+   */
+  headingSegments: LawDiffSegment[] | null
   /** The two columns (`splitSegments`). */
   from: LawDiffSegment[]
   to: LawDiffSegment[]

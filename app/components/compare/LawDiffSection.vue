@@ -712,7 +712,7 @@ const objectionNote = computed(() => (props.changedAfterObjection ? OBJECTION_ST
                     :label="BADGE_LABEL[lawUnitBadge(b.unit)]"
                     :change="b.unit.change"
                     :segments="b.unit.segments"
-                    :heading-segments="b.unit.headingSegments"
+                    :heading-segments="b.unit.headingSegments ?? null"
                     :from="b.from"
                     :to="b.to"
                     :split="b.split"
