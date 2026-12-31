@@ -965,6 +965,8 @@ export interface LandExplanationsResponse {
   general: { heading: string | null; text: string[] }[]
   /** One per „Zu …" heading; `paras` from its brackets, or from the draft's own instructions where it names only Ziffern. */
   particular: { law: string | null; paras: string[]; heading: string; text: string[] }[]
+  /** The draft's own PDF did not arrive: an entry that names only its Ziffern stands here without the §§ it would have. */
+  draftUnread?: true
 }
 
 /**

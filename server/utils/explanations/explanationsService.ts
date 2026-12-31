@@ -98,6 +98,8 @@ function view(
   labelled: boolean,
   doc: ExplanationsDocument,
   paragraphs: ExplanationsResponse['paragraphs'],
+  /** `unplacedPassages`, or null where the draft's Artikel are unknown. */
+  unplaced: number | null,
   annex: boolean,
   enactedLaws: string[],
 ): ExplanationsResponse {
@@ -116,7 +118,7 @@ function view(
     dropped: part.dropped,
     hasSpecial,
     paragraphs,
-    unplaced: hasSpecial ? unplacedPassages(doc, paragraphs) : 0,
+    unplaced: hasSpecial ? unplaced : 0,
     // The second condition — the join bound passages at all — already sits
     // inside `annex`: without it the question is never asked (see `read`).
     paragraphsAtAnnex: annex,
@@ -183,9 +185,10 @@ async function read(
     return whole(empty(gapDe('unreadable', 'Die Erläuterungen liegen als Scan vor; im RIS-Dokument stehen Bilder statt Text.'), documentLink(formats)))
   }
   const articles = parsed.special ? await articlesOf(draftText) : []
-  // Without the Artikel, no passage at a Paragraph — and the page then says
-  // how many it does not show, which is true (`unplaced`).
+  // Without the Artikel, no passage at a Paragraph — and no count of those
+  // that have none either: nobody tried (`unplaced`).
   const paragraphs = articles ? explanationsByParagraph(parsed, articles) : []
+  const unplaced = articles ? unplacedPassages(parsed, paragraphs) : null
   const enactedLaws = (articles ?? []).flatMap((a) => (!a.amends && a.key ? [a.key] : []))
   if (!parsed.general) {
     // The refusal is about the general part alone. The Begründung of each §
@@ -202,7 +205,7 @@ async function read(
       value: {
         ...empty(gapDe('unreadable', `Die Erläuterungen dieses Entwurfs heben keinen Allgemeinen Teil hervor. ${rest}`), documentLink(formats)),
         paragraphs,
-        unplaced: unplacedPassages(parsed, paragraphs),
+        unplaced,
         paragraphsAtAnnex: atAnnex,
         enactedLaws,
       },
@@ -210,7 +213,7 @@ async function read(
     }
   }
   return {
-    value: view(parsed.general, formats, !parsed.generalInferred, parsed, paragraphs, paragraphs.length > 0 && (await annexOf()), enactedLaws),
+    value: view(parsed.general, formats, !parsed.generalInferred, parsed, paragraphs, unplaced, paragraphs.length > 0 && (await annexOf()), enactedLaws),
     complete: articles !== null,
   }
 }

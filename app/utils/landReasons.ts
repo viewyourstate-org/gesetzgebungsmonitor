@@ -7,30 +7,27 @@
  * (`scripts/corpus/landBegruendung.ts`) run it as it is.
  */
 import type { LandExplanationsResponse, LandLawDiffResponse, LawDiffUnit } from '#shared/types'
-import { bareLawName } from '#shared/utils/landLawName'
+import { looseLawName, withoutYear } from '#shared/utils/landLawName'
 import { withheldGroups } from './landWithheld'
 
 export type LandReason = LandExplanationsResponse['particular'][number]
 type Comparison = Pick<LandLawDiffResponse, 'units' | 'withheld' | 'enacted' | 'renamed'>
 
-/**
- * One key for the name a draft gives a law and the one RIS titles it with.
- * The drafts' instructions decline the name — „Das Steiermärkische
- * Feuerwehrgesetz", „Das Oö. Land- und forstwirtschaftliche Schulgesetz",
- * „Das Allgemeine-Energiewende-Gesetz" — and RIS leaves the Land out of some:
- * „Bezirkshauptmannschaftengesetz". Read letter by letter until 31.12.2026,
- * one Steiermark draft lost 440 of its Begründungen to the declension.
- */
-const lawKey = (law: string) => bareLawName(law.replace(/–/g, '-'))
-  .replace(/^(?:oö\.|salzburger|wiener|steiermärkische|stmk\.|vorarlberger|burgenländische|kärntner|tiroler)\s+/, '')
-  .replace(/\bu\.\s/g, 'und ')
-  .replace(/(\p{L}(?:isch|lich|mein)e)[nrs](?=[\s-])/gu, '$1')
+/** An entry with a text of its own; a heading over other entries („Zu Artikel II") has none, and explains nothing. */
+const explains = (e: LandReason) => e.text.length > 0
+
+/** How many entries name a §, and how many none (`reasonsNotShownDe`). */
+export function landReasonCounts(particular: readonly LandReason[]): { placed: number; unplaced: number } {
+  const entries = particular.filter(explains)
+  const placed = entries.filter((e) => e.paras.length > 0).length
+  return { placed, unplaced: entries.length - placed }
+}
 
 /** The one law of the comparison a passage's law is, or null; the year RIS adds behind a name decides nothing where only one fits. */
 function comparedLaw(named: string, laws: readonly { law: string; keys: readonly string[] }[]): string | null {
-  const key = lawKey(named)
+  const key = looseLawName(named)
   const same = laws.filter((l) => l.keys.includes(key))
-  const fit = same.length ? same : laws.filter((l) => l.keys.some((k) => k.replace(/\s\d{4}$/, '') === key))
+  const fit = same.length ? same : laws.filter((l) => l.keys.some((k) => withoutYear(k) === key))
   return fit.length === 1 ? fit[0]!.law : null
 }
 
@@ -59,21 +56,21 @@ export interface LandReasonPlaces {
  * end of its law's group now, as the Bund's does (`AnnexLawEnd`).
  *
  * An entry that names no § has no place here; the page counts them
- * (`reasonsNotShownDe`).
+ * (`landReasonCounts`, `reasonsNotShownDe`).
  */
 export function landReasonPlaces(particular: readonly LandReason[], d: Comparison): LandReasonPlaces {
   const shown = d.units.map((u) => u.article)
   const groups = new Set([...shown.map((law) => law ?? ''), ...withheldGroups(d.withheld, shown).keys(), ...(d.enacted ?? [])])
   const printed = new Map((d.renamed ?? []).map((r) => [r.law, r.printed]))
   const laws = [...groups].filter(Boolean)
-    .map((law) => ({ law, keys: [law, printed.get(law) ?? law].map(lawKey) }))
+    .map((law) => ({ law, keys: [law, printed.get(law) ?? law].map(looseLawName) }))
 
   const at = new Map<LawDiffUnit, LandReason[]>()
   const ends = new Map<string, LandReason[]>()
   const outside = new Map<string | null, LandReason[]>()
   const push = <K>(map: Map<K, LandReason[]>, key: K, e: LandReason) => void map.set(key, [...(map.get(key) ?? []), e])
   for (const e of particular) {
-    if (!e.paras.length) continue
+    if (!e.paras.length || !explains(e)) continue
     // A comparison that names no law is the draft's one text, whatever the passage calls it.
     const law = e.law && laws.length ? comparedLaw(e.law, laws) : laws.length === 1 ? laws[0]!.law : null
     if (law === null && laws.length) {

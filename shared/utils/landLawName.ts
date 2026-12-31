@@ -48,3 +48,24 @@ export function bareLawName(name: string): string {
   n = n.replace(/^(\p{Lu}\p{L}*ische)[nrs]\s+/u, '$1 ')
   return n.toLowerCase()
 }
+
+/** A key without the year behind it: „tiroler jagdgesetz 2004". */
+export const withoutYear = (key: string): string => key.replace(/\s+\d{4}$/, '')
+
+/**
+ * `bareLawName`, looser: the name a draft gives a law and the one RIS titles
+ * it with, held against each other where both are at hand. A Land's drafts
+ * decline every adjective — „Das Oö. Land- und forstwirtschaftliche
+ * Schulgesetz", „Das Allgemeine-Energiewende-Gesetz" —, and RIS leaves the
+ * Land out of some: „Bezirkshauptmannschaftengesetz". Read by `bareLawName`
+ * until 31.12.2026, one Steiermark draft lost 440 of its Begründungen.
+ *
+ * Not for the question which law of RIS a draft amends: that asks among all
+ * of a Land's laws, where the looser key can name two.
+ */
+export function looseLawName(name: string): string {
+  return bareLawName(name.replace(/–/g, '-'))
+    .replace(/^(?:oö\.|salzburger|wiener|steiermärkische|stmk\.|vorarlberger|burgenländische|kärntner|tiroler)\s+/, '')
+    .replace(/\bu\.\s/g, 'und ')
+    .replace(/(\p{L}(?:isch|lich|mein)e)[nrs](?=[\s-])/gu, '$1')
+}

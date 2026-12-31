@@ -42,6 +42,7 @@ import {
   annexWithheldLead,
   annexWithheldText,
 } from '~/utils/annexNotes'
+import { REASONS_GONE_WITH_COMPARISON_DE } from '~/utils/reasonsNotShown'
 
 /**
  * The draft's address, in the two shapes the corpus has — the same parameter
@@ -491,6 +492,7 @@ function withheldReason(cause: AnnexWithheldCause | null, unit: UnitKind): strin
       <p v-if="(consolidated?.touched ?? 0) > 0" class="mt-2 text-xs text-ink-muted">
         Ganze Paragraphen in der vorgeschlagenen Fassung zeigt der Monitor deshalb auch nicht: Ohne Gegenüberstellung bestätigt niemand sein Ergebnis.
       </p>
+      <p v-if="explanations?.paragraphs.length" class="mt-2 text-xs text-ink-muted">{{ REASONS_GONE_WITH_COMPARISON_DE }}</p>
     </template>
 
     <template v-else>

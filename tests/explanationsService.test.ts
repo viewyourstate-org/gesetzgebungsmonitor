@@ -112,6 +112,8 @@ describe('a Ministerialentwurf whose own text does not arrive', () => {
     // and no pointer down to them either.
     expect(out.paragraphs).toEqual([])
     expect(out.paragraphsAtAnnex).toBe(false)
+    // Nor two „without a §": nobody tried (`reasonsNotShownDe`).
+    expect(out.unplaced).toBeNull()
   })
 
   it('does not store that answer, so the next request places the passages', async () => {

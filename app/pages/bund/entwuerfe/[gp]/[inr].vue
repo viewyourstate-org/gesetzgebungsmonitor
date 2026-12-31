@@ -128,7 +128,7 @@ const hasVorlage = computed(() => Boolean(data.value?.enactment))
  * cold cache (13 s for a Sammelgesetz naming forty). Client-side, so the
  * page renders at its usual speed and the head of the timeline fills in —
  * exactly as the comparisons do. */
-const { data: amendedLaws } = await useFetch<AmendedLawsResponse>(
+const { data: amendedLaws, status: amendedLawsStatus } = await useFetch<AmendedLawsResponse>(
   () => `${url.value}/geltendesrecht`,
   { lazy: true, server: false },
 )
@@ -734,7 +734,7 @@ const ministryLinks = computed(() => {
         </PageSubsection>
 
         <PageSubsection id="erlaeuterungen" heading="Was das Ministerium begründet">
-          <ExplanationsSection :gp="data.gp" :inr="data.inr" :at-new-law="amendedLaws ? amendedLaws.createsNewLaw : null" />
+          <ExplanationsSection :gp="data.gp" :inr="data.inr" :at-new-law="amendedLaws ? amendedLaws.createsNewLaw : amendedLawsStatus === 'error' ? false : null" />
         </PageSubsection>
 
         <!-- Both document lists in ONE fold, the house fold with the

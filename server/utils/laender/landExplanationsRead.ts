@@ -221,5 +221,5 @@ export async function readLandExplanations(
   const ofText = draftRead && !(candidates.length === 1 && notADraft(draftRead)) ? draftRead : null
 
   const particular = explainedParagraphs(parse, ofText?.units ?? null, detail.draft.title, ofText?.text ?? null)
-  return done({ available: true, unavailableReason: null, document, publisher, labelled: parse.labelled, general: parse.general, particular }, draftFailed)
+  return done({ available: true, unavailableReason: null, document, publisher, labelled: parse.labelled, general: parse.general, particular, ...(draftFailed ? { draftUnread: true as const } : {}) }, draftFailed)
 }

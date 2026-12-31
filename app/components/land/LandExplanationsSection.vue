@@ -15,6 +15,7 @@
 import type { LandCode, LandExplanationsResponse } from '#shared/types'
 import { landExplanationsKey } from '#shared/utils/laender'
 import { foldByBudget } from '~/utils/foldByBudget'
+import { landReasonCounts } from '~/utils/landReasons'
 import { reasonsNotShownDe } from '~/utils/reasonsNotShown'
 
 const props = defineProps<{
@@ -40,11 +41,12 @@ const items = computed<Item[]>(() =>
     ...p.text.map((t) => ({ kind: 'text' as const, text: t })),
   ]))
 
-/* What of the particular part the page shows nowhere, in the words of the ministry's section. An entry that names a § always has a place there (`landReasonPlaces`). */
+/* What of the particular part the page shows nowhere, in the words of the ministry's section. An entry that names a § always has a place at a comparison
+   that is shown (`landReasonPlaces`); of one that is not, the comparison says it itself (`REASONS_GONE_WITH_COMPARISON_DE`). */
 const notShown = computed(() => {
-  const particular = data.value?.available ? data.value.particular : []
-  const placed = particular.filter((e) => e.paras.length > 0).length
-  return reasonsNotShownDe({ placed, unplaced: particular.length - placed, shown: props.hasComparison })
+  if (!data.value?.available) return null
+  const { placed, unplaced } = landReasonCounts(data.value.particular)
+  return reasonsNotShownDe({ placed, unplaced: unplaced && data.value.draftUnread ? null : unplaced, shown: props.hasComparison })
 })
 
 /* The same budget as the ministry's: the first paragraphs shown, the rest one click away. */

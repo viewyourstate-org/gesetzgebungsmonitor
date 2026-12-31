@@ -17,7 +17,8 @@ import { IN_FORCE_MARK, moveTargets, reachesGroups, renumberedNote, withheldGrou
 import { annexDroppedPagesNote, standingTextNote } from '~/utils/annexNotes'
 import { landLawPartsUncomparedNote } from '~/utils/landLaw'
 import { landReasoningGapNote, REASONING_NOT_COMPARED_DE, reasoningGapNote } from '~/utils/reasoningNotes'
-import { landReasonPlaces, type LandReason } from '~/utils/landReasons'
+import { landReasonCounts, landReasonPlaces, type LandReason } from '~/utils/landReasons'
+import { REASONS_GONE_WITH_COMPARISON_DE } from '~/utils/reasonsNotShown'
 import { unitList } from '~/utils/lesefassung'
 import { landAddedTextDe, landDroppedTextDe, landReplacedArticleDe, type LandFurtherLaw } from '~/utils/landDraftFacts'
 import { citeLineDe, dividedText, landTextCiteDe, lawUnitCiteDe } from '#shared/utils/citations'
@@ -117,7 +118,13 @@ const explanations: Ref<LandExplanationsResponse | null | undefined> = props.fro
 /* Where each passage stands: at its §, at the end of its law, or under a law the comparison has no group for (`landReasonPlaces`).
    Over the whole comparison: a search that hides a § moves no passage. */
 const reasonPlaces = computed(() => (props.from === 'geltend' && data.value?.available ? landReasonPlaces(explanations.value?.particular ?? [], data.value) : null))
-const explained = (entries: readonly LandReason[]) => unitList([...new Set(entries.flatMap((e) => e.paras))])
+/* The passages at no §'s own line, each lot with the §§ it is named by; computed once, not on each keystroke of the search. */
+interface ReasonsAside { paragraphs: string; entries: readonly LandReason[] }
+const aside = (entries: readonly LandReason[]): ReasonsAside => ({ paragraphs: unitList([...new Set(entries.flatMap((e) => e.paras))]), entries })
+const reasonsAtEnd = computed(() => new Map([...(reasonPlaces.value?.ends ?? [])].map(([group, entries]) => [group, aside(entries)] as const)))
+const reasonsOutside = computed(() => (reasonPlaces.value?.outside ?? []).map((o) => ({ title: o.law ? landLawGroupTitle(o.law) : UNFILED, ...aside(o.entries) })))
+/* Of a comparison that is not shown they go with it, and it says so. */
+const reasonsGone = computed(() => props.from === 'geltend' && data.value?.available === false && landReasonCounts(explanations.value?.particular ?? []).placed > 0)
 
 /* The Land's reasoning, draft against Vorlage, at each change after the
    Begutachtung — the Ministerialentwurf's Begründungsvergleich, by the same
@@ -414,7 +421,7 @@ const groups = computed(() => {
     const differing = g.units.filter((u) => differingMarks.value.has(diffUnitKey(u)))
     const marked = g.units.flatMap((u) => (differing.includes(u) ? [] : uncheckedMarks.value.get(diffUnitKey(u)) ?? []))
     // A group of §§ only withheld, under no law: the reader could not tell which law of the package they are (Kärnten, 25.10.2026).
-    return { ...g, unconfirmed: differing.length, unchecked: marked.length, uncheckedNote: landUncheckedNote(marked), title: groupTitle(g.article) || (g.units.length ? '' : UNFILED), replacedBy: replacedBy.value.get(g.article) ?? null, blocks, hidden, withheld: withheldByGroup.value.get(g.article) ?? [], unread: unreadByGroup.value.get(g.article) ?? [], reaches: reachesByGroup.value.get(g.article) ?? [] }
+    return { ...g, unconfirmed: differing.length, unchecked: marked.length, uncheckedNote: landUncheckedNote(marked), title: groupTitle(g.article) || (g.units.length ? '' : UNFILED), replacedBy: replacedBy.value.get(g.article) ?? null, blocks, hidden, withheld: withheldByGroup.value.get(g.article) ?? [], unread: unreadByGroup.value.get(g.article) ?? [], reaches: reachesByGroup.value.get(g.article) ?? [], reasonsAtEnd: reasonsAtEnd.value.get(g.article) ?? null }
   })
 })
 
@@ -452,6 +459,7 @@ const hasUnits = computed(() => units.value.length > 0)
         </DiffGroup>
         <LandRepealedLaws :laws="repealedLaws" />
       </ListBox>
+      <p v-if="reasonsGone" class="mt-2 text-xs text-ink-muted">{{ REASONS_GONE_WITH_COMPARISON_DE }}</p>
     </template>
     <template v-else>
       <!-- Two Begutachtungen, one law: said before the list, or the other
@@ -639,10 +647,10 @@ const hasUnits = computed(() => units.value.length > 0)
           <!-- The Land's passages on §§ of this law without a row above, once
                the group is shown whole: in the shape the Bund's annex gives a
                passage without a § block (`AnnexLawEnd`). -->
-          <section v-if="!g.hidden && reasonPlaces?.ends.has(g.article)" class="border-b border-hairline px-4 py-3 last:border-b-0">
+          <section v-if="!g.hidden && g.reasonsAtEnd" class="border-b border-hairline px-4 py-3 last:border-b-0">
             <Disclosure size="xs" tone="ink">
-              <template #summary>Begründung des Landes zu {{ explained(reasonPlaces.ends.get(g.article)!) }}</template>
-              <ExplanationPassages :passages="reasonPlaces.ends.get(g.article)!" />
+              <template #summary>Begründung des Landes zu {{ g.reasonsAtEnd.paragraphs }}</template>
+              <ExplanationPassages :passages="g.reasonsAtEnd.entries" />
             </Disclosure>
           </section>
         </DiffGroup>
@@ -650,10 +658,10 @@ const hasUnits = computed(() => units.value.length > 0)
         <!-- Passages on §§ of a law without a group above, or of a package's
              law the reader could not tell: at no law's § of that number, and
              not lost either — at the list's end. -->
-        <section v-for="o in reasonPlaces?.outside ?? []" :key="o.law ?? ''" class="border-b border-hairline px-4 py-3 last-of-type:border-b-0">
-          <p class="text-sm font-semibold text-ink">{{ o.law ? landLawGroupTitle(o.law) : UNFILED }}</p>
+        <section v-for="o in reasonsOutside" :key="o.title" class="border-b border-hairline px-4 py-3 last-of-type:border-b-0">
+          <p class="text-sm font-semibold text-ink">{{ o.title }}</p>
           <Disclosure size="xs" tone="ink" class="mt-1">
-            <template #summary>Begründung des Landes zu {{ explained(o.entries) }}</template>
+            <template #summary>Begründung des Landes zu {{ o.paragraphs }}</template>
             <ExplanationPassages :passages="o.entries" />
           </Disclosure>
         </section>

@@ -28,7 +28,7 @@ import type { LawUnit } from '../lawtext/lawUnits'
 import type { DraftArticle } from '../lawtext/draftArticles'
 import { articleNumberKey, romanOf } from '../text/designation'
 import type { DecidingDifference, LawDiffSegment, LawDiffUnit } from '../../../shared/types'
-import { bareLawName, lawName, withoutAbbreviation } from '../../../shared/utils/landLawName'
+import { bareLawName, lawName, withoutAbbreviation, withoutYear } from '../../../shared/utils/landLawName'
 import { decidingDifferences } from '../annex/decidingWords'
 import { lineSegments, withOwnMarks, wordRunsOn } from './landTguMarks'
 
@@ -1587,7 +1587,7 @@ export function replacementsOf(title: string, draftText: string): { old: string;
   const t = draftText.replace(/\s+/g, ' ').replace(/(\p{Ll})- (?!(?:und|oder|bzw|sowie)\b)(?=\p{Ll})/gu, '$1')
   const enacted = enactedLawsOf(title)
   const abbreviation = (name: string) => /\s[–-]\s*([\p{Lu}][\p{L}.\d-]*?)(?:\s+\d{4})?\s*$/u.exec(name)?.[1]?.toLowerCase() ?? null
-  const yearless = (name: string) => bareLawName(name).replace(/\s+\d{4}$/, '')
+  const yearless = (name: string) => withoutYear(bareLawName(name))
   const sameName = (a: string, b: string) => yearless(a) === yearless(b) || (abbreviation(a) !== null && abbreviation(a) === abbreviation(b))
   const out: { old: string; by: string }[] = []
   // „… tritt das X, LGBl …, außer Kraft", „Das X, LGBl …, tritt … außer Kraft"

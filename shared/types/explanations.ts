@@ -87,10 +87,11 @@ export interface ExplanationsResponse {
    * Passages of the Besonderer Teil in none of `paragraphs`: they name no §
    * — an Anlage, the Inhaltsverzeichnis, a whole Artikel — or the law of
    * theirs could not be told (`unplacedPassages`). 0 where the document has
-   * no other part than the one shown. The page says how many it does not
-   * show (`reasonsNotShownDe`).
+   * no other part than the one shown, null where the draft's own text did
+   * not arrive and no passage could be tried. The page says how many it does
+   * not show (`reasonsNotShownDe`).
    */
-  unplaced: number
+  unplaced: number | null
   /**
    * The law keys (`ParagraphExplanationView.law`) of the Artikel that enact a
    * law rather than amend one — no Promulgationsklausel (`DraftArticle.amends`).

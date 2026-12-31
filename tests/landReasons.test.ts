@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { LawDiffUnit } from '../shared/types'
-import { landReasonPlaces } from '../app/utils/landReasons'
+import { landReasonCounts, landReasonPlaces } from '../app/utils/landReasons'
 
 const entry = (heading: string, law: string | null, paras: string[]) => ({ heading, law, paras, text: ['Text.'] })
 const unit = (id: string, article: string | null, change: LawDiffUnit['change'] = 'changed') => ({ id, article, change }) as LawDiffUnit
@@ -76,5 +76,16 @@ describe('the Land\'s Begründung at a § of its Textgegenüberstellung', () => 
   it('has no place for an entry that names no §', () => {
     const places = landReasonPlaces([entry('Zu Artikel II', null, [])], { units: [unit('§3', Y)], withheld: [] })
     expect([places.at.size, places.ends.size, places.outside.length]).toEqual([0, 0, 0])
+  })
+})
+
+/* „Zu Artikel II" heads the entries under it and explains nothing itself (31.12.2026). */
+describe('a heading over other Begründungen', () => {
+  const particular = [{ ...entry('Zu Artikel II (§ 3):', Y, ['3']), text: [] }, { ...entry('Zu Artikel III', null, []), text: [] }, entry('Zu Z 1 (§ 3):', Y, ['3']), entry('Zur Anlage:', Y, [])]
+
+  it('is neither counted nor set at a §', () => {
+    expect(landReasonCounts(particular)).toEqual({ placed: 1, unplaced: 1 })
+    const u = unit('§3', Y)
+    expect(headings(landReasonPlaces(particular, { units: [u], withheld: [] }).at.get(u))).toEqual(['Zu Z 1 (§ 3):'])
   })
 })
