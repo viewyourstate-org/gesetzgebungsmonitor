@@ -1323,6 +1323,13 @@ describe('a cell that reaches down over the rows below it', () => {
     ])
   })
 
+  it('ends a cell that reaches further than its table with the table', () => {
+    const head = '<tr><td colspan="2">Geltende Fassung</td><td colspan="2">Vorgeschlagene Fassung</td></tr>'
+    const xml = `<table>${head}<tr><td colspan="2" rowspan="2"><gldsym>§ 5.</gldsym> Alt.</td><td colspan="2"><gldsym>§ 5.</gldsym> Neu.</td></tr></table>` +
+      '<table><tr><td colspan="2"><gldsym>§ 6.</gldsym> Alt.</td><td colspan="2"><gldsym>§ 6.</gldsym> Neu.</td></tr></table>'
+    expect(parse(xml).map((r) => [r.para, r.change, r.current, r.proposed])).toEqual([['§ 5.', 'changed', 'Alt.', 'Neu.'], ['§ 6.', 'changed', 'Alt.', 'Neu.']])
+  })
+
   it('reads a cell that says it covers no column as one, and comes to an end', () => {
     const xml = annex(['<tr><td colspan="0" rowspan="2"><gldsym>§ 7.</gldsym> Alt.</td><td><gldsym>§ 7.</gldsym> Neu.</td></tr>', '<tr><td>(2) Zweiter neuer Absatz.</td></tr>', pair('<gldsym>§ 8.</gldsym> Alt.', '<gldsym>§ 8.</gldsym> Neu.')])
     expect(parse(xml).map((r) => [r.para, r.change, r.proposed])).toEqual([['§ 7.', 'changed', 'Neu.'], ['§ 7.', 'inserted', '(2) Zweiter neuer Absatz.'], ['§ 8.', 'changed', 'Neu.']])

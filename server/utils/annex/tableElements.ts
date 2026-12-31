@@ -238,11 +238,17 @@ function isTableContent(inner: string): boolean {
  * (`rowspan`), as the table prints it. HTML leaves such a cell out, and every
  * cell behind it then stood one column too far left (30.12.2026): beside the
  * old § 31 Abs. 1 ÄrzteG, set in one cell, the new wording runs over four
- * rows, and three of them went out as text the draft removes.
+ * rows, and three of them went out as text the draft removes. A cell reaches
+ * no further than its table, whatever number it prints.
  */
-function withCoveredCells(rows: readonly Element[]): Element[] {
+function withCoveredCells(html: string): Element[] {
+  const tables = outermost(html, 'table')
+  let table: Element | undefined
   let reaching: { column: number; span: number; rows: number }[] = []
-  return rows.map((row) => {
+  return outermost(html, 'tr').map((row) => {
+    const own = tables.find((t) => row.open > t.open && row.open < t.close)
+    if (own !== table) reaching = []
+    table = own
     const next = reaching.filter((r) => r.rows > 1).map((r) => ({ ...r, rows: r.rows - 1 }))
     const covered: { at: number; span: number }[] = []
     let column = 0
@@ -273,7 +279,7 @@ function withCoveredCells(rows: readonly Element[]): Element[] {
  */
 function rowsInOrder(html: string, at?: number): Element[] {
   const out: Element[] = []
-  for (const row of withCoveredCells(outermost(html, 'tr'))) {
+  for (const row of withCoveredCells(html)) {
     const pos = at ?? row.at
     const cells = outermost(row.inner, 'td')
     const wide = coversTheWidth(cells)
