@@ -8,6 +8,7 @@
 // Every rule below was chosen by measuring the existing tree, not by taste:
 // the count each one would otherwise have flagged stands next to it. The job
 // of this linter is to hold the house style that is already there.
+import vueA11y from 'eslint-plugin-vuejs-accessibility'
 import withNuxt from './.nuxt/eslint.config.mjs'
 
 export default withNuxt(
@@ -94,6 +95,31 @@ export default withNuxt(
       // share one comment. One place flagged, and the fix costs more than
       // the order is worth.
       'nuxt/nuxt-config-keys-order': 'off',
+    },
+  },
+  {
+    // What a template gives away about its accessibility without being
+    // rendered (WCAG 2.2, 1.3.1, 2.1.1, 4.1.2). The cheapest of the three
+    // layers of `docs/accessibility.md`: it speaks while the line is being
+    // written. All rules of the plugin's recommended set and two it leaves
+    // out; where a rule was given options, the reason stands beside it.
+    name: 'begut/accessibility',
+    files: ['**/*.vue'],
+    plugins: { 'vuejs-accessibility': vueA11y },
+    rules: {
+      ...Object.assign({}, ...vueA11y.configs['flat/recommended'].map((c) => c.rules ?? {})),
+      'vuejs-accessibility/no-aria-hidden-on-focusable': 'error',
+      'vuejs-accessibility/no-role-presentation-on-focusable': 'error',
+      // `role="list"` on a list is no slip: Safari stops announcing a list
+      // whose bullets are styled away, which Tailwind's reset does to all of
+      // them, and the role brings it back (52 places).
+      'vuejs-accessibility/no-redundant-roles': ['error', { ul: ['list'], ol: ['list'] }],
+      // Around the control OR by `for`, either names it. The default asks
+      // for both at once (22 places).
+      'vuejs-accessibility/label-has-for': ['error', { required: { some: ['nesting', 'id'] } }],
+      // The form controls the templates use by another name: each needs an
+      // `id` for its label, or an `aria-label`.
+      'vuejs-accessibility/form-control-has-label': ['error', { controlComponents: ['UInput', 'UTextarea', 'TokenSelect'] }],
     },
   },
   {

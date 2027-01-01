@@ -1,5 +1,7 @@
 # Nächtlicher SSR-Rauchtest über das gebaute Artefakt
-# (`scripts/ci/ssrSmoke.ts`).
+# (`scripts/ci/ssrSmoke.ts`), und danach die Barrierefreiheit jeder Seite im
+# Browser (`scripts/ci/a11y.ts`, `docs/accessibility.md`): Sie braucht
+# denselben Build und dieselbe Kassette.
 #
 # Was hier geprüft wird und in `ci.yml` nicht: ob die Seiten RENDERN. Die
 # Fehlerklasse heißt „vue-tsc grün, Laufzeit 500" und ist zweimal
@@ -29,7 +31,7 @@
 # Bekannte Falle, dieselbe wie in `uptime.yml` und `annex-drift.yml`: GitHub
 # schaltet geplante Workflows in Repositories ohne Commits nach 60 Tagen ab
 # und schickt eine Mail.
-name: SSR-Rauchtest
+name: SSR-Rauchtest und Barrierefreiheit
 
 on:
   schedule:
@@ -74,6 +76,7 @@ jobs:
       # Das Artefakt, das geprüft wird — nicht der Dev-Server und nicht
       # `@nuxt/test-utils`, sondern was auf den Server kopiert würde.
       - name: Bauen
+        id: build
         run: pnpm build
 
       # Mit dem Heap des Servers (`deploy/bootstrap.sh`, ExecStart): Unter
@@ -84,6 +87,14 @@ jobs:
         run: pnpm ci:ssr-smoke
         env:
           NODE_OPTIONS: --max-old-space-size=384
+
+      # Chrome bringt der Runner mit. Kein Land und keine EU-Stelle wird
+      # gefragt: Deren Antworten sind Aufzeichnungen
+      # (`scripts/lib/a11yRecordings.ts`). Der Bericht steht in der
+      # Zusammenfassung des Laufs.
+      - name: Barrierefreiheit prüfen
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: pnpm ci:a11y
 
       - name: Kassette sichern
         if: always()

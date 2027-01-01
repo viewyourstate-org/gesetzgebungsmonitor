@@ -1,0 +1,224 @@
+{
+ "builtAt": "2026-11-23T15:42:14.206Z",
+ "window": {
+  "from": "2024-10-24",
+  "to": null
+ },
+ "incomplete": [],
+ "entries": {
+  "me:XXVIII-80": {
+   "fingerprint": "https://ogd.ris.bka.gv.at/Dokumente/Begut/BEGUT_7160382C_4FE1_4215_92E8_A20765E2FEC6/BEGUT_7160382C_4FE1_4215_92E8_A20765E2FEC6.html https://ogd.ris.bka.gv.at/Dokumente/Begut/BEGUT_7160382C_4FE1_4215_92E8_A20765E2FEC6/BEGUT_7160382C_4FE1_4215_92E8_A20765E2FEC6.pdf https://ogd.ris.bka.gv.at/Dokumente/Begut/BEGUT_7160382C_4FE1_4215_92E8_A20765E2FEC6/BEGUT_7160382C_4FE1_4215_92E8_A20765E2FEC6.xml https://ogd.ris.bka.gv.at/Dokumente/Begut/BEGUT_7160382C_4FE1_4215_92E8_A20765E2FEC6/Materialien_0001_FEB822B2_EBE9_43BC_92C4_33012317425A.html https://ogd.ris.bka.gv.at/Dokumente/Begut/BEGUT_7160382C_4FE1_4215_92E8_A20765E2FEC6/Materialien_0001_FEB822B2_EBE9_43BC_92C4_33012317425A.pdf https://ogd.ris.bka.gv.at/Dokumente/Begut/BEGUT_7160382C_4FE1_4215_92E8_A20765E2FEC6/Materialien_0001_FEB822B2_EBE9_43BC_92C4_33012317425A.xml https://ogd.ris.bka.gv.at/Dokumente/Begut/BEGUT_7160382C_4FE1_4215_92E8_A20765E2FEC6/Materialien_0003_23DC64C0_9BEC_4AAD_BEC2_EE99FDBEB733.pdf|beginn=2026-02-12;ris=BEGUT_7160382C_4FE1_4215_92E8_A20765E2FEC6",
+   "readAt": "2026-11-23T15:33:11.334Z",
+   "fact": {
+    "available": true,
+    "unavailableReason": null,
+    "marker": "umsetzung",
+    "markerSource": "vorblatt",
+    "vorblattSentence": null,
+    "acts": [
+     {
+      "kind": "richtlinie",
+      "label": "Richtlinie (EU) 2023/2673",
+      "celex": "32023L2673",
+      "eurLexUrl": "https://eur-lex.europa.eu/eli/dir/2023/2673/oj/deu",
+      "isNew": true,
+      "base": true,
+      "transposition": {
+       "deadline": "2025-12-19",
+       "otherDates": [],
+       "applicationDates": [
+        "2026-06-19"
+       ]
+      },
+      "adopted": "2023-11-22",
+      "title": "Richtlinie (EU) 2023/2673 des Europäischen Parlaments und des Rates vom 22. November 2023 zur Änderung der Richtlinie 2011/83/EU in Bezug auf im Fernabsatz geschlossene Finanzdienstleistungsverträge und zur Aufhebung der Richtlinie 2002/65/EG (Text von Bedeutung für den EWR)"
+     },
+     {
+      "kind": "richtlinie",
+      "label": "Richtlinie (EU) 2024/825",
+      "celex": "32024L0825",
+      "eurLexUrl": "https://eur-lex.europa.eu/eli/dir/2024/825/oj/deu",
+      "isNew": true,
+      "base": false,
+      "transposition": {
+       "deadline": "2026-03-27",
+       "otherDates": [],
+       "applicationDates": [
+        "2026-09-27"
+       ]
+      },
+      "adopted": "2024-02-28",
+      "title": "Richtlinie (EU) 2024/825 des Europäischen Parlaments und des Rates vom 28. Februar 2024 zur Änderung der Richtlinien 2005/29/EG und 2011/83/EU hinsichtlich der Stärkung der Verbraucher für den ökologischen Wandel durch besseren Schutz gegen unlautere Praktiken und durch bessere Informationen (Text von Bedeutung für den EWR)"
+     }
+    ],
+    "actsSource": "gesetzestext",
+    "begutachtungStart": "2026-02-12",
+    "sources": [
+     {
+      "label": "Vorblatt",
+      "url": "https://ogd.ris.bka.gv.at/Dokumente/Begut/BEGUT_7160382C_4FE1_4215_92E8_A20765E2FEC6/Materialien_0003_23DC64C0_9BEC_4AAD_BEC2_EE99FDBEB733.pdf"
+     },
+     {
+      "label": "Gesetzestext",
+      "url": "https://ogd.ris.bka.gv.at/Dokumente/Begut/BEGUT_7160382C_4FE1_4215_92E8_A20765E2FEC6/BEGUT_7160382C_4FE1_4215_92E8_A20765E2FEC6.html"
+     }
+    ]
+   }
+  },
+  "ris:BEGUT_297DBC0E_ABF7_4F3F_9AA5_CC122D6680B5": {
+   "fingerprint": "https://ogd.ris.bka.gv.at/Dokumente/Begut/BEGUT_297DBC0E_ABF7_4F3F_9AA5_CC122D6680B5/BEGUT_297DBC0E_ABF7_4F3F_9AA5_CC122D6680B5.html https://ogd.ris.bka.gv.at/Dokumente/Begut/BEGUT_297DBC0E_ABF7_4F3F_9AA5_CC122D6680B5/BEGUT_297DBC0E_ABF7_4F3F_9AA5_CC122D6680B5.pdf https://ogd.ris.bka.gv.at/Dokumente/Begut/BEGUT_297DBC0E_ABF7_4F3F_9AA5_CC122D6680B5/BEGUT_297DBC0E_ABF7_4F3F_9AA5_CC122D6680B5.xml https://ogd.ris.bka.gv.at/Dokumente/Begut/BEGUT_297DBC0E_ABF7_4F3F_9AA5_CC122D6680B5/Materialien_0001_D022574A_83E0_4432_A945_B47CC9B1B2F5.html https://ogd.ris.bka.gv.at/Dokumente/Begut/BEGUT_297DBC0E_ABF7_4F3F_9AA5_CC122D6680B5/Materialien_0001_D022574A_83E0_4432_A945_B47CC9B1B2F5.pdf https://ogd.ris.bka.gv.at/Dokumente/Begut/BEGUT_297DBC0E_ABF7_4F3F_9AA5_CC122D6680B5/Materialien_0001_D022574A_83E0_4432_A945_B47CC9B1B2F5.xml https://ogd.ris.bka.gv.at/Dokumente/Begut/BEGUT_297DBC0E_ABF7_4F3F_9AA5_CC122D6680B5/Materialien_0003_247A4B7F_010B_4C4F_A77B_AA93588D46DA.pdf|beginn=2026-06-10;ris=BEGUT_297DBC0E_ABF7_4F3F_9AA5_CC122D6680B5",
+   "readAt": "2026-11-23T15:33:36.160Z",
+   "fact": {
+    "available": true,
+    "unavailableReason": null,
+    "marker": "umsetzung",
+    "markerSource": "gesetzestext",
+    "vorblattSentence": null,
+    "acts": [
+     {
+      "kind": "richtlinie",
+      "label": "Richtlinie (EU) 2023/2673",
+      "celex": "32023L2673",
+      "eurLexUrl": "https://eur-lex.europa.eu/eli/dir/2023/2673/oj/deu",
+      "isNew": true,
+      "base": false,
+      "transposition": {
+       "deadline": "2025-12-19",
+       "otherDates": [],
+       "applicationDates": [
+        "2026-06-19"
+       ]
+      },
+      "adopted": "2023-11-22",
+      "title": "Richtlinie (EU) 2023/2673 des Europäischen Parlaments und des Rates vom 22. November 2023 zur Änderung der Richtlinie 2011/83/EU in Bezug auf im Fernabsatz geschlossene Finanzdienstleistungsverträge und zur Aufhebung der Richtlinie 2002/65/EG (Text von Bedeutung für den EWR)"
+     },
+     {
+      "kind": "richtlinie",
+      "label": "Richtlinie 2011/83/EU",
+      "celex": "32011L0083",
+      "eurLexUrl": "https://eur-lex.europa.eu/eli/dir/2011/83/oj/deu",
+      "isNew": false,
+      "base": false,
+      "transposition": {
+       "deadline": "2013-12-13",
+       "otherDates": [],
+       "applicationDates": []
+      },
+      "adopted": "2011-10-25",
+      "title": "Richtlinie 2011/83/EU des Europäischen Parlaments und des Rates vom 25. Oktober 2011 über die Rechte der Verbraucher, zur Abänderung der Richtlinie 93/13/EWG des Rates und der Richtlinie 1999/44/EG des Europäischen Parlaments und des Rates sowie zur Aufhebung der Richtlinie 85/577/EWG des Rates und der Richtlinie 97/7/EG des Europäischen Parlaments und des Rates Text von Bedeutung für den EWR"
+     },
+     {
+      "kind": "richtlinie",
+      "label": "Richtlinie (EU) 2024/825",
+      "celex": "32024L0825",
+      "eurLexUrl": "https://eur-lex.europa.eu/eli/dir/2024/825/oj/deu",
+      "isNew": true,
+      "base": false,
+      "transposition": {
+       "deadline": "2026-03-27",
+       "otherDates": [],
+       "applicationDates": [
+        "2026-09-27"
+       ]
+      },
+      "adopted": "2024-02-28",
+      "title": "Richtlinie (EU) 2024/825 des Europäischen Parlaments und des Rates vom 28. Februar 2024 zur Änderung der Richtlinien 2005/29/EG und 2011/83/EU hinsichtlich der Stärkung der Verbraucher für den ökologischen Wandel durch besseren Schutz gegen unlautere Praktiken und durch bessere Informationen (Text von Bedeutung für den EWR)"
+     }
+    ],
+    "actsSource": "gesetzestext",
+    "begutachtungStart": "2026-06-10",
+    "sources": [
+     {
+      "label": "Gesetzestext",
+      "url": "https://ogd.ris.bka.gv.at/Dokumente/Begut/BEGUT_297DBC0E_ABF7_4F3F_9AA5_CC122D6680B5/BEGUT_297DBC0E_ABF7_4F3F_9AA5_CC122D6680B5.html"
+     }
+    ]
+   }
+  },
+  "land:ooe-2026-16120": {
+   "fingerprint": "|deadline=2026-06-18;startedAt=2026-05-20",
+   "readAt": "2026-11-23T15:35:45.388Z",
+   "fact": {
+    "available": true,
+    "unavailableReason": null,
+    "marker": "umsetzung",
+    "markerSource": "vorblatt",
+    "vorblattSentence": null,
+    "acts": [
+     {
+      "kind": "richtlinie",
+      "label": "Richtlinie (EU) 2024/1499",
+      "celex": "32024L1499",
+      "eurLexUrl": "https://eur-lex.europa.eu/eli/dir/2024/1499/oj/deu",
+      "isNew": true,
+      "base": false,
+      "transposition": {
+       "deadline": "2026-06-19",
+       "otherDates": [],
+       "applicationDates": []
+      },
+      "adopted": "2024-05-07",
+      "title": "Richtlinie (EU) 2024/1499 des Rates vom 7. Mai 2024 über Standards für Gleichbehandlungsstellen im Bereich der Gleichbehandlung von Personen ungeachtet ihrer Rasse oder ethnischen Herkunft, der Gleichbehandlung von Personen in Beschäftigung und Beruf ungeachtet ihrer Religion oder Weltanschauung, einer Behinderung, ihres Alters oder ihrer sexuellen Ausrichtung sowie von Frauen und Männern im Bereich der sozialen Sicherheit und im Bereich des Zugangs zu und der Versorgung mit Gütern und Dienstleistungen und zur Änderung der Richtlinien 2000/43/EG und 2004/113/EG"
+     },
+     {
+      "kind": "richtlinie",
+      "label": "Richtlinie (EU) 2024/1500",
+      "celex": "32024L1500",
+      "eurLexUrl": "https://eur-lex.europa.eu/eli/dir/2024/1500/oj/deu",
+      "isNew": true,
+      "base": false,
+      "transposition": {
+       "deadline": "2026-06-19",
+       "otherDates": [],
+       "applicationDates": []
+      },
+      "adopted": "2024-05-14",
+      "title": "Richtlinie (EU) 2024/1500 des Europäischen Parlaments und des Rates vom 14. Mai 2024 über Standards für Gleichbehandlungsstellen im Bereich der Gleichbehandlung und Chancengleichheit von Frauen und Männern in Arbeits- und Beschäftigungsfragen und zur Änderung der Richtlinien 2006/54/EG und 2010/41/EU"
+     },
+     {
+      "kind": "richtlinie",
+      "label": "Richtlinie (EU) 2023/970",
+      "celex": "32023L0970",
+      "eurLexUrl": "https://eur-lex.europa.eu/eli/dir/2023/970/oj/deu",
+      "isNew": true,
+      "base": false,
+      "transposition": {
+       "deadline": "2026-06-07",
+       "otherDates": [],
+       "applicationDates": []
+      },
+      "adopted": "2023-05-10",
+      "title": "Richtlinie (EU) 2023/970 des Europäischen Parlaments und des Rates vom 10. Mai 2023 zur Stärkung der Anwendung des Grundsatzes des gleichen Entgelts für Männer und Frauen bei gleicher oder gleichwertiger Arbeit durch Entgelttransparenz und Durchsetzungsmechanismen (Text von Bedeutung für den EWR)"
+     },
+     {
+      "kind": "richtlinie",
+      "label": "Richtlinie (EU) 2022/2041",
+      "celex": "32022L2041",
+      "eurLexUrl": "https://eur-lex.europa.eu/eli/dir/2022/2041/oj/deu",
+      "isNew": true,
+      "base": false,
+      "transposition": {
+       "deadline": "2024-11-15",
+       "otherDates": [],
+       "applicationDates": []
+      },
+      "adopted": "2022-10-19",
+      "title": "Richtlinie (EU) 2022/2041 des Europäischen Parlaments und des Rates vom 19. Oktober 2022 über angemessene Mindestlöhne in der Europäischen Union"
+     }
+    ],
+    "actsSource": "erlaeuterungen",
+    "begutachtungStart": "2026-05-20",
+    "sources": [
+     {
+      "label": "Erläuterungen",
+      "url": "https://www2.land-oberoesterreich.gv.at/internetltgbeilagen/Beilage%2016120/2026%20-%20Begutachtungsentwurf.pdf?id=22812&n=16120&j=2026"
+     },
+     {
+      "label": "Entwurf",
+      "url": "https://www2.land-oberoesterreich.gv.at/internetltgbeilagen/Beilage%2016120/2026%20-%20Begutachtungsentwurf.pdf?id=22812&n=16120&j=2026"
+     }
+    ]
+   }
+  }
+ }
+}

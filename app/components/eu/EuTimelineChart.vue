@@ -64,6 +64,8 @@ const TIERS = [0, 1] as const
       <EuScaleAxis :marks="chart.deadlines" yardstick :class="chart.narrowDeadlines ? 'hidden sm:block' : ''" />
       <EuScaleAxis v-if="chart.narrowDeadlines" :marks="chart.narrowDeadlines" yardstick class="sm:hidden" />
     </div>
+    <!-- Hidden, its links are out of the tab order too (`tabindex="-1"` below). -->
+    <!-- eslint-disable-next-line vuejs-accessibility/no-aria-hidden-on-focusable -->
     <ul role="list" :aria-hidden="named ? 'true' : undefined">
       <li v-for="lane in chart.lanes" :key="lane.key">
         <component

@@ -2,7 +2,7 @@
 /**
  * Der SSR-Rauchtest: rendert der **gebaute** Server seine Seiten wirklich?
  *
- * Usage:  pnpm ci:ssr-smoke [--port=3100] [--cache=.cache/ssr-cassette]
+ * Usage:  pnpm ci:ssr-smoke [--port=3100] [--cache=<Ordner>]
  *         (mit `-c vitest.config.ts`: die Seitentitel kommen aus `app/` und `shared/`)
  *         (setzt `pnpm build` voraus — die Prüfung gilt `.output/`, nicht dem Dev-Server)
  *
@@ -29,8 +29,8 @@
  * Genauer: an dessen einzigem `fetch(` — das Modul hält den einen HTTP-Aufruf
  * des ganzen `server/`-Baums, und `scripts/lib/harnessCache.ts` greift seit
  * dem Prüfstand an derselben Stelle. Der gebaute Server wird deshalb in
- * DIESEN Prozess importiert (`.output/server/index.mjs` startet beim Import
- * seinen Listener), nachdem `globalThis.fetch` ersetzt ist. Kein
+ * DIESEN Prozess importiert (`scripts/lib/builtServer.ts`), nachdem
+ * `globalThis.fetch` ersetzt ist. Kein
  * Unterprozess, kein zweiter Ladepfad, keine zweite Kopie der Kassette.
  *
  * Die Kassette ist dieselbe Mechanik wie beim Drift-Alarm: was einmal geholt
@@ -72,10 +72,8 @@
  *     Rendern kaputt. Die übrigen 13 Routen blieben in beiden Läufen grün,
  *     der Befund ist also die Seite und nicht der Lauf.
  */
-import { existsSync } from 'node:fs'
-import { pathToFileURL } from 'node:url'
 import { argAssigned } from '../lib/args'
-import { installFetchCache } from '../lib/harnessCache'
+import { startBuiltServer } from '../lib/builtServer'
 import { renderedTitle } from '../lib/renderedTitle'
 import { DATEN_TITLE_DE } from '../../shared/utils/daten'
 import { HOME_DE } from '../../app/utils/home'
@@ -84,44 +82,10 @@ import { PAGE_NAME_DE, PAGE_SEARCH_TITLE_DE } from '../../shared/utils/pageNames
 import { draftPath, risDraftPath } from '../../shared/utils/procedureRoot'
 import { WEGE_PAGE } from '../../app/utils/wege'
 
-const port = Number(argAssigned('port') ?? 3100)
-const cache = argAssigned('cache') ?? '.cache/ssr-cassette'
-const OUTPUT = '.output/server/index.mjs'
-
-if (!existsSync(OUTPUT)) {
-  console.error(`${OUTPUT} fehlt — dieser Test prüft das gebaute Artefakt. Zuerst: pnpm build`)
-  process.exit(2)
-}
-
-/**
- * Der echte `fetch`, VOR der Kassette festgehalten.
- *
- * Die Routen unten laufen über ihn: würden sie durch die Kassette gehen,
- * läge die gerenderte Seite als „Upstream-Antwort" auf der Platte und der
- * nächste Lauf prüfte seinen eigenen Abdruck statt den Server.
- */
-const drive = globalThis.fetch
-installFetchCache(cache)
-
-process.env.NITRO_PORT = String(port)
-process.env.PORT = String(port)
-// Der gebaute Server startet beim Import seinen Listener.
-await import(pathToFileURL(OUTPUT).href)
-
-const base = `http://127.0.0.1:${port}`
-
-/** Wartet, bis der Listener antwortet — der Import kehrt vor dem Binden zurück. */
-async function waitForServer(): Promise<void> {
-  for (let i = 0; i < 60; i++) {
-    try {
-      await drive(`${base}/api/dashboard`, { signal: AbortSignal.timeout(2_000) })
-      return
-    } catch {
-      await new Promise((r) => setTimeout(r, 500))
-    }
-  }
-  throw new Error(`Der gebaute Server antwortet nach 30 s nicht auf ${base}`)
-}
+const { base, drive } = await startBuiltServer({
+  port: Number(argAssigned('port') ?? 3100),
+  cache: argAssigned('cache') ?? undefined,
+})
 
 interface Route {
   path: string
@@ -222,8 +186,6 @@ function isJsonObject(body: string): boolean {
     return false
   }
 }
-
-await waitForServer()
 
 const routes = [...ROUTES, ...(await detailRoutes())]
 let failed = 0

@@ -243,6 +243,11 @@ act. How to change one: skill `detail-pages`.
   rows they sit under. The page also says that no independent audit and no
   test with people who use assistive technology has taken place, until one
   has.
+- **The promise is checked by a program before every merge and every night**
+  (maintainer): `pnpm ci:a11y`, and `docs/accessibility.md` says what it
+  sees and what only a person can. What of AAA the site meets is held there
+  like AA. A finding is fixed, or it stands in `scripts/lib/a11yKnown.ts`
+  with its day and reason; a rule is never switched off for one place.
 
 ### Boxes and text
 

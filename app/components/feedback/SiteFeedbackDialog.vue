@@ -91,7 +91,10 @@ function onClick(event: MouseEvent) {
 </script>
 
 <template>
-  <!-- Rendered closed on the server: a closed <dialog> shows nothing. -->
+  <!-- Rendered closed on the server: a closed <dialog> shows nothing. The two
+       pointer handlers only close it on a click beside it; the keyboard has
+       Esc for that, which the element brings. -->
+  <!-- eslint-disable-next-line vuejs-accessibility/click-events-have-key-events, vuejs-accessibility/no-static-element-interactions -->
   <dialog
     v-if="feedback?.enabled"
     ref="dialog"

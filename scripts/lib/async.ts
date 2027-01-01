@@ -36,3 +36,20 @@ export async function pool<T, R>(
   )
   return out
 }
+
+/** At most `places` runs at a time, for work that arrives bit by bit; a list known from the start goes to `pool`. */
+export function limiter(places: number): <T>(run: () => Promise<T>) => Promise<T> {
+  let free = places
+  const waiting: (() => void)[] = []
+  return async (run) => {
+    if (free > 0) free--
+    else await new Promise<void>((go) => waiting.push(go))
+    try {
+      return await run()
+    } finally {
+      const next = waiting.shift()
+      if (next) next()
+      else free++
+    }
+  }
+}

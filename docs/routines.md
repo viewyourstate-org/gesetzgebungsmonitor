@@ -50,6 +50,7 @@ did not count, so a late round is visible, never false.
 | A new legislative period | the quarterly round's scripts with the new `--gp`; `AFTER_MOVING_PERIODS`; a new `data/bedingungen-gp<n>-klassen.json`; `pnpm corpus:rv-enthalten -- --write` over the period that ended (`shared/utils/heldInRvTable.ts`: the server matches the running period only, so without it a draft of the ended one falls back to „Bisher keine Regierungsvorlage"; what it reads first is in the script's header); the link to the EU's regulation on AI on `/vision` (`VISION_ANGEHT_DE`), whose page exists only while a draft of the running period names it | The Nationalrat's first sitting |
 | Rechtslage | `RECHTSLAGE_READ_ON` in `app/pages/rechtslage.vue`, after reading the page's sources again | A change in the law the page reports |
 | The former name goes from the header and the titles | `SITE_NAME_SHOWS_FORMER` to false in `shared/utils/siteName.ts` (`foundations.md`, „The site is called Gesetzgebungsmonitor") | End of March 2027, once |
+| Accessibility by hand | `docs/accessibility.md`, „What only a person can check" | A new kind of control or page; before an audit or a test with readers |
 | A source broke | skill `repair-source` | An issue labelled `land-quelle` or `eu-quelle` |
 
 Not recurring: `data/ris-me-map-gp27.json` (`pnpm corpus:kurzinfo`) covers
@@ -65,7 +66,7 @@ What each watches: `docs/decisions/watch.md`, `deploy/infrastructure.md`.
 | Job | Schedule |
 |---|---|
 | `uptime.yml` | every 30 minutes; the Länder's closed drafts daily 06:52 UTC |
-| `ssr-smoke.yml` | daily 02:41 UTC |
+| `ssr-smoke.yml`: every page renders, and is accessible (`pnpm ci:a11y`) | daily 02:41 UTC |
 | `annex-drift.yml`, `route-calibration.yml` | Mondays 05:23 and 05:47 UTC |
 | `ci.yml` | on push and pull request |
 | Server: prewarm (then prewarm-pages) | daily 04:30, server time |

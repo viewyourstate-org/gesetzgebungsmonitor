@@ -63,10 +63,17 @@ left?" and "why did you change that?".
   yourself** before handing over.
 - **Pick worst cases:** the longest title, the most stations, an empty
   section, a gap note, a page with a deadline and one without.
-- **What a screenshot cannot show:** hover and focus states, keyboard order,
-  and a control that changes the URL. Drive those with the DevTools protocol,
+- **What a screenshot cannot show:** hover states and a control that changes
+  the URL. Drive those with the DevTools protocol,
   or list them as unchecked.
 - **Colours:** if a colour changed, compute the contrast. Text needs 7:1.
+- **Accessibility:** `pnpm ci:a11y --base=http://localhost:3000
+  --page=/bund,/ueber` checks the pages you changed, on the running server and
+  in seconds: axe, the Tab key, focus, target size, 320 px, text spacing. A
+  new page needs its address in `scripts/lib/a11yPages.ts`, a new colour its
+  role in `tests/contrast.test.ts`; the tests say so. For a new kind of
+  control, go through „What only a person can check" in
+  `docs/accessibility.md`.
 - **Checks:** `pnpm lint`, the three typechecks and `pnpm test`.
 
 ## 4. The handover message

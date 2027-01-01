@@ -1,0 +1,38 @@
+{
+ "builtAt": "2026-11-23T15:42:16.230Z",
+ "window": {
+  "from": "2024-10-24",
+  "to": null
+ },
+ "incomplete": [],
+ "entries": {
+  "land:ooe-2026-16116": {
+   "fingerprint": "|deadline=2026-04-24;startedAt=2026-03-26",
+   "readAt": "2026-11-23T15:35:46.331Z",
+   "fact": {
+    "findings": [
+     {
+      "kind": "grundsatzgesetz",
+      "strength": "medium",
+      "document": 0,
+      "inExplanations": false,
+      "act": {
+       "name": "Schulorganisationsgesetz",
+       "bgbl": {
+        "number": 2,
+        "year": 2026
+       },
+       "partial": false
+      }
+     }
+    ],
+    "sources": [
+     {
+      "label": "Begutachtungsentwurf",
+      "url": "https://www2.land-oberoesterreich.gv.at/internetltgbeilagen/Beilage%2016116/2026%20-%20Begutachtungsentwurf.pdf?id=22604&n=16116&j=2026"
+     }
+    ]
+   }
+  }
+ }
+}

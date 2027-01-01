@@ -206,6 +206,7 @@ pnpm check:rules         # the house rules a pattern can catch; part of pnpm tes
 pnpm lint
 pnpm typecheck && pnpm typecheck:server && pnpm typecheck:tools
 pnpm build               # run before a deploy, always after moving files
+pnpm ci:a11y             # WCAG in a real browser; before every merge that changes a page (docs/accessibility.md)
 ```
 
 Gotchas that cost time before:

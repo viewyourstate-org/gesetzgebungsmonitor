@@ -191,6 +191,11 @@ part" for any change a reader sees.
   semantics, keyboard and visible focus, labels, heading order, text
   alternatives, the decided target size, nothing by colour alone. Contrast
   is computed, never judged by eye: 7:1 for text, 3:1 for non-text marks.
+  `pnpm ci:a11y` finds what a program can; read for the rest
+  (`docs/accessibility.md`, „What only a person can check"): whether a name
+  says what the control does, whether a change on the page is said. An entry
+  the branch adds to `scripts/lib/a11yKnown.ts` is a finding unless it could
+  not be fixed.
 - **Design** (ui.md, „Two hues, one meaning each."): blue for what one can
   do, yellow the highlighter, selection in ink; hierarchy from size and
   weight; no decoration that carries no information, with the exception

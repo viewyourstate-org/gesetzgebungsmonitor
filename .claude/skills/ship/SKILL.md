@@ -101,6 +101,7 @@ pnpm lint
 pnpm typecheck && pnpm typecheck:server && pnpm typecheck:tools
 pnpm test
 pnpm build      # after moving files, and before every deploy
+pnpm ci:a11y    # on the build; before every merge that changes what a page shows (step 5)
 ```
 
 A red test in a file you did not touch can be a snapshot of the maintainer's
@@ -208,6 +209,14 @@ wording.
    (`git -c notes.rewriteRef=refs/notes/branch-review rebase main`), and
    re-run the checks. A merge commit only when the maintainer asks for one.
 3. Clean up (step 5a).
+
+**Before step 2: `pnpm build && pnpm ci:a11y`** on the branch's newest commit
+(maintainer, 01.01.2027), whenever the branch changes `app/`, `shared/`, a
+dependency or what the server hands a page. It takes a minute and a half and
+opens every page in Chrome (`docs/accessibility.md`). A red run stops the
+merge: fix the finding on the branch. Only what cannot be fixed now goes into
+`scripts/lib/a11yKnown.ts` with its day and reason, and the maintainer hears
+of it. Say in one line that it ran, or why it did not have to.
 
 Switching branches carries the maintainer's uncommitted changes along,
 which is fine. If git refuses the switch because one of them would be
