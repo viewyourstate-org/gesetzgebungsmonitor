@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LandConsultation } from '../shared/types'
 import { bgblActOf, bgblKeyOf, bgblOfKey, fristClauseOf, meCarriesGrundsatz, vorlageDe } from '../server/utils/bund-land/bundesgesetzblatt'
 import { assembleBundLandMap, federalActNamed } from '../server/utils/bund-land/bundLandMap'
-import { bundLandStore, type LandAusfuehrungFact } from '../server/utils/bund-land/bundLandStore'
+import { bundLandClaimsOf, bundLandStore, type LandAusfuehrungFact } from '../server/utils/bund-land/bundLandStore'
 import { runAligned, runPopulation } from '../server/utils/cache/population'
-import { HELD_OVER_MAX_AGE_MS, OPEN_DRAFT_MAX_AGE_MS, createFactStore } from '../server/utils/cache/factStore'
+import { HELD_OVER_MAX_AGE_MS, OPEN_DRAFT_MAX_AGE_MS, createFactStore, fingerprintOf } from '../server/utils/cache/factStore'
 
 describe('the Frist clause', () => {
   it('reads the sentence verbatim (44/2025)', () => {
@@ -117,8 +117,8 @@ describe('aligned populations', () => {
     const b = createFactStore<string>({ subdir: 'test-b', shape: 1, readerVersion: 1, label: 'b' }).empty()
     const job = (store: string, key: string, complete = true) => ({ key, fingerprint: 'f', open: false, read: async () => { order.push(`${store}:${key}`); return { value: key, complete } } })
     const [ra, rb] = await runAligned([
-      { store: a, label: 'a', jobs: [job('a', '1'), job('a', '2')] },
-      { store: b, label: 'b', jobs: [job('b', '1'), job('b', '2', false)] },
+      { store: a, label: 'a', claimsOf: (f) => [f], jobs: [job('a', '1'), job('a', '2')] },
+      { store: b, label: 'b', claimsOf: (f) => [f], jobs: [job('b', '1'), job('b', '2', false)] },
     ], 1)
     expect(order).toEqual(['a:1', 'b:1', 'a:2', 'b:2'])
     expect(ra).toMatchObject({ total: 2, read: 2 })
@@ -129,14 +129,15 @@ describe('aligned populations', () => {
   describe('an open draft that cannot be read again', () => {
     const readAt = (ageMs: number) => new Date(Date.now() - ageMs).toISOString()
     const YESTERDAY = OPEN_DRAFT_MAX_AGE_MS + 60_000
-    const stored = (ageMs: number, fingerprint = 'f') => {
+    const SAME = fingerprintOf(['https://land.example/entwurf.pdf'], { deadline: '2027-01-20' })
+    const stored = (ageMs: number, fingerprint = SAME) => {
       const store = createFactStore<string>({ subdir: 'test', shape: 1, readerVersion: 1, label: 'test' }).empty()
-      store.entries.d = { fingerprint, readAt: readAt(ageMs), fact: 'before' }
+      store.entries.d = { fingerprint, readAt: readAt(ageMs), fact: 'act A, act B' }
       return store
     }
     const build = (store: ReturnType<typeof stored>, read: () => Promise<{ value: string; complete: boolean }>, open = true) =>
-      runPopulation(store, [{ key: 'd', fingerprint: 'f', open, read }], 1, 'test')
-    const inPart = async () => ({ value: 'in part', complete: false })
+      runPopulation({ store, jobs: [{ key: 'd', fingerprint: SAME, open, read }], claimsOf: (f) => f.split(', '), label: 'test' }, 1)
+    const inPart = async () => ({ value: 'act B', complete: false })
     const failing = async () => { throw new Error('no answer') }
 
     it.each([['read in part', inPart], ['not read', failing]])('%s: the fact of the day before stands and is no gap', async (_, read) => {
@@ -150,7 +151,7 @@ describe('aligned populations', () => {
       const store = stored(YESTERDAY)
       await build(store, inPart)
       expect(await build(store, async () => ({ value: 'after', complete: true }), false)).toMatchObject({ read: 1, heldOver: 0 })
-      expect(store.entries.d).toEqual({ fingerprint: 'f', readAt: expect.any(String), fact: 'after' })
+      expect(store.entries.d).toEqual({ fingerprint: SAME, readAt: expect.any(String), fact: 'after' })
       expect(await build(store, failing, false)).toMatchObject({ fromStore: 1, failed: 0 })
     })
 
@@ -158,9 +159,20 @@ describe('aligned populations', () => {
       const old = stored(HELD_OVER_MAX_AGE_MS)
       expect(await build(old, inPart)).toMatchObject({ partial: 1, heldOver: 0 })
       expect(old.entries).toEqual({})
-      const changed = stored(YESTERDAY, 'another document')
+      const changed = stored(YESTERDAY, fingerprintOf(['https://land.example/alt.pdf'], { deadline: '2027-01-20' }))
       expect(await build(changed, failing)).toMatchObject({ failed: 1, heldOver: 0 })
       expect(changed.entries).toEqual({})
+    })
+
+    it('is a gap where the part that was read names what the fact does not: a document replaced under its address', async () => {
+      const store = stored(YESTERDAY)
+      expect(await build(store, async () => ({ value: 'act B, act C', complete: false }))).toMatchObject({ partial: 1, heldOver: 0 })
+      expect(store.entries).toEqual({})
+    })
+
+    it('tells two findings apart by the act carried out, cited or only named', () => {
+      expect(bundLandClaimsOf({ findings: [gg(44, 2025, 'Anstellungserfordernisse-Grundsatzgesetz'), { ...gg(0, 0, null), act: { name: 'Schulorganisationsgesetz', bgbl: null, partial: false } }], sources: [] }))
+        .toEqual(['grundsatzgesetz:2025-44', 'grundsatzgesetz:Schulorganisationsgesetz'])
     })
   })
 })

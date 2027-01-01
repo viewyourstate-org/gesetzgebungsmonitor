@@ -5,7 +5,9 @@
  * A fresh entry is kept, every other draft read with `limit` in flight. A
  * throw costs that draft, never the population; an incomplete answer
  * (`Gathered.complete: false`) is served on the page and not stored. Either
- * way an unchanged draft's last fact stands for some days (`heldOver`).
+ * way an unchanged draft's last fact stands for some days (`heldOver`),
+ * unless the incomplete answer claims what that fact does not: then a
+ * document may have been replaced under its address.
  *
  * ALIGNED POPULATIONS (`runAligned`): the EU map and the Bund-zu-Land map
  * read the same Länder drafts, and both facts rest on one read of each
@@ -46,7 +48,9 @@ export const emptyReport = (): PopulationReport => ({ total: 0, read: 0, fromSto
 export interface Population<F> {
   store: StoreFile<F>
   jobs: readonly PopulationJob<F>[]
-  /** The log's prefix for a draft that threw. */
+  /** What a fact claims of its draft, a string each, so that two readings can be told apart. */
+  claimsOf: (fact: F) => string[]
+  /** The log's prefix for a draft that was not read, or only in part. */
   label: string
 }
 
@@ -70,9 +74,11 @@ export async function runAligned(populations: readonly Population<any>[], limit:
         const job = p.jobs[k]
         if (!job) continue
         const report = reports[i]!
-        /** The next build reads the draft again; until then its last fact stands, or none. */
-        const unread = (how: 'failed' | 'partial', why: unknown) => {
-          const held = heldOver(p.store.entries[job.key], job.fingerprint, now)
+        /** The next build reads the draft again; until then its last fact stands, or none. `claims`: those of an answer read in part. */
+        const unread = (how: 'failed' | 'partial', why: unknown, claims: readonly string[] = []) => {
+          const last = heldOver(p.store.entries[job.key], job.fingerprint, now)
+          const known = new Set<string>(last ? p.claimsOf(last.fact) : [])
+          const held = claims.every((c) => known.has(c)) ? last : null
           if (held) p.store.entries[job.key] = held
           else Reflect.deleteProperty(p.store.entries, job.key)
           report[held ? 'heldOver' : how]++
@@ -88,7 +94,7 @@ export async function runAligned(populations: readonly Population<any>[], limit:
             p.store.entries[job.key] = { fingerprint: job.fingerprint, readAt: new Date().toISOString(), fact: g.value }
             report.read++
           } else {
-            unread('partial', 'read only in part')
+            unread('partial', 'read only in part', p.claimsOf(g.value))
           }
         } catch (err) {
           unread('failed', err instanceof Error ? err.message : err)
@@ -105,6 +111,6 @@ export async function runAligned(populations: readonly Population<any>[], limit:
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
 /** One population on its own. */
-export async function runPopulation<F>(store: StoreFile<F>, jobs: readonly PopulationJob<F>[], limit: number, label: string): Promise<PopulationReport> {
-  return (await runAligned([{ store, jobs, label }], limit))[0]!
+export async function runPopulation<F>(population: Population<F>, limit: number): Promise<PopulationReport> {
+  return (await runAligned([population], limit))[0]!
 }

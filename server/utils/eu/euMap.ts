@@ -62,8 +62,9 @@ export interface EuMap {
   /**
    * Every key whose stored fact is `available` — with or without a marker.
    * The lists tell by it „no EU matter" (`eu: null`) from „not known" (no
-   * `eu` at all): a draft whose fact failed, came back partial or found no
-   * document that says it is not in here. Until 23.12.2026 every stored
+   * `eu` at all): a draft whose fact failed or came back partial, with no
+   * earlier one that stands (`heldOver`), or found no document that says it
+   * is not in here. Until 23.12.2026 every stored
    * fact was, and 42 of 814 drafts passed for no EU matter that nobody
    * knew it of (store of 23.11.2026). Nor is one whose fact has a marker
    * while its draft is missing from this assembly's lists (31.12.2026): a
@@ -253,7 +254,7 @@ export function landNumberOf(id: string): string {
 /**
  * The lists' `eu` per key: the marker of every draft in the map, `null` for
  * every other draft whose fact was read (no EU matter, or nothing said),
- * and no entry at all for a draft the build did not read, or read without an
+ * and no entry at all for a draft the store has no fact of, or read without an
  * answer — the lists then leave `eu` off that row rather than claim what
  * nobody knows, and count it under „Setzt EU-Recht um".
  */

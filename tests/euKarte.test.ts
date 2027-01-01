@@ -10,6 +10,7 @@ import { HELD_OVER_MAX_AGE_MS, OPEN_DRAFT_MAX_AGE_MS, fingerprintOf, heldOver, i
 import {
   STORE_VERSION,
   emptyStore,
+  euClaimsOf,
   landKey,
   loadEuStore,
   meKey,
@@ -245,6 +246,17 @@ describe('freshness', () => {
     expect(heldOver(at(0), `${a}x`, now)).toBeNull()
     expect(heldOver({ ...at(0), readAt: 'kaputt' }, a, now)).toBeNull()
     expect(heldOver(undefined, a, now)).toBeNull()
+  })
+
+  it('keeps nothing where the fingerprint names no document: the same dates do not show the same draft', () => {
+    const now = Date.parse('2027-01-01T18:00:00.000Z')
+    const dates = fingerprintOf([], { startedAt: null, deadline: '2027-01-20' })
+    expect(heldOver({ fingerprint: dates, readAt: '2026-12-31T17:00:00.000Z', fact: fact(null) }, dates, now)).toBeNull()
+  })
+
+  it('tells two readings apart by the marker and the acts they name', () => {
+    expect(euClaimsOf(fact(null))).toEqual([])
+    expect(euClaimsOf(fact('umsetzung', [act('32024L1385')]))).toEqual(['umsetzung', '32024L1385'])
   })
 })
 

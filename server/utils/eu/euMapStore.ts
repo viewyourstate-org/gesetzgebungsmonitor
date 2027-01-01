@@ -18,6 +18,9 @@ export type EuStoreEntry = StoreEntry<EuRechtResponse>
 /** One period's EU file. */
 export type EuStoreFile = StoreFile<EuRechtResponse, EuPublisher>
 
+/** What a draft's EU fact claims (`Population.claimsOf`): what the draft is to EU law, and each act it names. */
+export const euClaimsOf = (fact: EuRechtResponse): string[] => [...(fact.marker ? [fact.marker] : []), ...fact.acts.map((a) => a.celex)]
+
 /** The map's key for a Ministerialentwurf. */
 export const meKey = (gp: string, inr: number): string => `me:${gp}-${inr}`
 /** The map's key for a RIS record without a Gegenstand. */

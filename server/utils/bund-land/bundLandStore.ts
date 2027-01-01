@@ -11,6 +11,7 @@ import type { LandCode, TraceLink } from '../../../shared/types'
 import { createFactStore, type StoreEntry, type StoreFile } from '../cache/factStore'
 import { isClosedLandKey } from '../eu/euMapStore'
 import type { Ausfuehrung } from './ausfuehrung'
+import { bgblKeyOf } from './bundesgesetzblatt'
 import { BUND_LAND_READER_VERSION } from './readerVersion'
 
 /** One Land draft's stored finding: what the reader found, without the evidence sentence, and the documents it read. */
@@ -20,6 +21,10 @@ export interface LandAusfuehrungFact {
   /** `LandBundesrechtResponse.gap`. */
   gap?: string
 }
+
+/** What a draft's finding claims (`Population.claimsOf`): each federal act it carries out, by its Bundesgesetzblatt or else its name. */
+export const bundLandClaimsOf = (fact: LandAusfuehrungFact): string[] =>
+  fact.findings.map((f) => `${f.kind}:${f.act.bgbl ? bgblKeyOf(f.act.bgbl) : f.act.name}`)
 
 export type BundLandStoreEntry = StoreEntry<LandAusfuehrungFact>
 export type BundLandStoreFile = StoreFile<LandAusfuehrungFact, LandCode>

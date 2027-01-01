@@ -16,7 +16,7 @@
  * A FAILURE IS NOT AN ANSWER. A draft whose fact threw, or came
  * back incomplete (`Gathered.complete`), is not stored; its publisher is
  * named `incomplete` on every page the map feeds, until a build reads it.
- * Only where the unchanged draft was read in the days before does that fact
+ * Only where an unchanged draft was read in the days before does that fact
  * stand (`heldOver`), and then nothing is missing.
  * An `available: false` fact (no Vorblatt that says it) is stored like any
  * other, for asking again would find the same; the map does not count its
@@ -66,7 +66,7 @@ import {
   withVorlagenKundmachung,
   type EuMap,
 } from './euMap'
-import { emptyStore, landKey, loadEuStore, meKey, risKey, saveEuStore, type EuStoreFile } from './euMapStore'
+import { emptyStore, euClaimsOf, landKey, loadEuStore, meKey, risKey, saveEuStore, type EuStoreFile } from './euMapStore'
 import { fingerprintOf } from '../cache/factStore'
 import { emptyReport, runAligned, runPopulation, type PopulationJob, type PopulationReport } from '../cache/population'
 import { sleep } from '../upstream/fetch'
@@ -273,12 +273,13 @@ async function runBuild(gp: string): Promise<EuMapBuildReport> {
   try {
     const store = (await loadEuStore(gp)) ?? emptyStore()
     store.window = window
+    const population = (jobs: Job[]) => ({ store, jobs, claimsOf: euClaimsOf, label: 'eu-karte' })
     const incomplete = new Set<EuPublisher>()
 
     // (a) The Ministerialentwürfe.
     let me = emptyReport()
     try {
-      me = await runPopulation(store, await meJobs(gp), RIS_CONCURRENCY, 'eu-karte')
+      me = await runPopulation(population(await meJobs(gp)), RIS_CONCURRENCY)
     } catch (err) {
       console.warn('[eu-karte] Ministerialentwürfe nicht lesbar:', err instanceof Error ? err.message : err)
       incomplete.add('bund')
@@ -289,7 +290,7 @@ async function runBuild(gp: string): Promise<EuMapBuildReport> {
     // (b) The RIS records without a Gegenstand.
     let ris = emptyReport()
     try {
-      ris = await runPopulation(store, await risJobs(gp), RIS_CONCURRENCY, 'eu-karte')
+      ris = await runPopulation(population(await risJobs(gp)), RIS_CONCURRENCY)
     } catch (err) {
       console.warn('[eu-karte] RIS-Begutachtungen nicht lesbar:', err instanceof Error ? err.message : err)
       incomplete.add('bund')
@@ -309,7 +310,7 @@ async function runBuild(gp: string): Promise<EuMapBuildReport> {
       const unavailable = landsNotWhole(sources)
       reading = landsReading(sources)
       const bl = await bundLandPopulation(gp, items)
-      const [eu, blReport] = await runAligned([{ store, jobs: landJobs(items), label: 'eu-karte' }, bl], LAND_CONCURRENCY)
+      const [eu, blReport] = await runAligned([population(landJobs(items)), bl], LAND_CONCURRENCY)
       laender = eu!
       for (const land of landsMissing(items, store, unavailable)) incomplete.add(land)
       bundLand = { run: () => finishBundLandBuild(gp, bl.store, blReport!, items, unavailable) }

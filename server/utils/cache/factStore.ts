@@ -25,7 +25,10 @@
  * AND KEPT OVER A READING THAT FAILS (`heldOver`): one missing answer out of a
  * draft's many dropped the fact of the day before, and the map then named the
  * whole Land a gap (01.01.2027). While the documents and dates are the same,
- * the last fact stands for up to three days and is read again by every build.
+ * the last fact stands for up to three days and every build reads the draft
+ * again. Not where the fingerprint names no document, as for Niederösterreich
+ * and Oberösterreich's Gesetze, whose lists link none: the same dates do not
+ * show that the draft is the same.
  *
  * AND LEFT OUT BY ONE: a source the monitor no longer reads brings no new
  * reading, so its facts would stay until a new reader version drops the
@@ -47,7 +50,11 @@ import { stateDir } from './stateDir'
 
 /** How long an open draft's fact is trusted. */
 export const OPEN_DRAFT_MAX_AGE_MS = 24 * 60 * 60 * 1000
-/** How old a fact may get while reading its draft again keeps failing. */
+/**
+ * How old a fact may get while reading its draft again keeps failing: a
+ * source's outage over a weekend passes, and a reading that fails for good
+ * is said as a gap after it.
+ */
 export const HELD_OVER_MAX_AGE_MS = 3 * OPEN_DRAFT_MAX_AGE_MS
 
 /** One draft's stored fact. */
@@ -68,7 +75,7 @@ export interface StoreFile<F, P extends string = string> {
   builtAt: string | null
   /** The window the build read (`gpWindow`). */
   window: { from: string; to: string | null } | null
-  /** Publishers the last build could not read whole. */
+  /** Publishers the last build could not read whole, not counting a draft whose last fact stands (`heldOver`). */
   incomplete: P[]
   /** The map's keys (`me:`, `ris:`, `land:`) to each draft's fact. */
   entries: Record<string, StoreEntry<F>>
@@ -86,6 +93,9 @@ export function fingerprintOf(urls: readonly (string | null | undefined)[], date
   return `${docs.join(' ')}|${named.join(';')}`
 }
 
+/** Whether a fingerprint rests on documents, or on dates alone. */
+const namesDocuments = (fingerprint: string): boolean => !fingerprint.startsWith('|')
+
 /**
  * Whether a stored entry may stand in for a new reading: the same
  * fingerprint, no reading that failed since (`readAgain`), and — for a draft
@@ -101,11 +111,11 @@ export function isFresh<F>(entry: StoreEntry<F> | undefined, fingerprint: string
 
 /**
  * What stands where a draft could not be read again: its last fact, marked so
- * that the next build reads the draft, or null where the draft has changed
- * since or the fact is too old by now.
+ * that the next build reads the draft, or null where nothing shows that the
+ * draft is the same or the fact is too old by now.
  */
 export function heldOver<F>(entry: StoreEntry<F> | undefined, fingerprint: string, now: number = Date.now()): StoreEntry<F> | null {
-  if (!entry || entry.fingerprint !== fingerprint) return null
+  if (!entry || entry.fingerprint !== fingerprint || !namesDocuments(fingerprint)) return null
   const age = now - Date.parse(entry.readAt)
   return age < HELD_OVER_MAX_AGE_MS ? { ...entry, readAgain: true } : null
 }

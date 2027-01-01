@@ -41,7 +41,7 @@ import { landKey } from '../eu/euMapStore'
 import { awaitsLandtag, landNumberOf } from '../eu/euMap'
 import { bgblActFor, getFristClause } from './bgblActService'
 import { assembleBundLandMap, type BundLandMap, type BundLandMapAct, type FederalAct } from './bundLandMap'
-import { bundLandStore, type BundLandStoreFile, type LandAusfuehrungFact } from './bundLandStore'
+import { bundLandClaimsOf, bundLandStore, type BundLandStoreFile, type LandAusfuehrungFact } from './bundLandStore'
 import { bgblActOf, bgblCitationDe, bgblKeyOf, meCarriesGrundsatz, vorlageDe } from './bundesgesetzblatt'
 import { readLandAusfuehrung } from './landBundesrechtService'
 
@@ -77,7 +77,7 @@ function landJobs(items: readonly LandConsultation[]): PopulationJob<LandAusfueh
 export async function bundLandPopulation(gp: string, items: readonly LandConsultation[]): Promise<Population<LandAusfuehrungFact> & { store: BundLandStoreFile }> {
   const store = (await bundLandStore.load(gp)) ?? bundLandStore.empty()
   store.window = gpWindow(gp)
-  return { store, jobs: landJobs(items), label: 'bund-land' }
+  return { store, jobs: landJobs(items), claimsOf: bundLandClaimsOf, label: 'bund-land' }
 }
 
 /** What the EU build reports for this map. */
