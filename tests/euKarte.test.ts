@@ -6,7 +6,7 @@ import type { BgblOutcome, DraftChain, DraftSummary, EuActView, EuMarker, EuRech
 import { euActCelex, euActPath } from '../shared/utils/eu'
 import { gpOfDay } from '../shared/utils/gp'
 import { euActPageKindOf } from '../shared/utils/pagePaths'
-import { OPEN_DRAFT_MAX_AGE_MS, fingerprintOf, isFresh } from '../server/utils/cache/factStore'
+import { HELD_OVER_MAX_AGE_MS, OPEN_DRAFT_MAX_AGE_MS, fingerprintOf, heldOver, isFresh } from '../server/utils/cache/factStore'
 import {
   STORE_VERSION,
   emptyStore,
@@ -227,6 +227,24 @@ describe('freshness', () => {
     expect(isFresh(at(OPEN_DRAFT_MAX_AGE_MS - 60_000), a, true, now)).toBe(true)
     expect(isFresh(at(OPEN_DRAFT_MAX_AGE_MS + 60_000), a, true, now)).toBe(false)
     expect(isFresh({ ...at(0), readAt: 'kaputt' }, a, true, now)).toBe(false)
+  })
+
+  it('keeps an unchanged draft\'s fact over a failed reading, three days from when it was read', () => {
+    const now = Date.parse('2027-01-01T18:00:00.000Z')
+    const at = (ms: number) => ({ fingerprint: a, readAt: new Date(now - ms).toISOString(), fact: fact(null) })
+    const held = heldOver(at(OPEN_DRAFT_MAX_AGE_MS + 60_000), a, now)!
+    expect(held).toEqual({ ...at(OPEN_DRAFT_MAX_AGE_MS + 60_000), readAgain: true })
+    // Read again by the next build, whether the Begutachtung still runs or not.
+    expect(isFresh(held, a, true, now)).toBe(false)
+    expect(isFresh(held, a, false, now)).toBe(false)
+    // Failing again does not make it younger.
+    expect(heldOver(held, a, now + HELD_OVER_MAX_AGE_MS)).toBeNull()
+
+    expect(heldOver(at(HELD_OVER_MAX_AGE_MS - 60_000), a, now)).not.toBeNull()
+    expect(heldOver(at(HELD_OVER_MAX_AGE_MS), a, now)).toBeNull()
+    expect(heldOver(at(0), `${a}x`, now)).toBeNull()
+    expect(heldOver({ ...at(0), readAt: 'kaputt' }, a, now)).toBeNull()
+    expect(heldOver(undefined, a, now)).toBeNull()
   })
 })
 

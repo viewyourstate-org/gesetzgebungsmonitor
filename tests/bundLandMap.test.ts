@@ -1,10 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LandConsultation } from '../shared/types'
 import { bgblActOf, bgblKeyOf, bgblOfKey, fristClauseOf, meCarriesGrundsatz, vorlageDe } from '../server/utils/bund-land/bundesgesetzblatt'
 import { assembleBundLandMap, federalActNamed } from '../server/utils/bund-land/bundLandMap'
 import { bundLandStore, type LandAusfuehrungFact } from '../server/utils/bund-land/bundLandStore'
-import { runAligned } from '../server/utils/cache/population'
-import { createFactStore } from '../server/utils/cache/factStore'
+import { runAligned, runPopulation } from '../server/utils/cache/population'
+import { HELD_OVER_MAX_AGE_MS, OPEN_DRAFT_MAX_AGE_MS, createFactStore } from '../server/utils/cache/factStore'
 
 describe('the Frist clause', () => {
   it('reads the sentence verbatim (44/2025)', () => {
@@ -108,6 +108,9 @@ describe('the map', () => {
 })
 
 describe('aligned populations', () => {
+  beforeEach(() => void vi.spyOn(console, 'warn').mockImplementation(() => {}))
+  afterEach(() => void vi.restoreAllMocks())
+
   it('runs each draft\'s jobs one after the other, every store its own', async () => {
     const order: string[] = []
     const a = createFactStore<string>({ subdir: 'test-a', shape: 1, readerVersion: 1, label: 'a' }).empty()
@@ -121,6 +124,44 @@ describe('aligned populations', () => {
     expect(ra).toMatchObject({ total: 2, read: 2 })
     expect(rb).toMatchObject({ total: 2, read: 1, partial: 1 })
     expect(Object.keys(b.entries)).toEqual(['1'])
+  })
+
+  describe('an open draft that cannot be read again', () => {
+    const readAt = (ageMs: number) => new Date(Date.now() - ageMs).toISOString()
+    const YESTERDAY = OPEN_DRAFT_MAX_AGE_MS + 60_000
+    const stored = (ageMs: number, fingerprint = 'f') => {
+      const store = createFactStore<string>({ subdir: 'test', shape: 1, readerVersion: 1, label: 'test' }).empty()
+      store.entries.d = { fingerprint, readAt: readAt(ageMs), fact: 'before' }
+      return store
+    }
+    const build = (store: ReturnType<typeof stored>, read: () => Promise<{ value: string; complete: boolean }>, open = true) =>
+      runPopulation(store, [{ key: 'd', fingerprint: 'f', open, read }], 1, 'test')
+    const inPart = async () => ({ value: 'in part', complete: false })
+    const failing = async () => { throw new Error('no answer') }
+
+    it.each([['read in part', inPart], ['not read', failing]])('%s: the fact of the day before stands and is no gap', async (_, read) => {
+      const store = stored(YESTERDAY)
+      const before = store.entries.d!
+      expect(await build(store, read)).toMatchObject({ total: 1, heldOver: 1, partial: 0, failed: 0, read: 0, fromStore: 0 })
+      expect(store.entries.d).toEqual({ ...before, readAgain: true })
+    })
+
+    it('is read by the next build, also once its Begutachtung has ended, and then as any other', async () => {
+      const store = stored(YESTERDAY)
+      await build(store, inPart)
+      expect(await build(store, async () => ({ value: 'after', complete: true }), false)).toMatchObject({ read: 1, heldOver: 0 })
+      expect(store.entries.d).toEqual({ fingerprint: 'f', readAt: expect.any(String), fact: 'after' })
+      expect(await build(store, failing, false)).toMatchObject({ fromStore: 1, failed: 0 })
+    })
+
+    it('is a gap once the fact is too old, or the draft has changed', async () => {
+      const old = stored(HELD_OVER_MAX_AGE_MS)
+      expect(await build(old, inPart)).toMatchObject({ partial: 1, heldOver: 0 })
+      expect(old.entries).toEqual({})
+      const changed = stored(YESTERDAY, 'another document')
+      expect(await build(changed, failing)).toMatchObject({ failed: 1, heldOver: 0 })
+      expect(changed.entries).toEqual({})
+    })
   })
 })
 

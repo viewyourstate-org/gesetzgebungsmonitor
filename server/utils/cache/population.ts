@@ -4,7 +4,8 @@
  *
  * A fresh entry is kept, every other draft read with `limit` in flight. A
  * throw costs that draft, never the population; an incomplete answer
- * (`Gathered.complete: false`) is served on the page and not stored.
+ * (`Gathered.complete: false`) is served on the page and not stored. Either
+ * way an unchanged draft's last fact stands for some days (`heldOver`).
  *
  * ALIGNED POPULATIONS (`runAligned`): the EU map and the Bund-zu-Land map
  * read the same Länder drafts, and both facts rest on one read of each
@@ -12,7 +13,7 @@
  * the Länder run as one loop over the drafts, each draft's EU job and
  * Bund-zu-Land job one after the other — the second finds the first's read.
  */
-import { isFresh, type StoreFile } from './factStore'
+import { heldOver, isFresh, type StoreFile } from './factStore'
 import type { Gathered } from './gathered'
 
 /** One population's line of a build report. */
@@ -22,6 +23,8 @@ export interface PopulationReport {
   read: number
   /** Taken from the store, unread. */
   fromStore: number
+  /** Not read, or only in part, and its last fact stands (`heldOver`): no gap. */
+  heldOver: number
   /** Threw — not stored, the publisher is incomplete. */
   failed: number
   /** Read, but a part of it did not answer (`Gathered.complete: false`) — not stored either. */
@@ -37,7 +40,7 @@ export interface PopulationJob<F> {
   read: () => Promise<Gathered<F>>
 }
 
-export const emptyReport = (): PopulationReport => ({ total: 0, read: 0, fromStore: 0, failed: 0, partial: 0, seconds: 0 })
+export const emptyReport = (): PopulationReport => ({ total: 0, read: 0, fromStore: 0, heldOver: 0, failed: 0, partial: 0, seconds: 0 })
 
 /** One store and its jobs; in `runAligned` every population's job `k` is the same draft. */
 export interface Population<F> {
@@ -67,6 +70,14 @@ export async function runAligned(populations: readonly Population<any>[], limit:
         const job = p.jobs[k]
         if (!job) continue
         const report = reports[i]!
+        /** The next build reads the draft again; until then its last fact stands, or none. */
+        const unread = (how: 'failed' | 'partial', why: unknown) => {
+          const held = heldOver(p.store.entries[job.key], job.fingerprint, now)
+          if (held) p.store.entries[job.key] = held
+          else Reflect.deleteProperty(p.store.entries, job.key)
+          report[held ? 'heldOver' : how]++
+          console.warn(`[${p.label}] ${job.key}${held ? ` (the fact of ${held.readAt} stands)` : ''}:`, why)
+        }
         if (isFresh(p.store.entries[job.key], job.fingerprint, job.open, now)) {
           report.fromStore++
           continue
@@ -77,14 +88,10 @@ export async function runAligned(populations: readonly Population<any>[], limit:
             p.store.entries[job.key] = { fingerprint: job.fingerprint, readAt: new Date().toISOString(), fact: g.value }
             report.read++
           } else {
-            // Served on the page, never kept: the next build asks again.
-            Reflect.deleteProperty(p.store.entries, job.key)
-            report.partial++
+            unread('partial', 'read only in part')
           }
         } catch (err) {
-          Reflect.deleteProperty(p.store.entries, job.key)
-          report.failed++
-          console.warn(`[${p.label}] ${job.key}:`, err instanceof Error ? err.message : err)
+          unread('failed', err instanceof Error ? err.message : err)
         }
       }
     }

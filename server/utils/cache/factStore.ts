@@ -22,6 +22,11 @@
  *  - an OPEN draft's fact is read again after 24 h, because a Begutachtung
  *    that runs may still gain a document under the same address.
  *
+ * AND KEPT OVER A READING THAT FAILS (`heldOver`): one missing answer out of a
+ * draft's many dropped the fact of the day before, and the map then named the
+ * whole Land a gap (01.01.2027). While the documents and dates are the same,
+ * the last fact stands for up to three days and is read again by every build.
+ *
  * AND LEFT OUT BY ONE: a source the monitor no longer reads brings no new
  * reading, so its facts would stay until a new reader version drops the
  * file. A store names such entries (`isClosedEntry` on `createFactStore`);
@@ -42,6 +47,8 @@ import { stateDir } from './stateDir'
 
 /** How long an open draft's fact is trusted. */
 export const OPEN_DRAFT_MAX_AGE_MS = 24 * 60 * 60 * 1000
+/** How old a fact may get while reading its draft again keeps failing. */
+export const HELD_OVER_MAX_AGE_MS = 3 * OPEN_DRAFT_MAX_AGE_MS
 
 /** One draft's stored fact. */
 export interface StoreEntry<F> {
@@ -50,6 +57,8 @@ export interface StoreEntry<F> {
   /** When it was read, ISO. */
   readAt: string
   fact: F
+  /** Reading the draft again has failed since (`heldOver`): the next build tries, even where the Begutachtung has ended. */
+  readAgain?: true
 }
 
 /** One key's file — for the maps, one period's. `P` names the publishers a build could not read whole. */
@@ -79,14 +88,26 @@ export function fingerprintOf(urls: readonly (string | null | undefined)[], date
 
 /**
  * Whether a stored entry may stand in for a new reading: the same
- * fingerprint, and — for a draft whose Begutachtung still runs — read in
- * the last 24 hours. The version is the file's, checked on load.
+ * fingerprint, no reading that failed since (`readAgain`), and — for a draft
+ * whose Begutachtung still runs — read in the last 24 hours. The version is
+ * the file's, checked on load.
  */
 export function isFresh<F>(entry: StoreEntry<F> | undefined, fingerprint: string, open: boolean, now: number = Date.now()): entry is StoreEntry<F> {
-  if (!entry || entry.fingerprint !== fingerprint) return false
+  if (!entry || entry.fingerprint !== fingerprint || entry.readAgain) return false
   if (!open) return true
   const readAt = Date.parse(entry.readAt)
   return Number.isFinite(readAt) && now - readAt < OPEN_DRAFT_MAX_AGE_MS
+}
+
+/**
+ * What stands where a draft could not be read again: its last fact, marked so
+ * that the next build reads the draft, or null where the draft has changed
+ * since or the fact is too old by now.
+ */
+export function heldOver<F>(entry: StoreEntry<F> | undefined, fingerprint: string, now: number = Date.now()): StoreEntry<F> | null {
+  if (!entry || entry.fingerprint !== fingerprint) return null
+  const age = now - Date.parse(entry.readAt)
+  return age < HELD_OVER_MAX_AGE_MS ? { ...entry, readAgain: true } : null
 }
 
 /** One kind of fact's store. */

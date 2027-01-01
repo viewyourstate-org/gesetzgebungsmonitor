@@ -16,6 +16,8 @@
  * A FAILURE IS NOT AN ANSWER. A draft whose fact threw, or came
  * back incomplete (`Gathered.complete`), is not stored; its publisher is
  * named `incomplete` on every page the map feeds, until a build reads it.
+ * Only where the unchanged draft was read in the days before does that fact
+ * stand (`heldOver`), and then nothing is missing.
  * An `available: false` fact (no Vorblatt that says it) is stored like any
  * other, for asking again would find the same; the map does not count its
  * draft as read (`EuMap.read`).
