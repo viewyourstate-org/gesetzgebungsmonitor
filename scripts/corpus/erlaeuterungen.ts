@@ -193,15 +193,16 @@ async function measureJoin(records: RisBegutFlat[]): Promise<void> {
         if (annexParas.has(key)) hit.add(key)
         else orphans++
       }
-      // Discarded: passages that should have produced entries and did not.
-      const expected = passages.reduce((n, p) => n + p.paragraphs.length, 0)
+      // Discarded: passages that name a § and produced no entry, told by their text (`unplacedPassages`).
+      // Entries less §§ named went below zero: one passage may stand at the §§ of several laws.
+      const placed = new Set(entries.map((e) => e.text))
       return {
         id: record.id,
         cite,
         paras: annexParas.size,
         matched: hit.size,
         orphans,
-        dropped: expected - entries.length,
+        dropped: passages.filter((p) => !placed.has(p.text)).length,
         passages: passages.length,
         note: null,
       }
@@ -227,7 +228,7 @@ async function measureJoin(records: RisBegutFlat[]): Promise<void> {
   console.log(`  davon mit Begründung am Paragraphen   ${String(matched).padStart(6)}  ${((matched / paras) * 100).toFixed(1)} %`)
   console.log(`  Einträge aus den Erläuterungen        ${String(entries).padStart(6)}`)
   console.log(`  davon ohne § in der Beilage (Verlust) ${String(entries - matched).padStart(6)}  ${((1 - matched / entries) * 100).toFixed(1)} %`)
-  console.log(`  verworfen (Gesetz nicht bestimmbar)   ${String(sum((r) => r.dropped)).padStart(6)}`)
+  console.log(`  Passagen verworfen (Gesetz unbestimmt)${String(sum((r) => r.dropped)).padStart(6)}`)
 
   // The distribution per draft: a mean over drafts of different sizes hides
   // exactly the case that counts — the draft where nothing matches at all.

@@ -58,10 +58,10 @@
  * „Changed" is neither a failure nor a success: it says the text moved
  * between the stations, and the page is where the reader sees how.
  *
- * MEASURED. Drafts whose text changed on the way to the Vorlage: XXVII 98.9 %
- * (274 of 277), XXVI 97.0 % (98 of 101) · 27.09.2026. Share of a draft's own
+ * MEASURED 01.01.2027. Drafts whose text changed on the way to the Vorlage:
+ * XXVII 98.9 % (280 of 283), XXVI 98.1 % (102 of 104). Share of a draft's own
  * provisions changed, p25 / median / p75 (`shared/utils/changeShare.ts`):
- * XXVII 46 / 63 / 77 %, XXVI 35 / 50 / 73 % · 03.10.2026.
+ * XXVII 46 / 62 / 77 %, XXVI 36 / 50 / 72 %.
  *
  * `--reasoning` adds a second question on the same diff units
  * („Begründung: das Gesetz zur Passage"): how many Paragraphen the
@@ -172,14 +172,14 @@ function findLawStationsCopy(content: {
 
 /** Copy of the two entries of `MISSING_STATION_REASON` this path can return. */
 const MISSING_REASON = {
-  me: 'Zu diesem Entwurf ist kein Gesetzestext als eigenes Dokument veröffentlicht.',
+  me: 'Nicht veröffentlicht: Einen Gesetzestext als eigenes Dokument führt das Parlament zu diesem Entwurf nicht.',
   rv: 'Es liegt noch keine Regierungsvorlage vor, mit der sich der Entwurf vergleichen ließe.',
 }
 /**
  * Copy of `missingStationReason('rv', true)` (since 27.09.2026): this path only
  * gets there with a Vorlage linked, so it is the sentence the service says.
  */
-const RV_WITHOUT_TEXT = 'Zur Regierungsvorlage ist kein Gesetzestext als eigenes Dokument veröffentlicht, mit dem sich der Entwurf vergleichen ließe.'
+const RV_WITHOUT_TEXT = 'Nicht veröffentlicht: Einen Gesetzestext als eigenes Dokument führt das Parlament zur Regierungsvorlage nicht; ohne ihn gibt es keinen Vergleich.'
 /** Copy of `getLawDiff`'s answer for a package whose Artikel pair nowhere (since 27.09.2026). */
 const UNPAIRED = 'Die Artikel der beiden Texte ließen sich keinem gemeinsamen Gesetz zuordnen. Ein Vergleich Paragraph für Paragraph würde deshalb jede Bestimmung als entfallen und als neu zeigen.'
 
