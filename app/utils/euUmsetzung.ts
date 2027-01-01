@@ -26,7 +26,8 @@
  * it here. Pure: no Vue.
  */
 import type { EuUmsetzungResponse, EuUmsetzungRow } from '#shared/types'
-import { EU_MEMBER_STATE_NAME_DE, euActSubject } from '#shared/utils/eu'
+import { EU_MEMBER_STATE_NAME_DE, euActSubject, isCommissionDirective } from '#shared/utils/eu'
+import { EU_CONSULTATIONS_CREDIT_DE } from '#shared/utils/euPortal'
 import { formatDateDe } from '#shared/utils/format'
 import { type EntryPath, pathOfEuAct } from './entryPath'
 import type { EntryState } from './entryView'
@@ -116,13 +117,13 @@ const DE = {
   runningNone: 'Keine Richtlinie mit laufender Frist',
   /** That count as the subject of a preview's gap sentence. */
   runningSubject: 'Die Richtlinien mit laufender Frist',
-  credits: ['Quellen:', 'Richtlinien, Fristen und gemeldete Maßnahmen (EUR-Lex)', 'Entwürfe: Vorblatt und Gesetzestext (RIS), Dokumente der Länder'],
+  credits: ['Quellen:', 'Richtlinien, Fristen und gemeldete Maßnahmen (EUR-Lex)', 'Entwürfe: Vorblatt und Gesetzestext (RIS), Dokumente der Länder', EU_CONSULTATIONS_CREDIT_DE],
 } as const
 
 export const EU_UMSETZUNG_DE = DE
 
 function rowOf(r: EuUmsetzungRow): EuUmsetzungRowView {
-  const commission = r.form === 'delegierte-richtlinie' || r.form === 'durchfuehrungsrichtlinie'
+  const commission = isCommissionDirective(r.form)
   const subject = euActSubject(r.title)
   const word = (said: string, value: string): EuUmsetzungCell => wordCell(value, `${said}: ${value}`)
   const n = r.drafts ? r.drafts.bund + r.drafts.laender : 0
@@ -216,7 +217,7 @@ export function euUmsetzungView(r: EuUmsetzungResponse, today: string): EuUmsetz
   return {
     ...base,
     tabs: { laufend: laufend.map(rowOf), abgelaufen: abgelaufen.map(rowOf) },
-    commissionCount: r.rows.filter((x) => x.form === 'delegierte-richtlinie' || x.form === 'durchfuehrungsrichtlinie').length,
+    commissionCount: r.rows.filter((x) => isCommissionDirective(x.form)).length,
   }
 }
 

@@ -8,7 +8,7 @@
  *
  * Pure module: auto-imported in `app/`, imported relatively by vitest.
  */
-import type { EuAdoptedBy, EuMarker } from '../types/eu'
+import type { EuAdoptedBy, EuDirectiveForm, EuMarker } from '../types/eu'
 import { euPagePath, type EuActPageKind } from './pagePaths'
 
 /** What each of the EU's detail pages is a page of: its identity line, and the line under the title in its shared picture. */
@@ -223,6 +223,9 @@ export function euActSubject(title: string | null): string | null {
   const subject = (m ? stripped.slice(m.index + m[0].length) : stripped).trim()
   return subject || null
 }
+
+/** A delegated or implementing directive: the Commission's own act, without a proposal and so without a „Konsultation" on its rail. */
+export const isCommissionDirective = (form: EuDirectiveForm | null): boolean => form === 'delegierte-richtlinie' || form === 'durchfuehrungsrichtlinie'
 
 /**
  * Who adopted an act, by its official title: the title's head names the

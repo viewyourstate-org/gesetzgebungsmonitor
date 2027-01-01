@@ -9,21 +9,27 @@
  * full, and fills the `eu-karte` cache the lists read under their budget.
  *
  * Behind the running period's build, and behind the answer, the portal is
- * asked for the consultations the list of directives does not know yet
- * (`readConsultationsAhead`): the prewarm does not wait for it.
+ * asked for the consultations the three lists of `/eu-recht` do not know yet
+ * (`readConsultationsAhead`): the prewarm does not wait for it. Without a map
+ * the directives to transpose are asked for alone.
  *
  * `?gp=` accepts `aktuell` (the default), `vorperiode` or a period code.
  */
 import { readConsultationsAhead } from '../../utils/eu/consultationService'
+import { actSummariesOf, restatingOnlySummariesOf } from '../../utils/eu/euMap'
 import { gpFromParam, readGpQuery, requirePlausibleGp } from '../../utils/http/params'
+import { failureReason } from '../../utils/upstream/failureReason'
 
 // Prewarm-only: `rateLimit.ts` answers 404 to anyone from outside.
 export default defineEventHandler(async (event) => {
   const currentGp = await getCurrentGp()
   const gp = requirePlausibleGp(gpFromParam(readGpQuery(event), currentGp), currentGp)
   const report = await buildEuMap(gp)
-  if (gp === currentGp) {
-    readConsultationsAhead().catch((err) => console.warn('[eu-konsultation] gescheitert:', err instanceof Error ? err.message : err))
-  }
+  if (gp === currentGp) readAheadFor(gp).catch((err) => console.warn('[eu-konsultation] gescheitert:', failureReason(err)))
   return report
 })
+
+async function readAheadFor(gp: string): Promise<void> {
+  const map = await getEuMap(gp)
+  await readConsultationsAhead(map ? [...actSummariesOf(map), ...restatingOnlySummariesOf(map)] : [])
+}

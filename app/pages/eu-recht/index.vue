@@ -74,6 +74,7 @@
 import type { EuActSummary, EuActsResponse } from '#shared/types'
 import { risSource, eurLexSource, sourceItemsDe } from '#shared/utils/provenance'
 import { EU_MEMBER_STATE_NAME_DE, EU_PAGE_TITLE_DE } from '#shared/utils/eu'
+import { EU_CONSULTATIONS_CREDIT_DE } from '#shared/utils/euPortal'
 import { levelBackDe } from '#shared/utils/levelPaths'
 import { EU_BUERGERINITIATIVEN_HREF, EU_FENSTER_HREF } from '~/utils/wege'
 import { MAX_LIST_QUERY_CHARS } from '#shared/utils/queryParams'
@@ -360,6 +361,7 @@ const [bundItem, eurLexItem] = sourceItemsDe([risSource('Vorblatt'), risSource('
         <span>{{ bundItem }}</span>
         <span>Dokumente der Länder</span>
         <span>{{ eurLexItem }}</span>
+        <span>{{ EU_CONSULTATIONS_CREDIT_DE }}</span>
         <template #method>
           <MethodEuRecht>
             <MethodEntryPath item="rechtsakt" />
@@ -439,6 +441,7 @@ const [bundItem, eurLexItem] = sourceItemsDe([risSource('Vorblatt'), risSource('
         <span>{{ bundItem }}</span>
         <span>Dokumente der Länder</span>
         <span>{{ eurLexItem }}</span>
+        <span>{{ EU_CONSULTATIONS_CREDIT_DE }}</span>
       </SectionCredits>
     </section>
   </div>

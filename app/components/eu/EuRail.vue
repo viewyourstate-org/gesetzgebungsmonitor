@@ -69,11 +69,11 @@ const rows = computed(() => props.stations.map((s, i) => {
         aria-hidden="true"
         class="absolute inset-0 -z-10 rounded-md bg-hover opacity-0 group-hover:opacity-100"
       />
-      <!-- Every station of an adopted act was reached: the segment into the
-           next one is ink. On an initiative's page the stations after the
-           Commission are not (`ahead`): hollow dot, pale segment, as
-           `SpineRail` draws an outstanding station. The geometry is
-           `SpineRail`'s. -->
+      <!-- Every station of an adopted act was reached, but for an unproven
+           „Konsultation" (`unknown`): the segment into the next one is ink.
+           On an initiative's page the stations after the Commission are not
+           (`ahead`): hollow dot, pale segment, as `SpineRail` draws an
+           outstanding station. The geometry is `SpineRail`'s. -->
       <span
         v-if="s.rail"
         aria-hidden="true"

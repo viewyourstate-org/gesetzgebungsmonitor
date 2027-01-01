@@ -53,7 +53,8 @@ export const PORTAL_PAGE_URL = `https://${PORTAL_HOST}/info/law/better-regulatio
  * parsed initiative and the parsed list. 4 since 15.11.2026: the
  * initiative's German title and its foreseen act type, and the list of
  * open windows. 5 the same day: a publication's own number, which the list
- * of contributions is asked by (step 4).
+ * of contributions is asked by (step 4). The proofs kept on disk have a
+ * version of their own (`CONSULTATION_READER_VERSION`).
  */
 export const PORTAL_READER_VERSION = 5
 

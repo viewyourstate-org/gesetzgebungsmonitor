@@ -140,9 +140,9 @@ three minutes, and until then the lists say the map is not at hand), the
 Bund-zu-Land map's beside them (`bund-land/<GP>.json`,
 `server/utils/bund-land/bundLandStore.ts`, read in the same build), the
 proven consultations behind EU acts (`eu-konsultation/akte.json`,
-`server/utils/eu/consultationService.ts`: losing it costs the next night some
-300 requests to the Commission's portal, a quarter of an hour, and until then
-the lists draw that station as unknown), the
+`server/utils/eu/consultationService.ts`: losing it costs the next prewarm some
+500 requests to the Commission's portal, half an hour, and until then the
+lists draw that station as unknown), the
 Landtag Steiermark's periods (`stmk-perioden/`, `stmk-landtag/`,
 `stmk-landtag-index/`, `server/utils/laender/stmkPastStore.ts`: losing them
 costs some 170 requests to the Land, and Steiermark is off the lists until

@@ -3,8 +3,8 @@
  * maps key their files by Gesetzgebungsperiode: the EU map's
  * (`eu/euMapStore.ts`) and the Bund-zu-Land map's
  * (`bund-land/bundLandStore.ts`). A store may name another key (`keyPattern`
- * on `createFactStore`): the EU rail's objects will be kept per act, under
- * its CELEX, in a later step.
+ * on `createFactStore`): the proven consultations behind EU acts are one
+ * file, an entry per CELEX (`eu/consultationService.ts`).
  *
  * WHY THIS EXISTS: the production caches of what we fetch from lists and
  * what we derive are memory, and every restart and every deploy empties

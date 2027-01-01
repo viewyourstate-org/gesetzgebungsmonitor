@@ -16,7 +16,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import type { AnliegenKind, AnliegenRow, AnliegenRowStep, AnliegenState, EuActHead, EuActResponse, EuAdoptedBy, EuInitiative, EuWindow, SearchVorlage } from '../shared/types'
+import type { AnliegenKind, AnliegenRow, AnliegenRowStep, AnliegenState, EuActHead, EuActResponse, EuAdoptedBy, EuConsultation, EuInitiative, EuWindow, SearchVorlage } from '../shared/types'
 import { anliegenStateOf, anliegenStepsOf } from '../shared/utils/anliegen'
 import { euActAdopter } from '../shared/utils/eu'
 import { parseEciDetails, parseEciList } from '../server/utils/eu/eciRegister'
@@ -190,8 +190,8 @@ describe('an Anliegen', () => {
  * The EU
  * ------------------------------------------------------------------ */
 
-/** A rail of the EU as the strip would say it: a station ahead is not reached, the current one is. */
-const onEuPage = (stations: readonly EuRailStation[]): OnPage[] => stations.map((s) => ({ id: s.id, name: s.name, reached: !s.ahead }))
+/** A rail of the EU as the strip would say it: a station ahead or unknown is not reached, the current one is. */
+const onEuPage = (stations: readonly EuRailStation[]): OnPage[] => stations.map((s) => ({ id: s.id, name: s.name, reached: !s.ahead && !s.unknown }))
 
 /** Within the page, in the page's own names; the mark where the page has it, unless the row does not know that station. */
 function expectWithinEu(path: EntryPath, stations: readonly EuRailStation[]) {
@@ -212,8 +212,12 @@ const actHead = (kind: EuActHead['kind'], title: string | null): EuActHead => ({
   celex: '32022L2555', kind, label: 'Richtlinie (EU) 2022/2555', eurLexUrl: 'https://eur-lex.europa.eu/', path: '/eu/richtlinien/2022/2555', adopted: '2022-12-14', title, transposition: null,
 })
 
-/** An act's page with a readable Cellar, with or without a consultation at the Commission's portal. */
-const actPage = (act: EuActHead, adoptedBy: EuAdoptedBy, consultation: boolean) => euRailView({
+/** What the Commission's portal says of an act: a proven period before the proposal, or no initiative at all. */
+const PROVEN = { state: 'gefunden', reference: 'COM(2020)823', initiative: { id: 1, title: null, url: '', publications: [{ id: 1, stage: 'OPC_LAUNCHED', type: null, reference: null, published: '2020-07-07', feedbackEnd: '2020-10-02', feedbackCount: 206, feedbackStatus: 'CLOSED' }] } } as unknown as EuConsultation
+const UNPROVEN: EuConsultation = { state: 'nicht-gefunden', reference: 'COM(2020)823', exhaustive: true }
+
+/** An act's page with a readable Cellar, with or without the station „Konsultation". */
+const actPage = (act: EuActHead, adoptedBy: EuAdoptedBy, consultation: EuConsultation | null) => euRailView({
   gp: 'XXVIII',
   window: { from: '2024-10-24', to: null },
   builtAt: '2026-11-15T20:00:00Z',
@@ -225,7 +229,7 @@ const actPage = (act: EuActHead, adoptedBy: EuAdoptedBy, consultation: boolean) 
   eli: null,
   rail: { adoptedBy, procedure: null, inForce: '2023-01-16', effective: null, applies: null, partialApplication: [] },
   measures: null,
-  consultation: consultation ? { state: 'keine' } : null,
+  consultation,
   memberState: null,
   incomplete: [],
 } as unknown as EuActResponse, TODAY).stations
@@ -242,9 +246,9 @@ describe('an EU act', () => {
 
   it.each(BY.flatMap((by) => KINDS.map((kind) => [by, kind] as const)))('decided by %s, a %s: the page\'s stations under the page\'s names', (by, kind) => {
     const act = actHead(kind, TITLE[by])
-    for (const consultation of [true, false]) {
+    for (const consultation of [PROVEN, UNPROVEN, null]) {
       const stations = actPage(act, by, consultation)
-      const path = pathOfEuAct(act)
+      const path = pathOfEuAct(consultation === PROVEN ? { ...act, consulted: true } : act)
       expectWithinEu(path, stations)
       // The Konsultation is the one station a row may have over its page: whether there was one, only the page asks.
       expect(path.filter((d) => !stations.some((s) => s.id === d.id)).map((d) => d.id)).toEqual(consultation || by === 'kommission' ? [] : ['konsultation'])
@@ -260,6 +264,7 @@ describe('an EU act', () => {
     const act = actHead('richtlinie', TITLE['parlament-rat'])
     const path = pathOfEuAct({ ...act, consulted: true })
     expect(drawn(path)).toBe('X-X-X-X-*')
+    expect([PROVEN, UNPROVEN].map((c) => actPage(act, 'parlament-rat', c)[0]!).map((s) => [s.id, !!s.unknown])).toEqual([['konsultation', false], ['konsultation', true]])
     expect(entryPathDe(path)).toBe('Erreicht: Konsultation, Vorschlag, Parlament und Rat, Amtsblatt. Derzeit: Umsetzung.')
     // An act of the Commission has no such station, whatever the row says.
     expect(drawn(pathOfEuAct({ ...actHead('richtlinie', TITLE.kommission), consulted: true }))).toBe('X-*')

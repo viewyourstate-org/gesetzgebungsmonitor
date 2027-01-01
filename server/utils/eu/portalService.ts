@@ -18,10 +18,11 @@
  *
  * ONE ACT, AT MOST FOUR REQUESTS: the search, and up to three initiatives
  * to prove the join. An act's page asks for that act, a proposal's for that
- * proposal, once a day each. Since 01.01.2027 the directives of `/eu-recht`
- * are also asked ahead, at night and once (`consultationService.ts`, which
- * keeps what is proven). Until then nothing was: nobody may ever open most
- * of the pages, but the list shows a station for every row.
+ * proposal, once a day each. Since 01.01.2027 the acts on the lists of
+ * `/eu-recht` are also asked ahead, behind the prewarm (at night and after a
+ * deploy): a proven one once, any other again after a month
+ * (`consultationService.ts`). Until then none was, because nobody may ever
+ * open most of the pages; but the lists draw a station for every row.
  *
  * THE OPEN WINDOWS (step 3, 15.11.2026): one request a day for the list of
  * every initiative with an open window (one page of 100 held all 49), and

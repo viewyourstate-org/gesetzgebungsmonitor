@@ -33,12 +33,12 @@
  */
 import type { EuFensterResponse, EuOpenInitiative, EuWindow } from '#shared/types'
 import { euInitiativePath } from '#shared/utils/eu'
-import { actTypeDe, windowStageDe } from '#shared/utils/euPortal'
+import { actTypeDe, CONSULTATION_STAGES, windowStageDe } from '#shared/utils/euPortal'
 import { formatDateWeekdayDe, fristLabel } from '#shared/utils/format'
 import { deadlineTone } from './deadlines'
 import { type EntryPath, pathOfEuInitiative } from './entryPath'
 import type { EntryState } from './entryView'
-import { CONSULTATION_STAGES, euInitiativeTrackOf, isDirective } from './euInitiative'
+import { euInitiativeTrackOf, isDirective } from './euInitiative'
 import { EU_RAIL_DE } from './euRail'
 
 export type EuFensterTab = 'alle' | 'konsultation' | 'vorschlag' | 'rechtsakt'

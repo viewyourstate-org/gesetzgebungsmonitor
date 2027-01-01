@@ -45,9 +45,10 @@ at `cellar.ts`, D7 at `actCitations.ts`.
   „überfällig". No list orders or counts by what is missing. The one exception
   is a window the reader can still use: there the countdown is the point.
 - **A change to a reader that alters a stored finding bumps its version in
-  the same commit** (`EU_READER_VERSION`, `BUND_LAND_READER_VERSION`), or
-  the disk store keeps stale facts. That includes the Länder's readers both
-  rest on (`laender/landExplanations*.ts`, `laender/texts/read.ts`).
+  the same commit** (`EU_READER_VERSION`, `BUND_LAND_READER_VERSION`,
+  `CONSULTATION_READER_VERSION`), or the disk store keeps stale facts. That
+  includes the Länder's readers the first two rest on
+  (`laender/landExplanations*.ts`, `laender/texts/read.ts`).
 
 ## Sources and licences
 
@@ -69,8 +70,8 @@ at `cellar.ts`, D7 at `actCitations.ts`.
   (skill `repair-source`); the maintainer writes only when one leaves a
   question.
 
-How gently both are asked, and what is never read ahead of a reader:
-`portalService.ts`, `eciService.ts`.
+How gently both are asked, and what is read ahead of a reader:
+`portalService.ts`, `consultationService.ts`, `eciService.ts`.
 
 ## An act's page
 

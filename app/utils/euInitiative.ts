@@ -43,7 +43,7 @@ import { EU_PAGE_IDENTITY_DE, euProposalPathOfReference } from '#shared/utils/eu
 import { euInitiativeCiteDe } from '#shared/utils/citations'
 import { formatDateDe } from '#shared/utils/format'
 import { gapDe } from '#shared/utils/gaps'
-import { actTypeDe } from '#shared/utils/euPortal'
+import { actTypeDe, CONSULTATION_STAGES, consultationPeriodsOf } from '#shared/utils/euPortal'
 import { EU_FEEDBACK_QUOTE_SOURCE, euFeedbackQuoteFor } from './euFeedbackQuote'
 import type { PageDoor } from './pageDoors'
 import { EU_RAIL_DE, elementIdOf, euStation, eventLine, eventLines, fact, feedbackRefOf, framed, initiativeFact, markCurrentStation, stationGap, periodFacts, periodParts, stageDe, withFeedback, type EuRailSection, type EuRailStation, type EuRailStationId, type EuSectionFact, type EuSectionGroup } from './euRail'
@@ -64,8 +64,6 @@ export function euInitiativeTrackOf(actType: string | null | undefined): Track {
 /** A directive needs a national act; anything else applies by itself or binds whom it names. */
 export const isDirective = (actType: string | null | undefined) => actType === 'PROP_DIR' || actType === 'DIR' || actType === 'DIR_DEL' || actType === 'DIR_IMPL'
 
-/** The stages of „Konsultation": before the Commission proposes or drafts anything. */
-export const CONSULTATION_STAGES = new Set(['INIT_PLANNED', 'ROADMAP', 'PLANNING_WORKFLOW', 'OPC_LAUNCHED'])
 /** The stages of the Commission's own station: its draft act, its adopted proposal or act. */
 const COMMISSION_STAGES = new Set(['ISC_WORKFLOW', 'ADOPTION_WORKFLOW'])
 
@@ -419,7 +417,7 @@ const pointerFacts = (proposals: readonly { reference: string; path: string }[])
  */
 export function euInitiativeView(i: EuInitiative, today: string): EuInitiativeView {
   const track = euInitiativeTrackOf(i.actType)
-  const consulted = i.publications.filter((p) => CONSULTATION_STAGES.has(p.stage) && withPeriod(p))
+  const consulted = consultationPeriodsOf(i)
   const own = i.publications.filter((p) => COMMISSION_STAGES.has(p.stage) && happened(p))
   // Anything the monitor has no stage word for still stands, under the Commission's station.
   const other = i.publications.filter((p) => !CONSULTATION_STAGES.has(p.stage) && !COMMISSION_STAGES.has(p.stage) && withPeriod(p))

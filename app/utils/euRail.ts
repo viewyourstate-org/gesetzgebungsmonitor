@@ -39,7 +39,7 @@ import type { EuActResponse, EuConsultation, EuInitiative, EuPortalPublication, 
 import { euOjCiteDe, euOjIssueDe } from '#shared/utils/citations'
 import { EU_MEMBER_STATE_NAME_DE } from '#shared/utils/eu'
 import { EU_EVENTS, EU_PROCEDURE_TYPES, type EuEventRole } from '#shared/utils/euEvents'
-import { consultationPeriodsOf, EU_PORTAL_STAGE_DE } from '#shared/utils/euPortal'
+import { consultationPeriodsOf, EU_PORTAL_CREDIT_DE, EU_PORTAL_STAGE_DE } from '#shared/utils/euPortal'
 import { formatDateDe } from '#shared/utils/format'
 import { gapDe } from '#shared/utils/gaps'
 import { EU_FURTHER_DATES_DE } from './euRecht'
@@ -70,7 +70,8 @@ export interface EuRailStation extends RailFacts {
    * A station not reached (yet): on an initiative's page the stations after
    * the Commission, which the monitor does not follow there. Drawn hollow,
    * the segment into it pale, as `SpineRail` draws an outstanding station.
-   * Never set on an adopted act's rail, where every station was reached.
+   * Never set on an adopted act's rail, where only the „Konsultation" can be
+   * in doubt (`unknown`).
    */
   ahead?: boolean
   /**
@@ -320,7 +321,7 @@ const DE = {
     beforePortal: (ref: string) => gapDe('notPublished', `ein Vorhaben im Portal „Ihre Meinung zählt“ der Kommission; es führt Vorschläge erst ab 2017, ${ref} ist älter.`),
     noProposal: gapDe('notPublished', 'die Nummer des Vorschlags, nach der im Portal der Kommission gesucht werden könnte; der Cellar nennt keine.'),
     unread: gapDe('unavailable', 'die Konsultation; das Portal „Ihre Meinung zählt“ der Kommission hat nicht rechtzeitig oder nicht lesbar geantwortet.'),
-    credit: 'Europäische Kommission, Portal „Ihre Meinung zählt“',
+    credit: EU_PORTAL_CREDIT_DE,
   },
   fact: {
     proposal: 'Vorschlag der Kommission',
@@ -456,8 +457,7 @@ export const euStation = (id: EuRailStationId, name: string, told: RailFacts, ga
 /**
  * Marks the station those rails are on: the last one reached that shows
  * something, else the last one reached. An adopted act's rail does not ask:
- * every station of it was reached, and its last one is marked
- * (`euRailView`).
+ * its last station was reached, and is marked (`euRailView`).
  */
 export function markCurrentStation(stations: readonly EuRailStation[]): void {
   const reached = stations.filter((s) => !s.ahead)

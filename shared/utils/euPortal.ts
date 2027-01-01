@@ -28,15 +28,24 @@ export function windowStageDe(stage: string): string {
   return EU_PORTAL_STAGE_DE[stage] ?? stage
 }
 
+/** The portal as a credit line names it. */
+export const EU_PORTAL_CREDIT_DE = 'Europäische Kommission, Portal „Ihre Meinung zählt“'
+/** The credit under a list whose rows draw the station „Konsultation" (maintainer, 01.01.2027). */
+export const EU_CONSULTATIONS_CREDIT_DE = `Konsultationen (${EU_PORTAL_CREDIT_DE})`
+
+/** The stages of „Konsultation": before the Commission proposes or drafts anything. */
+export const CONSULTATION_STAGES: ReadonlySet<string> = new Set(['INIT_PLANNED', 'ROADMAP', 'PLANNING_WORKFLOW', 'OPC_LAUNCHED'])
+
 /**
- * What of an initiative belongs to the station „Konsultation" of an act:
- * every publication with a period for feedback BEFORE the proposal — a
- * roadmap, a Sondierung, a public consultation. The period on the adopted
- * proposal itself is a fact of the station „Vorschlag". One of them proves
- * the station, on the act's page and on a list's row.
+ * What of an initiative belongs to the station „Konsultation": its periods
+ * for feedback at one of those stages — a roadmap, a Sondierung, a public
+ * consultation. One of them proves the station, on the pages of an act, a
+ * proposal and an initiative and on a list's row. A stage the monitor does
+ * not know proves nothing; the period on the draft of an act or on the
+ * adopted proposal is a fact of the station after it.
  */
 export const consultationPeriodsOf = (initiative: Pick<EuInitiative, 'publications'>): EuPortalPublication[] =>
-  initiative.publications.filter((p) => p.feedbackEnd !== null && p.stage !== 'ADOPTION_WORKFLOW')
+  initiative.publications.filter((p) => CONSULTATION_STAGES.has(p.stage) && p.feedbackEnd !== null)
 
 /**
  * The kind of act the Commission foresees, in the monitor's words — the
