@@ -29,7 +29,7 @@
 import { createHash } from 'node:crypto'
 import { classifyRisRecord, type RisClass } from '../../server/utils/ris/risJoin'
 import { parseExplanations, type ExplanationsDocument } from '../../server/utils/explanations/risExplanations'
-import { explanationsByParagraph } from '../../server/utils/explanations/explanationsJoin'
+import { explanationsByParagraph, unplacedPassages } from '../../server/utils/explanations/explanationsJoin'
 import { explanationKey, explanationParaId } from '../../shared/utils/explanationKey'
 import { parseRisXml } from '../../server/utils/lawtext/risXml'
 import { draftArticles } from '../../server/utils/lawtext/draftArticles'
@@ -193,16 +193,16 @@ async function measureJoin(records: RisBegutFlat[]): Promise<void> {
         if (annexParas.has(key)) hit.add(key)
         else orphans++
       }
-      // Discarded: passages that name a § and produced no entry, told by their text (`unplacedPassages`).
-      // Entries less §§ named went below zero: one passage may stand at the §§ of several laws.
-      const placed = new Set(entries.map((e) => e.text))
+      // Discarded: passages that name a § and produced no entry. Not §§ named less entries, which went
+      // below zero: one passage may stand at the §§ of several laws.
+      const named = { ...doc, special: doc.special && { ...doc.special, passages } }
       return {
         id: record.id,
         cite,
         paras: annexParas.size,
         matched: hit.size,
         orphans,
-        dropped: passages.filter((p) => !placed.has(p.text)).length,
+        dropped: unplacedPassages(named, entries),
         passages: passages.length,
         note: null,
       }

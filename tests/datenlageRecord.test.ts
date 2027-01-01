@@ -13,7 +13,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { DatenlageKindCount, DatenlageLandCount, DatenlageRecord, LandCode, LandSourceState, LandStage } from '../shared/types'
-import { countLands, datenlageCount, dedupeRows, formatDatenlageRecord, fristStateOf, groupCount, hasDraftTgu, sortedKeys, type DatenlageAnswer, type DatenlageRow } from '../scripts/lib/datenlageCount'
+import { countLands, datenlageCount, dedupeRows, formatDatenlageRecord, fristStateOf, groupCount, hasDraftTgu, sortedKeys, unreadRows, type DatenlageAnswer, type DatenlageRow } from '../scripts/lib/datenlageCount'
 import record from '../shared/data/datenlage.json'
 import { DATENLAGE_SOURCES } from '../shared/utils/datenlage'
 import { datenlageCellMark } from '../shared/utils/datenlageCell'
@@ -84,6 +84,12 @@ describe('the count of the lists', () => {
       expect(count(waiting).ooe).toMatchObject({ read: true, rows: 1 })
     }
     expect(count({ lgblSearch: 'nicht-gefunden' }).stmk).toMatchObject({ read: true, rows: 1 })
+  })
+
+  it('names the rows whose own record was not read, and counts their Land', () => {
+    const rows = [row({ id: '1', land: 'ooe', stage: 'unknown' }), row({ id: '2', land: 'ooe', stage: 'unknown', stageGap: 'noLaw' }), row({ id: '3', land: 'ooe', stage: null })]
+    expect(unreadRows(rows).map((r) => r.id)).toEqual(['1'])
+    expect(datenlageCount([answer('gp', rows, {}, 'XXVIII')], { date: '2027-01-01', gps: ['XXVIII'] }).lands.ooe).toMatchObject({ read: true, rows: 3 })
   })
 
   it('splits open, closed and neither as the list does', () => {

@@ -15,8 +15,8 @@
  * than on the change (p10 2, p90 42). The share of all units touched counts
  * what the Vorlage ADDS, which is its own question. What stays is the share
  * of the draft's own units — the ones a Stellungnahme could have been about —
- * that the Vorlage changed in wording or dropped: p25 46 %, median 63 %,
- * p75 77 % in XXVII (75 % until dropped laws were counted, 03.10.2026), and the spread is wide enough to say something about a
+ * that the Vorlage changed in wording or dropped: p25 46 %, median 62 %,
+ * p75 77 % in XXVII (01.01.2027), and the spread is wide enough to say something about a
  * single draft.
  *
  * Changes the page marks as merely editorial (punctuation, articles, citation

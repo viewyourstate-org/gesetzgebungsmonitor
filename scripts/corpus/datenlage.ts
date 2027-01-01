@@ -15,7 +15,10 @@
  * production build of the site: whether a draft's Kundmachung or Vorlage
  * was found is a join, and figures about joins are measured on a
  * production build with cold caches, never on the dev server
- * (`docs/decisions/measuring.md`). The answers carry titles; they stay
+ * (`docs/decisions/measuring.md`). After a restart the Landtage's registers
+ * are read in for minutes, Steiermark's without its store for over an hour:
+ * while the script names a Land whose register is not in, or many drafts
+ * whose record was not read, fetch the answers again. The answers carry titles; they stay
  * where they were saved and are never committed. The record holds counts
  * only.
  *
@@ -68,7 +71,7 @@ import { todayIso } from '../../shared/utils/format'
 import { GP_RE } from '../../shared/utils/gp'
 import { LAND_CODES, LAND_LAW_DRAFTS_CLOSED } from '../../shared/utils/laender'
 import { argFlag, argPair } from '../lib/args'
-import { datenlageCount, dedupeRows, formatDatenlageRecord, landsMissingIn, unreadLands, type DatenlageAnswer } from '../lib/datenlageCount'
+import { datenlageCount, dedupeRows, formatDatenlageRecord, landsMissingIn, landsWaitingIn, unreadLands, unreadRows, type DatenlageAnswer } from '../lib/datenlageCount'
 
 const USAGE = 'Usage: pnpm corpus:datenlage -- --responses <dir> --gps <GP,GP,…> --date <YYYY-MM-DD> [--out <file>] [--todo]'
 
@@ -131,7 +134,15 @@ for (const a of answers) {
   console.log(`  ${a.query}: ${a.response.items.length} Zeilen (${per})${notWhole.length ? `; nicht oder nicht ganz gelesen: ${notWhole.join(', ')}` : ''}${undated.length ? `; in keinem Zeitraum: ${undated.join(', ')}` : ''}`)
 }
 console.log(`Erreicht: ${rows.length} Zeilen nach Entdoppelung (${LAND_CODES.map((l) => `${l} ${unread.has(l) ? 'nicht gelesen' : rows.filter((r) => r.land === l).length}`).join(', ')})`)
-for (const [land, queries] of unread) console.log(`  ${land}: nicht gezählt, nicht oder nicht ganz gelesen in ${queries.join(', ')}`)
+const waiting = new Set(answers.flatMap(landsWaitingIn))
+for (const [land, queries] of unread) {
+  const why = waiting.has(land) ? 'ein Register des Landes wird noch gelesen oder war nicht erreichbar (später noch einmal abrufen)' : 'nicht oder nicht ganz gelesen'
+  console.log(`  ${land}: nicht gezählt, ${why} in ${queries.join(', ')}`)
+}
+for (const land of LAND_CODES) {
+  const n = unreadRows(rows.filter((r) => r.land === land)).length
+  if (n) console.log(`  ${land}: bei ${n} ${n === 1 ? 'Entwurf' : 'Entwürfen'} war der eigene Datensatz nicht zu lesen; gezählt unter „unknown"`)
+}
 for (const land of LAND_LAW_DRAFTS_CLOSED) if (!unread.has(land)) console.log(`  ${land}: nur die Verordnungsentwürfe gezählt, die Gesetzesentwürfe liest der Monitor nicht`)
 
 const record = datenlageCount(answers, { date, gps })

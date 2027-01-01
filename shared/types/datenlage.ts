@@ -39,7 +39,7 @@ export interface DatenlageGroupCount {
     bySearch: number
     notUnique: number
     byLand: number
-    /** By value of `lgblSearch`: `nicht-gefunden`, `vor-ris`, `nicht-abrufbar`, `widerlegt`. */
+    /** By value of `lgblSearch`: `nicht-gefunden`, `vor-ris`, `widerlegt`. A Land with a row `nicht-abrufbar` is not counted (`landsWaitingIn`). */
     lgblSearch: Record<string, number>
   }
   /**

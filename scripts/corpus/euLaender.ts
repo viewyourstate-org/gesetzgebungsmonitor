@@ -40,13 +40,13 @@
  * probed in RIS's consolidated Landesrecht (`Applikation=LrKons`), to know
  * whether rule D4 (`bundesrecht.ts`) generalises to the Länder.
  *
- * MEASURED on 457 of 487 drafts of GP XXVIII, 01.01.2027: 48 of 56 drafts with
- * an EU fact name an act. Not read: 28 of Vorarlberg, whose cached answers
+ * MEASURED 01.01.2027 on 457 of the 487 drafts of GP XXVIII listed the day
+ * before: 48 of 56 drafts with an EU fact name an act. Not read: 28 of Vorarlberg, whose cached answers
  * prove no address, and 2 of Niederösterreich (404); Kärnten is in no list. The
  * live lists of that day marked 61, the same drafts and 6 of Vorarlberg's, less
- * one that D4 leaves out, which this script does not ask. On 13.12.2026, over
- * 489 drafts, one prose sentence named the act in 15 (rule D5), all read right;
- * none of the drafts read now has one.
+ * one that D4 leaves out, which this script does not ask. On 13.12.2026 one
+ * prose sentence named the act in 15 of 489 drafts (19 sentences, rule D5),
+ * all read right; not counted again.
  *
  * THE RULES ARE THE PRODUCT'S: every reading goes through
  * `server/utils/eu/` and `server/utils/laender/`; this file fetches, counts

@@ -14,8 +14,8 @@
  *     pnpm corpus:bund-land -- --prototype <reader.out.json>   # disagreements with the measurement's prototype
  *     pnpm corpus:bund-land -- --show <land>-<number>          # every finding of one draft, with its sentence
  *
- * MEASURED on 457 of 487 Land drafts, 01.01.2027 (not in the cache: 28 of
- * Vorarlberg, 2 of Niederösterreich): 27 carry out something federal (5.9 %),
+ * MEASURED 01.01.2027 on 457 of the 487 Land drafts listed the day before (not
+ * in the cache: 28 of Vorarlberg, 2 of Niederösterreich): 27 carry out something federal (5.9 %),
  * 14 a Grundsatzgesetz and 16 an Art.-15a agreement. On 06.11.2026, 2 of about
  * 35 stated the deadline.
  *
