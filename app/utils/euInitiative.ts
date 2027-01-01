@@ -429,16 +429,18 @@ export function euInitiativeView(i: EuInitiative, today: string): EuInitiativeVi
 
   // „Konsultation": always for a legislative proposal (the act page shows it there too); for any other kind only where the portal holds a period before the draft.
   const showConsultation = track === 'gesetz' || consulted.length > 0
+  const ownPubs = [...own, ...other]
   if (showConsultation) {
     const gap = consulted.length ? null : track === 'gesetz' ? EU_RAIL_DE.portal.noPeriod : DE.noConsultation
     const st = euStation('konsultation', EU_RAIL_DE.name.konsultation, { facts: consulted.map((p) => EU_RAIL_DE.portal.until(stageDe(p), formatDateDe(p.feedbackEnd!))) }, gap)
+    // Passed without a period the portal holds. Before anything of the Commission's own, the initiative stands here and keeps the mark.
+    if (!consulted.length && ownPubs.length) st.unknown = true
     stations.push(st)
     // The missing period stands where the periods would, before the initiative.
     sections.push(section(st, [...periodFacts(i.id, consulted), initiativeFact(i)], EU_RAIL_DE.fact.consultationPeriod, true))
   }
 
   const name = track === 'gesetz' ? DE.name.vorschlag : track === 'kommission' ? DE.name.kommission : DE.name.sonstiges
-  const ownPubs = [...own, ...other]
   const ownGap = ownPubs.length ? null : track === 'gesetz' ? DE.noProposalYet : track === 'kommission' ? DE.noDraftYet : DE.noAdoptionYet
   // A window is told by its end („… bis …"), a publication without one by its day in front; where one has a day, each
   // stands on a line of its own, so no window reads as opened that day.

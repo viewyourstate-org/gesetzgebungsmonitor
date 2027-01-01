@@ -73,6 +73,12 @@ export interface EuRailStation extends RailFacts {
    * Never set on an adopted act's rail, where every station was reached.
    */
   ahead?: boolean
+  /**
+   * Nobody can tell whether the act was here: the „Konsultation" without a
+   * proven period, whose gap says why. Drawn hollow with the way out of it
+   * dashed, as on a list's row (`pathOfEuAct`); the station keeps its section.
+   */
+  unknown?: boolean
 }
 
 /** One dated row of a section's record: a step of the procedure, or a notified measure. */
@@ -526,13 +532,15 @@ function consultationGap(c: EuConsultation): string | null {
  * Konsultation".
  */
 export function consultationStation(c: EuConsultation): EuRailStation {
+  const consulted = consultedOf(c)
   return {
     id: 'konsultation',
     name: DE.name.konsultation,
     current: false,
-    facts: consultedOf(c).map((p) => DE.portal.until(stageDe(p), formatDateDe(p.feedbackEnd!))),
+    facts: consulted.map((p) => DE.portal.until(stageDe(p), formatDateDe(p.feedbackEnd!))),
     gap: consultationGap(c),
     anchor: anchorOf('konsultation'),
+    ...(consulted.length ? {} : { unknown: true }),
   }
 }
 

@@ -155,8 +155,11 @@ export const anliegenMarks = (rows: readonly AnliegenRailRow[]): RailMark[] =>
 
 /**
  * The marks of an EU act's stations (`EuRail`). Every station of an adopted
- * act was reached; on an initiative's page the ones after the Commission are
- * not (`EuRailStation.ahead`), and such a station has no section to lead to.
+ * act was reached but a „Konsultation" nobody can prove
+ * (`EuRailStation.unknown`); on an initiative's page the ones after the
+ * Commission are not (`EuRailStation.ahead`), and such a station has no
+ * section to lead to. Until 01.01.2027 the unproven one was filled, over a
+ * sentence that said it could not be read.
  */
 export const euMarks = (stations: readonly EuRailStation[]): RailMark[] =>
-  marksOf(stations.map(({ id, name, anchor, current, ahead }) => ({ id, name, href: ahead ? null : anchor, marked: current, reached: !ahead })))
+  marksOf(stations.map(({ id, name, anchor, current, ahead, unknown }) => ({ id, name, href: ahead ? null : anchor, marked: current, reached: !ahead && !unknown, unknown })))

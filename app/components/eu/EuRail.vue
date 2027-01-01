@@ -15,7 +15,9 @@
  *
  * ONE mark: the yellow dot and the wash on the station the act is on — for
  * an adopted act the last one. Every station before it was reached, so
- * every dot before it is ink and every segment between them too. A station
+ * every dot before it is ink and every segment between them too, but for a
+ * „Konsultation" nobody can prove (`unknown`): a hollow dot, a dashed way out
+ * of it, and its gap sentence under the name. A station
  * that cannot be shown says why in words on its fact line, in secondary
  * ink: text, never colour alone. Dates only (rule D6), and the day opens
  * the line; a station with several dated steps gives each a line of its own,
@@ -85,7 +87,7 @@ const rows = computed(() => props.stations.map((s, i) => {
       />
       <!-- `flex-1`: a hanging line measured to its content breaks too early (`SpineRail`). -->
       <div class="min-w-0 flex-1 text-sm">
-        <p :class="s.ahead ? 'text-ink-secondary' : 'font-medium text-ink'">
+        <p :class="s.ahead || s.unknown ? 'text-ink-secondary' : 'font-medium text-ink'">
           <a :href="s.anchor" :class="RAIL_STATION_LINK">{{ s.name }}</a>
         </p>
         <div v-if="s.lines.length" class="mt-0.5 leading-snug text-ink">

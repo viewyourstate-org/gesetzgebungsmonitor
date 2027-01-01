@@ -212,6 +212,10 @@ describe('the marks of a rail (`railMarks.ts`)', () => {
     expect(drawn(pending)).toBe('X-* o o')
     // A station ahead has no section, so nothing to link to.
     expect(pending.map((m) => m.href)).toEqual(['#eu-konsultation', '#eu-vorschlag', null, null])
+    // A Konsultation nobody can prove is no station reached, and keeps the section that says so.
+    const unproven = euMarks([st('konsultation', { unknown: true }), st('vorschlag'), st('wirkung', { current: true })])
+    expect(drawn(unproven)).toBe('o?X-*')
+    expect(unproven[0]!.href).toBe('#eu-konsultation')
   })
 
   it('are drawn from the one table wherever they stand, and every rail hands its own to the margin', () => {

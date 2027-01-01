@@ -3,6 +3,7 @@ import { euRailView, type EuRailView } from '../app/utils/euRail'
 import { feedbackBlocksOf } from '../app/utils/euFeedback'
 import type { EuActDraft, EuActHead, EuActRail, EuActResponse, EuConsultation, EuPortalPublication, EuProcedure } from '../shared/types/eu'
 import { stationFacts } from '../app/utils/rail'
+import { euMarks } from '../app/utils/railMarks'
 import { lineTexts } from './helpers/railLines'
 
 /* The rail of an EU act: the stations of the act's life from the Cellar,
@@ -262,6 +263,8 @@ describe('euRailView', () => {
         expect(station(v, 'konsultation')!.facts).toEqual([])
         // The gap is the row of what was not found: the initiative.
         expect(frame(v, 'konsultation')).toEqual([`Vorhaben der Kommission: ${station(v, 'konsultation')!.gap}`])
+        // And no dot claims what the sentence does not: hollow, the way out of it unknown.
+        expect(euMarks(v.stations)[0]).toMatchObject({ dot: 'hollow', segment: 'unknown', href: '#eu-konsultation' })
         return station(v, 'konsultation')!.gap
       }
       expect(gap({ state: 'nicht-gefunden', reference: 'COM(2022)177', exhaustive: true })).toBe('Nicht im Monitor: ein Vorhaben zu COM(2022)177; die Suche im Portal „Ihre Meinung zählt“ der Kommission fand keines unter dieser Nummer.')
@@ -282,6 +285,11 @@ describe('euRailView', () => {
         'Frist für Rückmeldungen: Das Portal verzeichnet zu diesem Vorhaben vor dem Vorschlag keine Frist für Rückmeldungen.',
         'Vorhaben der Kommission: Nr. 13192, [im Portal „Ihre Meinung zählt“]',
       ])
+      expect(euMarks(v.stations)[0]!.dot).toBe('hollow')
+    })
+
+    it('is a station reached only with a period that proves it', () => {
+      expect(euMarks(euRailView(response({ consultation: ANTISLAPP }), TODAY).stations).map((m) => m.dot)).toEqual(['reached', 'reached', 'reached', 'reached', 'marked'])
     })
 
     it('has no such station for an act of the Commission, nor where nothing was asked', () => {

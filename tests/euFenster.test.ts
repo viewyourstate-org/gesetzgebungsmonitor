@@ -13,6 +13,7 @@ import { euInitiativeView, feedbackQuoteOf } from '../app/utils/euInitiative'
 import { doorsIn, doorStationsShown } from '../app/utils/pageDoors'
 import { feedbackBlocksOf } from '../app/utils/euFeedback'
 import { sectionPartsOf } from '../app/utils/euRail'
+import { euMarks } from '../app/utils/railMarks'
 
 /* The open windows of the Commission's portal „Ihre Meinung zählt":
  * six rows cut from the answer of 15.11.2026 (49 rows) —
@@ -306,6 +307,14 @@ describe('the initiative\'s page', () => {
     expect(v.doors[0]?.quote?.text).toBe('Ihr Feedback wird bei der Entwicklung und Erarbeitung dieser Initiative berücksichtigt.')
     expect(v.doors.map((d) => d.section)).toEqual(['eu-konsultation'])
     expect(doorsIn(v.doors, 'eu-konsultation').map((d) => d.actions)).toEqual([[{ kind: 'link', href: planned.url, label: 'Rückmeldung im Portal der Kommission geben' }]])
+  })
+
+  it('takes no Konsultation for reached where the portal holds no period before the proposal', () => {
+    const dots = (publications: EuInitiative['publications']) => euMarks(euInitiativeView({ ...closed, publications }, TODAY).stations).slice(0, 2).map((m) => m.dot)
+    expect(dots(closed.publications)).toEqual(['reached', 'marked'])
+    expect(dots(closed.publications.filter((p) => p.stage === 'ADOPTION_WORKFLOW'))).toEqual(['hollow', 'marked'])
+    // Nothing published with a period yet: the initiative stands here, and the mark with it.
+    expect(dots(closed.publications.filter((p) => p.stage === 'INIT_PLANNED').map((p) => ({ ...p, feedbackEnd: null })))).toEqual(['marked', 'hollow'])
   })
 
   it('says past the Commission, once and in the rail, what the monitor does not follow', () => {
