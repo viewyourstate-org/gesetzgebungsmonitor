@@ -1302,7 +1302,8 @@ const STMK_COLD_BUDGET_MS = 2_000
  * pace. After two seconds the build went on without the Land, read none of
  * its new drafts, and the map named it a gap until the next night
  * (31.12.2026). A first read after a restart takes minutes and is not waited
- * out: the prewarm gives a line as little as 60 s.
+ * out: the prewarm gives a line as little as 60 s, and the map is built again
+ * once the Land is in (`buildAgainOnceRead`).
  */
 const STMK_FRESH_BUDGET_MS = 30_000
 /** The newest drafts a reader's view of the Land reads where the whole period is not at hand (`stmkCurrent`). */

@@ -174,7 +174,9 @@ ExecStart=-/usr/bin/curl -fsS -o /dev/null --max-time 120 http://127.0.0.1:3000/
 # re-read. Only a draft that is new, still open or whose documents changed
 # is read again, so the nightly cost is the day's arrivals. --max-time 1800:
 # the Länder are paced at one request a second, and a Land that blocks is
-# retried the next night, not waited for.
+# retried the next night, not waited for. Nor is one whose list is still being
+# read after a restart: the app builds the map again itself once it is in
+# (buildAgainOnceRead), behind this call.
 # Since 06.11.2026 the same call builds the Bund-zu-Land map
 # (bund-land/ beside eu-recht/): the Länder run as one loop over both
 # stores, so a changed draft's PDFs are read once for both facts. No line

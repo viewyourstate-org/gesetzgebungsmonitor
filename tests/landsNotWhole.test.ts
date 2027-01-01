@@ -3,10 +3,11 @@
  * (`landsNotWhole`, 26.12.2026): one that reads but for a page of its closed
  * drafts is named incomplete like one that is down, at every place that says
  * of a Land that it has nothing; and a map assembled during a Land's cold
- * read is kept a minute, one of a Land that is down as long as any.
+ * read is kept a minute, one of a Land that is down as long as any. The build
+ * of both runs again once such a read is through (01.01.2027).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { LandSourceState } from '../shared/types'
+import type { LandConsultation, LandSourceState } from '../shared/types'
 
 vi.mock('../server/utils/laender/sources', () => ({ readLaenderInWindow: vi.fn(), readLandDraft: vi.fn(), withLandActiveOn: vi.fn() }))
 vi.mock('../server/utils/parliament/drafts', () => ({ getCurrentGp: async () => 'XXVIII', getDraftsForGp: async () => ({ items: [] }), reconcileActive: vi.fn() }))
@@ -108,5 +109,73 @@ describe('a map assembled without a Land', () => {
         expect(kept(name, HOUR), name).toBe(true)
       }
     }
+  })
+})
+
+describe('a build that comes while a Land is still being read', () => {
+  const MINUTE = 60 * 1000
+  const draft = { id: 'vbg-1', land: 'vbg', title: 'Entwurf', startedAt: '2026-12-01', deadline: '2026-12-31', documents: [], active: false } as unknown as LandConsultation
+  /** The draft as an earlier build stored it. */
+  const entries = { 'land:vbg-1': { fingerprint: '|deadline=2026-12-31;startedAt=2026-12-01', readAt: '2026-12-31T04:30:00.000Z', fact: {} } }
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+    readLaenderInWindow.mockClear()
+    for (const [key, file] of files) files.set(key, { ...(file as object), entries: structuredClone(entries) })
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+  /** From now on Vorarlberg answers as `of` says after so long. */
+  const vorarlberg = (of: (ms: number) => LandSourceState) => {
+    const start = Date.now()
+    readLaenderInWindow.mockImplementation(async (_window, _status, lands = ['sbg', 'vbg']) => {
+      const vbg = of(Date.now() - start)
+      return { items: vbg.state === 'ok' ? [draft] : [], sources: [source('sbg'), vbg].filter((s) => lands.includes(s.land)), undated: {}, verdicts: {} }
+    })
+  }
+  const written = () => [...files.values()] as { incomplete: string[] }[]
+  /** The Länder each question was for; a build and a map ask for all. */
+  const askedAlone = () => readLaenderInWindow.mock.calls.map((call) => call[2]).filter((lands) => lands)
+
+  it('goes on without it, and is run again once it is in', async () => {
+    vorarlberg((ms) => (ms < 6 * MINUTE ? READING : source('vbg')))
+    const started = Date.now()
+    expect(await buildEuMap('XXVIII')).toMatchObject({ incomplete: ['vbg'], reading: ['vbg'] })
+    expect(Date.now()).toBe(started)
+    await vi.advanceTimersByTimeAsync(5 * MINUTE)
+    expect(written()).toMatchObject([{ incomplete: ['vbg'] }, { incomplete: ['vbg'] }])
+    await vi.advanceTimersByTimeAsync(2 * MINUTE)
+    expect(written()).toMatchObject([{ incomplete: [] }, { incomplete: [] }])
+    expect((await getEuMap('XXVIII'))!.incomplete).toEqual([])
+    const asked = askedAlone().length
+    expect(askedAlone()).toEqual(Array.from({ length: asked }, () => ['vbg']))
+    await vi.advanceTimersByTimeAsync(60 * MINUTE)
+    expect(askedAlone()).toHaveLength(asked)
+  })
+
+  it('asks no longer than an hour and a half', async () => {
+    vorarlberg(() => READING)
+    await buildEuMap('XXVIII')
+    await vi.advanceTimersByTimeAsync(91 * MINUTE)
+    const asked = askedAlone().length
+    expect(asked).toBeGreaterThan(1)
+    await vi.advanceTimersByTimeAsync(60 * MINUTE)
+    expect(askedAlone()).toHaveLength(asked)
+    expect(written()).toMatchObject([{ incomplete: ['vbg'] }, { incomplete: ['vbg'] }])
+  })
+
+  it('does not ask again for a Land that is down, nor once its read has failed', async () => {
+    vorarlberg(() => DOWN)
+    expect((await buildEuMap('XXVIII')).reading).toEqual([])
+    await vi.advanceTimersByTimeAsync(60 * MINUTE)
+    expect(askedAlone()).toEqual([])
+    vorarlberg((ms) => (ms < MINUTE ? READING : DOWN))
+    await buildEuMap('XXVIII')
+    readLaenderInWindow.mockClear()
+    await vi.advanceTimersByTimeAsync(2 * MINUTE)
+    expect(askedAlone()).toEqual([['vbg']])
+    const asked = readLaenderInWindow.mock.calls.length
+    await vi.advanceTimersByTimeAsync(120 * MINUTE)
+    expect(readLaenderInWindow).toHaveBeenCalledTimes(asked)
   })
 })

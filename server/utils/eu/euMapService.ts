@@ -24,7 +24,7 @@
  * small facts. PDFs and page texts live inside the services, which read
  * and drop them; the report samples the heap to show it.
  */
-import type { EuMarker, EuPublisher, EuRechtResponse, LandCode, LandConsultation } from '#shared/types'
+import type { EuMarker, EuPublisher, EuRechtResponse, LandCode, LandConsultation, LandSourceState } from '#shared/types'
 import { chainCoverageOf, mayClaimOutcome } from '#shared/utils/draftStations'
 import { todayIso } from '#shared/utils/format'
 import { gpHasEnded, gpWindow } from '#shared/utils/gp'
@@ -67,6 +67,7 @@ import {
 import { emptyStore, landKey, loadEuStore, meKey, risKey, saveEuStore, type EuStoreFile } from './euMapStore'
 import { fingerprintOf } from '../cache/factStore'
 import { emptyReport, runAligned, runPopulation, type PopulationJob, type PopulationReport } from '../cache/population'
+import { sleep } from '../upstream/fetch'
 import { bundLandPopulation, finishBundLandBuild, type BundLandBuildReport } from '../bund-land/bundLandMapService'
 
 /**
@@ -103,6 +104,8 @@ export interface EuMapBuildReport {
   drafts: number
   acts: number
   incomplete: EuPublisher[]
+  /** The Länder whose list was still being read: the map is built again once they are in (`buildAgainOnceRead`). */
+  reading: LandCode[]
   /** The Bund-zu-Land map, built from the same Länder loop; null where the Länder could not be read. */
   bundLand: BundLandBuildReport | null
 }
@@ -185,6 +188,17 @@ function landsMissing(items: readonly LandConsultation[], store: EuStoreFile, un
   return out
 }
 
+/** The Länder whose list was still being read when it was asked for (`LandSourceState.reading`): minutes after a restart, and no failure. */
+const landsReading = (sources: readonly LandSourceState[]): LandCode[] => sources.filter((s) => s.reading).map((s) => s.land)
+
+/**
+ * How long after a build a Land it found still being read is asked for, and
+ * the pause before each question. Steiermark's first read ever, its closed
+ * periods with it, takes some forty minutes at its pace.
+ */
+const LAND_READ_WAIT_MS = 90 * 60 * 1000
+const LAND_ASK_AGAIN_MS = 60 * 1000
+
 /** One build per period at a time: a second call waits for the first. */
 const building = new Map<string, Promise<EuMapBuildReport>>()
 
@@ -194,18 +208,54 @@ const storeReplaced = rebuildMark()
 /** The next assembly of these periods is the build's: patient with a Kundmachung's day (`kundmachungDayPlan`). */
 const forBuild = new Set<string>()
 
+/** The periods that are to be built again once a Land is in (`buildAgainOnceRead`). */
+const toBuildAgain = new Set<string>()
+
 /**
  * Reads every draft of a period's window into the store, then assembles
  * the map with the station map and the outcomes awaited in full. The
- * prewarm route's job.
+ * prewarm route's job. A Land whose list is still being read is named
+ * incomplete and not waited for; once it is in, the map is built again.
  */
 export function buildEuMap(gp: string): Promise<EuMapBuildReport> {
   let run = building.get(gp)
   if (!run) {
     run = runBuild(gp).finally(() => building.delete(gp))
     building.set(gp, run)
+    // A build that threw is the caller's to hear of, and has nothing to follow.
+    void run.then((report) => buildAgainOnceRead(gp, report.reading), () => undefined)
   }
   return run
+}
+
+/**
+ * Builds the map again as soon as one of `lands` is in. After a restart
+ * Steiermark's list takes some seven minutes and the prewarm's build comes
+ * before that: /eu-recht named the Land a gap until the next night, with
+ * every one of its drafts in the store (01.01.2027). The second build reads
+ * only what the store does not hold, mostly nothing, and takes seconds. A
+ * Land whose read failed meanwhile is not asked again: that is for the night.
+ * Behind the request and not inside the build: a build that waited would
+ * hold up the prewarm's later lines, and after a new reader version it would
+ * leave /eu-recht without any map meanwhile.
+ */
+async function buildAgainOnceRead(gp: string, lands: readonly LandCode[]): Promise<void> {
+  const window = gpWindow(gp)
+  if (!window || !lands.length || toBuildAgain.has(gp)) return
+  toBuildAgain.add(gp)
+  try {
+    const until = Date.now() + LAND_READ_WAIT_MS
+    let reading = lands
+    while (reading.length && Date.now() < until) {
+      await sleep(LAND_ASK_AGAIN_MS)
+      const { sources } = await readLaenderInWindow(window, 'all', reading)
+      reading = sources.some((s) => s.state === 'ok') ? (await buildEuMap(gp)).reading : landsReading(sources)
+    }
+  } catch (err) {
+    console.warn('[eu-karte] zweiter Bau gescheitert:', err instanceof Error ? err.message : err)
+  } finally {
+    toBuildAgain.delete(gp)
+  }
 }
 
 async function runBuild(gp: string): Promise<EuMapBuildReport> {
@@ -250,10 +300,12 @@ async function runBuild(gp: string): Promise<EuMapBuildReport> {
     // both stores, so a changed draft's PDFs are read once for both facts
     // (`runAligned`, `laender/landDraftTexts.ts`).
     let laender = emptyReport()
+    let reading: LandCode[] = []
     let bundLand: { run: () => Promise<BundLandBuildReport> } | null = null
     try {
       const { items, sources } = await readLaenderInWindow(window, 'all')
       const unavailable = landsNotWhole(sources)
+      reading = landsReading(sources)
       const bl = await bundLandPopulation(gp, items)
       const [eu, blReport] = await runAligned([{ store, jobs: landJobs(items), label: 'eu-karte' }, bl], LAND_CONCURRENCY)
       laender = eu!
@@ -291,6 +343,7 @@ async function runBuild(gp: string): Promise<EuMapBuildReport> {
       drafts: map?.drafts.length ?? 0,
       acts: map ? Object.keys(map.acts).length : 0,
       incomplete: map?.incomplete ?? [...incomplete],
+      reading,
       bundLand: bundLandReport,
     }
   } finally {
