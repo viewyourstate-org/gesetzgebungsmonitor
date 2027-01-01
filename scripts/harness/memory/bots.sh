@@ -5,13 +5,16 @@
 # waiting page holds. visitors.sh asks for lists alone, twenty at a time, and never shows it.
 # No request leaves the machine: what the cache dir lacks is answered as a 404 („NOT IN THE CACHE").
 # Compare two revisions on the same machine; the figures of one run alone say little.
-# usage: bots.sh <worktree with a build> <outdir> <harness cache dir> [<per second>, default 10] [slow|silent, default slow]
-WT="$1"; T="$2"; CACHE="$3"; RATE="${4:-10}"; SOURCES="${5:-slow}"; PORT="${PORT:-3131}"
+# `back` (01.01.2027): the sources are silent for 22 s and then answer, as before the crash of 31.12.2026, 21:50. All pages
+# that waited go on in one moment, and a copy each of what they read next fills the heap in a second: ask at 5 and at 10
+# per second, and with the server's own Node (NODE=<its binary>).
+# usage: bots.sh <worktree with a build> <outdir> <harness cache dir> [<per second>, default 10] [slow|silent|back, default slow]
+WT="$1"; T="$2"; CACHE="$3"; RATE="${4:-10}"; SOURCES="${5:-slow}"; PORT="${PORT:-3131}"; NODE="${NODE:-node}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
-case "$SOURCES" in slow) SET='lag=6000' ;; silent) SET='down=1' ;; *) SET='' ;; esac
-[ -n "$SET" ] && [ -d "$CACHE" ] || { echo "usage: bots.sh <worktree> <outdir> <cache> [per second] [slow|silent]"; exit 2; }
+case "$SOURCES" in slow) SET='lag=6000' ;; silent|back) SET='down=1' ;; *) SET='' ;; esac
+[ -n "$SET" ] && [ -d "$CACHE" ] || { echo "usage: bots.sh <worktree> <outdir> <cache> [per second] [slow|silent|back]"; exit 2; }
 mkdir -p "$T/state"; cd "$WT" || exit 2
-BM_STATE_DIR="$T/state" OFFLINE=1 HARNESS_CACHE="$CACHE" PORT=$PORT node --max-old-space-size=384 --trace-gc "$HERE/serve-plain.mjs" > "$T/server.log" 2>&1 &
+BM_STATE_DIR="$T/state" OFFLINE=1 HARNESS_CACHE="$CACHE" PORT=$PORT "$NODE" --max-old-space-size=384 --trace-gc "$HERE/serve-plain.mjs" > "$T/server.log" 2>&1 &
 SP=$!
 trap 'kill $SP 2>/dev/null' EXIT
 alive() { kill -0 $SP 2>/dev/null; }
@@ -23,6 +26,7 @@ python3 "$HERE/bots.py" flow $PORT 8 30 0 < "$T/addresses.txt"
 # Seven hours on, every list has expired, the station maps among them (six hours).
 curl -s "http://127.0.0.1:$((PORT + 1000))/?age=7&$SET" > /dev/null
 echo "7 h later, sources $SOURCES, $RATE per second:"
+[ "$SOURCES" = back ] && (sleep 22; curl -s "http://127.0.0.1:$((PORT + 1000))/?down=0&lag=300" > /dev/null) &
 python3 "$HERE/bots.py" flow $PORT "$RATE" 30 240 < "$T/addresses.txt"
 python3 "$HERE/gc.py" "$T/server.log"
 # Of the hosts alone: the log has the addresses. Many of one host, and the run did not show what its pages hold.

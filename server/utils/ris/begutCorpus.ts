@@ -25,6 +25,7 @@ import {
 // nothing is re-exported here.
 import { asArray, begutCollector, flattenRisRecord, risDocumentUrl, type RisBegutFlat } from './risRecord'
 import { RIS_API_BASE, risJson, sleep, type UpstreamPolicy } from '../upstream/fetch'
+import { sharedReads } from '../cache/shared'
 import { isWaitingForFresh, staleWithin } from '../cache/stale'
 import { withinBudget } from '../http/budget'
 import { RIS_CORPUS_STALE_S, RIS_JOIN_STALE_S } from '../cache/ttl'
@@ -377,8 +378,8 @@ async function fullTitleOf(gp: string, inr: number): Promise<string | null> {
   return stripHtmlToText(content.description ?? '') || null
 }
 
-/** RIS ↔ ME map for one GP: list 81 (cached) joined against the RIS corpus (cached). */
-export const getRisMapForGp = defineCachedFunction(
+/** RIS ↔ ME map for one GP: list 81 (cached) joined against the RIS corpus (cached). 1.4 MB for a whole period, and every draft's page reads it: one read for all who ask at once (`cache/shared.ts`). */
+export const getRisMapForGp = sharedReads(defineCachedFunction(
   async (gp: string): Promise<RisMapResponse> => {
     if (!GP_RE.test(gp)) throw createError({ statusCode: 400, statusMessage: 'Ungültige Gesetzgebungsperiode' })
     const [drafts, corpus] = await Promise.all([getDraftsForGp(gp), getRisBegutCorpus()])
@@ -400,4 +401,4 @@ export const getRisMapForGp = defineCachedFunction(
     }
   },
   { name: 'ris-map-gp', base: DERIVED_CACHE, getKey: (gp: string) => gp, ...staleWithin(RIS_MAP_TTL_S, RIS_JOIN_STALE_S) },
-)
+))

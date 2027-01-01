@@ -35,6 +35,7 @@ import { mapWithConcurrency } from '../pool'
 import { DERIVED_CACHE } from '../cache/base'
 import { DAY_SCALE_TTL_S, DAY_STALE_S, DERIVED_ANALYSIS_TTL_S, LIST_STALE_S, SETTLED_STALE_S, SETTLED_TTL_S, UPSTREAM_LIST_TTL_S } from '../cache/ttl'
 import { storageKeyOf } from '../cache/key'
+import { sharedWhileRunning } from '../cache/shared'
 import { isWaitingForFresh, staleWithin, takingStale, waitingForFresh } from '../cache/stale'
 import { keepIncompleteFor, type Gathered } from '../cache/gathered'
 import { settleWithinBudget, withinBudget, type Settled } from '../http/budget'
@@ -294,18 +295,6 @@ interface LandReader {
    * the readers that go through every draft — the maps, the calendar file.
    */
   chain?: (record: LandDraftRecord, number: string) => Promise<LandDraftRecord>
-}
-
-/**
- * One read for all who ask in the same moment: the promise under `key` while
- * it runs, nothing after it. Who waits for fresh values waits for a rebuild,
- * which a visitor must not, so the two are apart.
- */
-function sharedWhileRunning<T>(running: Map<string, Promise<T>>, key: string, read: () => Promise<T>): Promise<T> {
-  const of = `${key}:${isWaitingForFresh() ? 'fresh' : 'stale'}`
-  const shared = running.get(of) ?? read().finally(() => running.delete(of))
-  running.set(of, shared)
-  return shared
 }
 
 /* ------------------------------------------------------------------ *
