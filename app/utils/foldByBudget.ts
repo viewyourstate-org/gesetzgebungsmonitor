@@ -3,8 +3,8 @@
  * (`ExplanationsSection`; out of the component on 04.10.2026, so the rule is
  * pinned by tests/foldByBudget.test.ts).
  *
- * The Allgemeiner Teil is a median 2.359 characters long, p90 7.727 and at
- * most 40.335 (`pnpm corpus:erlaeuterungen`, window from 2024) — a
+ * The Allgemeiner Teil is a median 2.445 characters long, p90 7.867 and at
+ * most 40.371 (`pnpm corpus:erlaeuterungen`, 01.01.2027, window from 2024) — a
  * distribution in which „show everything" makes the page unusable for half
  * the drafts and „always fold" puts a click in front of two paragraphs for
  * the other half.

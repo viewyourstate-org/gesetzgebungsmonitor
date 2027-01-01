@@ -44,10 +44,10 @@
  *     2027-2028 came out as „/Dokumente/Begut/…0001.gif". Figures are dropped
  *     from the prose, which lets `hasReadableText` see the scan for what it is
  *     (the same distinction `isScanned` draws for the Textgegenüberstellung).
- *  4. **One in five documents carries no part heading at all** — 99 of 465 in
- *     the window, and their prose is ordinary reasoning („Um den technischen
+ *  4. **Some documents name no Allgemeiner Teil** — 42 of 529 in the window
+ *     from 2024 (01.01.2027), and their prose is ordinary reasoning („Um den technischen
  *     Entwicklungen im Bereich der Kleinbadeteiche Rechnung zu tragen …"),
- *     not a form-sheet. Refusing those outright would cost a fifth of the
+ *     not a form-sheet. Refusing those outright would cost a twelfth of the
  *     corpus for a tidier rule, so the reasoning before the Besonderer Teil
  *     stands in — but only where the document holds no WFA part, and the
  *     result is marked `generalInferred`, because a section that the ministry

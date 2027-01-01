@@ -43,7 +43,7 @@ period, 52 had a later version of their text in Parliament (September 2026).
 A draft that amends a law is a list of instructions ("in § 5 Abs. 2 wird das
 Wort … ersetzt"). The monitor shows the resulting text of the changed
 paragraphs, but only where the ministry's own Textgegenüberstellung confirms
-it. Where a draft's instruction went into the law unchanged, 686 of 689
+it. Where a draft's instruction went into the law unchanged, 795 of 800
 paragraphs shown that way read word for word as the law does (`/genauigkeit`
 has the current figure and the three others). What cannot be confirmed is
 listed as not shown, with the reason.
