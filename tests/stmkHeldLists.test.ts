@@ -387,6 +387,20 @@ describe('Steiermark\'s lists', () => {
     expect(asked.filter((url) => url.includes(MADE_UP))).toEqual([])
   })
 
+  it('open a closed period\'s draft from its last reading for the server\'s own request too, also where the period cannot be read again', async () => {
+    await readClosed()
+    taking = (_, isSearch) => (isSearch ? refused(500) : null)
+    later(8 * DAY)
+    const stmk = await start()
+    for (const period of CLOSED) {
+      const number = `${period}-${refOf(period)}`
+      const draft = (await stmk.directPage(number))?.draft
+      expect(draft?.id).toBe(`stmk-${number}`)
+      // The two oldest archives: their days come from that reading alone.
+      if (Number(period) < 17) expect(draft).toMatchObject({ startedAt: '2012-03-01', deadline: '2012-04-01' })
+    }
+  })
+
   it('lack the Land where nothing was ever read whole, and say that it is being read', async () => {
     taking = silent
     expect((await (await start()).list()).source).toMatchObject({ state: 'unavailable', reading: true })

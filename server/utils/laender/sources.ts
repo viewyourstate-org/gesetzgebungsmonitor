@@ -1481,7 +1481,7 @@ async function stmkKnows(ref: string, period: StmkPeriod): Promise<boolean | nul
     const drafts = held ?? (await withinBudget(rereadStmkPeriod(period), STMK_COLD_BUDGET_MS))
     return drafts === null ? null : drafts.some((d) => d.id === id)
   }
-  // Not in it: made up, or filed since.
+  // Made up, filed since, or no reading at hand that still stands.
   const search = await withinBudget(fetchStmkSearch(), STMK_COLD_BUDGET_MS)
   return search === null ? null : stmkRowsOf(search).some((r) => r.ref === ref)
 }
@@ -1797,7 +1797,8 @@ const steiermark: LandReader = {
     const parsed = parseStmkDraft(answer, parts.ref, parts.period)
     if (!parsed) return null
     const hasLetter = parsed.draft.documents.some((d) => /versendeschreiben/i.test(d.title))
-    const listed = parts.period.early ? await stmkListedEarly(parts.ref, parts.period) : undefined
+    // From the last whole reading, as `stmkKnows`: a closed period's days do not move, and its reread takes PALLAST minutes.
+    const listed = parts.period.early ? await takingStale(() => stmkListedEarly(parts.ref, parts.period)) : undefined
     const letter = listed?.deadline ? stmkLetterOf(answer) : null
     const fristDocument = parsed.draft.documents.find((d) => d.title === letter?.label)?.url
     return {
