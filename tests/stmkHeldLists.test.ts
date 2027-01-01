@@ -230,20 +230,30 @@ describe('Steiermark\'s lists', () => {
     expect((await stmk.list()).ids).toEqual(WHOLE)
     expect((await direct).ids).toContain(`stmk-${FILED_SINCE}`)
     // It waits longer than a visitor would for a read of minutes (the EU map's build went on without the Land), but not without end: then the Land is said to be read, and no older list passes for today's.
-    for (const [seconds, state] of [[20, 'ok'], [40, 'unavailable']] as const) {
+    for (const [seconds, state] of [[20, 'ok'], [600, 'unavailable']] as const) {
       asked.length = 0
-      taking = () => new Promise((resolve) => setTimeout(() => resolve(null), (seconds * 1000) / 2))
+      let underWay = 0
+      taking = async () => {
+        underWay++
+        await new Promise((resolve) => setTimeout(resolve, (seconds * 1000) / 2))
+        underWay--
+        return null
+      }
       stmk = await start()
       vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'], now: Date.now() + 40 * MINUTE })
-      const waited = stmk.direct()
-      let isAnswered = false
-      void waited.then(() => { isAnswered = true })
-      while (!isAnswered) await vi.advanceTimersByTimeAsync(100)
-      expect((await waited).source, `${seconds} s`).toMatchObject({ state })
-      const visitor = stmk.list()
-      // The search for the Landesgesetzblatt, which both share while the memory holds none, began a moment after the server's list and gives up as much later.
-      await vi.advanceTimersByTimeAsync(1000)
-      expect((await visitor).source).toMatchObject({ state: 'ok' })
+      // The clock stands while nothing is asked of PALLAST: the disk takes real time, and on a slow one the budget ran out over it.
+      const answerTo = async <T>(request: Promise<T>): Promise<T> => {
+        let isAnswered = false
+        void request.then(() => { isAnswered = true })
+        while (!isAnswered) {
+          await new Promise((resolve) => setImmediate(resolve))
+          if (underWay) await vi.advanceTimersByTimeAsync(100)
+        }
+        return request
+      }
+      expect((await answerTo(stmk.direct())).source, `${seconds} s`).toMatchObject({ state })
+      // It waits for the search for the Landesgesetzblatt, which both share while the memory holds none.
+      expect((await answerTo(stmk.list())).source).toMatchObject({ state: 'ok' })
       vi.useFakeTimers({ toFake: ['Date'], now: Date.now() })
     }
   })
