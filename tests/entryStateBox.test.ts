@@ -10,6 +10,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { contrast, hovered, token } from './helpers/contrast'
 import type {
   AntragRow,
   ClosedOutcome,
@@ -262,30 +263,11 @@ describe('where a row says it', () => {
 
 describe('contrast of the chip and the name, computed from the tokens', () => {
   const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
-  const theme = read('app/assets/css/theme.css')
   const way = read('app/components/entry/EntryPathLine.vue')
 
-  // As in `entryPath.test.ts`, which computes the strip's marks.
-  type Rgb = readonly [number, number, number]
-  const token = (name: string): Rgb => {
-    const hex = new RegExp(`--color-${name}: #([0-9a-f]{6});`).exec(theme)?.[1]
-    if (!hex) throw new Error(`no hex token --color-${name}`)
-    return [0, 2, 4].map((i) => Number.parseInt(hex.slice(i, i + 2), 16)) as unknown as Rgb
-  }
-  const over = (top: Rgb, alpha: number, ground: Rgb): Rgb => top.map((c, i) => c * alpha + ground[i]! * (1 - alpha)) as unknown as Rgb
-  const luminance = (c: Rgb) => {
-    const [r, g, b] = c.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)) as unknown as Rgb
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b
-  }
-  const contrast = (a: Rgb, b: Rgb) => {
-    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number]
-    return (hi + 0.05) / (lo + 0.05)
-  }
-
   /** The row's own ground (`EntryPathLine`): a white row or the page, at rest and hovered. */
-  const hover = Number(/--color-hover: color-mix\(in srgb, var\(--color-ink\) (\d+)%/.exec(theme)![1]) / 100
   const grounds = [['surface', token('surface')] as const, ['page', token('page')] as const]
-    .flatMap(([name, rgb]) => [{ name, rgb }, { name: `${name}, hovered`, rgb: over(token('ink'), hover, rgb) }])
+    .flatMap(([name, rgb]) => [{ name, rgb }, { name: `${name}, hovered`, rgb: hovered(rgb) }])
   const chip = /<span v-if="line\.chip" class="([^"]+)"/.exec(way)![1]!.split(' ')
   const line = /<div v-if="line" class="([^"]+)"/.exec(way)![1]!.split(' ')
   const colour = (prefix: 'bg' | 'text', classes: string[]) =>

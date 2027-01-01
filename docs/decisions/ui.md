@@ -234,7 +234,8 @@ act. How to change one: skill `detail-pages`.
   chart that carries meaning. The grey hierarchy is therefore flat, and
   hierarchy comes from size and weight. Before a text or a mark moves to
   another ground, compute it there: `app/assets/css/theme.css` holds the
-  pairs, and on the blue wash the secondary ink already falls below 7:1.
+  pairs, `tests/contrast.test.ts` computes them, and a new colour without a
+  role there turns it red.
 - **The site promises AA and aims for AAA** (maintainer). `/ueber#a11y` says
   the two apart: a miss of WCAG 2.2 AA is a fault to fix, AAA is the
   direction. Target size is AA by decision, 44 px for coarse pointers and 36

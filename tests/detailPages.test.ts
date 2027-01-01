@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { contrast, token } from './helpers/contrast'
 import type { DraftDetail, LandAntrag, LandConsultation } from '#shared/types'
 import type { AnliegenRailRow } from '../app/utils/anliegenView'
 import type { EuRailStation } from '../app/utils/euRail'
@@ -232,25 +233,15 @@ describe('the marks of a rail (`railMarks.ts`)', () => {
   })
 
   it('reach 3:1 on the paper of the margin, where the card\'s greys would not (WCAG 1.4.11)', () => {
-    const theme = read(join(ROOT, 'app/assets/css/theme.css'))
-    const luminance = (token: string) => {
-      const hex = new RegExp(`--color-${token}: #([0-9a-f]{6});`).exec(theme)![1]!
-      const [r, g, b] = [0, 2, 4].map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)) as [number, number, number]
-      return 0.2126 * r + 0.7152 * g + 0.0722 * b
-    }
-    const contrast = (a: string, b: string) => {
-      const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number]
-      return (hi + 0.05) / (lo + 0.05)
-    }
     // The greys of the shared classes, and what the margin makes of them.
     expect(RAIL_DOT.hollow).toContain('border-baseline')
     expect(RAIL_SEGMENT.pale + RAIL_SEGMENT.unknown).toMatch(/bg-hairline.*border-hairline/)
     expect(read(join(ROOT, 'app/components/detail/ChapterNav.vue'))).toContain('[--color-baseline:var(--color-fill-mid)] [--color-hairline:var(--color-fill-mid)]')
-    expect(contrast('fill-mid', 'page')).toBeGreaterThanOrEqual(3)
-    expect(contrast('ink', 'page')).toBeGreaterThanOrEqual(3)
-    expect(contrast('mark', 'ink')).toBeGreaterThanOrEqual(3)
-    expect(contrast('baseline', 'page')).toBeLessThan(3)
-    expect(contrast('hairline', 'page')).toBeLessThan(3)
+    expect(contrast(token('fill-mid'), token('page'))).toBeGreaterThanOrEqual(3)
+    expect(contrast(token('ink'), token('page'))).toBeGreaterThanOrEqual(3)
+    expect(contrast(token('mark'), token('ink'))).toBeGreaterThanOrEqual(3)
+    expect(contrast(token('baseline'), token('page'))).toBeLessThan(3)
+    expect(contrast(token('hairline'), token('page'))).toBeLessThan(3)
   })
 })
 

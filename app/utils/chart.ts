@@ -15,7 +15,7 @@
  * can tell. The difference lies in shape as much as in shade.
  *
  * The fills keep 3:1 against the page and the grey frame (WCAG 1.4.11):
- * ink 16.99 (15.68 on the frame), `ink-secondary` 8.18 (7.55), `fill-mid`
+ * ink 16.99 (15.68 on the frame), `ink-secondary` 8.45 (7.79), `fill-mid`
  * 3.37 (3.11; 3.71 on white), computed; the outlines are 2 px of
  * `ink-secondary`. `fill-mid` is the site's one mid grey (theme.css), a
  * light one that keeps 3:1 on every ground it lies on: on the frame, where a

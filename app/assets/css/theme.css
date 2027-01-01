@@ -81,19 +81,22 @@
      4 % ink, a step below the paper as the white sheet is a step above it.
      Set back = consult, raised = operate (the box grammar,
      docs/decisions/ui.md). A hairline alone (1.24:1 on the page) left the
-     frame lost. Text stays AAA on it: ink 15.7:1, ink-secondary 7.55:1. */
+     frame lost. Text stays AAA on it: ink 15.7:1, ink-secondary 7.8:1. */
   --color-frame: #ecebe6;
 
   /* Ink — AAA contrast system (WCAG 2.2, 1.4.6: 7:1 for body text,
      computationally verified):
-       ink            16.9:1 on page, 18.4:1 on surface
-       ink-secondary   8.2:1 on page,  9.0:1 on surface
+       ink            17.0:1 on page, 18.7:1 on surface
+       ink-secondary   8.5:1 on page,  9.3:1 on surface
      ink-muted is an ALIAS of ink-secondary: the two old grays were
      visually indistinguishable, and #57554f fell below 7:1 on the deeper
-     paper. Hierarchy comes from size and weight, not from lightness. */
+     paper. Hierarchy comes from size and weight, not from lightness.
+     #4a4945 until 01.01.2027: under the pointer in a grey frame and on the
+     accent wash it read 6.8:1. Which colour may stand on which ground:
+     `tests/contrast.test.ts`. */
   --color-ink: #14120d;
-  --color-ink-secondary: #4a4945;
-  --color-ink-muted: #4a4945;
+  --color-ink-secondary: #484743;
+  --color-ink-muted: #484743;
 
   /* Lines (hairline darkened one step for the white sheets) */
   --color-hairline: #deddd5;
@@ -113,9 +116,6 @@
      non-text. */
   --color-accent: #2a78d6;
   --color-accent-deep: #104281;
-  /* On accent-wash only ink (14.9:1) and accent-deep (7.5:1) stay AAA —
-     ink-secondary lands at 6.0:1 and ink-muted at 5.6:1, both below 7:1.
-     Never put secondary/muted text on the wash. */
   --color-accent-wash: #cde2fb;
   --color-accent-50: #e6f0fd;
   --color-accent-100: #cde2fb;

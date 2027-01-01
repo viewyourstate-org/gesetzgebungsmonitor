@@ -25,7 +25,7 @@
  * On paper the card's ring (`baseline`) has 1.6:1 and its pale line
  * (`hairline`) 1.2:1, under the 3:1 a mark with a meaning needs (WCAG
  * 1.4.11). So both greys are `fill-mid` here, 3.4:1; ink has 17.0:1. Text on
- * paper: ink 17.0:1, ink-secondary 8.2:1.
+ * paper: ink 17.0:1, ink-secondary 8.5:1.
  *
  * SHOWN IN THE BROWSER ONLY, and hidden means not in the page: no tab stop,
  * nothing for a screen reader. Nothing in the page moves when it comes or

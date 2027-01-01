@@ -15,7 +15,7 @@ import { formatDateDe, todayIso } from '#shared/utils/format'
  * the site's own face: selection is ink, the days between take the hover
  * fill, today is bold and underlined so it does not rest on colour, and
  * every day number stays at AAA (ink 18.7:1, ink on the fill 16.9:1, the
- * muted outside days 9.0:1, computed). Month names, weekdays and the week's
+ * muted outside days 9.3:1, computed). Month names, weekdays and the week's
  * first day follow the app's locale (`UApp :locale` in app.vue).
  *
  * The first press on a day sets the start, the second the end, and only then

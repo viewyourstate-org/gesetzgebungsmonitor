@@ -119,7 +119,7 @@ function submitSearch() {
     <header class="text-center">
       <!-- One h1 in two lines (11.12.2026), so a screen reader and a search
            engine read the whole sentence; the second smaller, in the
-           h1's weight and the secondary ink (8.2:1 on the page). -->
+           h1's weight and the secondary ink (8.5:1 on the page). -->
       <h1 class="page-title leading-tight sm:text-[2.6rem]">
         {{ HOME_DE.h1.promise }}
         <span class="mt-2 block text-[0.6em] text-ink-secondary">{{ HOME_DE.h1.more }}</span>

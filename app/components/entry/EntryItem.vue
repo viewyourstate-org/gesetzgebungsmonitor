@@ -269,9 +269,9 @@ const externalHost = computed(() => {
            hidden commas separate the pills for a screen reader and for
            copied text. Contrast computed 27.12.2026: ink on the four
            washes is at least 12:1 on every ground a row has (surface, page,
-           each with the hover wash), „unverändert" 9.0:1; 28.12.2026: „nicht
-           geprüft" and „nicht bestätigt" 8.2:1 on their own ground, „nicht
-           gezeigt" at least 7.4:1 on the row's. -->
+           each with the hover wash), „unverändert" 9.3:1; 28.12.2026: „nicht
+           geprüft" and „nicht bestätigt" 8.5:1 on their own ground, „nicht
+           gezeigt" at least 7.6:1 on the row's. -->
       <template v-if="entry.afterMoving">
         <p v-if="entry.afterMoving.asMoved" class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-ink-secondary">
           <span>{{ entry.afterMoving.asMoved.lead }}:</span>
