@@ -12,10 +12,13 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LandConsultation } from '../shared/types'
+import type { LgblEntry } from '../server/utils/laender/lgblSearch'
 import type { StmkPeriod } from '../server/utils/laender/steiermark'
 import { nitroDefineCachedFunction } from './helpers/nitropack'
 
-vi.mock('../server/utils/laender/lgblIndex', () => ({ fetchDraftLgblIndex: async () => [], olderDecidedAt: vi.fn(), lgblRecord: vi.fn() }))
+/** The Land's Landesgesetzblatt; empty but where a test fills it. */
+const lgbl: LgblEntry[] = []
+vi.mock('../server/utils/laender/lgblIndex', () => ({ fetchDraftLgblIndex: async () => lgbl, olderDecidedAt: vi.fn(), lgblRecord: vi.fn() }))
 vi.mock('../server/utils/laender/texts/kundmachung', () => ({ RESOLVED: {}, resolveKundmachung: async () => ({ value: null, complete: true }) }))
 
 const MINUTE = 60 * 1000
@@ -24,6 +27,9 @@ const DAY = 24 * HOUR
 const START = Date.parse('2026-12-31T12:00:00Z')
 const RUNNING = '94033248-0d80-41f9-a9e5-708aa66e43c7'
 const FILED_SINCE = '41497f29-6621-46c1-a75c-43ca65dfcc56'
+/** A closed draft of the running period, and its Vorlage (`withAnothersLaw`). */
+const CLOSED_DRAFT = '5b8a3c7e-1f0d-4c55-9a51-0f6f0c5d2b11'
+const ITS_VORLAGE = '7d1e9f40-2a6b-4d3c-8b7a-3c2d1e0f9a88'
 /** The one draft of a closed period. */
 const refOf = (period: string) => (Number(period) < 17 ? '3ABCFC6C16116BA2E0530B16010A0287' : `569af1a4-93f5-4285-bef6-4ef9de12a0${period}`)
 const CLOSED = ['18', '17', '16', '15']
@@ -31,7 +37,7 @@ const WHOLE = [`stmk-${RUNNING}`, ...CLOSED.map((p) => `stmk-${p}-${refOf(p)}`)]
 
 /** PALLAST: the running period's drafts, and how it takes a call; by default it answers. */
 let drafts: string[]
-let taking: (period: string, isSearch: boolean) => Promise<Response | null> | null
+let taking: (period: string, isSearch: boolean, url: string, body: string) => Promise<Response | null> | null
 const asked: string[] = []
 const refused = (status: number) => Promise.resolve(new Response('', { status }))
 const silent = () => new Promise<never>(() => {})
@@ -41,7 +47,7 @@ async function pallast(input: string | URL | Request, init?: RequestInit): Promi
   asked.push(url)
   const period = /\/pallast-(\d\d)-p\//.exec(url)?.[1] ?? ''
   const isSearch = url.endsWith('/search')
-  const taken = await taking(period, isSearch)
+  const taken = await taking(period, isSearch, url, String(init?.body))
   if (taken) return taken
   if (!isSearch) return Response.json({ uuid: url.slice(url.lastIndexOf('/') + 1), type: { value: 'BEGUTACHTUNGSVERFAHREN' }, subject: 'Entwurf eines Gesetzes', tsSubmit: '30.12.2026 11:17:48', datEvaluation: '30.01.2027 23:59:59', attachments: [] })
   const type = /BEGUTACHTUNGSVERFAHREN|REGIERUNGSVORLAGE|BESCHLUSS/.exec(String(init?.body))![0]
@@ -59,7 +65,7 @@ async function start({ index = false } = {}) {
     setItem: async (key, value) => void store.set(key, JSON.stringify(value)),
   })
   vi.stubGlobal('defineCachedFunction', (fn: (...args: unknown[]) => Promise<unknown>, opts: { name: string }) =>
-    (opts.name === 'land-stmk-landtag-index-2' && !index ? async () => ({ value: { entwuerfe: [], vorlagen: [], finds: {}, laws: {} }, complete: true }) : cached(fn, opts)))
+    (opts.name === 'land-stmk-landtag-index-3' && !index ? async () => ({ value: { entwuerfe: [], vorlagen: [], finds: {}, laws: {} }, complete: true }) : cached(fn, opts)))
   vi.resetModules()
   const { STMK_PACER } = await import('../server/utils/laender/steiermark')
   vi.spyOn(STMK_PACER, 'turn').mockResolvedValue()
@@ -72,9 +78,27 @@ async function start({ index = false } = {}) {
   }
   return {
     list,
-    page: (number: string) => readLandDraft('stmk', number),
+    page: (number: string) => readLandDraft('stmk', number, { chain: index }),
     /** As the server itself asks, without a proxy in between. */
     direct: (status: 'all' | 'open' = 'all') => waitingForFresh(() => list(status)),
+  }
+}
+
+/**
+ * A draft whose words the title search finds in a law of 2026 that was passed
+ * before its own Vorlage was filed: only the Landtag's register tells.
+ */
+function withAnothersLaw(): (period: string, isSearch: boolean, url: string, body: string) => Promise<Response | null> | null {
+  const title = 'mit dem das Steiermärkische Jagdgesetz geändert wird'
+  drafts = [RUNNING, CLOSED_DRAFT]
+  lgbl.push({ nr: 'LGBl. Nr. 40/2026', typ: 'Landesgesetz', titel: `Gesetz vom 12. Mai 2026, ${title}`, datum: '2026-06-01', url: null })
+  const vorlage = { uuid: ITS_VORLAGE, type: { value: 'REGIERUNGSVORLAGE' }, ez: 900, oz: 1, subject: `Gesetz, ${title}`, tsSubmit: '01.09.2026 10:00:00', attachments: [] }
+  return (period, isSearch, url, body) => {
+    if (isSearch) return !period && body.includes('REGIERUNGSVORLAGE') ? Promise.resolve(Response.json([vorlage])) : null
+    if (url.endsWith(ITS_VORLAGE)) return Promise.resolve(Response.json(vorlage))
+    return url.endsWith(CLOSED_DRAFT)
+      ? Promise.resolve(Response.json({ uuid: CLOSED_DRAFT, type: { value: 'BEGUTACHTUNGSVERFAHREN' }, subject: `Entwurf eines Gesetzes, ${title}`, tsSubmit: '02.03.2026 11:17:48', datEvaluation: '30.03.2026 23:59:59', attachments: [] }))
+      : null
   }
 }
 
@@ -100,6 +124,7 @@ describe('Steiermark\'s lists', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     vi.spyOn(console, 'error').mockImplementation(() => {})
     drafts = [RUNNING]
+    lgbl.length = 0
     taking = () => null
     asked.length = 0
   })
@@ -238,6 +263,23 @@ describe('Steiermark\'s lists', () => {
       expect(ids.some((id) => id.startsWith('stmk-16-')), `${2 * ms} ms`).toBe(!source.unreadEntries)
       await new Promise((resolve) => setTimeout(resolve, 2 * ms))
     }
+  })
+
+  it('never show another law\'s Landesgesetzblatt after a restart, nor does the draft\'s page', async () => {
+    await readClosed()
+    taking = withAnothersLaw()
+    const rowOf = async (stmk: Awaited<ReturnType<typeof start>>) => (await stmk.list()).items.find((d) => d.id === `stmk-${CLOSED_DRAFT}`)!
+    const before = await start({ index: true })
+    await vi.waitFor(async () => expect((await rowOf(before)).stage).toMatchObject({ station: 'rv', detail: 'EZ 900/1' }), { timeout: 4000 })
+    // Seven hours on, past the time the index is read again, and PALLAST gives nothing of the Landtag's: the draft's own answer, which its page needs, alone.
+    const answer = taking
+    taking = (period, isSearch, url, body) => (url.endsWith(CLOSED_DRAFT) || (!period && body.includes('BEGUTACHTUNGS')) ? answer(period, isSearch, url, body) : silent())
+    later(7 * HOUR)
+    const after = await start({ index: true })
+    const row = await rowOf(after)
+    expect(row.stage).toMatchObject({ station: 'rv', detail: 'EZ 900/1' })
+    expect(row).not.toHaveProperty('landtagUnread')
+    expect((await after.page(CLOSED_DRAFT))?.draft.stage).toMatchObject({ station: 'rv', detail: 'EZ 900/1' })
   })
 
   it('lack the Land where nothing was ever read whole, and say that it is being read', async () => {

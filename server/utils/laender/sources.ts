@@ -104,7 +104,7 @@ import { bgldStoredReads } from './bgldLandtagStore'
 import { bgldStands, type BgldStand } from './bgldKundmachung'
 import { NOE_FILING_EMAIL, NOE_LIST, NOE_NUMBER_RE, NOE_RETENTION, noeDraftUrl, noeStatementsPlace, parseNoeDraftPage, parseNoeList } from './niederoesterreich'
 import { STMK_INDEX_PERIODS, STMK_LIST, STMK_NUMBER_RE, STMK_PERIODS, holdStmkAnswer, parseStmkDraft, readStmkLetter, readStmkSearch, stmkDated, stmkDetailUrl, stmkIndexOf, stmkJson, stmkLetterOf, stmkListUrl, stmkNumber, stmkPartsOf, stmkRowsOf, stmkSearchBody, stmkSearchUrl, type StmkDraft, type StmkIndexName, type StmkLandtagType, type StmkPeriod } from './steiermark'
-import { keepStmkRunning, stmkHeldDrafts, stmkLandtagFact, stmkPastDrafts } from './stmkPastStore'
+import { keepStmkIndex, keepStmkRunning, stmkHeldDrafts, stmkHeldIndex, stmkLandtagFact, stmkPastDrafts } from './stmkPastStore'
 import { stmkLetterDays, type StmkLetterDays } from './stmkLetter'
 import {
   parseStmkBeschluss,
@@ -125,6 +125,7 @@ import {
   stmkVorlageOf,
   type StmkChain,
   type StmkIndexRead,
+  type StmkLandtagIndex,
   type StmkLandtagMatch,
   type StmkLandtagReads,
 } from './stmkLandtag'
@@ -1531,16 +1532,17 @@ const fetchStmkLandtagDocument = defineCachedFunction(
  * searches and every document from disk, read once (`stmkLandtagFact`);
  * the current period's searches through the caches above — its
  * Begutachtungen the lists' own search and answers —, its Vorlagen from
- * disk for one to two weeks (`stmkCurrentMaxAgeMs`).
+ * disk for one to two weeks (`stmkCurrentMaxAgeMs`). Of the caches it waits
+ * for what is past its time, as `stmkRunningPeriod` does and for its reasons.
  */
 const STMK_LANDTAG_READS: StmkLandtagReads = {
   rows: async (period, type) => {
     if (period.key) return stmkLandtagFact(period, `suche-${type}`, async () => stmkLandtagRowsOf(await stmkJson(stmkSearchUrl(period), stmkSearchBody(type)), type, period))
-    if (type === 'BEGUTACHTUNGSVERFAHREN') return stmkRowsOf(await fetchStmkSearch()).map((r) => ({ ref: r.ref, ez: null, oz: null, title: r.title }))
-    return stmkLandtagRowsOf(await fetchStmkLandtagSearch(period.key, type), type, period)
+    if (type === 'BEGUTACHTUNGSVERFAHREN') return stmkRowsOf(await waitingForFresh(fetchStmkSearch)).map((r) => ({ ref: r.ref, ez: null, oz: null, title: r.title }))
+    return stmkLandtagRowsOf(await waitingForFresh(() => fetchStmkLandtagSearch(period.key, type)), type, period)
   },
   entwurf: async (period, ref) => {
-    if (!period.key) return parseStmkEntwurf(await fetchStmkListedDetail(stmkDetailUrl(ref)), ref, period)
+    if (!period.key) return parseStmkEntwurf(await waitingForFresh(() => fetchStmkListedDetail(stmkDetailUrl(ref))), ref, period)
     const entwurf = await stmkLandtagFact(period, `entwurf-${ref}`, async () => parseStmkEntwurf(await stmkJson(stmkDetailUrl(ref, period)), ref, period))
     if (!period.early) return entwurf
     // A letter with its Frist alone: its Vorlage was filed after that day too.
@@ -1562,36 +1564,76 @@ function stmkSkipRead(err: unknown, read: StmkIndexRead): boolean {
   return true
 }
 
-/** How long an index built without the Landesgesetzblatt is kept: as long as a list that lacks a Land (`recent.ts`). */
+/**
+ * How long the index's last whole reading stands as it is, and how long while
+ * it is read again behind it: a day less the answers in it, up to six hours
+ * old, and less the match made of it, up to three (`heldStmkMatch`).
+ */
+const STMK_INDEX_AGES = { ttlS: STMK_TTL_S, limitS: DAY_STALE_S - STMK_TTL_S - LIST_STALE_S }
+
+/**
+ * Every Begutachtung's Geschäftszahl and every law's Vorlage, read from
+ * PALLAST in the background and kept on disk whole (`keepStmkIndex`). Two of
+ * them (`STMK_INDEX_PERIODS`). Cold, each is some 400 to 600 requests one at a
+ * time at PALLAST's pace, 70 to 100 minutes, each fact on disk as it arrives;
+ * a fill a block or a restart breaks off goes on at the next call. A single
+ * document PALLAST does not serve is left out (`stmkSkipsRead`). Warm, a
+ * reading every six hours asks for the current period's three searches and
+ * whatever is new; the archive's asks for nothing. Held here for a disk that
+ * cannot be written: the lists and pages take it from there.
+ */
+const readStmkIndex = defineCachedFunction(
+  async (name: StmkIndexName): Promise<StmkLandtagIndex> => {
+    const begunAt = Date.now()
+    const index = await stmkLandtagIndexOf(STMK_LANDTAG_READS, STMK_INDEX_PERIODS[name], stmkSkipRead)
+    await keepStmkIndex(name, index, begunAt)
+    return index
+  },
+  { name: 'land-stmk-landtag-reading', base: DERIVED_CACHE, getKey: (name: StmkIndexName) => name, ...staleWithin(STMK_INDEX_AGES.ttlS, STMK_INDEX_AGES.limitS) },
+)
+
+/** How long a match made without the Landesgesetzblatt is kept: as long as a list that lacks a Land (`recent.ts`). That there is no reading yet is not kept at all. */
 const STMK_INCOMPLETE_INDEX_MS = 5 * 60 * 1000
 
 /**
- * Every Begutachtung's Geschäftszahl and every law's Vorlage, with every
- * Begutachtung's Vorlage worked out once (`stmkVorlageFinds`) — what the
- * lists and the pages look up, read in the background. Two of them
- * (`STMK_INDEX_PERIODS`). Cold, each is some 400 to 600 requests one at a
- * time at PALLAST's pace, 70 to 100 minutes, each fact on disk as it arrives;
- * a fill a block or a restart breaks off goes on at the next call. A single document PALLAST
- * does not serve is left out (`stmkSkipsRead`). No page waits for it
- * (`STMK_CHAIN_BUDGET_MS`); the lists start it too (`all`). Warm, a
- * rebuild every six hours asks for the current period's three searches and
- * whatever is new; the archive's asks for nothing.
+ * The index's last whole reading, with every Begutachtung's Vorlage worked out
+ * once (`stmkVorlageFinds`) and the law it became — what the lists and the
+ * pages look up; null where there is none within its limit. It never waits for
+ * PALLAST, so nobody has to wait for it under a budget, which a busy server
+ * overruns on a file alone (`stmkHeldList`).
  */
-const builtStmkLandtagIndex = defineCachedFunction(
-  async (name: StmkIndexName): Promise<Gathered<StmkLandtagMatch>> => {
-    const { entwuerfe, vorlagen } = await stmkLandtagIndexOf(STMK_LANDTAG_READS, STMK_INDEX_PERIODS[name], stmkSkipRead)
+const heldStmkMatch = defineCachedFunction(
+  async (name: StmkIndexName): Promise<Gathered<StmkLandtagMatch | null>> => {
+    const held = await stmkHeldIndex(name)
+    if (!held || held.ageMs > STMK_INDEX_AGES.ttlS * 1000) void readStmkIndex(name).catch(() => undefined)
+    if (!held || held.ageMs > STMK_INDEX_AGES.limitS * 1000) return { value: null, complete: false, pending: true }
+    const { entwuerfe, vorlagen } = held.index
     const finds = stmkVorlageFinds({ entwuerfe, vorlagen })
     // Without RIS's answer the Vorlagen stand, for minutes, and their rows say that the Landesgesetzblatt could not be read.
-    const lgbl = await fetchDraftLgblIndex('stmk').catch(() => null)
+    const lgbl = await withinBudget(fetchDraftLgblIndex('stmk'), STMK_COLD_BUDGET_MS)
     return {
       value: { entwuerfe, vorlagen, finds, laws: lgbl && stmkLawsByVorlage({ finds, vorlagen }, lgbl, lawDecidedAt, todayIso()) },
       complete: lgbl !== null,
     }
   },
-  // -2 since 30.12.2026: `laws`.
-  { name: 'land-stmk-landtag-index-2', base: DERIVED_CACHE, getKey: (name: StmkIndexName) => name, ...staleWithin(STMK_TTL_S, DAY_STALE_S, keepIncompleteFor(STMK_INCOMPLETE_INDEX_MS)) },
+  // -2 since 30.12.2026: `laws`. -3 since 01.01.2027: null.
+  { name: 'land-stmk-landtag-index-3', base: DERIVED_CACHE, getKey: (name: StmkIndexName) => name, ...staleWithin(UPSTREAM_LIST_TTL_S, LIST_STALE_S, keepIncompleteFor(STMK_INCOMPLETE_INDEX_MS, 0)) },
 )
-const stmkLandtagIndex = async (name: StmkIndexName): Promise<StmkLandtagMatch> => (await builtStmkLandtagIndex(name)).value
+
+/** How long whoever finds no index waits to learn whether its first reading failed: it takes over an hour, and a refusal comes at once. */
+const STMK_FIRST_INDEX_BUDGET_MS = 200
+
+/**
+ * The chain's index for a list or a page; where there is none, whether its
+ * first reading still runs or has failed. Also the prewarm takes the last one
+ * (`takingStale`), as Burgenland's (`BGLD_LIST_BUDGET_MS`).
+ */
+async function stmkLandtagIndex(name: StmkIndexName): Promise<Settled<StmkLandtagMatch>> {
+  const { value } = await takingStale(() => heldStmkMatch(name))
+  if (value) return { state: 'answered', value }
+  const first = await settleWithinBudget(takingStale(() => readStmkIndex(name)), STMK_FIRST_INDEX_BUDGET_MS)
+  return first.state === 'failed' ? first : { state: 'pending' }
+}
 
 /** A period's Beschlüsse: a closed period's from disk, the current's through the cache. */
 const stmkBeschlussRows = (period: StmkPeriod) => (period.key
@@ -1602,10 +1644,9 @@ const stmkBeschluss = (period: StmkPeriod, ref: string) => (period.key
   : fetchStmkLandtagDocument(stmkDetailUrl(ref, period)).then((answer) => parseStmkBeschluss(answer, ref, period)))
 
 /**
- * How long a draft's page waits for its chain: the index (`stmkLandtagIndex`)
- * and then the Beschluss, each a request at PALLAST's pace when cold. A
- * read not in time goes on behind the page; until it is in, the page says
- * which part is „gerade nicht abrufbar".
+ * How long a draft's page waits for the Beschluss of its Vorlage, a request
+ * at PALLAST's pace when cold. A read not in time goes on behind the page;
+ * until it is in, the page says that it is „gerade nicht abrufbar".
  */
 const STMK_CHAIN_BUDGET_MS = 3_000
 
@@ -1622,8 +1663,9 @@ const stmkLgblOfFinds = async (rows: readonly LandConsultation[]): Promise<LgblE
  */
 async function stmkChain(period: StmkPeriod, ref: string, listed: LandConsultation): Promise<{ chain: StmkChain; draft: LandConsultation }> {
   const without = (chain: StmkChain) => ({ chain, draft: listed })
-  const index = await withinBudget(stmkLandtagIndex(stmkIndexOf(period)), STMK_CHAIN_BUDGET_MS)
-  if (!index) return without(stmkChainOf(undefined, undefined, undefined, null, STMK_PERIODS, lawDecidedAt))
+  const read = await stmkLandtagIndex(stmkIndexOf(period))
+  if (read.state !== 'answered') return without(stmkChainOf(undefined, undefined, undefined, null, STMK_PERIODS, lawDecidedAt))
+  const index = read.value
   const key = stmkEntwurfKey({ period: period.key, ref })
   const find = index.finds[key] ??
     stmkVorlageOf(period.early ? await STMK_LANDTAG_READS.entwurf(period, ref) : parseStmkEntwurf(await fetchStmkDetail(stmkDetailUrl(ref, period)), ref, period), index)
@@ -1678,9 +1720,6 @@ function stmkEarlyUnread(missing: readonly StmkPeriod[]): LandUnreadEntry[] {
   return [{ title, url: stmkListUrl(newest), state: 'unavailable', archiveOf: 'gesetz', until: landPeriodWindow('stmk', Number(newest.key))!.to! }]
 }
 
-/** How long a list waits for the chain's index: only a warm one is used, a cold one goes on behind the list (`stmkLandtagIndex`); the prewarm as Burgenland's (`BGLD_LIST_BUDGET_MS`). */
-const STMK_LIST_INDEX_BUDGET_MS = 200
-
 const steiermark: LandReader = {
   listUrl: STMK_LIST,
   listStages: async (rows) => {
@@ -1690,7 +1729,7 @@ const steiermark: LandReader = {
     await Promise.all((Object.keys(STMK_INDEX_PERIODS) as StmkIndexName[]).map(async (name) => {
       const own = rows.filter((row) => stmkIndexOf(partsOf(row.id)?.period ?? STMK_PERIODS[0]!) === name)
       if (!own.length) return
-      const index = await settleWithinBudget(takingStale(() => stmkLandtagIndex(name)), STMK_LIST_INDEX_BUDGET_MS)
+      const index = await stmkLandtagIndex(name)
       const staged = index.state === 'answered'
         ? stmkListStages(own, index.value, (id) => {
             const p = partsOf(id)
@@ -1725,7 +1764,7 @@ const steiermark: LandReader = {
         return stmkColdReads.within(p.gp, held ? Promise.resolve(held) : rereadStmkPeriod(p), isWaitingForFresh() ? STMK_FRESH_BUDGET_MS : undefined)
       }),
     ])
-    // The chain's index, filled behind every read of the lists, never waited for (`stmkLandtagIndex`); the archive's starts from the days its drafts carry.
+    // The chain's index, read behind every read of the lists, never waited for (`readStmkIndex`); the archive's starts from the days its drafts carry.
     void withinBudget(stmkLandtagIndex('alle'), 0)
     if (!early.missing.length) void withinBudget(stmkLandtagIndex('archiv'), 0)
     if (read.some((r) => r === null)) throw stmkColdReads.notIn()

@@ -168,12 +168,14 @@ const RUNNING = '94033248-0d80-41f9-a9e5-708aa66e43c7'
 /** An early period's drafts; undefined asks PALLAST, as the reader does. */
 const early = vi.fn<(key: string) => Promise<LandConsultation[]> | undefined>()
 const detail = vi.fn<() => Promise<unknown>>()
-const index = vi.fn<(name: string) => Promise<unknown>>()
+/** The Landtag's index as it was last read; null where it never was. */
+const index = vi.fn<(name: string) => unknown>()
 const ANSWERS: Record<string, (...args: never[]) => Promise<unknown> | undefined> = {
   'land-stmk-search': async () => [{ uuid: RUNNING, type: { value: 'BEGUTACHTUNGSVERFAHREN' }, subject: 'Entwurf eines Gesetzes' }],
   'land-stmk-listed-detail': async () => ({ uuid: RUNNING, type: { value: 'BEGUTACHTUNGSVERFAHREN' }, subject: 'Entwurf eines Gesetzes', tsSubmit: '30.10.2026 11:17:48', datEvaluation: '11.12.2026 23:59:59', attachments: [] }),
   'land-stmk-past-period': (key: string) => (key === '17' ? Promise.resolve([draft(`17-${UUID}`, '2016-03-01')]) : key === '18' ? Promise.resolve([]) : early(key)),
-  'land-stmk-landtag-index-2': async (name: string) => ({ value: await index(name), complete: true }),
+  'land-stmk-landtag-index-3': async (name: string) => ({ value: index(name), complete: true }),
+  'land-stmk-landtag-reading': async () => { throw new Error('noch nicht') },
   'land-stmk-detail': () => detail(),
 }
 /** The running list is kept on disk (`keepStmkRunning`): never in this checkout's own data. */
@@ -203,7 +205,7 @@ describe('Steiermark\'s list and its two oldest archives', () => {
   beforeEach(() => {
     early.mockReset()
     index.mockReset()
-    index.mockResolvedValue({ entwuerfe: [], vorlagen: [], laws: {}, finds: {} })
+    index.mockReturnValue({ entwuerfe: [], vorlagen: [], laws: {}, finds: {} })
     vi.spyOn(console, 'warn').mockImplementation(() => {})
   })
   const read = (from: string) => readLaenderInWindow({ from, to: null }, 'all', ['stmk'])
@@ -243,10 +245,7 @@ describe('Steiermark\'s list and its two oldest archives', () => {
 
   it('looks a draft up in the index of its own periods, so one still being read says nothing of the other', async () => {
     early.mockImplementation(async (key) => [draft(`${key}-${REF}`, '2012-03-01')])
-    index.mockImplementation(async (name) => {
-      if (name === 'archiv') throw new Error('noch nicht')
-      return { entwuerfe: [], vorlagen: [], laws: {}, finds: {} }
-    })
+    index.mockImplementation((name) => (name === 'archiv' ? null : { entwuerfe: [], vorlagen: [], laws: {}, finds: {} }))
     const { items } = await read('2008-10-28')
     expect(items.filter((d) => d.landtagUnread).map((d) => d.id).sort()).toEqual([`stmk-15-${REF}`, `stmk-16-${REF}`])
   })

@@ -32,11 +32,14 @@
  * (`stmkLandtag.ts`), a closed period's for good. Apart from the drafts'
  * file: that one the lists read, and a reader version bumped there would
  * take Steiermark off the lists for the half hour of reading it again.
+ *
+ * AND WHAT THEY GIVE TOGETHER (01.01.2027, the third store): the index as it
+ * was last read whole (`stmkHeldIndex`).
  */
 import type { LandConsultation } from '#shared/types'
 import { createFactStore, type FactStore, type StoreFile } from '../cache/factStore'
-import { stmkNumber, type StmkPeriod } from './steiermark'
-import type { StmkBeschluss, StmkEntwurf, StmkLandtagRow, StmkVorlage } from './stmkLandtag'
+import { STMK_INDEX_PERIODS, stmkNumber, type StmkIndexName, type StmkPeriod } from './steiermark'
+import type { StmkBeschluss, StmkEntwurf, StmkLandtagIndex, StmkLandtagRow, StmkVorlage } from './stmkLandtag'
 
 /**
  * Bump with any change to what `parseStmkDraft` says of a draft — its
@@ -172,7 +175,7 @@ export type StmkLandtagFact = StmkLandtagRow[] | StmkEntwurf | StmkVorlage | Stm
  * of its file drops what has expired, and what a period since closed left
  * there; its searches are never kept here — they grow.
  * Read once, some 900 requests at PALLAST's pace, in the background
- * (`stmkLandtagIndex` in `sources.ts`), each fact saved as it arrives, so
+ * (`readStmkIndex` in `sources.ts`), each fact saved as it arrives, so
  * a fill a restart or a block breaks off goes on where it stopped.
  */
 export const stmkLandtagStore = createFactStore<StmkLandtagFact>({
@@ -240,4 +243,53 @@ export function stmkLandtagFact<F extends StmkLandtagFact>(
   const next = (queues.get(file) ?? Promise.resolve()).then(run, run)
   queues.set(file, next.catch(() => undefined))
   return next
+}
+
+/* ------------------------------------------------------------------ *
+ * The chain's index, whole (01.01.2027)
+ * ------------------------------------------------------------------ */
+
+/**
+ * Bump where `StmkEntwurf` or `StmkVorlage` changes its shape. What
+ * `stmkLandtagIndexOf` leaves out or adds needs none: the file is read anew
+ * every six hours (`STMK_INDEX_AGES`).
+ */
+const STMK_INDEX_VERSION = 1
+
+/**
+ * Each index as it was last read whole (`<stateDir>/stmk-landtag-index/<name>.json`).
+ *
+ * WHY: its documents lie on disk, but the running period's searches and
+ * Begutachtungen in memory alone, so for seven minutes after every restart the
+ * lists had the title search's finds and nothing to hold them against. Seven
+ * of its 275 finds are another law (01.01.2027), among them the amendment of
+ * the Parteienförderungs-Verfassungsgesetz at a draft the Landtag never
+ * passed.
+ *
+ * Kept as read, without the finds: they are worked out anew by the code of
+ * today (`heldStmkMatch`).
+ */
+const stmkIndexStore = createFactStore<StmkLandtagIndex>({
+  subdir: 'stmk-landtag-index',
+  shape: 1,
+  readerVersion: STMK_INDEX_VERSION,
+  label: 'stmk-landtag-index',
+  keyPattern: /^(?:alle|archiv)$/,
+})
+
+/** The periods an index was read of: after an election the running one's key means another. */
+const indexFingerprint = (name: StmkIndexName): string => STMK_INDEX_PERIODS[name].map((p) => p.gp).join()
+
+/** Keeps an index read whole since `begunAt`, as `stmkHeldIndex` gives it back. */
+export async function keepStmkIndex(name: StmkIndexName, { entwuerfe, vorlagen }: StmkLandtagIndex, begunAt: number): Promise<void> {
+  const builtAt = new Date(begunAt).toISOString()
+  await stmkIndexStore.save(name, { ...stmkIndexStore.empty(), builtAt, entries: { [name]: { fingerprint: indexFingerprint(name), readAt: builtAt, fact: { entwuerfe, vorlagen } } } })
+}
+
+/** An index as it was last read whole, and how long ago that read began; null where there is no such reading. */
+export async function stmkHeldIndex(name: StmkIndexName): Promise<{ index: StmkLandtagIndex; ageMs: number } | null> {
+  const held = (await stmkIndexStore.load(name))?.entries[name]
+  const ageMs = held ? Date.now() - Date.parse(held.readAt) : Number.NaN
+  // As in `stmkHeldDrafts`: a time that lies ahead says nothing of its age.
+  return held?.fingerprint === indexFingerprint(name) && ageMs >= 0 ? { index: held.fact, ageMs } : null
 }

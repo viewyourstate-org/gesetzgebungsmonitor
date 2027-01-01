@@ -90,13 +90,15 @@ const SEARCH = [{ ...(json('steiermark-api-suche-2026-12-07.json') as object[])[
 const stateDir = mkdtempSync(join(tmpdir(), 'stmk-unread-'))
 vi.stubEnv('BM_STATE_DIR', stateDir)
 afterAll(() => rmSync(stateDir, { recursive: true, force: true }))
-/** What each of Steiermark's caches gives; the index is the test's. */
-const landtagIndex = vi.fn<() => Promise<unknown>>()
+/** What each of Steiermark's caches gives; the index, null where it was never read, and its first reading are the test's. */
+const landtagIndex = vi.fn<() => unknown>()
+const firstReading = vi.fn<() => Promise<unknown>>()
 const ANSWERS: Record<string, () => Promise<unknown>> = {
   'land-stmk-search': async () => SEARCH,
   'land-stmk-listed-detail': async () => DETAIL,
   'land-stmk-past-period': async () => [],
-  'land-stmk-landtag-index-2': async () => ({ value: await landtagIndex(), complete: true }),
+  'land-stmk-landtag-index-3': async () => ({ value: landtagIndex(), complete: true }),
+  'land-stmk-landtag-reading': () => firstReading(),
 }
 vi.stubGlobal('defineCachedFunction', <A extends unknown[], T>(fn: (...args: A) => Promise<T>, opts: { name: string }) =>
   (...args: A): Promise<T> => (ANSWERS[opts.name] ? ANSWERS[opts.name]!() as Promise<T> : fn(...args)))
@@ -120,18 +122,19 @@ describe('Steiermark\'s list', () => {
   }
 
   it('says of a closed draft that the index is still being read in, or that its read failed', async () => {
-    landtagIndex.mockReturnValue(new Promise(() => {}))
+    landtagIndex.mockReturnValue(null)
+    firstReading.mockReturnValue(new Promise(() => {}))
     expect(await row()).toMatchObject({ landtagUnread: 'pending' })
-    landtagIndex.mockRejectedValue(new Error('PALLAST antwortet nicht'))
+    firstReading.mockRejectedValue(new Error('PALLAST antwortet nicht'))
     expect(await row()).toMatchObject({ landtagUnread: 'unavailable' })
   })
 
   it('says nothing once it is read, whether it found the Vorlage or none', async () => {
-    landtagIndex.mockResolvedValue({ entwuerfe: [], vorlagen: [], laws: {}, finds: {} })
+    landtagIndex.mockReturnValue({ entwuerfe: [], vorlagen: [], laws: {}, finds: {} })
     const none = await row()
     expect(none.stage).toBeUndefined()
     expect(none).not.toHaveProperty('landtagUnread')
-    landtagIndex.mockResolvedValue({ entwuerfe: [], vorlagen: [], laws: {}, finds: { [stmkEntwurfKey({ period: '', ref: REF })]: { state: 'gefunden', vorlage: VORLAGE, check: 'gleich', route: 'beide' } } })
+    landtagIndex.mockReturnValue({ entwuerfe: [], vorlagen: [], laws: {}, finds: { [stmkEntwurfKey({ period: '', ref: REF })]: { state: 'gefunden', vorlage: VORLAGE, check: 'gleich', route: 'beide' } } })
     const found = await row()
     expect(found.stage).toMatchObject({ station: 'rv', joined: true })
     expect(found).not.toHaveProperty('landtagUnread')
