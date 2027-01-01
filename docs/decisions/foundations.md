@@ -207,8 +207,9 @@ Land is read from: the head of its file in `server/utils/laender/`.
   a hard-coded list in `tests/cacheLayers.test.ts`, so that a new cache has
   to be placed on purpose.
 - **What fills the heap is copies of an entry, not the entries.** The app
-  died at its heap limit five times in November and 21 times in December
-  2026. Five rules came out of it:
+  died at its heap limit over and over in November and December 2026 (when:
+  `deploy/systemd/begutachtungs-monitor.service.d/memory.conf`). Five rules
+  came out of it:
   - The RIS corpus is parsed once and shared, held weakly, and no reader
     changes it (`getRisBegutCorpus`).
   - A caller at an expired entry leaves no copy of it behind. Nitro keeps
@@ -219,10 +220,12 @@ Land is read from: the head of its file in `server/utils/laender/`.
     it needs, taken out as the map arrives (`risRowsOf`, `fristStartsOf`).
     Bots ask on while a source is slow, and a hundred waiting pages each held
     a copy.
-  - A large map that every page of a kind reads is one read for all who ask
-    in the same moment, and nobody changes it (`sharedReads`). When a silent
-    source answers again, every page that waited goes on at once, and each
-    would unpack its own copy. More memory only moves the number of pages.
+  - The RIS map, which every draft's page reads, is one read for all who ask
+    in the same moment, and nobody changes it (`sharedReads` at
+    `getRisMapForGp`). When a silent source answers again, every page that
+    waited goes on at once, and each would unpack its own copy. Rejected: more
+    memory alone, which only moves the number of pages; and the lists of
+    drafts and the station map shared the same way, which gained nothing.
   - A fan-out over large pages runs in batches under one deadline
     (Oberösterreich's Landtag pages, 24 at a time), and what is kept for bad
     days lies on disk alone (the last good Stellungnahmen).

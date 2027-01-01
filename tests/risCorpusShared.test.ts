@@ -101,6 +101,15 @@ describe('one copy', () => {
   })
 })
 
+describe('the map made of it', () => {
+  // 121 waiting pages each unpacked a copy of GP XXVII's, and the app died (31.12.2026, `cache/shared.ts`).
+  it('is one object for every page that asks at once', async () => {
+    const { getRisMapForGp } = await load()
+    const maps = await Promise.all([getRisMapForGp('XXVIII'), getRisMapForGp('XXVIII'), getRisMapForGp('XXVIII')])
+    expect(new Set(maps).size).toBe(1)
+  })
+})
+
 describe('past the corpus\'s lifetime of 20 hours', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] })

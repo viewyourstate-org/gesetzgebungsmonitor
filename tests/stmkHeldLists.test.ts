@@ -7,7 +7,7 @@
  * Nitro's own code, so an age that adds up over two of them shows here; the
  * clock, PALLAST and its pace are not the real ones.
  */
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -16,9 +16,15 @@ import type { LgblEntry } from '../server/utils/laender/lgblSearch'
 import type { StmkPeriod } from '../server/utils/laender/steiermark'
 import { nitroDefineCachedFunction } from './helpers/nitropack'
 
-/** The Land's Landesgesetzblatt; empty but where a test fills it. */
+/** The Land's Landesgesetzblatt, empty but where a test fills it, and when RIS has it ready. */
 const lgbl: LgblEntry[] = []
-vi.mock('../server/utils/laender/lgblIndex', () => ({ fetchDraftLgblIndex: async () => lgbl, olderDecidedAt: vi.fn(), lgblRecord: vi.fn() }))
+let lgblReadyAt = 0
+const fetchDraftLgblIndex = async () => {
+  const wait = lgblReadyAt - Date.now()
+  if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait))
+  return lgbl
+}
+vi.mock('../server/utils/laender/lgblIndex', () => ({ fetchDraftLgblIndex: () => fetchDraftLgblIndex(), olderDecidedAt: vi.fn(), lgblRecord: vi.fn() }))
 vi.mock('../server/utils/laender/texts/kundmachung', () => ({ RESOLVED: {}, resolveKundmachung: async () => ({ value: null, complete: true }) }))
 
 const MINUTE = 60 * 1000
@@ -39,6 +45,8 @@ const WHOLE = [`stmk-${RUNNING}`, ...CLOSED.map((p) => `stmk-${p}-${refOf(p)}`)]
 let drafts: string[]
 let taking: (period: string, isSearch: boolean, url: string, body: string) => Promise<Response | null> | null
 const asked: string[] = []
+/** Counts the tests: a read that outlives its own gets no answer any more, else it would write into the next one's folder. */
+let run = 0
 const refused = (status: number) => Promise.resolve(new Response('', { status }))
 const silent = () => new Promise<never>(() => {})
 
@@ -47,7 +55,9 @@ async function pallast(input: string | URL | Request, init?: RequestInit): Promi
   asked.push(url)
   const period = /\/pallast-(\d\d)-p\//.exec(url)?.[1] ?? ''
   const isSearch = url.endsWith('/search')
+  const askedIn = run
   const taken = await taking(period, isSearch, url, String(init?.body))
+  if (askedIn !== run) return silent()
   if (taken) return taken
   if (!isSearch) return Response.json({ uuid: url.slice(url.lastIndexOf('/') + 1), type: { value: 'BEGUTACHTUNGSVERFAHREN' }, subject: 'Entwurf eines Gesetzes', tsSubmit: '30.12.2026 11:17:48', datEvaluation: '30.01.2027 23:59:59', attachments: [] })
   const type = /BEGUTACHTUNGSVERFAHREN|REGIERUNGSVORLAGE|BESCHLUSS/.exec(String(init?.body))![0]
@@ -102,6 +112,17 @@ function withAnothersLaw(): (period: string, isSearch: boolean, url: string, bod
   }
 }
 
+const rowOf = async (stmk: Awaited<ReturnType<typeof start>>) => (await stmk.list()).items.find((d) => d.id === `stmk-${CLOSED_DRAFT}`)!
+
+/** That draft and the register as a run before left them on disk, read whole at `START`. */
+async function readWithAnothersLaw() {
+  await readClosed()
+  taking = withAnothersLaw()
+  const stmk = await start({ index: true })
+  await vi.waitFor(async () => expect((await rowOf(stmk)).stage).toMatchObject({ station: 'rv', detail: 'EZ 900/1' }), { timeout: 4000 })
+  return stmk
+}
+
 /** The closed periods as a run before left them on disk, read whole at `START`. */
 async function readClosed() {
   const { STMK_PERIODS } = await import('../server/utils/laender/steiermark')
@@ -125,11 +146,16 @@ describe('Steiermark\'s lists', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     drafts = [RUNNING]
     lgbl.length = 0
+    lgblReadyAt = 0
     taking = () => null
     asked.length = 0
   })
-  afterEach(() => {
+  afterEach(async () => {
     vi.useRealTimers()
+    // What still reads behind the last list comes to a stop, or is written, while the folder is still this test's.
+    run += 1
+    taking = silent
+    await new Promise((resolve) => setTimeout(resolve, 20))
     vi.unstubAllEnvs()
     rmSync(dir, { recursive: true, force: true })
   })
@@ -212,7 +238,10 @@ describe('Steiermark\'s lists', () => {
       void waited.then(() => { isAnswered = true })
       while (!isAnswered) await vi.advanceTimersByTimeAsync(100)
       expect((await waited).source, `${seconds} s`).toMatchObject({ state })
-      expect((await stmk.list()).source).toMatchObject({ state: 'ok' })
+      const visitor = stmk.list()
+      // The search for the Landesgesetzblatt, which both share while the memory holds none, began a moment after the server's list and gives up as much later.
+      await vi.advanceTimersByTimeAsync(1000)
+      expect((await visitor).source).toMatchObject({ state: 'ok' })
       vi.useFakeTimers({ toFake: ['Date'], now: Date.now() })
     }
   })
@@ -266,11 +295,7 @@ describe('Steiermark\'s lists', () => {
   })
 
   it('never show another law\'s Landesgesetzblatt after a restart, nor does the draft\'s page', async () => {
-    await readClosed()
-    taking = withAnothersLaw()
-    const rowOf = async (stmk: Awaited<ReturnType<typeof start>>) => (await stmk.list()).items.find((d) => d.id === `stmk-${CLOSED_DRAFT}`)!
-    const before = await start({ index: true })
-    await vi.waitFor(async () => expect((await rowOf(before)).stage).toMatchObject({ station: 'rv', detail: 'EZ 900/1' }), { timeout: 4000 })
+    await readWithAnothersLaw()
     // Seven hours on, past the time the index is read again, and PALLAST gives nothing of the Landtag's: the draft's own answer, which its page needs, alone.
     const answer = taking
     taking = (period, isSearch, url, body) => (url.endsWith(CLOSED_DRAFT) || (!period && body.includes('BEGUTACHTUNGS')) ? answer(period, isSearch, url, body) : silent())
@@ -280,6 +305,65 @@ describe('Steiermark\'s lists', () => {
     expect(row.stage).toMatchObject({ station: 'rv', detail: 'EZ 900/1' })
     expect(row).not.toHaveProperty('landtagUnread')
     expect((await after.page(CLOSED_DRAFT))?.draft.stage).toMatchObject({ station: 'rv', detail: 'EZ 900/1' })
+  })
+
+  it('keep what the register found as long as they stand, and say after a day that it may lack what came since', async () => {
+    await readWithAnothersLaw()
+    taking = () => refused(403)
+    const after = await start({ index: true })
+    const hours = { shown: 0, whole: 0 }
+    for (let hour = 1; hour <= 30; hour++) {
+      later(hour * HOUR)
+      const { items, source } = await after.list()
+      if (!isRead(source)) continue
+      hours.shown = hour
+      expect(items.find((d) => d.id === `stmk-${CLOSED_DRAFT}`)?.stage, `hour ${hour}`).toMatchObject({ station: 'rv', detail: 'EZ 900/1' })
+      const other = items.find((d) => d.id === `stmk-18-${refOf('18')}`)!
+      if (other.landtagUnread) expect(other.landtagUnread).toBe('unavailable')
+      else hours.whole = hour
+    }
+    // The register's answers may be six hours old when it is read, and what is made of it half an hour: 17.5 hours later they are a day.
+    expect(hours).toEqual({ shown: 18, whole: 17 })
+  })
+
+  it('wait for answers past their time when the register is read again, also where a visitor started it', async () => {
+    const stmk = await readWithAnothersLaw()
+    const readAt = () => (JSON.parse(readFileSync(join(dir, 'stmk-landtag-index', 'alle.json'), 'utf8')) as { entries: { alle: { readAt: string } } }).entries.alle.readAt
+    const first = readAt()
+    const answer = taking
+    let release = () => {}
+    const answered = new Promise<void>((resolve) => { release = resolve })
+    taking = (period, isSearch, url, body) => (url.endsWith(CLOSED_DRAFT) ? answered.then(() => answer(period, isSearch, url, body)) : answer(period, isSearch, url, body))
+    later(7 * HOUR)
+    await stmk.list()
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    expect(readAt()).toBe(first)
+    release()
+    await vi.waitFor(() => expect(Date.parse(readAt())).toBeGreaterThanOrEqual(START + 7 * HOUR), { timeout: 4000 })
+  })
+
+  it('read the register again at once where its reader was corrected, and keep the old one till then', async () => {
+    await readWithAnothersLaw()
+    const path = join(dir, 'stmk-landtag-index', 'alle.json')
+    const fact = () => (JSON.parse(readFileSync(path, 'utf8')) as { entries: { alle: { fact: { reader: number } } } }).entries.alle.fact
+    const { reader } = fact()
+    writeFileSync(path, readFileSync(path, 'utf8').replace(`"reader":${reader}`, `"reader":${reader - 1}`))
+    expect(fact().reader).toBe(reader - 1)
+    later(HOUR)
+    expect((await rowOf(await start({ index: true }))).stage).toMatchObject({ station: 'rv', detail: 'EZ 900/1' })
+    await vi.waitFor(() => expect(fact().reader).toBe(reader), { timeout: 4000 })
+  })
+
+  it('do not keep for minutes that the Landesgesetzblatt could not be read, where RIS was only slow', async () => {
+    await readWithAnothersLaw()
+    const after = await start({ index: true })
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'], now: START })
+    lgblReadyAt = START + 3000
+    const row = rowOf(after)
+    let isAnswered = false
+    void row.then(() => { isAnswered = true })
+    while (!isAnswered) await vi.advanceTimersByTimeAsync(100)
+    expect(await row).toMatchObject({ stage: { station: 'rv' }, lgblSearch: 'nicht-gefunden' })
   })
 
   it('lack the Land where nothing was ever read whole, and say that it is being read', async () => {

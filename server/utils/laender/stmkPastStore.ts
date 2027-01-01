@@ -249,11 +249,7 @@ export function stmkLandtagFact<F extends StmkLandtagFact>(
  * The chain's index, whole (01.01.2027)
  * ------------------------------------------------------------------ */
 
-/**
- * Bump where `StmkEntwurf` or `StmkVorlage` changes its shape. What
- * `stmkLandtagIndexOf` leaves out or adds needs none: the file is read anew
- * every six hours (`STMK_INDEX_AGES`).
- */
+/** Bump where `StmkEntwurf` or `StmkVorlage` changes its shape. What they say is the documents' reader's (`STMK_LANDTAG_READER_VERSION`, `isOfThisReader`). */
 const STMK_INDEX_VERSION = 1
 
 /**
@@ -269,7 +265,7 @@ const STMK_INDEX_VERSION = 1
  * Kept as read, without the finds: they are worked out anew by the code of
  * today (`heldStmkMatch`).
  */
-const stmkIndexStore = createFactStore<StmkLandtagIndex>({
+const stmkIndexStore = createFactStore<StmkLandtagIndex & { reader: number }>({
   subdir: 'stmk-landtag-index',
   shape: 1,
   readerVersion: STMK_INDEX_VERSION,
@@ -283,13 +279,20 @@ const indexFingerprint = (name: StmkIndexName): string => STMK_INDEX_PERIODS[nam
 /** Keeps an index read whole since `begunAt`, as `stmkHeldIndex` gives it back. */
 export async function keepStmkIndex(name: StmkIndexName, { entwuerfe, vorlagen }: StmkLandtagIndex, begunAt: number): Promise<void> {
   const builtAt = new Date(begunAt).toISOString()
-  await stmkIndexStore.save(name, { ...stmkIndexStore.empty(), builtAt, entries: { [name]: { fingerprint: indexFingerprint(name), readAt: builtAt, fact: { entwuerfe, vorlagen } } } })
+  const fact = { entwuerfe, vorlagen, reader: STMK_LANDTAG_READER_VERSION }
+  await stmkIndexStore.save(name, { ...stmkIndexStore.empty(), builtAt, entries: { [name]: { fingerprint: indexFingerprint(name), readAt: builtAt, fact } } })
 }
 
-/** An index as it was last read whole, and how long ago that read began; null where there is no such reading. */
-export async function stmkHeldIndex(name: StmkIndexName): Promise<{ index: StmkLandtagIndex; ageMs: number } | null> {
+/**
+ * An index as it was last read whole, and how long ago that read began; null
+ * where there is no such reading. One of an older reader of the documents
+ * still stands: reading them all again takes over an hour.
+ */
+export async function stmkHeldIndex(name: StmkIndexName): Promise<{ index: StmkLandtagIndex; ageMs: number; isOfThisReader: boolean } | null> {
   const held = (await stmkIndexStore.load(name))?.entries[name]
   const ageMs = held ? Date.now() - Date.parse(held.readAt) : Number.NaN
   // As in `stmkHeldDrafts`: a time that lies ahead says nothing of its age.
-  return held?.fingerprint === indexFingerprint(name) && ageMs >= 0 ? { index: held.fact, ageMs } : null
+  if (held?.fingerprint !== indexFingerprint(name) || !(ageMs >= 0)) return null
+  const { entwuerfe, vorlagen, reader } = held.fact
+  return { index: { entwuerfe, vorlagen }, ageMs, isOfThisReader: reader === STMK_LANDTAG_READER_VERSION }
 }

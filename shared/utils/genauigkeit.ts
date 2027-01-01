@@ -671,7 +671,7 @@ function annexArt(r: GenauigkeitRecord): GenauigkeitArt {
       // Whose error the faults below are (20.11.2026): „übernimmt Wort für Wort" beside „ein Satz verloren" read as a contradiction.
       'Der Monitor übernimmt den Text Wort für Wort, muss ihn aber aus einem PDF oder einer Tabelle herauslesen. Dabei kann er ein Wort falsch lesen, und ein Satz kann verloren gehen oder beim falschen Paragraphen landen.',
       // What „gefangen" does with the § (22.11.2026): the page's opening says a caught fault is not shown, and here most are — marked.
-      'Fällt der Prüfung im neuen Text etwas auf, zeigt der Monitor den Paragraphen trotzdem und setzt den Vermerk „nicht bestätigt“. Weiter unten steht bei jedem eingebauten Fehler, wie oft der Paragraph danach nicht mehr gezeigt wird und wie oft er mit einem Vermerk stehen bleibt.',
+      'Fällt der Prüfung etwas auf, zeigt der Monitor den Paragraphen mit einem Vermerk oder gar nicht. Weiter unten steht für jede Art von eingebautem Fehler, wie oft das eine und wie oft das andere geschieht.',
     ],
     faultsHeading: 'Eingebaute Fehler in der Textgegenüberstellung',
     faults: [
