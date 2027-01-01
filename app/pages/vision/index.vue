@@ -12,8 +12,8 @@
  * and everyone else learned how a law is made before they knew why it
  * should matter to them. Why it concerns everyone (27.12.2026) stands
  * between the example and the trouble: the example stays the way in, and its
- * last thought, that one has to be able to follow how rules come about, asks
- * for what the next heading says is laborious.
+ * last thought, that many have to be able to read the drafts and see who
+ * decides what and why, asks for what the next heading says is laborious.
  *
  * THE ONE PLACE THAT STATES A GOAL. Everywhere else the monitor counts
  * against a yardstick an official body set; here it says what it aims at,
