@@ -40,6 +40,7 @@ import type {
   DraftSummary,
   EciOpenRow,
   EuActHead,
+  EuActSummary,
   EuAdoptedBy,
   FederalLaw,
   LandAntrag,
@@ -476,13 +477,14 @@ const DECIDED_BY: Record<Exclude<EuAdoptedBy, 'kommission'>, string> = { 'parlam
 
 /**
  * An EU act, against `euRailView`. An adopted act was proposed, decided and
- * published, so all but the Konsultation is reached; whether there was one,
- * the page asks the Commission's portal. Who decided is read from the title
+ * published, so all but the Konsultation is reached; that one is where the
+ * row carries the portal's proof (`consulted`, since 01.01.2027), and
+ * unknown where it does not. Who decided is read from the title
  * (`euActAdopter`) or the act's form: an act of the Commission has neither
  * proposal nor procedure on its rail. Where neither tells, what lies before
  * the Amtsblatt is unknown.
  */
-export function pathOfEuAct(a: Pick<EuActHead, 'kind' | 'title'> & { commission?: boolean }): EntryPath {
+export function pathOfEuAct(a: Pick<EuActHead, 'kind' | 'title'> & Pick<EuActSummary, 'consulted'> & { commission?: boolean }): EntryPath {
   const by = a.commission ? 'kommission' : euActAdopter(a.title)
   const published = [
     reachedDot('amtsblatt', 'Amtsblatt'),
@@ -491,7 +493,7 @@ export function pathOfEuAct(a: Pick<EuActHead, 'kind' | 'title'> & { commission?
   if (by === 'kommission') return markedOnLast(published, true)
   const known = by !== 'unbekannt'
   return markedOnLast([
-    unknownDot('konsultation', 'Konsultation'),
+    dotWhere(a.consulted === true, 'konsultation', 'Konsultation'),
     dotWhere(known, 'vorschlag', 'Vorschlag'),
     dotWhere(known, 'beschluss', DECIDED_BY[by]),
     ...published,

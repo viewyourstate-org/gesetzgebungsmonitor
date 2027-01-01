@@ -317,10 +317,11 @@ export function landsWithoutDraft(incomplete: readonly EuPublisher[], naming: Re
 /**
  * The overview: every act a draft of the window implements, the latest
  * deadline first, acts without one after them by label; counts and Länder
- * from the implementing drafts.
+ * from the implementing drafts. `proven`: the acts whose consultation is on
+ * file (`consultationService.ts`).
  */
-export function actSummariesOf(map: EuMap): EuActSummary[] {
-  return summariesOf(map, (a) => isImplementing(a))
+export function actSummariesOf(map: EuMap, proven?: ReadonlySet<string>): EuActSummary[] {
+  return summariesOf(map, (a) => isImplementing(a), proven)
 }
 
 /**
@@ -330,13 +331,13 @@ export function actSummariesOf(map: EuMap): EuActSummary[] {
  * which have a page but no implementing draft. Counts and Länder from
  * those drafts, sorted like the overview; never counted as implemented.
  */
-export function restatingOnlySummariesOf(map: EuMap): EuActSummary[] {
+export function restatingOnlySummariesOf(map: EuMap, proven?: ReadonlySet<string>): EuActSummary[] {
   const implemented = new Set(map.drafts.flatMap((d) => d.acts.filter(isImplementing).map((a) => a.celex)))
-  return summariesOf(map, (a) => !implemented.has(a.celex))
+  return summariesOf(map, (a) => !implemented.has(a.celex), proven)
 }
 
 /** Per act the drafts `counts` admits, by publisher, in the overview's order. */
-function summariesOf(map: EuMap, counts: (a: EuMapAct) => boolean): EuActSummary[] {
+function summariesOf(map: EuMap, counts: (a: EuMapAct) => boolean, proven: ReadonlySet<string> = new Set()): EuActSummary[] {
   const tally = new Map<string, { bund: number; laender: number; lands: Set<LandCode> }>()
   for (const d of map.drafts) {
     for (const a of d.acts) {
@@ -354,7 +355,7 @@ function summariesOf(map: EuMap, counts: (a: EuMapAct) => boolean): EuActSummary
   for (const [celex, c] of tally) {
     const act = map.acts[celex]
     if (!act) continue
-    out.push({ ...act, counts: { bund: c.bund, laender: c.laender }, lands: LAND_CODES.filter((l) => c.lands.has(l)) })
+    out.push({ ...act, counts: { bund: c.bund, laender: c.laender }, lands: LAND_CODES.filter((l) => c.lands.has(l)), ...(proven.has(celex) ? { consulted: true as const } : {}) })
   }
   return out.sort((a, b) => {
     const da = a.transposition?.deadline ?? null

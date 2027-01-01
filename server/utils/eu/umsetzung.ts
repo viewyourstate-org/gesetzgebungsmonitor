@@ -46,11 +46,13 @@ export function directiveLabel(celex: string, title: string | null): string {
  * not be read. `summaries` null: no map of drafts is built. A directive
  * the map does not hold has no draft in the monitor's window — 0, a
  * statement about the monitor's own reading, not about the country.
+ * `proven`: the acts whose consultation is on file.
  */
 export function umsetzungRows(
   directives: readonly EuDirectiveToTranspose[],
   counts: ReadonlyMap<string, number> | null,
   summaries: readonly EuActSummary[] | null,
+  proven: ReadonlySet<string> = new Set(),
 ): EuUmsetzungRow[] {
   const drafts = summaries ? new Map(summaries.map((s) => [s.celex, s.counts])) : null
   return directives.flatMap((d) => {
@@ -62,6 +64,7 @@ export function umsetzungRows(
       path,
       drafts: drafts ? { ...(drafts.get(d.celex) ?? { bund: 0, laender: 0 }) } : null,
       measures: counts ? counts.get(d.celex) ?? 0 : null,
+      ...(proven.has(d.celex) ? { consulted: true as const } : {}),
     }]
   })
 }

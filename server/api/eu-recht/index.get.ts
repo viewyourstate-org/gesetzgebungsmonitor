@@ -11,6 +11,7 @@
 import type { EuActsResponse } from '#shared/types'
 import { gpWindow } from '#shared/utils/gp'
 import { gpFromParam, readGpQuery, requirePlausibleGp } from '../../utils/http/params'
+import { provenConsultations } from '../../utils/eu/consultationService'
 import { actSummariesOf, restatingOnlySummariesOf } from '../../utils/eu/euMap'
 
 export default defineEventHandler(async (event): Promise<EuActsResponse> => {
@@ -20,12 +21,13 @@ export default defineEventHandler(async (event): Promise<EuActsResponse> => {
   if (!map) {
     return { gp, window: gpWindow(gp) ?? { from: '', to: null }, builtAt: null, acts: [], restatingOnly: [], incomplete: [] }
   }
+  const proven = await provenConsultations()
   return {
     gp,
     window: map.window,
     builtAt: map.builtAt,
-    acts: actSummariesOf(map),
-    restatingOnly: restatingOnlySummariesOf(map),
+    acts: actSummariesOf(map, proven),
+    restatingOnly: restatingOnlySummariesOf(map, proven),
     incomplete: map.incomplete,
   }
 })

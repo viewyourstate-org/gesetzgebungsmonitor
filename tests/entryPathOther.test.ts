@@ -256,6 +256,15 @@ describe('an EU act', () => {
     expect(entryPathDe(pathOfEuAct(actHead('verordnung', TITLE.kommission)))).toBe('Erreicht: Amtsblatt. Derzeit: Geltung.')
   })
 
+  it('draws the Konsultation as its page does once the row carries the proof', () => {
+    const act = actHead('richtlinie', TITLE['parlament-rat'])
+    const path = pathOfEuAct({ ...act, consulted: true })
+    expect(drawn(path)).toBe('X-X-X-X-*')
+    expect(entryPathDe(path)).toBe('Erreicht: Konsultation, Vorschlag, Parlament und Rat, Amtsblatt. Derzeit: Umsetzung.')
+    // An act of the Commission has no such station, whatever the row says.
+    expect(drawn(pathOfEuAct({ ...actHead('richtlinie', TITLE.kommission), consulted: true }))).toBe('X-*')
+  })
+
   it('draws the way of each', () => {
     expect(drawn(pathOfEuAct(actHead('richtlinie', TITLE['parlament-rat'])))).toBe('o?X-X-X-*')
     expect(drawn(pathOfEuAct(actHead('richtlinie', TITLE.kommission)))).toBe('X-*')

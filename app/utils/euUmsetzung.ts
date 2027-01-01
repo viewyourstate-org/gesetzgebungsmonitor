@@ -146,7 +146,7 @@ function rowOf(r: EuUmsetzungRow): EuUmsetzungRowView {
     drafts,
     measures,
     state: { label: DE.state.label, detail: DE.state.detail(formatDateDe(r.deadline), later && formatDateDe(later)), tone: 'inactive', actionable: false },
-    path: pathOfEuAct({ kind: 'richtlinie', title: r.title, commission }),
+    path: pathOfEuAct({ kind: 'richtlinie', title: r.title, commission, consulted: r.consulted }),
     deadline: r.deadline,
     commission,
     haystack: [r.label, subject ?? '', r.celex].join(' '),

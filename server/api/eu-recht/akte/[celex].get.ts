@@ -28,7 +28,7 @@ import { withLandActiveOn } from '../../../utils/laender/sources'
 import { gpFromParam, readGpQuery, requirePlausibleGp } from '../../../utils/http/params'
 import { actPageOf, landsWithoutDraft } from '../../../utils/eu/euMap'
 import { actMeasuresOf, directiveHeadFromCellar, ojReferenceOf, railOf } from '../../../utils/eu/cellarService'
-import { consultationOf } from '../../../utils/eu/portalService'
+import { consultationOfAct } from '../../../utils/eu/consultationService'
 import { withinBudget } from '../../../utils/http/budget'
 
 /**
@@ -73,7 +73,7 @@ export default defineEventHandler(async (event): Promise<EuActResponse> => {
     ...(published === null ? { ojUnread: true as const } : {}),
     eli: published?.eli ?? null,
     rail,
-    consultation: await consultationFor(rail),
+    consultation: await consultationFor(celex, rail),
     measures,
     memberState: directive ? EU_MEMBER_STATE : null,
   }
@@ -104,12 +104,13 @@ function activeToday(d: EuActDraft): EuActDraft {
 }
 
 /**
- * The consultation behind the act, asked by its proposals' COM numbers.
+ * The consultation behind the act, from the file where it is proven, else
+ * asked by its proposals' COM numbers.
  * Null where there is nothing to ask about: an act of the Commission has
  * no proposal, and without the procedure the proposals are unknown.
  */
-async function consultationFor(rail: EuActResponse['rail']): Promise<EuActResponse['consultation']> {
+async function consultationFor(celex: string, rail: EuActResponse['rail']): Promise<EuActResponse['consultation']> {
   if (!rail?.procedure || rail.adoptedBy === 'kommission') return null
   const references = rail.procedure.proposals.map((p) => p.reference)
-  return (await withinBudget(consultationOf(references), PORTAL_BUDGET_MS)) ?? { state: 'ungelesen', reference: null }
+  return (await withinBudget(consultationOfAct(celex, references), PORTAL_BUDGET_MS)) ?? { state: 'ungelesen', reference: null }
 }

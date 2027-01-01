@@ -12,28 +12,31 @@
  * for the notifications; `drafts` is null while no map is built or it is
  * not at hand within the lists' budget (`euMapForList`: a cold map takes
  * about a minute to assemble, and this list does not wait for it). Each is
- * „unknown", and the page says so.
+ * „unknown", and the page says so. Which directives had a consultation is
+ * read from the file alone (`consultationService.ts`), the portal is not asked.
  */
 import type { EuUmsetzungResponse } from '#shared/types'
 import { EU_MEMBER_STATE, euUmsetzungWindow } from '#shared/utils/eu'
 import { todayIso } from '#shared/utils/format'
 import { gpWindow } from '#shared/utils/gp'
 import { directivesToTranspose, measureCountsOf } from '../../utils/eu/cellarService'
+import { provenConsultations } from '../../utils/eu/consultationService'
 import { actSummariesOf } from '../../utils/eu/euMap'
 import { umsetzungRows } from '../../utils/eu/umsetzung'
 
 export default defineEventHandler(async (): Promise<EuUmsetzungResponse> => {
   const window = euUmsetzungWindow(todayIso())
   const gp = await getCurrentGp()
-  const [directives, counts, map] = await Promise.all([
+  const [directives, counts, map, proven] = await Promise.all([
     directivesToTranspose(window.from, window.to),
     measureCountsOf(EU_MEMBER_STATE, window.from, window.to),
     euMapForList(gp),
+    provenConsultations(),
   ])
   return {
     country: EU_MEMBER_STATE,
     window,
-    rows: directives ? umsetzungRows(directives, counts, map ? actSummariesOf(map) : null) : null,
+    rows: directives ? umsetzungRows(directives, counts, map ? actSummariesOf(map) : null, proven) : null,
     draftsWindow: map?.window ?? gpWindow(gp) ?? { from: '', to: null },
     incomplete: map?.incomplete ?? [],
   }

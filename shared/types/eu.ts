@@ -377,6 +377,8 @@ export interface EuActSummary extends EuActHead {
   counts: { bund: number; laender: number }
   /** The Länder with an implementing draft, display order; in `restatingOnly` those with a restating one. */
   lands: LandCode[]
+  /** The Commission's portal proves a period for feedback before the proposal (`consultationService.ts`). Absent: not proven, never „none". */
+  consulted?: true
 }
 
 /** GET /api/eu-recht — every act a draft of the window implements. */
@@ -460,6 +462,8 @@ export interface EuUmsetzungRow extends EuDirectiveToTranspose {
   drafts: { bund: number; laender: number } | null
   /** Measures the country notified; 0 where it notified none; null where the Cellar did not answer. */
   measures: number | null
+  /** As `EuActSummary.consulted`. */
+  consulted?: true
 }
 
 /** GET /api/eu-recht/umsetzung — the directives a country has to transpose, by deadline. */

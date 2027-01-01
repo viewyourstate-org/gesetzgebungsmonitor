@@ -39,7 +39,7 @@ import type { EuActResponse, EuConsultation, EuInitiative, EuPortalPublication, 
 import { euOjCiteDe, euOjIssueDe } from '#shared/utils/citations'
 import { EU_MEMBER_STATE_NAME_DE } from '#shared/utils/eu'
 import { EU_EVENTS, EU_PROCEDURE_TYPES, type EuEventRole } from '#shared/utils/euEvents'
-import { EU_PORTAL_STAGE_DE } from '#shared/utils/euPortal'
+import { consultationPeriodsOf, EU_PORTAL_STAGE_DE } from '#shared/utils/euPortal'
 import { formatDateDe } from '#shared/utils/format'
 import { gapDe } from '#shared/utils/gaps'
 import { EU_FURTHER_DATES_DE } from './euRecht'
@@ -491,14 +491,7 @@ function proposalStation(r: EuActResponse): EuRailStation {
   return { ...base, ...eventLines(proposals), gap: proposals.length ? null : DE.gap.proposalBare }
 }
 
-/**
- * What of an initiative belongs to the station „Konsultation": every
- * publication with a period for feedback BEFORE the proposal — a roadmap,
- * a Sondierung, a public consultation. The period on the adopted proposal
- * itself is a fact of the station „Vorschlag".
- */
-const consultedOf = (c: EuConsultation): EuPortalPublication[] =>
-  (c.state === 'gefunden' ? c.initiative.publications.filter((p) => p.feedbackEnd !== null && p.stage !== 'ADOPTION_WORKFLOW') : [])
+const consultedOf = (c: EuConsultation): EuPortalPublication[] => (c.state === 'gefunden' ? consultationPeriodsOf(c.initiative) : [])
 /**
  * The feedback period on THIS proposal: the publication that carries its
  * COM number. An initiative can hold several proposals (102 adoption

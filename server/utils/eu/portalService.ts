@@ -16,10 +16,12 @@
  * A day: a closed period's facts do not change, an open one's count does.
  * A failure is thrown and so never cached.
  *
- * ON DEMAND, NO PREWARM. Only an act's page asks, for that act: at most
- * four requests (the search, and up to three initiatives to prove the
- * join), once a day per act. The plan's prewarm of every act of the map
- * (about 170 requests) is not built: nobody may ever open most of them.
+ * ONE ACT, AT MOST FOUR REQUESTS: the search, and up to three initiatives
+ * to prove the join. An act's page asks for that act, a proposal's for that
+ * proposal, once a day each. Since 01.01.2027 the directives of `/eu-recht`
+ * are also asked ahead, at night and once (`consultationService.ts`, which
+ * keeps what is proven). Until then nothing was: nobody may ever open most
+ * of the pages, but the list shows a station for every row.
  *
  * THE OPEN WINDOWS (step 3, 15.11.2026): one request a day for the list of
  * every initiative with an open window (one page of 100 held all 49), and
@@ -68,29 +70,40 @@ const initiativeCached = defineCachedFunction(
   { name: 'eu-portal-initiative', getKey: (id: number) => `${id}|p${PORTAL_READER_VERSION}`, maxAge: DERIVED_ANALYSIS_TTL_S, swr: false },
 )
 
+/** The COM number the portal is asked by: the earliest proposal's that has one. */
+const askedBy = (proposalReferences: readonly (string | null)[]) => proposalReferences.map(comReferenceOf).find((c) => c !== null) ?? null
+
 /**
- * The consultation behind an act, by the COM number of its proposal — the
- * earliest proposal that has one. Never throws: what could not be read is
- * the state `ungelesen`, and each state is its own sentence on the page
+ * The consultation behind an act, by the COM number of its proposal. Throws
+ * where the portal could not be read, so that a caller who keeps the answer
+ * can tell a refusal from an outage (`consultationService.ts`).
+ */
+export async function readConsultation(proposalReferences: readonly (string | null)[]): Promise<EuConsultation> {
+  const com = askedBy(proposalReferences)
+  if (!com) return { state: 'kein-vorschlag' }
+  if (com.year < PORTAL_FIRST_YEAR) return { state: 'vor-portal', reference: com.text }
+  const search = await searchCached(com.text)
+  const opened = search.ids.slice(0, PORTAL_SEARCH_HITS)
+  for (const id of opened) {
+    const initiative = await initiativeCached(id)
+    if (carriesReference(initiative, com.text)) return { state: 'gefunden', reference: com.text, initiative }
+  }
+  // Every hit opened and none carries the number: not in the portal, as far
+  // as its search goes. More hits than opened (COM(2025)106: 75, loosely
+  // matched even as a phrase): nothing is proven about the rest.
+  return { state: 'nicht-gefunden', reference: com.text, exhaustive: search.total <= opened.length }
+}
+
+/**
+ * The same for a page: never throws. What could not be read is the state
+ * `ungelesen`, and each state is its own sentence on the page
  * (`EuConsultation`).
  */
 export async function consultationOf(proposalReferences: readonly (string | null)[]): Promise<EuConsultation> {
-  const com = proposalReferences.map(comReferenceOf).find((c) => c !== null) ?? null
-  if (!com) return { state: 'kein-vorschlag' }
-  if (com.year < PORTAL_FIRST_YEAR) return { state: 'vor-portal', reference: com.text }
   try {
-    const search = await searchCached(com.text)
-    const opened = search.ids.slice(0, PORTAL_SEARCH_HITS)
-    for (const id of opened) {
-      const initiative = await initiativeCached(id)
-      if (carriesReference(initiative, com.text)) return { state: 'gefunden', reference: com.text, initiative }
-    }
-    // Every hit opened and none carries the number: not in the portal, as far
-    // as its search goes. More hits than opened (COM(2025)106: 75, loosely
-    // matched even as a phrase): nothing is proven about the rest.
-    return { state: 'nicht-gefunden', reference: com.text, exhaustive: search.total <= opened.length }
+    return await readConsultation(proposalReferences)
   } catch {
-    return { state: 'ungelesen', reference: com.text }
+    return { state: 'ungelesen', reference: askedBy(proposalReferences)?.text ?? null }
   }
 }
 

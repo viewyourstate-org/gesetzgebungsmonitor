@@ -442,6 +442,10 @@ describe('assembling the map', () => {
     expect(summaries.map((s) => s.celex)).toEqual(['32024L1069', '32022R2554'])
     expect(summaries[0]).toMatchObject({ counts: { bund: 1, laender: 2 }, lands: ['ooe', 'sbg'] })
     expect(summaries[1]).toMatchObject({ counts: { bund: 1, laender: 0 }, lands: [] })
+    // A consultation on file goes with its act, here and among the restated ones; nothing is said of the others.
+    const proven = new Set(['32022R2554', '32018L2001'])
+    expect(actSummariesOf(map, proven).map((s) => s.consulted)).toEqual([undefined, true])
+    expect(restatingOnlySummariesOf(map, proven).map((s) => s.consulted)).toEqual([true])
   })
 
   it('lists apart the acts drafts only restate or name as a base, counted by those drafts, never one a draft implements', () => {

@@ -99,8 +99,9 @@ export async function ojReferenceOf(celex: string): Promise<OjAnswer | null> {
  * procedure of an act that is published is over, and what the Cellar adds
  * later (a step it had not recorded yet) waits a month at most. The key
  * carries the query's version, so a query that asks for more is never
- * answered from an old cache entry. Only the act's page asks, one query
- * per page view at most.
+ * answered from an old cache entry. The act's page asks, one query per page
+ * view at most, and at night the reading ahead of the consultations
+ * (`consultationService.ts`), one act after the other.
  */
 const fetchDossierAnswerCached = defineCachedFunction(
   (celex: string): Promise<SparqlAnswer> => inCellarTurn(() => fetchDossierAnswer(celex)),

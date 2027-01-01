@@ -7,7 +7,7 @@
  * Pure module: auto-imported in `app/`, imported relatively by the server
  * and by vitest.
  */
-import type { EuFeedbackOrganisationType } from '../types/eu'
+import type { EuFeedbackOrganisationType, EuInitiative, EuPortalPublication } from '../types/eu'
 
 /**
  * The stage names: the portal's own German words, read on 15.11.2026 from
@@ -27,6 +27,16 @@ export const EU_PORTAL_STAGE_DE: Readonly<Record<string, string>> = {
 export function windowStageDe(stage: string): string {
   return EU_PORTAL_STAGE_DE[stage] ?? stage
 }
+
+/**
+ * What of an initiative belongs to the station „Konsultation" of an act:
+ * every publication with a period for feedback BEFORE the proposal — a
+ * roadmap, a Sondierung, a public consultation. The period on the adopted
+ * proposal itself is a fact of the station „Vorschlag". One of them proves
+ * the station, on the act's page and on a list's row.
+ */
+export const consultationPeriodsOf = (initiative: Pick<EuInitiative, 'publications'>): EuPortalPublication[] =>
+  initiative.publications.filter((p) => p.feedbackEnd !== null && p.stage !== 'ADOPTION_WORKFLOW')
 
 /**
  * The kind of act the Commission foresees, in the monitor's words — the

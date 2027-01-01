@@ -128,6 +128,12 @@ describe('the list', () => {
     expect(rows.every((r) => r.drafts === null && r.measures === null)).toBe(true)
   })
 
+  it('carries a proven consultation, and says nothing of any other directive', () => {
+    const rows = umsetzungRows(directives(), null, null, new Set(['32024L1069']))
+    expect(rows.filter((r) => r.consulted).map((r) => r.celex)).toEqual(['32024L1069'])
+    expect(rows.filter((r) => 'consulted' in r)).toHaveLength(1)
+  })
+
   it('names a directive as its title does, and by the CELEX where there is none', () => {
     expect(directiveLabel('32024L0299', one('32024L0299').title)).toMatch(/^Delegierte Richtlinie \(EU\) 2024\/299$/)
     expect(directiveLabel('32024L1069', null)).toBe('Richtlinie (EU) 2024/1069')

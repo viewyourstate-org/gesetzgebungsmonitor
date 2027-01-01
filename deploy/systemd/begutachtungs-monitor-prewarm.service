@@ -182,6 +182,10 @@ ExecStart=-/usr/bin/curl -fsS -o /dev/null --max-time 120 http://127.0.0.1:3000/
 # stores, so a changed draft's PDFs are read once for both facts. No line
 # of its own — a second route would fetch every Land's PDFs again. The first
 # build after that deploy reads all Land drafts for the new store once.
+# Since 01.01.2027 the app goes on behind this call and reads the consultations
+# the list of directives does not know yet (consultationService.ts): one
+# request to the Commission's portal every 2.5 s, a quarter of an hour the
+# first night, next to nothing after it.
 ExecStart=/usr/bin/curl -fsS -o /dev/null --max-time 1800 "http://127.0.0.1:3000/api/eu-recht/karte?gp=aktuell"
 ExecStart=/usr/bin/curl -fsS -o /dev/null --max-time 900 http://127.0.0.1:3000/api/stations/vorperiode
 # Ninth call since 09.11.2026: the laws of the running period without a
