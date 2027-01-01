@@ -149,34 +149,15 @@ const contact = useContact()
       </p>
     </ProseSection>
 
-    <!-- 24.11.2026: promise and aim are two sentences. The paragraph said
-         „zielt auf … AAA" with one named exception, which read as AAA held
-         everywhere else; it is not (line length, reading level). AA is
-         what a reader can hold the monitor to, AAA the direction. The
-         second paragraph says what nobody has tested and what lies outside
-         the monitor, so the section is the whole answer to „is it
-         accessible?" and a mail can link it. -->
+    <!-- The standard, its two levels and where to report a barrier, and no
+         more (02.01.2027, maintainer). AA is promised and AAA is the aim:
+         the sentence must not read as if AAA were met. What is met and how
+         it is checked: `docs/accessibility.md`. -->
     <ProseSection id="a11y" heading="Barrierefreiheit">
       <p>
-        Der Monitor sagt WCAG 2.2 auf Konformitätsstufe AA zu und zielt auf
-        AAA. Zugesagt heißt: Was Stufe AA nicht erfüllt, ist ein Fehler und
-        wird behoben. Stufe AAA erreicht er, wo es geht, etwa beim Kontrast:
-        Alle Textfarben haben ein Kontrastverhältnis von mindestens 7:1.
-        Bedeutung hängt nie an Farbe allein, und die Seite ist vollständig
-        per Tastatur nutzbar. Bedienelemente sind auf Touch-Geräten
-        mindestens 44 Pixel groß, mit der Maus mindestens 36 – das erfüllt
-        Stufe AA, nicht AAA. Reduzierte Bewegung wird respektiert. In den
-        Textvergleichen werden gestrichene und neue Stellen auch für
-        Screenreader angesagt. Links auf fremde Seiten öffnen durchgehend ein
-        neues Fenster und sagen es an.
-      </p>
-      <p>
-        Unabhängig geprüft ist das noch nicht, und auch nicht mit Menschen
-        getestet, die Hilfstechnik nutzen. Die verlinkten amtlichen
-        Dokumente sind oft PDF; ihre Zugänglichkeit liegt bei der Stelle,
-        die sie veröffentlicht. Eine Fassung in einfacher oder Leichter
-        Sprache gibt es nicht. Wer auf eine Barriere
-        stößt, hilft dem Projekt mit einem Hinweis an
+        Der Monitor richtet sich nach WCAG 2.2, dem internationalen Standard
+        für barrierefreie Websites. Stufe AA sagt er zu, Stufe AAA ist das
+        Ziel. Wer auf eine Barriere stößt, hilft mit einem Hinweis an
         <a
           :href="contact.mailto"
           class="link-inline"

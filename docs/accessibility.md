@@ -55,8 +55,9 @@ stays open for longer than a few days is named on `/ueber#a11y`.
 
 ## What only a person can check
 
-A program finds a missing name, not a wrong one. For a new kind of control or
-page, and before an audit or a test with readers:
+A program finds a missing name, not a wrong one. No independent audit and no
+test with people who use assistive technology has taken place yet
+(02.01.2027). For a new kind of control or page, and before either of them:
 
 1. **Keyboard:** from a list to the form at Parliament without a mouse. Does
    the order make sense, and is it clear where one stands?

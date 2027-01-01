@@ -240,9 +240,9 @@ act. How to change one: skill `detail-pages`.
   the two apart: a miss of WCAG 2.2 AA is a fault to fix, AAA is the
   direction. Target size is AA by decision, 44 px for coarse pointers and 36
   px for fine ones, because 44 px on a desktop made controls taller than the
-  rows they sit under. The page also says that no independent audit and no
-  test with people who use assistive technology has taken place, until one
-  has.
+  rows they sit under. The section names the standard, the two levels and
+  where to report a barrier, and no more; what is met and how it is checked
+  stands in `docs/accessibility.md`.
 - **The promise is checked by a program before every merge and every night**
   (maintainer): `pnpm ci:a11y`, and `docs/accessibility.md` says what it
   sees and what only a person can. What of AAA the site meets is held there
@@ -266,8 +266,7 @@ act. How to change one: skill `detail-pages`.
 ### Links and dots
 
 - **Every link that leaves the site opens a new window and says so**
-  (`ExternalLink`, WCAG 3.2.5). `/ueber#a11y` promises it, so a bare `<a>` to
-  another site breaks a promise.
+  (`ExternalLink`, WCAG 3.2.5). A bare `<a>` to another site does neither.
 - **A link that takes the reader somewhere is medium weight; a link that is
   the content keeps its surroundings' weight.** `link-nav` for a way on at the
   page's level („← Bund", „Alle … →"), `link-quiet` for a name in a table, a

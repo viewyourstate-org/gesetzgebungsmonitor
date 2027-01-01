@@ -456,10 +456,10 @@ function stopNow(): Stop | null {
  * ------------------------------------------------------------------ */
 
 /**
- * What `/ueber#a11y` says of the controls: 44 px where a finger points, 36 px
- * where a mouse does. Measured is the area that answers, which may be larger
- * than what is drawn (`tap-target`), by asking the page what lies above and
- * below the control.
+ * The decided size of a control (`docs/decisions/ui.md`): 44 px where a finger
+ * points, 36 px where a mouse does. Measured is the area that answers, which
+ * may be larger than what is drawn (`tap-target`), by asking the page what
+ * lies above and below the control.
  */
 export async function controlSize(page: Page, least: number): Promise<Finding[]> {
   const small = await page.evaluate((min) => {
@@ -474,5 +474,5 @@ export async function controlSize(page: Page, least: number): Promise<Finding[]>
     }
     return out
   }, least)
-  return small.map(({ tag, size }) => ({ check: 'control-size', criterion: `${least} px (/ueber#a11y)`, target: tag, detail: `${size} px` }))
+  return small.map(({ tag, size }) => ({ check: 'control-size', criterion: `${least} px (docs/decisions/ui.md)`, target: tag, detail: `${size} px` }))
 }
