@@ -3,7 +3,7 @@
  * its record (`shared/data/datenlage.json`) and the states kept by hand
  * (`shared/utils/datenlage.ts`), held against each other.
  *
- * THE FIGURES BELOW PIN THE RECORD OF 31.12.2026. A record regenerated
+ * THE FIGURES BELOW PIN THE RECORD OF 01.01.2027. A record regenerated
  * (`pnpm corpus:datenlage`) moves them on purpose: each moved number is
  * read against the answers and written here, never bent to pass. A rule of
  * the last block that fails on a new record says a state kept by hand no
@@ -73,6 +73,17 @@ describe('the count of the lists', () => {
     const archive = { title: 'Archiv der Verordnungsentwürfe', url: '', state: 'unavailable', archiveOf: 'verordnung' } as const
     const gp = answer('gp', [row({ id: 'o', land: 'ooe' })], { ooe: { unreadEntries: [archive] } }, 'XXVIII')
     expect(datenlageCount([gp], { date: '2026-12-31', gps: ['XXVIII'] }).lands.ooe).toEqual({ read: false })
+  })
+
+  /* The source says „ok" for its list: what is missing is the register that
+   * moves the rows on, minutes after a restart. */
+  it('counts no Land whose rows wait for the register of its Landtag or for its Landesgesetzblatt', () => {
+    const count = (over: Partial<DatenlageRow>) => datenlageCount([answer('gp', [row({ id: 's', land: 'stmk', ...over }), row({ id: 'o', land: 'ooe' })], {}, 'XXVIII')], { date: '2027-01-01', gps: ['XXVIII'] }).lands
+    for (const waiting of [{ landtagUnread: 'pending' }, { landtagUnread: 'unavailable' }, { lgblSearch: 'nicht-abrufbar' }] as const) {
+      expect(count(waiting).stmk).toEqual({ read: false })
+      expect(count(waiting).ooe).toMatchObject({ read: true, rows: 1 })
+    }
+    expect(count({ lgblSearch: 'nicht-gefunden' }).stmk).toMatchObject({ read: true, rows: 1 })
   })
 
   it('splits open, closed and neither as the list does', () => {
@@ -164,7 +175,7 @@ const sumOf = (code: LandCode, state: 'open' | 'closed', pick: (g: DatenlageKind
 const closedSum = (code: LandCode, pick: (g: DatenlageKindCount['closed']) => number) => sumOf(code, 'closed', pick)
 const openSum = (code: LandCode, pick: (g: DatenlageKindCount['open']) => number) => sumOf(code, 'open', pick)
 
-describe('the record of 31.12.2026', () => {
+describe('the record of 01.01.2027', () => {
   it('has its shape: a day not in the future, the periods, every answer, every Land', () => {
     expect(r.date).toMatch(/^\d{4}-\d{2}-\d{2}$/)
     expect(r.gps.length).toBeGreaterThan(0)
@@ -188,13 +199,13 @@ describe('the record of 31.12.2026', () => {
   })
 
   it('holds the figures recounted from the four answers', () => {
-    expect(r.date).toBe('2026-12-31')
+    expect(r.date).toBe('2027-01-01')
     expect(r.gps).toEqual(['XXVI', 'XXVII', 'XXVIII'])
-    expect(r.rows).toBe(1825)
+    expect(r.rows).toBe(1823)
     // Kärnten is not read since 24.12.2026, Tirol for its Verordnungsentwürfe alone since 26.12.2026.
     expect(r.lands.ktn).toEqual({ read: false })
     expect(land('t').gesetz).toEqual({ read: false })
-    const perLand = { bgld: 587, noe: 6, ooe: 229, sbg: 774, stmk: 177, t: 15, vbg: 31, w: 6 }
+    const perLand = { bgld: 587, noe: 4, ooe: 229, sbg: 774, stmk: 177, t: 15, vbg: 31, w: 6 }
     for (const [code, rows] of Object.entries(perLand)) expect(land(code as LandCode).rows, code).toBe(rows)
 
     // Salzburg: the end of the Frist on open rows only.
@@ -206,7 +217,7 @@ describe('the record of 31.12.2026', () => {
     // The Kundmachung. Burgenland's archive names it for most (read since 26.12.2026), the search finds 37 of the other 48.
     expect([closedSum('bgld', (g) => g.rows), closedSum('bgld', (g) => g.kundmachung.found)]).toEqual([585, 574])
     expect([closedSum('bgld', (g) => g.kundmachung.byLand), closedSum('bgld', (g) => g.kundmachung.bySearch), closedSum('bgld', (g) => g.kundmachung.notUnique)]).toEqual([537, 37, 4])
-    expect([closedSum('sbg', (g) => g.kundmachung.found), closedSum('sbg', (g) => g.kundmachung.bySearch), closedSum('sbg', (g) => g.kundmachung.notUnique)]).toEqual([716, 716, 277])
+    expect([closedSum('sbg', (g) => g.kundmachung.found), closedSum('sbg', (g) => g.kundmachung.bySearch), closedSum('sbg', (g) => g.kundmachung.notUnique)]).toEqual([738, 738, 283])
     // Oberösterreich: the Landtag names it for Gesetze, the search finds it for Verordnungen (their archive is read since 26.12.2026).
     const ooe = land('ooe').verordnung.closed
     expect([gesetz('ooe').closed.kundmachung.byLand, gesetz('ooe').closed.kundmachung.bySearch]).toEqual([84, 0])
@@ -217,7 +228,7 @@ describe('the record of 31.12.2026', () => {
 
     // Steiermark's closed drafts by furthest station: the Vorlage the monitor found where no Kundmachung was (`stmkListStages`).
     const stmk = gesetz('stmk').closed.stations
-    expect([stmk.bgbl.rows, stmk.rv.rows, stmk.rv.joined, stmk.notFollowed]).toEqual([147, 14, 14, 14])
+    expect([stmk.bgbl.rows, stmk.rv.rows, stmk.rv.joined, stmk.notFollowed]).toEqual([152, 9, 9, 14])
 
     // Vorarlberg: read from its page per Gesetzesvorhaben since 26.12.2026, each with its Textgegenüberstellung.
     const vbg = gesetz('vbg')

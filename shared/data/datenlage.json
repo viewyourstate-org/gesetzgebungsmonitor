@@ -2,7 +2,7 @@
   "answers": [
     {
       "query": "/api/laender",
-      "rows": 21
+      "rows": 19
     },
     {
       "query": "/api/laender?gp=XXVI&status=all",
@@ -14,10 +14,10 @@
     },
     {
       "query": "/api/laender?gp=XXVIII&status=all",
-      "rows": 487
+      "rows": 485
     }
   ],
-  "date": "2026-12-31",
+  "date": "2027-01-01",
   "gps": [
     "XXVI",
     "XXVII",
@@ -436,7 +436,7 @@
         "rows": 0
       },
       "read": true,
-      "rows": 6,
+      "rows": 4,
       "verordnung": {
         "closed": {
           "frist": {
@@ -526,7 +526,7 @@
         },
         "open": {
           "frist": {
-            "deadline": 6,
+            "deadline": 4,
             "deadlineFrom": 0,
             "startedAt": 0
           },
@@ -538,10 +538,10 @@
             "notUnique": 0
           },
           "oldest": {
-            "deadline": "2026-12-31",
+            "deadline": "2027-01-14",
             "startedAt": null
           },
-          "rows": 6,
+          "rows": 4,
           "stations": {
             "bgbl": {
               "bySearch": 0,
@@ -549,7 +549,7 @@
               "rows": 0
             },
             "none": 0,
-            "notFollowed": 6,
+            "notFollowed": 4,
             "parlament": {
               "bySearch": 0,
               "joined": 0,
@@ -568,7 +568,7 @@
           }
         },
         "read": true,
-        "rows": 6
+        "rows": 4
       }
     },
     "ooe": {
@@ -853,12 +853,12 @@
           },
           "kundmachung": {
             "byLand": 0,
-            "bySearch": 225,
-            "found": 225,
+            "bySearch": 233,
+            "found": 233,
             "lgblSearch": {
-              "nicht-gefunden": 14
+              "nicht-gefunden": 6
             },
-            "notUnique": 96
+            "notUnique": 102
           },
           "oldest": {
             "deadline": null,
@@ -867,12 +867,12 @@
           "rows": 239,
           "stations": {
             "bgbl": {
-              "bySearch": 225,
+              "bySearch": 233,
               "joined": 0,
-              "rows": 225
+              "rows": 233
             },
             "none": 0,
-            "notFollowed": 14,
+            "notFollowed": 6,
             "parlament": {
               "bySearch": 0,
               "joined": 0,
@@ -990,10 +990,10 @@
           },
           "kundmachung": {
             "byLand": 0,
-            "bySearch": 491,
-            "found": 491,
+            "bySearch": 505,
+            "found": 505,
             "lgblSearch": {
-              "nicht-gefunden": 41
+              "nicht-gefunden": 27
             },
             "notUnique": 181
           },
@@ -1004,12 +1004,12 @@
           "rows": 532,
           "stations": {
             "bgbl": {
-              "bySearch": 491,
+              "bySearch": 505,
               "joined": 0,
-              "rows": 491
+              "rows": 505
             },
             "none": 0,
-            "notFollowed": 41,
+            "notFollowed": 27,
             "parlament": {
               "bySearch": 0,
               "joined": 0,
@@ -1127,12 +1127,12 @@
           },
           "kundmachung": {
             "byLand": 0,
-            "bySearch": 147,
-            "found": 147,
+            "bySearch": 152,
+            "found": 152,
             "lgblSearch": {
-              "nicht-gefunden": 28
+              "nicht-gefunden": 23
             },
-            "notUnique": 28
+            "notUnique": 29
           },
           "oldest": {
             "deadline": "2017-12-20",
@@ -1141,9 +1141,9 @@
           "rows": 175,
           "stations": {
             "bgbl": {
-              "bySearch": 147,
+              "bySearch": 152,
               "joined": 0,
-              "rows": 147
+              "rows": 152
             },
             "none": 0,
             "notFollowed": 14,
@@ -1154,8 +1154,8 @@
             },
             "rv": {
               "bySearch": 0,
-              "joined": 14,
-              "rows": 14
+              "joined": 9,
+              "rows": 9
             },
             "unknown": 0
           },
@@ -2076,5 +2076,5 @@
       }
     }
   },
-  "rows": 1825
+  "rows": 1823
 }

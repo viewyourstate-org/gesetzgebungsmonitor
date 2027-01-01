@@ -13,8 +13,9 @@
  * as the answer decided it, `fristUnknown` where the monitor can read no Frist.
  *
  * A LAND THE ANSWERS COULD NOT READ IS NOT COUNTED. One answer that did not
- * bring it whole is enough (`landsNotWhole`: not read, or without its archive
- * or single pages): its rows would be a part read as a whole.
+ * bring it whole is enough (`landsMissingIn`: not read, without its archive or
+ * single pages, or with rows that wait for a register): its rows would be a
+ * part read as a whole.
  * It stands as `{ read: false }`, never as zeros. So do the Gesetzesentwürfe
  * of a Land that the monitor reads for its Verordnungsentwürfe alone
  * (`LAND_LAW_DRAFTS_CLOSED`, Tirol): the Verordnungen are counted.
@@ -36,7 +37,7 @@ import { landsNotWhole } from '../../shared/utils/landUnreadEntries'
 import { isDraftTgu } from '../../server/utils/laender/landTguService'
 
 /** The fields a count reads of a row: never its title. */
-export type DatenlageRow = Pick<LandConsultation, 'id' | 'land' | 'kind' | 'startedAt' | 'deadline' | 'deadlineFrom' | 'fristUnknown' | 'active' | 'stage' | 'lgblSearch'> & {
+export type DatenlageRow = Pick<LandConsultation, 'id' | 'land' | 'kind' | 'startedAt' | 'deadline' | 'deadlineFrom' | 'fristUnknown' | 'active' | 'stage' | 'lgblSearch' | 'landtagUnread'> & {
   documents: readonly { title: string }[]
 }
 
@@ -69,10 +70,18 @@ export function dedupeRows(answers: readonly DatenlageAnswer[]): DatenlageRow[] 
  * Gesetzesentwürfe alone are not read, in the running list, which has no
  * `gp`: it calls the Land `outOfScope`, since its Verordnungen carry no Frist
  * and none can stand there. A period's list holds them, so there it counts.
+ *
+ * Nor is a Land whole whose rows still wait for a register: the Landtag's not
+ * read in (`landtagUnread`), or a Landesgesetzblatt the search could not reach.
+ * The list is then complete and its stations are not: nine minutes after a
+ * restart Steiermark's answered „ok" without one of its nine drafts at the
+ * Regierungsvorlage (01.01.2027). Ask again once no row says so.
  */
 export function landsMissingIn({ response }: DatenlageAnswer): LandCode[] {
   const lawsAlone = (s: LaenderResponse['sources'][number]) => !response.gp && s.state === 'outOfScope' && LAND_LAW_DRAFTS_CLOSED.includes(s.land)
-  return landsNotWhole(response.sources.filter((s) => !lawsAlone(s)))
+  const waiting = response.items.flatMap((r) => (r.landtagUnread || r.lgblSearch === 'nicht-abrufbar' ? [r.land] : []))
+  const missing = new Set([...landsNotWhole(response.sources.filter((s) => !lawsAlone(s))), ...waiting])
+  return LAND_CODES.filter((land) => missing.has(land))
 }
 
 /** The Länder some answer did not bring whole, each with the requests that said so. */
