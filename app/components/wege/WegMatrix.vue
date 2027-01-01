@@ -207,8 +207,8 @@ const headHeight = useElementHeight(thead)
             <span v-else class="text-ink" :class="selected === row.id ? 'font-semibold' : 'font-medium'">
               <WegRowName :row="row" />
             </span>
-            <span v-if="row.note || row.source" class="mt-0.5 block text-ink-secondary">
-              <NuxtLink v-if="row.noteHref" :to="row.noteHref" class="link-inline">{{ row.note }}</NuxtLink><template v-else>{{ row.note }}</template><template v-if="row.noteLink"><span class="block"><NuxtLink :to="row.noteLink.href" class="link-inline">{{ row.noteLink.label }}</NuxtLink></span>
+            <span v-if="row.note || row.source" class="mt-1 block text-ink-secondary">
+              <NuxtLink v-if="row.noteHref" :to="row.noteHref" class="link-inline">{{ row.note }}</NuxtLink><template v-else>{{ row.note }}</template><template v-if="row.noteLink"><span class="mt-1 block"><NuxtLink :to="row.noteLink.href" class="link-inline inline-block py-0.5">{{ row.noteLink.label }}</NuxtLink></span>
               </template><template v-if="row.source">
                 <template v-if="row.note">, </template><ExternalLink :href="row.source.href" class="link-inline">{{ row.source.label }}</ExternalLink>
               </template>
@@ -272,8 +272,8 @@ const headHeight = useElementHeight(thead)
               <span v-else class="text-ink" :class="selected === row.id ? 'font-semibold' : 'font-medium'">
                 <WegRowName :row="row" />
               </span>
-              <span v-if="row.note || row.source" class="block text-ink-secondary">
-                <NuxtLink v-if="row.noteHref" :to="row.noteHref" class="link-inline">{{ row.note }}</NuxtLink><template v-else>{{ row.note }}</template><template v-if="row.noteLink"><span class="block"><NuxtLink :to="row.noteLink.href" class="link-inline">{{ row.noteLink.label }}</NuxtLink></span>
+              <span v-if="row.note || row.source" class="mt-1 block text-ink-secondary">
+                <NuxtLink v-if="row.noteHref" :to="row.noteHref" class="link-inline">{{ row.note }}</NuxtLink><template v-else>{{ row.note }}</template><template v-if="row.noteLink"><span class="mt-1 block"><NuxtLink :to="row.noteLink.href" class="link-inline inline-block py-0.5">{{ row.noteLink.label }}</NuxtLink></span>
                 </template><template v-if="row.source">
                   <template v-if="row.note">, </template><ExternalLink :href="row.source.href" class="link-inline">{{ row.source.label }}</ExternalLink>
                 </template>
@@ -290,7 +290,8 @@ const headHeight = useElementHeight(thead)
                  not fit, each wrapped in a column of its own („Rechtsakt der
                  / Kommission" beside „· / Rückmeldung / möglich", the dot
                  alone on a line). The dot and a link stay together
-                 (`whitespace-nowrap`); a longer plain phrase may break. -->
+                 (one flex box); a longer plain phrase may break, and so may
+                 the link's own words where they are wider than the line. -->
             <ol class="mt-2 space-y-1 text-sm">
               <li v-for="station in matrix.stations" :key="station.id" class="flex items-start gap-2">
                 <!-- As tall as a line of the text, so the mark stands on the first. -->
@@ -301,7 +302,7 @@ const headHeight = useElementHeight(thead)
                   <span :class="row.cells[station.id] === 'entfaellt' ? 'text-ink-secondary' : 'text-ink'">{{ wegStationLabel(row, station) }}</span>
                   <!-- The blue mark's word as its link (16.11.2026), the rest of the name for a screen reader. -->
                   <template v-if="wegCellHref(row, station.id)">
-                    {{ ' ' }}<span class="whitespace-nowrap text-ink-secondary">·&nbsp;<NuxtLink :to="wegCellHref(row, station.id)!" class="link-inline tap-target">{{ wegCellLabel(row, 'stellungnahme') }}<span class="sr-only">{{ wegCellLinkRest(row, station) }}</span></NuxtLink></span>
+                    {{ ' ' }}<span class="inline-flex max-w-full items-baseline text-ink-secondary">·&nbsp;<NuxtLink :to="wegCellHref(row, station.id)!" class="link-inline tap-target min-w-0">{{ wegCellLabel(row, 'stellungnahme') }}<span class="sr-only">{{ wegCellLinkRest(row, station) }}</span></NuxtLink></span>
                   </template>
                   <template v-else-if="SAID_ON_RAIL.has(row.cells[station.id]!)">
                     {{ ' ' }}<span class="text-ink-secondary">·&nbsp;{{ wegCellLabel(row, row.cells[station.id]!) }}</span>

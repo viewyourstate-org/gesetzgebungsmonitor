@@ -150,7 +150,7 @@ const group = useId()
 </script>
 
 <template>
-  <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-muted">
+  <div class="mt-3 credit-line">
     <span v-if="line">{{ line }}</span>
     <slot />
     <span v-if="paired && !marked">Zeilenzuordnung: {{ SITE_NAME }}</span>
@@ -175,7 +175,7 @@ const group = useId()
     <NuxtLink v-if="claim && feedback?.enabled" v-slot="{ href }" :to="SITE_FEEDBACK_PATH" custom>
       <a
         :href="href ?? undefined"
-        class="-mx-1 -my-2 inline-flex min-h-target items-center rounded px-1 py-2 hover:bg-hover"
+        class="-mx-1 -my-1.5 min-h-target! rounded px-1 hover:bg-hover pointer-coarse:-my-2.5"
         @click.prevent="feedback.open(claim)"
       >
         {{ REPORT_LABEL_DE }}

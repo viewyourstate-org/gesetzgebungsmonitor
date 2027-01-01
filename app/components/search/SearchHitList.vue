@@ -49,7 +49,7 @@ const rows = computed(() => props.hits.map((hit) => {
         :is="row.is"
         v-bind="row.attrs"
         :class="{ 'hover:bg-hover': row.is !== 'div' }"
-        class="group flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:gap-4"
+        class="group focus-ring-inset flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:gap-4"
       >
         <div class="flex min-w-0 flex-1 flex-col">
           <component

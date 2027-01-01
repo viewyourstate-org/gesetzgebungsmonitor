@@ -146,7 +146,7 @@ const externalHost = computed(() => {
     :is="linkComponent"
     v-bind="linkProps"
     :class="{ 'hover:bg-hover': isLink }"
-    class="group/entry flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:gap-4 scroll-mt-(--group-head,0px) md:min-h-target md:scroll-mt-[calc(3rem+var(--group-head,0px))] md:items-center md:py-3"
+    class="group/entry focus-ring-inset flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:gap-4 scroll-mt-(--group-head,0px) md:min-h-target md:scroll-mt-[calc(3rem+var(--group-head,0px))] md:items-center md:py-3"
   >
     <div class="flex min-w-0 flex-1 flex-col gap-1">
       <!-- ZONE 1 — the title, WHOLE, in both densities. No `truncate`, no

@@ -42,6 +42,10 @@ useSeoMeta({
          something to look at (one hue, one meaning). Nuxt's 200 ms throttle
          keeps it off warm navigations. -->
     <NuxtLoadingIndicator color="var(--color-ink)" :height="2" />
+    <!-- Says the new page's title to a screen reader: a client-side
+         navigation loads no document, so nothing else tells it that the
+         page has changed (WCAG 4.1.3). -->
+    <NuxtRouteAnnouncer />
     <NuxtLayout>
       <NuxtPage />
     </NuxtLayout>

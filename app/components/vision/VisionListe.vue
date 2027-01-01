@@ -86,7 +86,7 @@ const LEGENDE = Object.keys(DE.legende) as VisionListenzeichen[]
         <div v-else class="px-5 py-5">
           <h4 class="card-heading">{{ DE.welche }}</h4>
           <ul role="list" class="mt-2 grid grid-cols-2 gap-x-6 @[36rem]:grid-cols-3 @[52rem]:grid-cols-5">
-            <li v-for="s in VISION_WAHL" :key="s.id"><NuxtLink :to="zurWahl(s.id)" class="link-inline inline-flex min-h-target items-center">{{ s.name }}</NuxtLink></li>
+            <li v-for="s in VISION_WAHL" :key="s.id"><NuxtLink :to="zurWahl(s.id)" class="link-inline inline-flex min-h-target items-center wrap-anywhere hyphens-auto">{{ s.name }}</NuxtLink></li>
           </ul>
         </div>
       </TableFrame>

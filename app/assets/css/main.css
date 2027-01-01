@@ -227,6 +227,14 @@
   }
 }
 
+/* The same across, for a control whose words are shorter than that („Alle", a lone icon). */
+@utility min-w-target {
+  min-width: 2.75rem;
+  @media (pointer: fine) {
+    min-width: 2.25rem;
+  }
+}
+
 /*
  * Target size for inline links WITHOUT layout shift: the padding creates
  * the hit area, the negative margins cancel it out in the layout. Named
@@ -522,6 +530,22 @@
  */
 @utility link-muted {
   @apply rounded text-ink-muted underline underline-offset-2 hover:decoration-2;
+}
+
+/*
+ * A line of sources and notes under a section (`SectionCredits`). Where it
+ * wraps, its rows stand far enough apart to point at one link and not its
+ * neighbour (WCAG 2.5.8): each link is 24 px tall, and a note to open
+ * („Methode"), taller than that, reaches over the gap and never over a link.
+ */
+@utility credit-line {
+  @apply flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs leading-6 text-ink-muted pointer-coarse:gap-y-2.5;
+  & > a {
+    @apply inline-flex min-h-6 items-center;
+  }
+  & > details > summary {
+    @apply -my-1.5 pointer-coarse:-my-2.5;
+  }
 }
 
 /*
@@ -862,6 +886,61 @@ body {
  */
 .focus-ring-off:focus-visible {
   outline: none;
+}
+
+/*
+ * The ring drawn inside the element's edge, for a row that fills a box which
+ * clips (`ListBox`, the comparison's groups): outside the edge only its top
+ * and bottom were to be seen, and of the first and last row less. A plain
+ * class for the reason above. `pnpm ci:a11y` finds a clipped ring
+ * (`focus-clipped`).
+ */
+.focus-ring-inset:focus-visible {
+  outline-offset: -2px;
+}
+
+/*
+ * Forced colours (the contrast themes of Windows): the browser puts the
+ * reader's own colours in place of the site's text, borders and grounds. What
+ * is drawn as a fill goes missing with them: an icon (a mask over a ground),
+ * a bar, and a shape in an SVG, which keeps the site's dark ink on the
+ * reader's dark ground. So an icon takes the colour of the words around it,
+ * and a fill the reader's colour for its role. Said once, for the classes and
+ * the tokens everything is drawn with: a chart or an icon built tomorrow
+ * shows without a word about it.
+ */
+@media (forced-colors: active) {
+  .iconify {
+    color: inherit;
+    forced-color-adjust: preserve-parent-color;
+  }
+
+  /* A field's or a button's edge is a ring, a shadow. `:where`, so the focus ring wins. */
+  :where([class~='ring-inset']) {
+    outline: 1px solid;
+    outline-offset: -1px;
+  }
+
+  svg {
+    --color-ink: CanvasText;
+    --color-ink-secondary: CanvasText;
+    --color-fill-mid: GrayText;
+    --color-baseline: GrayText;
+    --color-hairline: GrayText;
+    --color-mark: Highlight;
+    --color-accent: LinkText;
+    --color-surface: Canvas;
+    --color-page: Canvas;
+  }
+
+  .bg-ink,
+  .bg-ink-secondary {
+    background-color: CanvasText;
+  }
+
+  .bg-fill-mid {
+    background-color: GrayText;
+  }
 }
 
 /* Calm product: no spinning/transitions for users who opted out of motion. */

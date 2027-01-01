@@ -50,6 +50,7 @@ const { copied, announcement, copy } = useClipboardCopy(() => props.text, { prom
       variant="ghost"
       :icon="copied ? 'i-lucide-check' : 'i-lucide-copy'"
       class="tabular-nums"
+      :class="compact && 'max-sm:min-w-target max-sm:justify-center'"
       :aria-label="`${subject} zitieren`"
       :title="text"
       @click="copy"

@@ -33,7 +33,7 @@ withDefaults(
 
 <template>
   <li>
-    <NuxtLink :to="row.to" class="group flex flex-col gap-3 px-4 py-3 hover:bg-hover md:flex-row md:items-center md:gap-4">
+    <NuxtLink :to="row.to" class="group focus-ring-inset flex flex-col gap-3 px-4 py-3 hover:bg-hover md:flex-row md:items-center md:gap-4">
       <div class="flex min-w-0 flex-1 flex-col">
         <component :is="level" class="font-medium text-ink group-hover:underline group-hover:decoration-2">{{ row.label }}</component>
         <p v-if="row.subject" class="mt-0.5 text-sm text-ink-secondary">

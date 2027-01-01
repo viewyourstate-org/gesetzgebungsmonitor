@@ -116,26 +116,20 @@ const anchor = computed(() =>
     class="grid scroll-mt-24 grid-cols-1 items-baseline gap-x-3 gap-y-1 px-4 py-2.5 target:bg-mark-wash"
     :class="landFile ? 'row-cols:statement-tracks-files' : 'row-cols:statement-tracks'"
   >
-    <!-- Two lines, not one: what distinguishes these submitters sits at the
-         END of the name ("Amt der Kärntner Landesregierung; Abteilung 1 –
-         Verfassungsdienst"), so a single-line ellipsis cuts away the half a
-         reader is looking for — and three lines on a phone, where the column
-         is narrow and vertical space is the cheap resource.
-         min-w-0: a grid item refuses to shrink below its content otherwise,
-         and the clamp never engages.
-         Three lines in the columns too, not two: the same argument that took
-         this from one line to two takes it to three — "Universität Wien /
-         Rechtswissenschaftliche Fakultät; Institut für Strafrecht und…" is
-         cut exactly where it stops being distinguishable from the other
-         faculty row. Only the names that need the third line take it.
+    <!-- The name whole, however many lines it takes: what distinguishes these
+         submitters sits at the END of the name ("Amt der Kärntner
+         Landesregierung; Abteilung 1 – Verfassungsdienst"). Cut after three
+         lines until 01.01.2027; a reader's own wider letter spacing then
+         cut names that fitted before (WCAG 1.4.12).
+         min-w-0: a grid item refuses to shrink below its content otherwise.
          Empty on the sub-rows of a grouped organisation: from row-cols up
          that cell has to stay, it is what holds the two right-hand tracks in
          their columns — on a phone it would be a blank first line. -->
     <span
-      class="min-w-0 overflow-hidden row-cols:col-start-2 row-cols:row-start-1"
+      class="min-w-0 row-cols:col-start-2 row-cols:row-start-1"
       :class="{ 'hidden row-cols:block': !label }"
     >
-      <span class="line-clamp-3 text-sm font-medium text-ink">
+      <span class="block text-sm font-medium text-ink">
         {{ label }}
       </span>
     </span>

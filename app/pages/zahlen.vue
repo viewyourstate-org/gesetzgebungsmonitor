@@ -445,7 +445,7 @@ const KLUB_SHARE = 'lg:col-span-2'
 /* The head: sticks to the window, for the eye only (each figure names itself to a screen reader); its name cell only where the name has a column. */
 /* The head's cells stretch: each name starts at the top, its info (the week ticks, a bar's legend) stands at the bottom, so names and infos each line up across the table (maintainer, 29.11.2026; bottom-aligned until then, which set wrapping names at different heights). */
 const MINISTRY_HEAD = 'sticky top-0 z-10 items-stretch border-b border-hairline bg-surface px-3 pt-3 pb-2 font-medium text-ink'
-const MINISTRY_ROW = 'group gap-y-2 px-3 py-3 hover:bg-hover'
+const MINISTRY_ROW = 'group focus-ring-inset gap-y-2 px-3 py-3 hover:bg-hover'
 const MINISTRY_NAME = 'col-span-full lg:col-span-1'
 /*
  * HOW OFTEN EACH WAY WAS TAKEN (07.12.2026, maintainer: a section of this

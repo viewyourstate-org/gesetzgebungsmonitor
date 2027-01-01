@@ -175,7 +175,7 @@ function onRead(event: Event) {
       <span class="contents @[36rem]/unit:col-span-3 @[36rem]/unit:col-start-1 @[36rem]/unit:row-start-1 @[36rem]/unit:block @[36rem]/unit:pl-6">
         <button
           type="button"
-          class="focus-ring-off col-start-1 row-start-1 -my-3 flex min-w-0 @[36rem]/unit:-ml-6 @[36rem]/unit:inline-flex @[36rem]/unit:align-top items-start gap-2 py-3 text-left pointer-fine:-my-2 pointer-fine:py-2 after:absolute after:-inset-x-2 after:-inset-y-3 after:rounded hover:after:bg-hover focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-accent pointer-fine:after:-inset-y-2"
+          class="focus-ring-off col-start-1 row-start-1 -my-3 flex min-w-target @[36rem]/unit:-ml-6 @[36rem]/unit:inline-flex @[36rem]/unit:align-top items-start gap-2 py-3 text-left pointer-fine:-my-2 pointer-fine:py-2 after:absolute after:-inset-x-2 after:-inset-y-3 after:rounded hover:after:bg-hover focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-accent pointer-fine:after:-inset-y-2"
           :aria-expanded="open"
           :aria-controls="bodyId"
           :aria-labelledby="labelledBy()"
@@ -200,7 +200,7 @@ function onRead(event: Event) {
            target overhangs into the gaps on either side, so the slot is 8 px
            narrower than its target. -->
         <span v-if="anchor && !hasSlot('name')" class="relative col-start-2 row-start-1 -mx-1 flex h-5 items-center @[36rem]/unit:inline-flex @[36rem]/unit:align-top">
-          <AnchorLink :anchor="anchor" :aria-label="UNIT_LINK_DE.label(subject)" class="-my-2 min-h-target min-w-11 items-center pointer-fine:min-w-9" />
+          <AnchorLink :anchor="anchor" :aria-label="UNIT_LINK_DE.label(subject)" class="-my-2 min-h-target min-w-target items-center" />
         </span>
         <!-- `pl-6`: past the chevron (16 px and its 8 px gap), under the
            designation. `w-0 min-w-full` on line 2: an item spanning every

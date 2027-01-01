@@ -481,7 +481,7 @@ function withheldReason(cause: AnnexWithheldCause | null, unit: UnitKind): strin
            Parliament, or the RIS record whose assignment to this draft is in
            doubt; `pdf` the annex itself. Both are labelled, so both can be
            printed side by side. -->
-      <p v-if="data.pdf || data.source" class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-muted">
+      <p v-if="data.pdf || data.source" class="mt-3 credit-line">
         <ExternalLink v-if="data.source" :href="data.source.url" class="link-muted">{{ data.source.label }}</ExternalLink>
         <ExternalLink v-if="data.pdf" :href="data.pdf.url" class="link-muted">{{ data.pdf.label }}</ExternalLink>
       </p>

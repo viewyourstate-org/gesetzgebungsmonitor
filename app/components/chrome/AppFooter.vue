@@ -99,11 +99,11 @@ const footerLinks: readonly { label: string; to?: string; href?: string }[] = [
   <footer class="border-t border-hairline bg-surface">
     <div class="page-frame pt-8 pb-8 sm:pt-10">
       <div class="flex flex-wrap items-start justify-between gap-x-16 gap-y-8">
-        <div class="max-w-[30rem] flex-[1_1_22rem]">
+        <div class="max-w-[30rem] min-w-0 flex-[1_1_22rem]">
           <h2 class="text-lg leading-snug font-semibold text-ink">{{ COOPERATION_DE.heading }}</h2>
           <p class="mt-2 leading-relaxed text-ink-secondary">{{ COOPERATION_DE.line }}</p>
           <p class="mt-4 font-medium">
-            <a :href="contact.mailtoWith(COOPERATION_DE.subject)" class="link-inline whitespace-nowrap">{{ contact.email }}</a>
+            <a :href="contact.mailtoWith(COOPERATION_DE.subject)" class="link-inline">{{ contact.email }}</a>
           </p>
         </div>
         <!-- One list, so a screen reader hears it as one; its links are set
@@ -127,5 +127,12 @@ const footerLinks: readonly { label: string; to?: string; href?: string }[] = [
       </div>
       <p class="mt-10 border-t border-hairline pt-5 text-sm text-ink-muted">Kein amtliches Angebot.</p>
     </div>
+    <!-- „Feedback zum Monitor" (30.11.2026): last, so on a short screen,
+         where it stops floating, it stands at the page's end. The room it
+         keeps is the footer's white (12.12.2026); on the page's ground it
+         read as a gap under the footer. Inside the footer, because a screen
+         reader that goes from landmark to landmark passes over what stands
+         outside them all. Renders nothing while the feature is off. -->
+    <SiteFeedbackButton />
   </footer>
 </template>

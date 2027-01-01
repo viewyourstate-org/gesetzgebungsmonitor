@@ -54,13 +54,13 @@ const ROW = 'grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-2 @[4
           <p class="mt-0.5 text-sm leading-relaxed text-ink-secondary">{{ g.wer }}</p>
         </div>
         <details v-for="f in g.fragen" :key="f.key" :open="offen.includes(f.key)" class="group/frage" @toggle="merken(f.key, $event)">
-          <summary class="cursor-pointer list-none px-5 py-2.5 text-sm leading-snug text-ink focus-ring-off hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+          <summary class="cursor-pointer list-none px-5 py-2.5 text-sm leading-snug text-ink focus-ring-inset hover:bg-hover [&::-webkit-details-marker]:hidden">
             <span :class="ROW">
               <span class="flex items-start gap-2 font-medium">
                 <UIcon name="i-lucide-chevron-down" class="mt-0.5 size-4 shrink-0 text-ink-muted transition-transform group-open/frage:rotate-180" aria-hidden="true" />
                 {{ f.frage }}
               </span>
-              <span class="max-w-21 text-right text-ink-secondary tabular-nums @[21rem]:max-w-none @[21rem]:whitespace-nowrap @[44rem]:order-last @[44rem]:text-left">{{ f.zahl.ja }}<span class="sr-only"> beantwortet</span>{{ f.zahl.gesperrt }}</span>
+              <span class="max-w-21 text-right text-ink-secondary tabular-nums @[21rem]:max-w-none @[21rem]:whitespace-nowrap @[44rem]:order-last @[44rem]:whitespace-normal @[44rem]:text-left">{{ f.zahl.ja }}<span class="sr-only"> beantwortet</span>{{ f.zahl.gesperrt }}</span>
               <VisionZehn :marks="f.marks" class="col-span-full @[44rem]:col-span-1" />
             </span>
           </summary>

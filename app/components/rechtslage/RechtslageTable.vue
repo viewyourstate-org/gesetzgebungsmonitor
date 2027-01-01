@@ -220,7 +220,7 @@ const RULE = '@[44rem]:border-t @[44rem]:border-hairline'
         </colgroup>
         <thead :class="[TABLE_HEAD, 'hidden text-left @[44rem]:table-header-group']">
           <tr v-if="groups.length">
-            <th scope="col" class="border-r border-hairline bg-surface" />
+            <td class="border-r border-hairline bg-surface" />
             <th
               v-for="(g, gi) in groups"
               :key="gi"

@@ -661,7 +661,7 @@ const objectionNote = computed(() => (props.changedAfterObjection ? OBJECTION_ST
               </p>
               <template v-for="b in g.blocks" :key="blockKey(b)">
                 <details v-if="b.kind === 'context'" class="group border-b border-hairline last:border-b-0">
-                  <summary class="flex min-h-target cursor-pointer list-none items-center gap-2 px-4 py-2 text-xs text-ink-muted hover:bg-hover [&::-webkit-details-marker]:hidden">
+                  <summary class="focus-ring-inset flex min-h-target cursor-pointer list-none items-center gap-2 px-4 py-2 text-xs text-ink-muted hover:bg-hover [&::-webkit-details-marker]:hidden">
                     <UIcon name="i-lucide-chevron-down" class="size-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
                     {{ b.units.length }} {{ unitNoun(b.units.length) }} unverändert
                   </summary>

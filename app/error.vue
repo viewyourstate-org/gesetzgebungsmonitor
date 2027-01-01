@@ -84,6 +84,7 @@ function retry() {
        the small label above the title. -->
   <UApp v-if="missing" :locale="de">
     <NuxtLoadingIndicator color="var(--color-ink)" :height="2" />
+    <NuxtRouteAnnouncer />
     <NuxtLayout>
       <div class="mx-auto w-full max-w-2xl">
         <p class="text-sm font-medium text-ink-muted">{{ error?.statusCode }}</p>
@@ -119,7 +120,7 @@ function retry() {
   </UApp>
   <!-- A failure stands alone: the layout may be what failed, so this page
        depends on nothing but itself. -->
-  <div v-else class="flex min-h-screen items-center justify-center bg-page px-4">
+  <main v-else class="flex min-h-screen items-center justify-center bg-page px-4">
     <div
       class="w-full max-w-md rounded-xl border border-hairline bg-surface p-8 text-center shadow-sm"
     >
@@ -137,5 +138,5 @@ function retry() {
         </UButton>
       </div>
     </div>
-  </div>
+  </main>
 </template>

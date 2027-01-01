@@ -51,7 +51,7 @@ const loadingNow = computed(() => !!props.state && 'loading' in props.state)
       <li v-for="row in rows" :key="row.key">
         <NuxtLink
           :to="row.to"
-          class="group flex flex-col gap-3 px-4 py-3 hover:bg-hover md:flex-row md:items-center md:gap-4"
+          class="group focus-ring-inset flex flex-col gap-3 px-4 py-3 hover:bg-hover md:flex-row md:items-center md:gap-4"
         >
           <div class="flex min-w-0 flex-1 flex-col">
             <h3 class="font-medium text-ink group-hover:underline group-hover:decoration-2">{{ row.title }}</h3>

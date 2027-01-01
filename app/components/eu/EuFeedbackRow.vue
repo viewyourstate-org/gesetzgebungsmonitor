@@ -24,10 +24,10 @@ defineProps<{ row: EuFeedbackRow }>()
 
 <template>
   <li class="grid grid-cols-1 items-baseline gap-x-3 gap-y-1 px-4 py-2.5 row-cols:feedback-tracks">
-    <!-- Three lines at most, as the Stellungnahmen: what tells two
-         organisations apart often sits at the end of the name. -->
+    <!-- Whole, as the Stellungnahmen: what tells two organisations apart
+         often sits at the end of the name. -->
     <span class="min-w-0 row-cols:col-start-2 row-cols:row-start-1">
-      <span class="line-clamp-3 text-sm font-medium text-ink">
+      <span class="block text-sm font-medium text-ink">
         <ExternalLink v-if="row.url" :href="row.url" :aria-label="row.linkLabel" class="tap-target link-quiet">{{ row.name }}</ExternalLink>
         <template v-else>{{ row.name }}</template>
       </span>

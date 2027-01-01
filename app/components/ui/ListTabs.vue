@@ -70,24 +70,31 @@ function choose(value: string) {
         :aria-pressed="model === opt.value"
         :aria-disabled="opt.disabled || undefined"
         :title="opt.disabled ? opt.reason : undefined"
-        class="inline-flex items-center gap-1.5 border-b-2 py-2 text-sm"
-        :class="model === opt.value
-          ? 'border-ink font-medium text-ink'
-          : opt.disabled
-            ? 'cursor-not-allowed border-transparent text-ink-muted/60'
-            : 'border-transparent text-ink-secondary hover:border-baseline hover:text-ink'"
+        class="group/tab focus-ring-inset -mx-1.5 inline-flex min-w-target justify-center px-1.5 text-sm"
+        :class="opt.disabled && 'cursor-not-allowed'"
         @click="!opt.disabled && (model = opt.value)"
       >
-        <!-- Every tab is as wide as its BOLD label, always: an invisible
-             bold copy shares the grid cell, so selecting one changes its
-             weight and moves nothing beside it. `invisible` is
-             visibility:hidden — not read out twice. -->
-        <span class="grid">
-          <span class="col-start-1 row-start-1">{{ opt.label }}</span>
-          <span class="invisible col-start-1 row-start-1 font-medium" aria-hidden="true">{{ opt.label }}</span>
+        <!-- The line stands under the words alone; the button is wider by
+             the room its focus ring needs beside them. -->
+        <span
+          class="inline-flex items-center gap-1.5 border-b-2 py-2"
+          :class="model === opt.value
+            ? 'border-ink font-medium text-ink'
+            : opt.disabled
+              ? 'border-transparent text-ink-muted/60 forced-colors:border-[Canvas]'
+              : 'border-transparent text-ink-secondary forced-colors:border-[Canvas] group-hover/tab:border-baseline group-hover/tab:text-ink'"
+        >
+          <!-- Every tab is as wide as its BOLD label, always: an invisible
+               bold copy shares the grid cell, so selecting one changes its
+               weight and moves nothing beside it. `invisible` is
+               visibility:hidden — not read out twice. -->
+          <span class="grid">
+            <span class="col-start-1 row-start-1">{{ opt.label }}</span>
+            <span class="invisible col-start-1 row-start-1 font-medium" aria-hidden="true">{{ opt.label }}</span>
+          </span>
+          <span v-if="opt.count !== undefined" class="font-normal tabular-nums text-ink-muted">{{ formatNumberDe(opt.count) }}</span>
+          <span v-if="opt.disabled && opt.reason" class="sr-only">({{ opt.reason }})</span>
         </span>
-        <span v-if="opt.count !== undefined" class="font-normal tabular-nums text-ink-muted">{{ formatNumberDe(opt.count) }}</span>
-        <span v-if="opt.disabled && opt.reason" class="sr-only">({{ opt.reason }})</span>
       </button>
     </div>
     <div v-if="collapse" class="py-3 sm:hidden">

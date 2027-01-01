@@ -77,10 +77,11 @@ const markerRight = computed(() => (props.marker?.at ?? 0) < 50)
       </ul>
       <template v-if="marker">
         <div class="pointer-events-none absolute inset-y-0 -translate-x-1/2 border-l border-dashed border-ink ring-2 ring-(--ground)" :style="{ left: `${marker.at}%` }" aria-hidden="true" />
+        <!-- From the line to the chart's edge: on one line, and on two where the edge is near. -->
         <p
-          class="absolute top-0 text-xs whitespace-nowrap text-ink"
-          :class="markerRight ? 'pl-1.5' : 'pr-1.5 -translate-x-full'"
-          :style="{ left: `${marker.at}%` }"
+          class="absolute top-0 text-xs text-ink"
+          :class="markerRight ? 'right-0 pl-1.5' : 'left-0 pr-1.5 text-right'"
+          :style="markerRight ? { left: `${marker.at}%` } : { right: `${100 - marker.at}%` }"
         >
           {{ marker.text }}
         </p>

@@ -106,7 +106,7 @@ const searchCurrent = computed(() => isAtOrBelow(route.path, SEARCH.to))
         <NuxtLink
           to="/"
           :aria-current="route.path === '/' ? 'page' : undefined"
-          class="inline-grid min-h-target grid-cols-[auto_auto] items-center gap-x-2 gap-y-0.5 rounded-sm py-1 text-ink"
+          class="inline-grid min-h-target grid-cols-[auto_minmax(0,auto)] items-center gap-x-2 gap-y-0.5 rounded-sm py-1 text-ink"
         >
           <!-- § on the marker tile — same mark as favicon and og:image.
                Decorative next to the wordmark, hence aria-hidden. The tile
@@ -118,7 +118,7 @@ const searchCurrent = computed(() => isAtOrBelow(route.path, SEARCH.to))
             aria-hidden="true"
             class="inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-mark font-heading text-[15px] font-semibold text-ink"
           >§</span>
-          <span class="font-heading text-lg leading-tight font-semibold">{{ SITE_NAME }}</span>
+          <span class="font-heading text-lg leading-tight font-semibold wrap-anywhere hyphens-auto">{{ SITE_NAME }}</span>
           <span v-if="SITE_NAME_FORMER_NOTE_DE" class="col-start-2 text-xs text-ink-secondary">{{ SITE_NAME_FORMER_NOTE_DE }}</span>
           <!-- The highlighter (yellow's one meaning) under the motto's first
                half, the name above. A stroke over 30–90 % of the line, not a
@@ -183,7 +183,7 @@ const searchCurrent = computed(() => isAtOrBelow(route.path, SEARCH.to))
               class="inline-flex min-h-target items-end rounded-t-sm px-2 pb-2.5 text-sm transition-colors"
               :class="
                 item.current(route.path)
-                  ? 'text-ink shadow-[inset_0_-2px_0_var(--color-ink)]'
+                  ? 'text-ink shadow-[inset_0_-2px_0_var(--color-ink)] forced-colors:underline'
                   : 'text-ink-secondary hover:text-ink hover:shadow-[inset_0_-2px_0_var(--color-ink-secondary)]'
               "
             >
@@ -197,7 +197,7 @@ const searchCurrent = computed(() => isAtOrBelow(route.path, SEARCH.to))
               class="inline-flex min-h-target items-end rounded-t-sm px-2 pb-2.5 text-sm transition-colors"
               :class="
                 searchCurrent
-                  ? 'text-ink shadow-[inset_0_-2px_0_var(--color-ink)]'
+                  ? 'text-ink shadow-[inset_0_-2px_0_var(--color-ink)] forced-colors:underline'
                   : 'text-ink-secondary hover:text-ink hover:shadow-[inset_0_-2px_0_var(--color-ink-secondary)]'
               "
             >

@@ -98,7 +98,8 @@ const listLink = computed(() => searchGroupLink(props.group, props.query))
 </script>
 
 <template>
-  <section :aria-labelledby="headingId" class="mt-6">
+  <!-- Named with its level's heading: the Bund's and the Länder's groups both are „Entwürfe". -->
+  <section :aria-labelledby="`suche-${group.level} ${headingId}`" class="mt-6">
     <h3 :id="headingId" class="font-semibold text-ink">{{ group.heading }}</h3>
     <ListBox class="mt-2">
       <template #header>

@@ -14,7 +14,7 @@ import { VISION_EINWAENDE_DE as DE } from '~/utils/visionZiel'
 <template>
   <div class="mt-6 divide-y divide-hairline overflow-hidden rounded-xl border border-hairline bg-surface">
     <details v-for="e in DE.liste" :key="e.frage" class="group/einwand">
-      <summary class="grid cursor-pointer list-none grid-cols-[auto_minmax(0,1fr)] gap-x-2 px-5 py-3.5 focus-ring-off hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+      <summary class="grid cursor-pointer list-none grid-cols-[auto_minmax(0,1fr)] gap-x-2 px-5 py-3.5 focus-ring-inset hover:bg-hover [&::-webkit-details-marker]:hidden">
         <UIcon name="i-lucide-chevron-down" class="mt-1 size-4 shrink-0 text-ink-muted transition-transform group-open/einwand:rotate-180" aria-hidden="true" />
         <span>
           <span class="block font-semibold text-ink">{{ e.frage }}</span>

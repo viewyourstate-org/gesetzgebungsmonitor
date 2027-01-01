@@ -188,7 +188,7 @@ async function showMore(event: MouseEvent) {
     <button
       ref="header"
       type="button"
-      class="flex w-full min-h-target flex-col gap-2 bg-surface px-4 text-left hover:bg-[linear-gradient(var(--color-hover),var(--color-hover))]"
+      class="focus-ring-inset flex w-full min-h-target flex-col gap-2 bg-surface px-4 text-left hover:bg-[linear-gradient(var(--color-hover),var(--color-hover))]"
       :class="[
         open && 'sticky top-0 z-10',
         stuck ? 'py-2 shadow-[0_1px_0_var(--color-hairline)]' : 'py-3',
@@ -258,7 +258,7 @@ async function showMore(event: MouseEvent) {
       <button
         v-if="more"
         type="button"
-        class="flex min-h-target w-full items-center gap-2 px-4 py-2 text-left text-xs font-medium text-accent-deep hover:bg-hover"
+        class="focus-ring-inset flex min-h-target w-full items-center gap-2 px-4 py-2 text-left text-xs font-medium text-accent-deep hover:bg-hover"
         @click="showMore"
       >
         <UIcon name="i-lucide-chevron-down" class="size-4 shrink-0" aria-hidden="true" />

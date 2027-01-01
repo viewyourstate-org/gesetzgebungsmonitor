@@ -46,7 +46,7 @@ const loadingNow = computed(() => !!props.state && 'loading' in props.state)
     <slot v-if="!rows.length" name="empty" />
     <ul v-else role="list" class="divide-y divide-hairline">
       <li v-for="row in rows" :key="row.key">
-        <NuxtLink :to="row.to" class="group flex flex-col gap-3 px-4 py-3 hover:bg-hover md:flex-row md:items-center md:gap-4">
+        <NuxtLink :to="row.to" class="group focus-ring-inset flex flex-col gap-3 px-4 py-3 hover:bg-hover md:flex-row md:items-center md:gap-4">
           <div class="flex min-w-0 flex-1 flex-col">
             <h3 class="font-medium text-ink group-hover:underline group-hover:decoration-2">{{ row.label }}</h3>
             <p v-if="row.subject" class="mt-0.5 text-sm text-ink-secondary">

@@ -44,7 +44,7 @@ defineProps<{ paragraph: ConsolidatedParagraph; unit?: UnitKind }>()
            because it shares its row with the RIS link and its text wants
            the whole width beneath the row. A <div>: a <details> cannot
            sit in a <p>. -->
-      <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-muted">
+      <div class="credit-line">
         <TermNote>
           Wie dieser Text entsteht
           <template #note>

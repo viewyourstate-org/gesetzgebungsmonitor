@@ -47,7 +47,7 @@ const ZEILE_RIS = '@[52rem]:grid-cols-[12.5rem_minmax(0,1fr)_10.5rem]'
         </div>
         <div v-if="s.dokumente.length" class="pb-2">
           <details v-for="d in s.dokumente" :key="d.key" class="group/vorschlag">
-            <summary class="grid cursor-pointer list-none grid-cols-[auto_minmax(0,1fr)] gap-x-2 px-5 py-2.5 text-sm leading-relaxed focus-ring-off hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+            <summary class="grid cursor-pointer list-none grid-cols-[auto_minmax(0,1fr)] gap-x-2 px-5 py-2.5 text-sm leading-relaxed focus-ring-inset hover:bg-hover [&::-webkit-details-marker]:hidden">
               <UIcon name="i-lucide-chevron-down" class="mt-1 size-4 shrink-0 text-ink-muted transition-transform group-open/vorschlag:rotate-180" aria-hidden="true" />
               <span class="gap-x-6 @[44rem]:grid @[44rem]:grid-cols-[12.5rem_minmax(0,1fr)]">
                 <span class="block font-medium text-ink">{{ d.name }}</span>
