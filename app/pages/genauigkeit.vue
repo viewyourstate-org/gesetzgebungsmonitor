@@ -43,6 +43,7 @@ import {
   GENAUIGKEIT_GRENZEN,
   WEG_BEISPIEL,
   annexLeftOutDe,
+  draftsNotMatchedDe,
   genauigkeitArten,
   genauigkeitKurz,
   gesetzProbe,
@@ -66,7 +67,7 @@ const probe = gesetzProbe()
 const probeNote = [probe.where, probe.differs, probe.notMeaning, probe.caveat].filter(Boolean).join(' ')
 const risOnly = GENAUIGKEIT.lesefassung.risOnly
 const annex = GENAUIGKEIT.annex
-const notMatched = GENAUIGKEIT.lesefassung.funnel.notRun.zuordnung ?? 0
+const notMatched = draftsNotMatchedDe()
 /* The tiles (`StatTiles`): the four shares at the top, the whole § against the law, and the strictness as two frequencies. */
 const kurzTiles = kurz.kacheln.map((k) => ({ key: k.id, value: k.value, label: k.label, note: k.note }))
 const probeTiles = [{ key: 'probe', value: probe.value, label: 'stimmen Wort für Wort mit dem späteren Gesetz.', note: probeNote }]
@@ -153,7 +154,6 @@ const fault = { before: '… ab dem Jahr ', wrong: '2092', after: ' jährlich �
               und Verordnungen. {{ formatNumberDe(annex.population.withAnnex) }} haben eine Textgegenüberstellung,
               {{ formatNumberDe(annex.drafts) }} davon kann der Monitor lesen und prüfen.
             </p>
-            <!-- The 9 and the 7 are of the drafts WITH an annex (24.11.2026): the sentence had set them under the 118 without one. -->
             <p>{{ annexLeftOutDe(annex.population) }}</p>
           </dd>
         </div>
@@ -187,10 +187,7 @@ const fault = { before: '… ab dem Jahr ', wrong: '2092', after: ' jährlich �
         <div class="py-2 sm:grid sm:grid-cols-[9rem_1fr] sm:gap-x-4">
           <dt class="text-ink-secondary">Nicht mitgezählt</dt>
           <dd class="mt-0.5 space-y-1.5 text-ink sm:mt-0">
-            <p v-if="notMatched">
-              {{ formatNumberDe(notMatched) }} Ministerialentwürfe kann der Monitor keinem Eintrag im RIS sicher
-              zuordnen. Ihre Paragraphen sind in den Zahlen oben nicht enthalten.
-            </p>
+            <p v-if="notMatched">{{ notMatched }}</p>
             <p v-if="funnel.outside">
               {{ formatNumberDe(funnel.outside) }} Paragraphen sind nicht mitgezählt: Ein Entwurf streicht sie ganz,
               dann gibt es keinen neuen Text, oder er schreibt sie mit einem neuen Gesetz neu, dann gibt es keinen

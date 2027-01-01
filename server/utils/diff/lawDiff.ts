@@ -513,18 +513,24 @@ function bareInOtherParagraphs(a: LawUnit, b: LawUnit): boolean {
  * von Aufenthaltstiteln" are alike by their template (74/ME XXVIII, AsylG),
  * and the page showed the one as the other, reworded. What they announce tells
  * them apart: „nach dem 3. Abschnitt …" and „nach dem Eintrag zu § 35" with one
- * and the same new entry are one instruction (114/ME XXVII). Told by its words
- * alone: the colon and „§" made „§ 27b. Kontenzusammenführung" half of
- * „§ 29a. Beratungsausschuss" (103/ME XXVIII, BMSVG).
+ * and the same new entry are one instruction (114/ME XXVII). The § it is for
+ * decides first, then its words alone: the colon and „§" made „§ 27b.
+ * Kontenzusammenführung" half of „§ 29a. Beratungsausschuss" (103/ME XXVIII,
+ * BMSVG).
  */
 function namesOtherEntries(a: LawUnit, b: LawUnit): boolean {
   const [placeA, placeB] = [a, b].map((u) => isAboutContents(u.text) ? exactPlaceOf(u.text) : null)
   // „Das Inhaltsverzeichnis wird wie folgt geändert:" names its entries further on.
   if (!placeA?.includes(' ') || !placeB?.includes(' ') || placeA === placeB) return false
-  const [x, y] = [a, b].map((u) => compareWords(u.text.slice(instructionLine(u.text).length)).filter(isWord))
+  const [saysA, saysB] = [a, b].map((u) => u.text.slice(instructionLine(u.text).length)) as [string, string]
+  const entry = ENTRY_RE.exec(saysA)?.[1]
+  if (entry && entry === ENTRY_RE.exec(saysB)?.[1]) return false
+  const [x, y] = [saysA, saysB].map((says) => compareWords(says).filter(isWord))
   if (!x!.length || !y!.length) return x!.length !== y!.length
   return tokenSimilarity(x!, y!, 0.5) < 0.5
 }
+/** The § the first announced entry is for: „: "§ 27b. Kontenzusammenführung"". */
+const ENTRY_RE = new RegExp(String.raw`^[:\s"„“”]*§\s*(${PARAGRAPH_NUMBER})`)
 
 /**
  * A unit with no word to compare: elision marks and the designations they

@@ -773,6 +773,10 @@ describe('an instruction shows every line it quotes (30.12.2026)', () => {
       ),
     ).units
     expect(units.map((u) => [u.change, u.fromId, u.id])).toEqual([['changed', 'Z4', 'Z4'], ['inserted', null, 'Z4b']])
+    // The entry for one and the same § stays one instruction, moved and with another heading.
+    const entry = (z: string, place: string, title: string) => behind(z, `wird nach dem Eintrag zu &sect; ${place} folgender Eintrag`, ['"&sect; 27b.', `${title}"`])
+    const moved = diffLawPackage(novelle(...entry('4', '27a', 'Kontenzusammenf&uuml;hrung')), novelle(...entry('5', '27', 'Zusammenf&uuml;hrung'))).units
+    expect(moved.map((u) => [u.change, u.fromId, u.id])).toEqual([['changed', 'Z4', 'Z5']])
   })
 })
 

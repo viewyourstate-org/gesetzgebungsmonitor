@@ -24,6 +24,7 @@ import {
   LAND_OWN_DRAFT,
   NULL_RESIDUES_READ,
   annexLeftOutDe,
+  draftsNotMatchedDe,
   benchCoversPeriod,
   RESULT_BLIND,
   RESULT_BLIND_COMMA,
@@ -311,9 +312,9 @@ describe('genauigkeitArten', () => {
     const land = genauigkeitArten(r)[3]!
     expect(land.faults.slice(-2).map((f) => [f.label, f.tried, f.caught, f.blind ?? false])).toEqual([
       ['Eine Zahl oder ein Verweis im alten Text falsch', 200, 194, false],
-      ['Ein Wort oder die Nummer eines Absatzes im alten Text falsch', 200, 90, true],
+      ['Ein Wort oder die Nummer eines Absatzes oder einer Ziffer im alten Text falsch', 200, 90, true],
     ])
-    expect(land.missed[1]).toBe('Im alten Text fällt ein falsch gelesenes Wort oder die falsche Nummer eines Absatzes seltener auf: 90 von 200 Versuchen gefangen.')
+    expect(land.missed[1]).toBe('Im alten Text fällt ein falsch gelesenes Wort oder die falsche Nummer eines Absatzes oder einer Ziffer seltener auf: 90 von 200 Versuchen gefangen.')
     expect(land.result[1]).toMatch(/ 2 tragen „nicht bestätigt“, weil im alten Text eine Zahl oder ein „nicht“ vom RIS abweicht\.$/)
     expect(land.split!.parts.map((p) => p.art)).toEqual(['ohne', 'nichtBestaetigt', 'nichtGeprueft', 'nichtGezeigt'])
     expect(land.split!.parts.reduce((n, p) => n + p.count, 0)).toBe(tgu.shown + tgu.withheldAll)
@@ -382,13 +383,13 @@ describe('genauigkeitArten', () => {
   it('names why a composed § is not the law only for the cases that were read (23.11.2026)', () => {
     const { differs } = GENAUIGKEIT.lesefassung.bench.draftPath
     expect(differs.map((d) => `${d.me} § ${d.id}`).sort()).toEqual([...DRAFT_PATH_DIFFERS_READ].sort())
-    expect(genauigkeitArten()[0]!.result[0]).toContain('steht im Gesetzestext des RIS etwas, das keine Anweisung des Entwurfs anordnet.')
+    expect(genauigkeitArten()[0]!.result[0]).toContain('steht der Text im RIS anders da, als der Entwurf ihn anordnet.')
     const r: GenauigkeitRecord = structuredClone(GENAUIGKEIT)
     r.lesefassung.bench.draftPath.differs = [...differs, { me: '9/ME', law: 'Gesetz', id: '1' }]
     r.lesefassung.bench.draftPath.identical -= 1
     expect(genauigkeitArten(r)[0]!.result[0]).toContain('weicht unser Ergebnis vom Gesetz ab.')
     // The figure's own line claims the cause only while the cases are the ones read.
-    expect(gesetzProbe().differs).toBe('Wo einer abweicht, steht im Gesetzestext des RIS etwas, das der Entwurf nicht anordnet.')
+    expect(gesetzProbe().differs).toBe('Wo einer abweicht, steht der Text im RIS anders da, als der Entwurf ihn anordnet.')
     expect(gesetzProbe(r).differs).toBe('Die Abweichungen sind noch nicht einzeln gelesen.')
   })
 
@@ -643,6 +644,18 @@ describe('the Länder and the rules, named (24.11.2026)', () => {
     expect(annexLeftOutDe(p)).toBe('Bei 9 der übrigen erkennt der Monitor keine Änderung eines bestehenden Gesetzes, bei 9 zeigt er die Gegenüberstellung mit dem Hinweis, dass er ihre Paragraphen keinem einzelnen Gesetz zuordnen kann. Diese und die 122 Entwürfe ohne Textgegenüberstellung sind in den Zahlen oben nicht enthalten.')
     expect(annexLeftOutDe({ ...p, readable: 284, unreadable: 0 })).toBe('Bei den übrigen 9 erkennt der Monitor keine Änderung eines bestehenden Gesetzes. Diese und die 122 Entwürfe ohne Textgegenüberstellung sind in den Zahlen oben nicht enthalten.')
     expect(annexLeftOutDe({ ...p, readable: 293, noClause: 0, unreadable: 0 })).toBe('Die 122 Entwürfe ohne Textgegenüberstellung sind in den Zahlen oben nicht enthalten.')
+  })
+
+  it('says one draft in the singular, as a new period begins with few (01.01.2027)', () => {
+    const p = { listed: 12, withAnnex: 8, readable: 7, noClause: 0, unreadable: 1 }
+    const without = 'die 4 Entwürfe ohne Textgegenüberstellung sind in den Zahlen oben nicht enthalten.'
+    expect(annexLeftOutDe(p)).toBe(`Beim übrigen Entwurf zeigt der Monitor die Gegenüberstellung mit dem Hinweis, dass er deren Paragraphen keinem einzelnen Gesetz zuordnen kann. Dieser und ${without}`)
+    expect(annexLeftOutDe({ ...p, noClause: 1, unreadable: 0 })).toBe(`Beim übrigen Entwurf erkennt der Monitor keine Änderung eines bestehenden Gesetzes. Dieser und ${without}`)
+    expect(annexLeftOutDe({ ...p, readable: 6, noClause: 1 })).toMatch(/^Bei einem der übrigen erkennt der Monitor .*, bei einem zeigt er die Gegenüberstellung .* Diese und die 4 /)
+    const funnel = (zuordnung: number) => ({ ...GENAUIGKEIT.lesefassung.funnel, notRun: { ...GENAUIGKEIT.lesefassung.funnel.notRun, zuordnung } })
+    expect(draftsNotMatchedDe(funnel(2))).toBe('2 Ministerialentwürfe kann der Monitor keinem Eintrag im RIS sicher zuordnen. Ihre Paragraphen sind in den Zahlen oben nicht enthalten.')
+    expect(draftsNotMatchedDe(funnel(1))).toBe('Einen Ministerialentwurf kann der Monitor keinem Eintrag im RIS sicher zuordnen. Seine Paragraphen sind in den Zahlen oben nicht enthalten.')
+    expect(draftsNotMatchedDe(funnel(0))).toBe('')
   })
 
   it('counts an open fault of the reader as a breach, over the drafts and the laws\' pages together', () => {

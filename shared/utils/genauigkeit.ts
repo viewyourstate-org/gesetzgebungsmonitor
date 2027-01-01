@@ -256,7 +256,7 @@ export const CHAIN_LABEL = ['bezeichnung'] as const
 export const CHAIN_STRUCK = ['rweg'] as const
 /** …the gate's fault L, a sentence of the left column lost; */
 export const CHAIN_LOST = ['links'] as const
-/** …one figure or one „nicht" of the left column wrong, which the share of its words lets pass (`annex/decidingWords.ts`); in no record before the round after 31.12.2026; */
+/** …one figure or one „nicht" of the left column wrong, which the share of its words lets pass (`annex/decidingWords.ts`); a class since the round of 31.12.2026; */
 export const CHAIN_LEFT_WORD = ['linkszahl', 'linksnicht'] as const
 /** …and its faults R-alt and R-neu, a sentence of another § in the right column. */
 export const CHAIN_MISFILED = ['ralt', 'rneu'] as const
@@ -278,7 +278,7 @@ export const LAND_OTHER_DRAFT = ['R-fremd'] as const
 export const LAND_WORDING = ['Zahl', 'Wort', 'Satz weg'] as const
 /** The Land classes about the text in force: a figure and a cited § are held without tolerance since 31.12.2026 (`decidingInRis`), … */
 export const LAND_LEFT_FIGURE = ['Zahl links', 'Verweis links'] as const
-/** …a word by the share of all words, and a unit's own number by nothing: a class of its own only since then, so in no record before the round after that day. */
+/** …a word by the share of all words, and a unit's own number by nothing. */
 export const LAND_LEFT_BLIND = ['Wort links', 'Bezeichnung links'] as const
 
 /**
@@ -321,8 +321,9 @@ export const BENCH_OTHERWISE_READ = 1
 export const BENCH_INVENTED_READ = 2
 /**
  * The null comparisons' residues other than an open BGBl number (24.11.2026):
- * three filler dots of the HTML (47/ME, 116/ME in both tests). None is a
- * different wording in the sources. The fourth until 31.12.2026, a quoted
+ * two filler dots of Parliament's HTML (116/ME in both tests) and a stray full
+ * stop in the RIS XML („kommt,.", 47/ME). None is a different wording in the
+ * sources. The fourth until 31.12.2026, a quoted
  * title of 2/ME, the XML reader now reads. The five lone full stops after a
  * § designation of 23.11. were a split designation the HTML reader now reads
  * whole, and the Anlage heading of 75/ME a layout template the XML reader now
@@ -736,13 +737,12 @@ export function genauigkeitArten(r: GenauigkeitRecord = GENAUIGKEIT): Genauigkei
   const landMissedMostly = landWording.some((f) => f.unmarked) ? 'meist ' : ''
   const landOwn = tgu.faults.find((f) => f.key === LAND_OWN_DRAFT[0])!
   const landOther = tgu.faults.find((f) => f.key === LAND_OTHER_DRAFT[0])!
-  // A record of the time before figures were held apart (31.12.2026) counts them in one bar with the words.
   const landLeftOf = (keys: readonly string[]) => tgu.left.filter((f) => keys.includes(f.key))
-  const landFigures = landLeftOf(['Bezeichnung links']).length ? landLeftOf(LAND_LEFT_FIGURE) : []
-  const landLeftBlind = landFigures.length ? landLeftOf(LAND_LEFT_BLIND) : tgu.left
+  const landFigures = landLeftOf(LAND_LEFT_FIGURE)
+  const landLeftBlind = landLeftOf(LAND_LEFT_BLIND)
   const landLeft = total(landLeftBlind)
   const landMarked = tgu.strict.unchecked + tgu.strict.markedHeld
-  const landUnconfirmed = tgu.unconfirmed ?? 0
+  const landUnconfirmed = tgu.unconfirmed
   const landClean = tgu.shown - landMarked - landUnconfirmed
   const closed = landsClosedDe('der Monitor')
   const landNames = landList(tgu.lands)
@@ -755,7 +755,7 @@ export function genauigkeitArten(r: GenauigkeitRecord = GENAUIGKEIT): Genauigkei
       against: 'Geprüft an der Textgegenüberstellung des Ministeriums, wo sie abweicht am Gesetzestext des Entwurfs als PDF, und nachträglich am kundgemachten Gesetz.',
       result: [
         // The path a reader meets (23.11.2026): the draft's own instructions, as the page applies them. Until then this line reported the enacted law's instructions, which no page applies.
-        `Am sichersten lässt sich das Ergebnis an Entwürfen prüfen, die inzwischen kundgemacht sind. Aus ${n(dp.drafts)} solchen Entwürfen lassen sich ${n(joined)} gezeigte Paragraphen einem Gesetz zuordnen.${notEnacted ? ` ${n(notEnacted)} weitere stehen in Artikeln des Entwurfs, die nicht Gesetz wurden.` : ''}${noLaw ? ` Bei ${n(noLaw)} ${notEnacted ? 'anderen' : 'weiteren'} findet die Prüfung den Text des Gesetzes nicht, etwa weil das RIS ein eben erst kundgemachtes Gesetz noch nicht eingearbeitet hat.` : ''} Bei ${n(dp.comparable)} ging die Anweisung unverändert ins Gesetz, es gibt also genau eine richtige Fassung: ${n(dp.identical)} stimmen Wort für Wort.${dp.comparable > dp.identical ? ` Bei ${ofParagraphs(dp.comparable - dp.identical)} ${dp.differs.every((d) => DRAFT_PATH_DIFFERS_READ.includes(`${d.me} § ${d.id}`)) ? 'steht im Gesetzestext des RIS etwas, das keine Anweisung des Entwurfs anordnet' : 'weicht unser Ergebnis vom Gesetz ab'}.` : ''}${benchCoversPeriod(r) ? ' An einem Teil dieser Gesetze wurden auch die Regeln entwickelt; bei den anderen kann der Anteil niedriger sein. Jedes neu kundgemachte Gesetz kommt mit der nächsten Messung dazu.' : ' An diesen Gesetzen wurden auch die Regeln entwickelt; bei anderen kann der Anteil niedriger sein.'}`,
+        `Am sichersten lässt sich das Ergebnis an Entwürfen prüfen, die inzwischen kundgemacht sind. Aus ${n(dp.drafts)} solchen Entwürfen lassen sich ${n(joined)} gezeigte Paragraphen einem Gesetz zuordnen.${notEnacted ? ` ${n(notEnacted)} weitere stehen in Artikeln des Entwurfs, die nicht Gesetz wurden.` : ''}${noLaw ? ` Bei ${n(noLaw)} ${notEnacted ? 'anderen' : 'weiteren'} findet die Prüfung den Text des Gesetzes nicht, etwa weil das RIS ein eben erst kundgemachtes Gesetz noch nicht eingearbeitet hat.` : ''} Bei ${n(dp.comparable)} ging die Anweisung unverändert ins Gesetz, es gibt also genau eine richtige Fassung: ${n(dp.identical)} stimmen Wort für Wort.${dp.comparable > dp.identical ? ` Bei ${ofParagraphs(dp.comparable - dp.identical)} ${dp.differs.every((d) => DRAFT_PATH_DIFFERS_READ.includes(`${d.me} § ${d.id}`)) ? 'steht der Text im RIS anders da, als der Entwurf ihn anordnet' : 'weicht unser Ergebnis vom Gesetz ab'}.` : ''}${benchCoversPeriod(r) ? ' An einem Teil dieser Gesetze wurden auch die Regeln entwickelt; bei den anderen kann der Anteil niedriger sein. Jedes neu kundgemachte Gesetz kommt mit der nächsten Messung dazu.' : ' An diesen Gesetzen wurden auch die Regeln entwickelt; bei anderen kann der Anteil niedriger sein.'}`,
         `Die übrigen ${n(joined - dp.comparable)} lassen sich so nicht prüfen: Ihr Text hat sich auf dem Weg zum Gesetz geändert, das Gesetz ändert sie nicht, ${unread ? 'ihr Text im Gesetz ließ sich nicht lesen, ' : ''}oder ihre Anweisung lässt sich nicht vergleichen.`,
         // The trade-off, in the open (20.11.2026): a first-time reader found it only under the fold, and it is what the share shown is paid for.
         `Die Prüfung ist streng. In einem zweiten Test wendet der Monitor die Anweisungen von ${n(bench.bgbl)} Bundesgesetzblättern selbst an. Mit der Prüfung bleiben ${n(bench.shown)} Paragraphen, ${bench.identical === bench.shown ? 'alle' : n(bench.identical)} Wort für Wort das Gesetz. Ohne sie wären es ${n(bench.ungated.shown)}, ${n(bench.ungated.shown - bench.ungated.identical)} davon mit Abweichungen.`,
@@ -852,8 +852,8 @@ export function genauigkeitArten(r: GenauigkeitRecord = GENAUIGKEIT): Genauigkei
         bar('Ein Satz aus einem anderen Paragraphen desselben Entwurfs', [landOwn]),
         bar('Ein Wort oder eine Zahl im neuen Text falsch, ein neuer Satz fehlt', landWording, { why: `Unbemerkt bleibt das ${landMissedMostly}an Paragraphen, deren neuer Text sich nicht Wort für Wort prüfen lässt. Sie tragen den Vermerk „nicht geprüft“.` }),
         bar('Ein Satz, der bleibt, ist als gestrichen gezeigt', [tgu.struckKept]),
-        ...(landFigures.length ? [bar('Eine Zahl oder ein Verweis im alten Text falsch', landFigures)] : []),
-        bar(landFigures.length ? 'Ein Wort oder die Nummer eines Absatzes im alten Text falsch' : 'Ein Wort, eine Zahl oder ein Verweis im alten Text falsch', landLeftBlind, { blind: true, why: 'Solche Paragraphen tragen meist keinen Vermerk. Wer den alten Wortlaut zitiert, sieht im verlinkten Dokument des Landes nach.' }),
+        bar('Eine Zahl oder ein Verweis im alten Text falsch', landFigures),
+        bar('Ein Wort oder die Nummer eines Absatzes oder einer Ziffer im alten Text falsch', landLeftBlind, { blind: true, why: 'Bleibt so ein Fehler unbemerkt, trägt der Paragraph keinen Vermerk. Wer den alten Wortlaut zitiert, sieht im verlinkten Dokument des Landes nach.' }),
       ],
       rule: `Gelesen wird die Textgegenüberstellung eines Landes, wo der Monitor ihre Form lesen kann: bei ${landList(landsRead)}. Der alte Text wird gegen das geltende Recht im RIS gehalten, der neue gegen den Entwurf des Landes. Weicht im alten Text eine Zahl, ein „nicht“ oder ein „kein“ vom RIS ab, steht am Paragraphen „nicht bestätigt“. Was die Gegenüberstellung als neu zeigt, muss Wort für Wort und Zahl für Zahl der Wortlaut sein, den der Entwurf für den Paragraphen schreibt. Lässt sich das nicht vergleichen, steht am Paragraphen „nicht geprüft“; zurückgehalten wird er dann nur, wenn er mindestens zehn neue Wörter hat und davon mindestens acht und mehr als ein Zehntel im Entwurf fehlen. Auch was die Gegenüberstellung streicht, hält er gegen den Entwurf: Streicht keine Anweisung diesen Text, oder bringt der Paragraph nichts Neues und der Entwurf nennt das Gestrichene nicht, steht „nicht geprüft“.`,
       measured: [
@@ -862,7 +862,7 @@ export function genauigkeitArten(r: GenauigkeitRecord = GENAUIGKEIT): Genauigkei
       ],
       missed: [
         `Ein einzelnes falsch gelesenes Wort, eine falsche Zahl, ein fehlender Satz im neuen Text: ${caughtOf(landWording)}. Unbemerkt bleiben sie ${landMissedMostly}an Paragraphen, deren neuer Text sich nicht Wort für Wort prüfen lässt; diese tragen „nicht geprüft“.`,
-        `Im alten Text fällt ${landFigures.length ? 'ein falsch gelesenes Wort oder die falsche Nummer eines Absatzes' : 'ein falsch gelesenes Wort, eine Zahl oder ein Verweis'} seltener auf: ${n(landLeft.caught)} von ${n(landLeft.tried)} Versuchen gefangen.`,
+        `Im alten Text fällt ein falsch gelesenes Wort oder die falsche Nummer eines Absatzes oder einer Ziffer seltener auf: ${n(landLeft.caught)} von ${n(landLeft.tried)} Versuchen gefangen.`,
         'Ein Wort, das in beiden Dokumenten des Bundeslandes gleich falsch steht, sieht die Prüfung nicht.',
       ],
     },
@@ -878,8 +878,8 @@ export function genauigkeitArten(r: GenauigkeitRecord = GENAUIGKEIT): Genauigkei
       ],
       faults: [],
       facts: [{ value: n(lsFaults), label: `${lsFaults === 1 ? 'Regelverstoß' : 'Regelverstöße'} in ${n(lsPairs)} Vergleichen` }],
-      // Where the open ones stand is said beside the number, or it reads as spread over all comparisons. None since 31.12.2026; read on 30.12.2026: all 21 stood on
-      // four pages of laws from 2018 to 2022, each time over something odd in the document (`landStationsAccepted.json`).
+      // Where the open ones stand is said beside the number, or it reads as spread over all comparisons. None since 31.12.2026; the 21 read on 30.12.2026 all stood on
+      // four pages of laws from 2018 to 2022, each time over something odd in the document.
       factsNote: `Die Regeln prüfen, ob ein Vergleich in sich stimmt, etwa: Keine Anweisung erscheint doppelt, und keine Kopfzeile eines Dokuments wird als Gesetzestext gelesen.${lsFaults ? ' Die Verstöße stehen alle auf Seiten älterer Landesgesetze: Dort erscheint dieselbe Nummer zweimal, weil der Monitor das Dokument an einer ungewöhnlichen Stelle falsch liest.' : ''}`,
       // No Land the page compares is missing from the figures: the round is refused where a Land's drafts were not reached (`genauigkeitRound.ts`).
       ...(closed ? { gap: gapDe('outOfScope', closed) } : {}),
@@ -916,16 +916,20 @@ function nullSentence(st: GenauigkeitRecord['stations']): string {
  * The drafts with an annex that the figures leave out, and those without one.
  * A group no draft falls into is not named: since 31.12.2026 the monitor
  * tells the laws of every annex of the period apart, and „bei 0 zeigt er …"
- * described a page that does not exist.
+ * described a page that does not exist. Both counts are of the drafts WITH an
+ * annex; the last sentence names the ones without (24.11.2026).
  */
 export function annexLeftOutDe({ listed, withAnnex, noClause, unreadable }: GenauigkeitRecord['annex']['population']): string {
-  const groups = [
-    { count: noClause, says: 'erkennt der Monitor keine Änderung eines bestehenden Gesetzes' },
-    { count: unreadable, says: 'zeigt er die Gegenüberstellung mit dem Hinweis, dass er ihre Paragraphen keinem einzelnen Gesetz zuordnen kann' },
-  ].filter((g) => g.count > 0)
-  const [first, second] = groups
-  const said = !first ? '' : second ? `Bei ${n(first.count)} der übrigen ${first.says}, bei ${n(second.count)} ${second.says}. ` : `Bei den übrigen ${n(first.count)} ${first.says}. `
-  return `${said}${said ? 'Diese und die' : 'Die'} ${n(listed - withAnnex)} Entwürfe ohne Textgegenüberstellung sind in den Zahlen oben nicht enthalten.`
+  const unrecognised = (who: string) => `erkennt ${who} keine Änderung eines bestehenden Gesetzes`
+  const unassigned = (who: string, one: boolean) => `zeigt ${who} die Gegenüberstellung mit dem Hinweis, dass er ${one ? 'deren' : 'ihre'} Paragraphen keinem einzelnen Gesetz zuordnen kann`
+  const left = noClause + unreadable
+  const rest = left === 1 ? 'Beim übrigen Entwurf' : `Bei den übrigen ${n(left)}`
+  const said = left === 0
+    ? ''
+    : noClause && unreadable
+      ? `Bei ${ofParagraphs(noClause)} der übrigen ${unrecognised('der Monitor')}, bei ${ofParagraphs(unreadable)} ${unassigned('er', unreadable === 1)}. `
+      : `${rest} ${noClause ? unrecognised('der Monitor') : unassigned('der Monitor', left === 1)}. `
+  return `${said}${left === 0 ? 'Die' : left === 1 ? 'Dieser und die' : 'Diese und die'} ${n(listed - withAnnex)} Entwürfe ohne Textgegenüberstellung sind in den Zahlen oben nicht enthalten.`
 }
 
 /** „Einem fehlt ein Teil.", „2 fehlt ein Teil, einer ist nur halb angewendet." */
@@ -977,7 +981,7 @@ export function genauigkeitKurz(r: GenauigkeitRecord = GENAUIGKEIT): { kacheln: 
   const probe = gesetzProbe(r)
   const st = r.stations.faults?.length ? total(r.stations.faults) : null
   const tgu = r.laender.tgu
-  const landHeld = tgu.shown - tgu.strict.unchecked - tgu.strict.markedHeld - (tgu.unconfirmed ?? 0)
+  const landHeld = tgu.shown - tgu.strict.unchecked - tgu.strict.markedHeld - tgu.unconfirmed
   // The annex's §§ in tenths that add up, so „96,0" is exactly „73,3" and „22,7".
   const [clean, marked] = largestRemainder([a.marks.clean, a.marks.unconfirmed + a.marks.unchecked, a.withheld], 1000)
   return {
@@ -1071,7 +1075,7 @@ export function gesetzProbe(r: GenauigkeitRecord = GENAUIGKEIT): GesetzProbe {
     caveat: benchCoversPeriod(r) ? 'Bei künftigen Gesetzen kann der Anteil niedriger sein.' : 'Bei anderen Gesetzen kann der Anteil niedriger sein.',
     notMeaning: 'Wie oft ein Entwurf unverändert Gesetz wird, sagt die Zahl nicht.',
     // „Wo nicht" after „…, die so Gesetz wurden, wie der Entwurf sie vorschlug" read as „where they did not" (24.11.2026); it means the few that differ.
-    differs: off === 0 ? null : read ? 'Wo einer abweicht, steht im Gesetzestext des RIS etwas, das der Entwurf nicht anordnet.' : 'Die Abweichungen sind noch nicht einzeln gelesen.',
+    differs: off === 0 ? null : read ? 'Wo einer abweicht, steht der Text im RIS anders da, als der Entwurf ihn anordnet.' : 'Die Abweichungen sind noch nicht einzeln gelesen.',
     without: perThousand(bench.ungated.shown - bench.ungated.identical, bench.ungated.shown),
     with: perThousand(bench.shown - bench.identical, bench.shown),
   }
@@ -1239,6 +1243,14 @@ const NOT_RUN_DE: Record<ConsolidatedNotRun, (count: string, one: boolean) => st
   zuordnung: (count) => `${count} kann er keinem Eintrag im RIS sicher zuordnen`,
   stichtag: (count) => `bei ${count} nennt das RIS keinen Beginn der Begutachtung`,
   'kein-xml': (count) => `${count} gibt es im RIS nicht in der maschinenlesbaren Fassung`,
+}
+
+/** The Ministerialentwürfe no RIS record is known for, as the draft path's details say it; the empty string where there is none. */
+export function draftsNotMatchedDe(funnel: GenauigkeitRecord['lesefassung']['funnel'] = GENAUIGKEIT.lesefassung.funnel): string {
+  const count = funnel.notRun.zuordnung ?? 0
+  if (!count) return ''
+  const which = count === 1 ? 'Einen Ministerialentwurf' : `${n(count)} Ministerialentwürfe`
+  return `${which} kann der Monitor keinem Eintrag im RIS sicher zuordnen. ${count === 1 ? 'Seine' : 'Ihre'} Paragraphen sind in den Zahlen oben nicht enthalten.`
 }
 
 /**
