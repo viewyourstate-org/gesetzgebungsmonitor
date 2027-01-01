@@ -237,7 +237,7 @@ export const VISION_ANGEHT_DE = {
     },
     {
       heading: 'Mit KI wird das noch wichtiger',
-      text: ['Künftig wird wohl auch künstliche Intelligenz (KI) immer mehr in die Gesetzgebung involviert sein, etwa beim Schreiben von Gesetzestexten. Umso wichtiger wird, dass viele Menschen die Entwürfe lesen und verstehen können, wer was entscheidet und warum, von der EU bis zu den Ländern.'],
+      text: ['Künftig wird wohl auch künstliche Intelligenz (KI) eine immer größere Rolle in der Gesetzgebung spielen, etwa beim Schreiben von Gesetzestexten. Umso wichtiger wird, dass viele Menschen die Entwürfe lesen und verstehen können, wer was entscheidet und warum, von der EU bis zu den Ländern.'],
     },
   ] satisfies readonly { heading: string; text: VisionLinkText }[],
 } as const
