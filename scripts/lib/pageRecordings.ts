@@ -1,8 +1,9 @@
 /**
- * Where the pages of `pnpm ci:a11y` get their data.
+ * Where the pages get their data when the built server is checked
+ * (`builtServer.ts`: the SSR smoke test and `pnpm ci:a11y`).
  *
- * Parliament and RIS: the cassette, as in the SSR smoke test; what it lacks
- * is fetched once. EVERYTHING ELSE COMES FROM THIS REPOSITORY OR NOT AT ALL:
+ * Parliament and RIS: the cassette; what it lacks is fetched once.
+ * EVERYTHING ELSE COMES FROM THIS REPOSITORY OR NOT AT ALL:
  * a Land's or the EU's site is never asked by a check that runs before every
  * merge and on every push (CLAUDE.md, „Gotchas"). What the tests' recordings
  * hold is answered from them, every other request is refused, and the page

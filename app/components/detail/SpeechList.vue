@@ -60,12 +60,12 @@ const CELL = 'block px-3 @[36rem]:table-cell @[36rem]:py-2 @[36rem]:align-baseli
               v-for="(page, k) in speech.protocol"
               :key="k"
               :href="page.url"
-              class="link-quiet tap-target mr-4 @[36rem]:mr-3 @[36rem]:last:mr-0"
+              class="link-quiet tap-target focus-ring-inset mr-4 @[36rem]:mr-3 @[36rem]:last:mr-0"
             ><span v-if="k === 0 && page.page" class="@[36rem]:hidden">{{ `${PARLIAMENT_RECORD_DE.headProtocol},\u00a0` }}</span>{{ protocolPageDe(page) }}</ExternalLink>
-            <ExternalLink v-if="speech.videoUrl" :href="speech.videoUrl" class="link-quiet tap-target @[36rem]:hidden">{{ PARLIAMENT_RECORD_DE.video }}</ExternalLink>
+            <ExternalLink v-if="speech.videoUrl" :href="speech.videoUrl" class="link-quiet tap-target focus-ring-inset @[36rem]:hidden">{{ PARLIAMENT_RECORD_DE.video }}</ExternalLink>
           </td>
           <td :class="CELL" class="hidden @[36rem]:table-cell">
-            <ExternalLink v-if="speech.videoUrl" :href="speech.videoUrl" class="link-quiet tap-target">{{ PARLIAMENT_RECORD_DE.video }}</ExternalLink>
+            <ExternalLink v-if="speech.videoUrl" :href="speech.videoUrl" class="link-quiet tap-target focus-ring-inset">{{ PARLIAMENT_RECORD_DE.video }}</ExternalLink>
           </td>
         </tr>
       </tbody>

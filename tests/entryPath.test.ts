@@ -822,9 +822,11 @@ describe('the strip\'s marks', () => {
   })
 
   it('stand in forced colours in the system colours the rail\'s stand in', () => {
-    /** The colour a mark's ground keeps; null for a mark that is a border, which the window draws in its own. */
+    /** What `main.css` gives the fills there. */
+    const byToken = (classes: string) => (/(?:^| )bg-ink(?: |$)/.test(classes) ? 'CanvasText' : /(?:^| )bg-fill-mid(?: |$)/.test(classes) ? 'GrayText' : null)
+    /** The colour a mark's ground keeps, its own or the token's; null for a mark that is a border, which the window draws in its own. */
     const systemOf = (marks: Record<string, string>) =>
-      Object.fromEntries(Object.entries(marks).map(([shape, classes]) => [shape, /(?:^| )forced-colors:bg-\[(\w+)\]/.exec(classes)?.[1] ?? null]))
+      Object.fromEntries(Object.entries(marks).map(([shape, classes]) => [shape, /(?:^| )forced-colors:bg-\[(\w+)\]/.exec(classes)?.[1] ?? byToken(classes)]))
     expect(systemOf(RAIL_DOT_SMALL)).toEqual({ marked: 'Highlight', reached: 'CanvasText', hollow: null })
     expect(systemOf(RAIL_SEGMENT_SMALL)).toEqual({ walked: 'CanvasText', pale: 'GrayText', unknown: null })
     expect(systemOf(RAIL_DOT_SMALL)).toEqual(systemOf(RAIL_DOT))

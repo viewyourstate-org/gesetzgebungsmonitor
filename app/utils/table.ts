@@ -39,12 +39,13 @@ export const TABLE_NAME_LINE = '@[44rem]:border-r @[44rem]:border-r-hairline'
  * because a positioned `table-row` is not reliable in every browser and its
  * overlay would cover the sheet: below 44rem the line is a block or grid
  * `<tr>` and holds it; from 44rem the `<th>` holds it and it reaches the
- * sheet's right edge (`right: calc(100% - 100cqw)`); a browser without
+ * sheet's right edge (`right: calc(100% - 100cqw)`, less the frame's two
+ * borders, which would cut the ring's right side off); a browser without
  * container units drops that rule and keeps the name alone. The tables of
  * `/rechtslage` (04.12.2026).
  */
 export const TABLE_ROW_STRETCH = [
-  'after:absolute after:inset-0 @[44rem]:after:right-[calc(100%_-_100cqw)]',
+  'after:absolute after:inset-0 @[44rem]:after:right-[calc(100%_-_100cqw_+_2px)]',
   'focus-ring-off focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent',
 ].join(' ')
 export const TABLE_BODY = 'tabular-nums [&>tr+tr>*]:border-t [&>tr+tr>*]:border-hairline'

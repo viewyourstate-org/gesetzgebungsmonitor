@@ -11,7 +11,7 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { installFetchCache, isBegutSearch } from '../lib/harnessCache'
+import { installFetchCache, isBegutSearch, isFilterList } from '../lib/harnessCache'
 
 const root = process.cwd()
 const output = join(root, '.output/server/index.mjs')
@@ -20,8 +20,7 @@ if (!existsSync(output)) {
   process.exit(2)
 }
 const port = process.env.PORT ?? '3111'
-const isList = (url: string): boolean => /\/Filter\/api\/filter\/data\/\d+\?/.test(url)
-installFetchCache(process.env.HARNESS_CACHE ?? join(root, '.harness-cache'), { fresh: (url) => isList(url) || isBegutSearch(url) })
+installFetchCache(process.env.HARNESS_CACHE ?? join(root, '.harness-cache'), { fresh: (url) => isFilterList(url) || isBegutSearch(url) })
 process.env.NITRO_PORT = port
 process.env.PORT = port
 // The built server starts its listener on import.

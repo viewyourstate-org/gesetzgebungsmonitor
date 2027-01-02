@@ -109,7 +109,7 @@ const endLabel = computed(() => (props.bis ? formatDateDe(props.bis) : COPY.toda
           root: 'text-ink',
           headingLabel: 'text-ink',
           headCell: 'text-ink-secondary',
-          cellTrigger: 'cursor-pointer rounded-md text-ink hover:not-data-selected:bg-hover data-highlighted:bg-hover data-selected:bg-hover data-selected:text-ink data-selection-start:data-selected:bg-ink data-selection-start:data-selected:text-surface data-selection-end:data-selected:bg-ink data-selection-end:data-selected:text-surface data-today:font-bold data-today:underline data-today:underline-offset-4 data-today:not-data-selected:text-ink data-outside-view:text-ink-muted data-disabled:cursor-not-allowed data-disabled:text-ink-muted',
+          cellTrigger: 'cursor-pointer rounded-md text-ink hover:not-data-selected:bg-hover data-highlighted:bg-hover data-selected:bg-hover data-selected:text-ink data-selection-start:data-selected:bg-ink data-selection-start:data-selected:text-surface data-selection-end:data-selected:bg-ink data-selection-end:data-selected:text-surface data-today:font-bold data-today:underline data-today:underline-offset-4 data-today:not-data-selected:text-ink data-outside-view:text-ink-muted data-disabled:cursor-not-allowed data-disabled:text-ink-muted forced-colors:data-selected:bg-[Highlight]! forced-colors:data-selected:text-[HighlightText]! forced-colors:data-selected:forced-color-adjust-none',
         }"
         @update:model-value="onRange"
       />

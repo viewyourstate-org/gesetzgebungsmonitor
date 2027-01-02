@@ -17,24 +17,25 @@ Nothing has to be remembered for new code. The browser check finds what opens,
 what takes the focus and what moves from the markup, so a new component is
 checked where it stands. A new page without an address in
 `scripts/lib/a11yPages.ts` and a new colour without a role in the contrast
-test turn `pnpm test` red. And each whole run puts a fault of every kind into a
-page (`scripts/lib/a11yFaults.ts`) and is red if one goes unseen.
+test turn `pnpm test` red. And each whole run puts faults into a page, one for
+each check of ours and each rule of axe we switched on
+(`scripts/lib/a11yFaults.ts`), and is red if one goes unseen.
 
 While building: `pnpm ci:a11y --base=http://localhost:3000 --page=/bund`.
 
 ### What the browser check holds
 
 - **AA:** all of axe's rules, as the page loads and with everything opened;
-  the Tab key reaches every control, is never held and shows a ring nothing
-  cuts off or covers (2.1.1, 2.1.2, 2.4.7, 2.4.11); the skip link comes first
+  at 1280 and 320 px the Tab key reaches every control, is never held and
+  shows a ring nothing cuts off or covers, at 1280 px with everything opened
+  too (2.1.1, 2.1.2, 2.4.7, 2.4.11); the skip link comes first
   (2.4.1); a dialog or menu takes the focus and gives it back (2.4.3); no
   sideways scrolling at 320 px, which is a zoom of 400 % (1.4.10); nothing is
   cut off with wider text spacing (1.4.12); targets of 24 px (2.5.8); a change
   of page is announced (4.1.3).
 - **AAA, because the site meets it:** contrast of 7:1 (1.4.6), the control
-  with the focus covered nowhere (2.4.12), a focus ring of 2 px at 3:1
-  (2.4.13), no motion for those who asked for none (2.3.3), links of the same
-  name lead to the same place (2.4.9).
+  with the focus covered nowhere (2.4.12), a focus ring of 2 px (2.4.13; its
+  3:1 is the contrast test's), no motion for those who asked for none (2.3.3).
 - **Our own:** controls of 36 px with a mouse and 44 px on touch.
 
 ### A finding
@@ -42,16 +43,20 @@ While building: `pnpm ci:a11y --base=http://localhost:3000 --page=/bund`.
 Fix it. What cannot be fixed at once gets a line in
 `scripts/lib/a11yKnown.ts`, with its day and its reason, for that one element;
 the run turns red again when the line is no longer needed. An AA gap that
-stays open for longer than a few days is named on `/ueber#a11y`.
+stays open for longer than a few days goes to the maintainer: it is mended, or
+the sentence on `/ueber#a11y` changes.
 
 ### AAA the site does not meet
 
 - **2.5.5**, targets of 44 px with a mouse: decided against
   (`docs/decisions/ui.md`).
+- **2.4.9**, a link that says by itself where it leads: in a table of documents
+  or speeches „Text" and „Video" need their row (2.4.4, the A criterion, holds).
 - **3.1.5**, reading level: laws and their summaries are not in plain
-  language, and the page says so.
-- **1.4.8**, the reader's own choice of colours: forced colours and the
-  browser's settings do it, the site has no switch.
+  language.
+- **1.4.8**, how a block of text looks: the reader's own colours come from
+  forced colours and the browser's settings, the site has no switch; and some
+  lines hold up to some 100 characters, more than the 80 it asks for.
 
 ## What only a person can check
 
@@ -100,9 +105,10 @@ Ctrl+Option.
 |---|---|---|
 | `/bund/entwuerfe` | Tab to „Stellungnahme möglich", Space | The button as pressed, then the new number of entries, once |
 | the same list | VO+Right through two rows | Title, kind, Stellungnahmen and state; the station as a word, not the dots |
+| the same list | Enter on a draft | The new page's title; once, or again with every change on the page? |
+| `/suche` | type „klima", wait | The number of results, once; not the page's title with each letter |
 | `/bund/entwuerfe/XXVII/95#textvergleich` | open „Z 1", read its text | „gestrichen … Ende gestrichen", „eingefügt … Ende eingefügt"; still bearable over a whole Paragraph? |
 | the same page | VO+U, headings | The stations in order, none twice |
 | `/rechtslage`, both tables | VO+arrows through the row of Wien | The column's and the Land's name with each cell |
 | `/wege` | through one row of the table | For each station what is possible there, and „entfällt" where there is none |
-| any link in the nav | Enter | The new page's title |
 | `/feedback`, the form | send it empty | The error, and the focus in the field it is about |

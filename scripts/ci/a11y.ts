@@ -6,7 +6,7 @@
  * Usage:  pnpm ci:a11y                                  the whole site (needs `pnpm build`)
  *         pnpm ci:a11y --page=/bund,/ueber              some pages
  *         pnpm ci:a11y --base=http://localhost:3000 --page=/bund    a running server, while building
- *         [--report=<file>] [--cache=<folder>] [--port=3101]
+ *         [--report=<file>] [--cache=<folder>] [--port=<a free one>]
  *
  * It holds the promise of `/ueber#a11y`, WCAG 2.2 AA, as far as a program
  * can, and the parts of AAA the site meets. What is checked where, and what
@@ -15,7 +15,8 @@
  * THREE WIDTHS PER PAGE. 1280 px with a mouse and 390 px with a finger: axe as
  * the page loads and again with everything open, the layers, motion, the size
  * of the controls. 320 px, which is 1280 px at a zoom of 400 %: no scrolling
- * sideways. The Tab key walks the page at 1280 and at 320 px.
+ * sideways. The Tab key walks the page at 1280 and at 320 px, at 1280 px once
+ * more with everything open.
  *
  * EVERY WHOLE RUN PROVES ITS CHECKS. A check that finds nothing proves nothing
  * until it is shown to find something: each fault of `a11yFaults.ts` is put
@@ -34,12 +35,15 @@ import { join } from 'node:path'
 import { chromium, type Browser, type BrowserContextOptions, type Page } from 'playwright-core'
 import { argAssigned } from '../lib/args'
 import { limiter, sleep } from '../lib/async'
-import { announcesPages, axe, controlSize, countRequests, type Finding, keyboard, layers, motion, openAll, reflow, settle, textSpacing, walk } from '../lib/a11yChecks'
+import { announcesPages, axe, controlSize, type Finding, keyboard, layers, motion, openAll, prepare, reflow, settle, textSpacing, walk } from '../lib/a11yChecks'
 import { A11Y_FAULTS } from '../lib/a11yFaults'
-import { A11Y_KNOWN, type KnownGap } from '../lib/a11yKnown'
+import { A11Y_KNOWN } from '../lib/a11yKnown'
 import { A11Y_PAGES, type A11yAddress, type PageAddress } from '../lib/a11yPages'
-import { recordedAnswer, seedOverviews } from '../lib/a11yRecordings'
+import { type A11yRun, isSound, knownGap, type PlacedFinding, reportOf, type View } from '../lib/a11yReport'
 import { startBuiltServer } from '../lib/builtServer'
+import { seedOverviews } from '../lib/pageRecordings'
+import type { DraftsResponse } from '../../shared/types'
+import { draftPath } from '../../shared/utils/procedureRoot'
 
 /**
  * Browser tabs at once: one per core, and beyond ten they wait for the one
@@ -47,17 +51,13 @@ import { startBuiltServer } from '../lib/builtServer'
  * per page, so it gets three.
  */
 const tab = limiter(argAssigned('base') ? 3 : Math.min(10, availableParallelism()))
+/** Pages asked at once before a tab opens them: each may read a procedure's documents first. */
+const warmUp = limiter(5)
 
-type View = 'desktop' | 'handy' | 'schmal'
 const VIEWS: Record<View, BrowserContextOptions> = {
   desktop: { viewport: { width: 1280, height: 800 } },
   handy: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true },
   schmal: { viewport: { width: 320, height: 640 } },
-}
-
-interface PlacedFinding extends Finding {
-  page: string
-  view: View
 }
 
 interface Site {
@@ -91,30 +91,37 @@ async function run(): Promise<boolean> {
   const site: Site = { ...server, browser }
   try {
     const proven = only ? [] : unprovenChecks(site)
-    const addresses = await addressesToCheck(site)
+    const { addresses, notes } = await addressesToCheck(site)
     const findings = (await Promise.all(addresses.map(async (address) => {
-      await ready(site, address)
+      await warmUp(() => ready(site, address))
       return Promise.all((Object.keys(VIEWS) as View[]).map((view) => tab(() => check(site, address, view))))
     }))).flat(2)
     // Going from page to page is the layout's doing, the same on every page: asked once.
     const home = addresses[0]!.path
-    findings.push(...(await withPage(site, home, 'desktop', announcesPages)).map((f) => ({ ...f, page: home, view: 'desktop' as const })))
-    const blind = await proven
-    const open = findings.filter((f) => !knownGap(f))
-    const stale = only ? [] : A11Y_KNOWN.filter((k) => !findings.some((f) => knownGap(f) === k))
-    const report = reportOf({ open, stale, blind, pages: addresses.length })
+    findings.push(...await placed(home, 'desktop', withPage(site, home, 'desktop', announcesPages)))
+    const result: A11yRun = {
+      open: findings.filter((f) => !knownGap(f)),
+      stale: only ? [] : A11Y_KNOWN.filter((k) => !findings.some((f) => knownGap(f) === k)),
+      blind: await proven,
+      notes,
+      pages: addresses.length,
+      seconds: Math.round((Date.now() - started) / 1000),
+    }
+    const report = reportOf(result)
     console.log(report)
     if (file) writeFileSync(file, report)
     if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, report)
-    return !open.length && !stale.length && !blind.length
+    return isSound(result)
   } finally {
     await browser.close()
     server.stop()
   }
 }
 
-function knownGap(f: Finding & { page?: string }): KnownGap | undefined {
-  return A11Y_KNOWN.find((k) => k.check === f.check && k.target.test(f.target) && (!k.page || k.page === f.page))
+/** A check's findings with their page. One that breaks off is a finding too, not the end of the report. */
+async function placed(page: string, view: View, findings: Promise<Finding[]>): Promise<PlacedFinding[]> {
+  const found = await findings.catch((error: unknown): Finding[] => [{ check: 'page', criterion: 'Die Seite selbst', target: page, detail: String(error).slice(0, 300) }])
+  return found.map((f) => ({ ...f, page, view }))
 }
 
 /** The server to ask: a running one (`--base`), or the build with its recordings and a state folder of its own. */
@@ -126,34 +133,30 @@ async function startServer(): Promise<Omit<Site, 'browser'> & { stop: () => void
   // The feedback form is part of the live site, and off without this.
   process.env.NUXT_PUBLIC_SITE_FEEDBACK = 'true'
   await seedOverviews()
-  const { base, drive } = await startBuiltServer({
-    port: Number(argAssigned('port') ?? 3101),
-    cache: argAssigned('cache') ?? undefined,
-    answer: recordedAnswer,
-  })
+  const { base, drive } = await startBuiltServer({ port: Number(argAssigned('port') ?? 0), cache: argAssigned('cache') ?? undefined })
   return { base, drive, stop: () => rmSync(state, { recursive: true, force: true }) }
 }
 
 /** The addresses of `a11yPages.ts`, or those of `--page`: an address, a route of the table, or a page not listed yet. */
-async function addressesToCheck({ base, drive }: Site): Promise<PageAddress[]> {
+async function addressesToCheck({ base, drive }: Site): Promise<{ addresses: PageAddress[]; notes: string[] }> {
   const all = Object.entries(A11Y_PAGES).flatMap(([route, list]) => list.map((address) => ({ route, address })))
   const wanted = (only ?? []).flatMap((name): A11yAddress[] => {
     const listed = all.filter(({ route, address }) => route === name || address === name || (typeof address === 'object' && 'path' in address && address.path === name))
     return listed.length ? listed.map((l) => l.address) : [name]
   })
-  let sitemap: string[] | null = null
-  const out: PageAddress[] = []
+  const notes: string[] = []
+  const addresses: PageAddress[] = []
   for (const address of only ? wanted : all.map((a) => a.address)) {
-    if (typeof address === 'string') out.push({ path: address })
-    else if ('path' in address) out.push(address)
+    if (typeof address === 'string') addresses.push({ path: address })
+    else if ('path' in address) addresses.push(address)
     else {
-      sitemap ??= [...(await (await drive(`${base}/sitemap.xml`)).text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]!).pathname)
-      const path = sitemap.find((p) => address.newest.test(p))
-      if (!path) throw new Error(`Die Sitemap nennt keine Seite wie ${address.newest}.`)
-      out.push({ path })
+      const { items } = (await (await drive(`${base}/api/drafts?status=open`)).json()) as DraftsResponse
+      if (items[0]) addresses.push({ path: draftPath(items[0].gp, items[0].inr), shows: address.openDraft.shows })
+      // There are such weeks, in summer above all.
+      else notes.push('die Seite eines Entwurfs mit laufender Frist, weil gerade keine läuft.')
     }
   }
-  return out
+  return { addresses, notes }
 }
 
 /**
@@ -178,7 +181,7 @@ async function withPage<T>({ base, browser }: Site, path: string, view: View, us
   const context = await browser.newContext({ ...VIEWS[view], locale: 'de-AT', reducedMotion: 'reduce' })
   context.setDefaultTimeout(60_000)
   const page = await context.newPage()
-  countRequests(page)
+  await prepare(page)
   try {
     const answer = await page.goto(`${base}${path}`)
     await walk(page)
@@ -193,7 +196,7 @@ async function withPage<T>({ base, browser }: Site, path: string, view: View, us
 /** Everything one page is held against at one width. */
 async function check(site: Site, address: PageAddress, view: View): Promise<PlacedFinding[]> {
   const begun = Date.now()
-  const found = await withPage(site, address.path, view, async (page, status) => {
+  const found = await placed(address.path, view, withPage(site, address.path, view, async (page, status) => {
     const out: Finding[] = []
     const wrong = status !== (address.status ?? 200)
       ? `HTTP ${status}`
@@ -206,46 +209,32 @@ async function check(site: Site, address: PageAddress, view: View): Promise<Plac
     }
     out.push(...await axe(page))
     if (view === 'desktop') out.push(...await keyboard(page), ...await layers(page))
-    if (await openAll(page)) out.push(...await axe(page))
+    if (await openAll(page)) {
+      out.push(...await axe(page))
+      if (view === 'desktop') out.push(...await keyboard(page))
+    }
     out.push(...await motion(page), ...await controlSize(page, view === 'handy' ? 44 : 36))
     if (view === 'desktop') out.push(...await textSpacing(page))
     await settle(page)
     return out
-  }).catch((error: unknown): Finding[] => [{ check: 'page', criterion: 'Die Seite selbst', target: address.path, detail: String(error).slice(0, 300) }])
+  }))
   console.log(`${found.length ? '✘' : '✔'} ${address.path}  ${view}  (${Date.now() - begun} ms${found.length ? `, ${found.length} Stellen` : ''})`)
-  return found.map((f) => ({ ...f, page: address.path, view }))
+  return found
 }
 
 /** The checks that did not see the fault meant for them; none on a sound run. */
 async function unprovenChecks(site: Site): Promise<string[]> {
-  const unseen = await Promise.all(A11Y_FAULTS.map((fault) => tab(() => withPage(site, '/impressum', fault.view ?? 'desktop', async (page) => {
-    const before = await fault.run(page)
-    await page.evaluate(fault.inject)
-    await settle(page)
-    const seen = (await fault.run(page)).filter((f) => f.check === fault.check).length > before.filter((f) => f.check === fault.check).length
-    console.log(`${seen ? '✔' : '✘'} erkennt den eingesetzten Fehler: ${fault.check} (${fault.what})`)
-    return seen ? [] : [fault.check]
-  }))))
+  const unseen = await Promise.all(A11Y_FAULTS.map((fault) => tab(async () => {
+    const missed = await withPage(site, '/impressum', fault.view ?? 'desktop', async (page) => {
+      const before = await fault.run(page)
+      await page.evaluate(fault.inject)
+      await settle(page)
+      const after = await fault.run(page)
+      const times = (found: Finding[], check: string) => found.filter((f) => f.check === check).length
+      return fault.checks.filter((check) => times(after, check) <= times(before, check))
+    }).catch((error: unknown) => fault.checks.map((check) => `${check} (${String(error).slice(0, 200)})`))
+    console.log(`${missed.length ? '✘' : '✔'} erkennt den eingesetzten Fehler: ${(missed.length ? missed : fault.checks).join(', ')} (${fault.what})`)
+    return missed
+  })))
   return unseen.flat()
-}
-
-/** An element's name and classes, without what differs from one to the next: the same component on forty pages is one finding. */
-function kindOf(tag: string): string {
-  return `${/^<([\w-]+)/.exec(tag)?.[1]} ${/ class="([^"]*)/.exec(tag)?.[1] ?? ''} ${/ type="([^"]*)/.exec(tag)?.[1] ?? ''}`
-}
-
-/** The findings as Markdown: one entry per element, however many pages show it. */
-function reportOf({ open: list, stale, blind, pages }: { open: PlacedFinding[]; stale: KnownGap[]; blind: string[]; pages: number }): string {
-  const lines = ['# Barrierefreiheit', '']
-  if (blind.length) lines.push(`**Prüfungen, die ihren eingesetzten Fehler nicht gesehen haben:** ${blind.join(', ')}`, '')
-  for (const k of stale) lines.push(`**Bekannte Lücke trifft nichts mehr** (\`a11yKnown.ts\`): ${k.check}, ${k.target}`, '')
-  const groups = Map.groupBy(list, (f) => `${f.check}|${kindOf(f.target)}`)
-  for (const same of [...groups.values()].sort((a, b) => a[0]!.check.localeCompare(b[0]!.check))) {
-    const f = same[0]!
-    const where = [...new Set(same.map((s) => `${s.page} (${s.view})`))]
-    lines.push(`- **${f.check}**, ${f.criterion}: ${f.detail.replace(/\s+/g, ' ')}`, `  - \`${f.target.replace(/\s+/g, ' ')}\``, `  - ${where.slice(0, 4).join(', ')}${where.length > 4 ? ` und ${where.length - 4} weitere` : ''}`)
-  }
-  const sound = !list.length && !blind.length && !stale.length
-  lines.push('', `${pages} Seiten in drei Breiten, ${Math.round((Date.now() - started) / 1000)} s: ${sound ? 'nichts gefunden' : `${groups.size} Befunde`}.`, '')
-  return lines.join('\n')
 }

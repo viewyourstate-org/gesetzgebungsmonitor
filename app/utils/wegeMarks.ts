@@ -29,16 +29,17 @@ import type { WegCell } from './wege'
  * IN A CONTRAST THEME (forced colours) the browser drops backgrounds, and
  * the three drawn marks were empty boxes (review, 07.12.2026). So the two
  * filled ones keep their fill in the system's text colours, the station's
- * in `CanvasText` and the blue square's in `LinkText`, and the grey dot
+ * in `CanvasText` (`main.css`, for every ink fill) and the blue square's in
+ * `LinkText`, and the grey dot
  * becomes a ring in `CanvasText`: full, ring and dash still tell always,
  * in some cases and never apart; the outlined square keeps its edge in
  * `LinkText` on the `Canvas`, so it stays apart from the filled one. Words for screen readers are unchanged.
  */
 export const WEG_MARK_CLASS: Record<WegCell, string> = {
-  durch: 'inline-block size-2.5 rounded-full bg-ink forced-colors:forced-color-adjust-none forced-colors:bg-[CanvasText]',
+  durch: 'inline-block size-2.5 rounded-full bg-ink',
   stellungnahme: 'inline-block size-3.5 rounded-[3px] bg-accent forced-colors:forced-color-adjust-none forced-colors:bg-[LinkText]',
   'stellungnahme-teils': 'inline-block size-3.5 rounded-[3px] border-2 border-accent bg-accent-wash forced-colors:forced-color-adjust-none forced-colors:border-[LinkText] forced-colors:bg-[Canvas]',
-  teils: 'inline-block size-2.5 rounded-full bg-fill-mid forced-colors:border forced-colors:border-[CanvasText]',
+  teils: 'inline-block size-2.5 rounded-full bg-fill-mid forced-colors:border forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]',
   entfaellt: 'text-ink-secondary',
 }
 

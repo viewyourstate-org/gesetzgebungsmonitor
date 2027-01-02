@@ -29,8 +29,8 @@ import type { EntryState } from '~/utils/entryView'
  * „Noch 3 Tage" says the urgency in words, so meaning never rides on colour
  * alone (WCAG 1.4.1).
  *
- * BOTH LINES IN `text-ink`, not `ink-secondary`: on a wash only ink stays AAA
- * — secondary lands at 6,0:1, muted at 5,6:1 (tokens in `main.css`). The
+ * BOTH LINES IN `text-ink`, not a grey: each line is a fact of its own, and
+ * on the red ground a grey stands at 6:1, below the 7:1 the site holds. The
  * hierarchy between the lines is carried by SIZE instead.
  *
  * `actionable` stays in the model although this component no longer reads it:

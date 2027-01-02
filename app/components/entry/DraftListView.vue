@@ -886,7 +886,7 @@ const leadColumn = computed(() =>
             Filter
             <span
               v-if="moreFilters"
-              class="rounded-full bg-ink px-2 py-0.5 text-xs font-medium text-surface"
+              class="rounded-full bg-ink px-2 py-0.5 text-xs font-medium text-surface forced-color-adjust-none"
             >{{ moreFilters }}<span class="sr-only"> aktiv</span></span>
             <UIcon
               name="i-lucide-chevron-down"

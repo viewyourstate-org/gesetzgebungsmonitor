@@ -46,7 +46,7 @@
  * width. `scroll-padding-bottom` on the document (`main.css`) stops a
  * focused element or an anchor jump above it. On a short screen (a phone
  * held sideways, a laptop at 400 % zoom) a fixed button would cover a fifth
- * of it, so there it stands at the end of the page, below the footer.
+ * of it, so there it stands at the end of the page, as the footer's last.
  *
  * Its visible words shorten on a phone; its name stays „Feedback zum
  * Monitor", which contains them (WCAG 2.5.3).
@@ -77,7 +77,8 @@ function openDialog(event: MouseEvent) {
       icon="i-lucide-message-square"
       :ui="{ leadingIcon: 'size-4 text-ink-muted' }"
       :to="SITE_FEEDBACK_PATH"
-      class="site-feedback-float fixed right-[calc(1rem+env(safe-area-inset-right))] bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 min-h-target bg-surface shadow-sm hover:bg-hover-on-surface active:bg-hover-on-surface forced-colors:border forced-colors:border-[ButtonText] short:static"
+      aria-haspopup="dialog"
+      class="site-feedback-float fixed right-[calc(1rem+env(safe-area-inset-right))] bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 min-h-target bg-surface shadow-sm hover:bg-hover-on-surface active:bg-hover-on-surface short:static"
       @click="openDialog"
     >
       <!-- One flex item, so the space that opens the tail is kept. -->

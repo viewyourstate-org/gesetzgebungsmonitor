@@ -37,7 +37,7 @@ function citeOf(law: BgblLaw): string {
 <template>
   <ul role="list" class="mt-1 space-y-1">
     <li v-for="law in laws.slice(0, FOLD_AT)" :key="law.gesetzesnummer" class="flex flex-wrap items-center gap-x-3 text-sm text-ink">
-      <ExternalLink :href="law.url" class="link-inline inline-block py-0.5">{{ law.title }}</ExternalLink>
+      <ExternalLink :href="law.url" class="link-inline link-line">{{ law.title }}</ExternalLink>
       <span v-if="law.inKraftBis" class="text-ink-muted">in Kraft bis {{ formatDateDe(law.inKraftBis) }}</span>
       <CiteButton :text="citeOf(law)" :subject="law.title" />
     </li>
@@ -49,7 +49,7 @@ function citeOf(law: BgblLaw): string {
     </template>
     <ul role="list" class="mt-1 space-y-1">
       <li v-for="law in laws.slice(FOLD_AT)" :key="law.gesetzesnummer" class="flex flex-wrap items-center gap-x-3 text-sm text-ink">
-        <ExternalLink :href="law.url" class="link-inline inline-block py-0.5">{{ law.title }}</ExternalLink>
+        <ExternalLink :href="law.url" class="link-inline link-line">{{ law.title }}</ExternalLink>
         <span v-if="law.inKraftBis" class="text-ink-muted">in Kraft bis {{ formatDateDe(law.inKraftBis) }}</span>
         <CiteButton :text="citeOf(law)" :subject="law.title" />
       </li>

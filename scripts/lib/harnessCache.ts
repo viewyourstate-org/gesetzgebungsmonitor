@@ -80,6 +80,11 @@ export function isBegutSearch(url: string): boolean {
   return isRisSearch(url) && new URL(url).searchParams.get('Applikation') === 'Begut'
 }
 
+/** One of Parliament's filter lists: one address, and what is on it today. */
+export function isFilterList(url: string): boolean {
+  return /\/Filter\/api\/filter\/data\/\d+\?/.test(url)
+}
+
 /**
  * A standing-law search: RIS's consolidated law as it stood on one day
  * (`Applikation=BrKons` with `Fassung.FassungVom`, `ris/konsLaw.ts`). Its
@@ -135,6 +140,11 @@ export interface FetchCacheOptions {
    * request it dates (`searchContradictedByHistory`, `harnessCoherence.ts`) still goes upstream.
    */
   replay?: boolean
+  /**
+   * Answers that are handed on and never written. One that lies on the disk
+   * from before the rule is deleted and fetched again.
+   */
+  never?: (url: string, request: string | null, answer: Uint8Array) => boolean
 }
 
 /** Where the answer to a `fresh` request came from in this run. */
@@ -193,27 +203,29 @@ export function installFetchCache(dir: string, options: FetchCacheOptions = {}):
     // through `res.text()` and back through utf8 corrupts every deflate
     // stream in it — pdf.js then reports "Bad FCHECK in flate stream" and
     // the document parses as empty (2026-09-09).
-    const file = cacheFile(dir, url, typeof init?.body === 'string' ? init.body : null)
+    const request = typeof init?.body === 'string' ? init.body : null
+    const file = cacheFile(dir, url, request)
     const onDisk = existsSync(file) && (!(rule instanceof Date) || statSync(file).mtime >= rule)
     // A fresh request goes upstream even when the disk holds it, and a failure
     // there fails the run: an old list served in place of a failed one would
     // be the stale window again, unsaid.
     if ((!tracked || options.replay) && onDisk) {
       const cached = readFileSync(file)
-      if (pdfIsIntact(cached)) {
+      const kept = !options.never?.(url, request, cached)
+      if (kept && pdfIsIntact(cached)) {
         if (tracked) served.push({ url, fromCache: true, fetchedAt: statSync(file).mtime })
         return new Response(cached, { status: 200 })
       }
       // Damaged on disk from an earlier run: drop it and fetch again rather
       // than measure against an empty document.
-      console.warn(`harness-cache: verworfen, beschädigtes PDF im Cache — ${url}`)
+      if (kept) console.warn(`harness-cache: verworfen, beschädigtes PDF im Cache — ${url}`)
       rmSync(file, { force: true })
     }
     const fetchedAt = new Date()
     const res = await real(input, init)
     if (res.ok) {
       const body = Buffer.from(await res.arrayBuffer())
-      if (pdfIsIntact(body)) writeFileSync(file, body)
+      if (pdfIsIntact(body) && !options.never?.(url, request, body)) writeFileSync(file, body)
       if (tracked) served.push({ url, fromCache: false, fetchedAt })
       return new Response(body, { status: 200, headers: res.headers })
     }

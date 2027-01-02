@@ -168,7 +168,7 @@ const VOLKSRECHTE_WIDTHS: Partial<Record<VolksrechteColumn, string>> = {
               <p class="mt-1 text-ink">{{ RECHTSLAGE_BUND.vorlage.read }}</p>
               <ul class="mt-1 list-none space-y-1 pl-0">
                 <li v-for="text in RECHTSLAGE_VORLAGE_TEXTS" :key="text.href">
-                  <ExternalLink :href="text.href" class="link-inline">{{ text.label }}</ExternalLink>
+                  <ExternalLink :href="text.href" class="link-inline link-line">{{ text.label }}</ExternalLink>
                 </li>
               </ul>
             </section>
@@ -188,7 +188,7 @@ const VOLKSRECHTE_WIDTHS: Partial<Record<VolksrechteColumn, string>> = {
                 <dt class="text-ink-secondary">{{ LAND_ROW_DE.basis }}</dt>
                 <dd class="mt-0.5 sm:mt-0">
                   <span v-for="text in row.data.basis" :key="text.href" class="block">
-                    <ExternalLink :href="text.href" class="link-inline">{{ text.label }}</ExternalLink>
+                    <ExternalLink :href="text.href" class="link-inline link-line">{{ text.label }}</ExternalLink>
                   </span>
                 </dd>
               </div>
@@ -240,7 +240,7 @@ const VOLKSRECHTE_WIDTHS: Partial<Record<VolksrechteColumn, string>> = {
               <dt class="text-ink-secondary">{{ VOLKSRECHTE_DE.basisHeading }}</dt>
               <dd class="mt-0.5 sm:mt-0">
                 <span v-for="text in row.data.basis" :key="text.href" class="block">
-                  <ExternalLink :href="text.href" class="link-inline">{{ text.label }}</ExternalLink>
+                  <ExternalLink :href="text.href" class="link-inline link-line">{{ text.label }}</ExternalLink>
                 </span>
               </dd>
             </div>

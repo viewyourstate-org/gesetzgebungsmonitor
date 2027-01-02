@@ -4,11 +4,12 @@
  *
  * EVERY COLOUR TOKEN STANDS HERE, so a new one turns this test red until
  * someone has said what it is for and its contrast holds. `pnpm ci:a11y` asks
- * the same of every text on every page as it is drawn; this test knows the
- * hovered grounds too, which no page shows by itself, and answers in
- * milliseconds.
+ * the same of the texts on every page as they are drawn. This test alone knows
+ * the hovered grounds, which no page shows by itself, and the marks, and
+ * answers in milliseconds.
  */
 import { describe, expect, it } from 'vitest'
+import { deadlineGroundClass } from '../app/utils/deadlines'
 import { COLOUR_TOKENS, contrast, hovered, over, type Rgb, token } from './helpers/contrast'
 
 const surface = token('surface')
@@ -74,6 +75,10 @@ describe('the contrast of the colour tokens', () => {
 
   it.each(Object.entries(TEXT))('reads %s at 7:1 on every ground it may stand on (WCAG 1.4.6)', (name, grounds) => {
     for (const [ground, rgb] of Object.entries(grounds)) expect(contrast(token(name), rgb), `${name} on ${ground}`).toBeGreaterThanOrEqual(7)
+  })
+
+  it('draws every text in ink on a deadline whose ground is too strong for the greys', () => {
+    for (const tone of ['critical', 'serious', 'inactive'] as const) expect(deadlineGroundClass[tone], tone).toContain('full-ink')
   })
 
   it('reads white at 7:1 on a filled button, at rest and under the pointer', () => {

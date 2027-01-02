@@ -175,7 +175,7 @@ function onRead(event: Event) {
       <span class="contents @[36rem]/unit:col-span-3 @[36rem]/unit:col-start-1 @[36rem]/unit:row-start-1 @[36rem]/unit:block @[36rem]/unit:pl-6">
         <button
           type="button"
-          class="focus-ring-off col-start-1 row-start-1 -my-3 flex min-w-target @[36rem]/unit:-ml-6 @[36rem]/unit:inline-flex @[36rem]/unit:align-top items-start gap-2 py-3 text-left pointer-fine:-my-2 pointer-fine:py-2 after:absolute after:-inset-x-2 after:-inset-y-3 after:rounded hover:after:bg-hover focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-accent pointer-fine:after:-inset-y-2"
+          class="focus-ring-off col-start-1 row-start-1 -my-3 flex min-w-0 @[36rem]/unit:-ml-6 @[36rem]/unit:inline-flex @[36rem]/unit:align-top items-start gap-2 py-3 text-left pointer-fine:-my-2 pointer-fine:py-2 after:absolute after:-inset-x-2 after:-inset-y-3 after:rounded hover:after:bg-hover focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-accent pointer-fine:after:-inset-y-2"
           :aria-expanded="open"
           :aria-controls="bodyId"
           :aria-labelledby="labelledBy()"

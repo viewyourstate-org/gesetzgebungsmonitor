@@ -102,7 +102,7 @@ const inView = (row: NavRow<Chapter>) => row.chapter !== null && row.chapter ===
         <!-- `isolate`: a segment reaches over the next row, and a focused row lies over the segments. -->
         <ol class="isolate [--color-baseline:var(--color-fill-mid)] [--color-hairline:var(--color-fill-mid)]">
           <li v-for="(row, i) in rows" :key="row.key" class="relative" :class="!plain && i > 0 && !row.dot !== !rows[i - 1]!.dot ? 'mt-2' : undefined">
-            <span v-if="plain && inView(row)" class="absolute inset-y-1.5 left-0 w-0.5 bg-ink forced-colors:bg-[CanvasText]" aria-hidden="true" />
+            <span v-if="plain && inView(row)" class="absolute inset-y-1.5 left-0 w-0.5 bg-ink" aria-hidden="true" />
             <!-- From this dot's lower edge to the next one's upper edge; both are constants of the row's top, so a name may wrap. -->
             <span v-if="row.segment" aria-hidden="true" class="pointer-events-none absolute top-5.75 -bottom-3.25 left-2.5 z-10 w-0.5" :class="RAIL_SEGMENT[row.segment]" />
             <component

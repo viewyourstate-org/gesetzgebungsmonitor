@@ -2,7 +2,7 @@
 /**
  * Der SSR-Rauchtest: rendert der **gebaute** Server seine Seiten wirklich?
  *
- * Usage:  pnpm ci:ssr-smoke [--port=3100] [--cache=<Ordner>]
+ * Usage:  pnpm ci:ssr-smoke [--port=<ein freier>] [--cache=<Ordner>]
  *         (mit `-c vitest.config.ts`: die Seitentitel kommen aus `app/` und `shared/`)
  *         (setzt `pnpm build` voraus — die Prüfung gilt `.output/`, nicht dem Dev-Server)
  *
@@ -73,7 +73,7 @@
  *     der Befund ist also die Seite und nicht der Lauf.
  */
 import { argAssigned } from '../lib/args'
-import { startBuiltServer } from '../lib/builtServer'
+import { type BuiltServer, startBuiltServer } from '../lib/builtServer'
 import { renderedTitle } from '../lib/renderedTitle'
 import { DATEN_TITLE_DE } from '../../shared/utils/daten'
 import { HOME_DE } from '../../app/utils/home'
@@ -81,11 +81,6 @@ import { LEVEL_PAGES_DE } from '../../app/utils/levelPages'
 import { PAGE_NAME_DE, PAGE_SEARCH_TITLE_DE } from '../../shared/utils/pageNames'
 import { draftPath, risDraftPath } from '../../shared/utils/procedureRoot'
 import { WEGE_PAGE } from '../../app/utils/wege'
-
-const { base, drive } = await startBuiltServer({
-  port: Number(argAssigned('port') ?? 3100),
-  cache: argAssigned('cache') ?? undefined,
-})
 
 interface Route {
   path: string
@@ -142,14 +137,14 @@ const ROUTES: Route[] = [
  * antwortet 200, auch wenn die Route dahinter im Bündel bricht. Genau dort
  * sitzt aber, was nur das Artefakt zeigt — der PDF-Leser, als externes Modul
  * aufgelöst. Darum werden die Routen selbst geholt: dieselben Upstreams wie
- * die Seite, also keine neue Quelle für eine rote Nacht ohne Befund.
+ * die Seite, also keine neue Quelle für einen roten Lauf ohne Befund.
  *
- * KEINE Länderseite. Sie holte beim ersten Mal die Seite eines Landes von
- * einem CI-Rechner, und ob die antwortet, entscheidet deren Firewall: eine
- * rote Nacht, die nichts über unseren Code sagt. Die Länder hält der
- * Uptime-Lauf an der laufenden Seite (`uptime.yml`, `/api/laender`).
+ * KEINE Länderseite: Kein Land und keine EU-Stelle wird hier gefragt
+ * (`scripts/lib/pageRecordings.ts`), auch nicht für die Startseite oder die
+ * Sitemap, die deren Listen lesen; beide zeigen dann ihre Lücke. Die Länder
+ * hält der Uptime-Lauf an der laufenden Seite (`uptime.yml`, `/api/laender`).
  */
-async function detailRoutes(): Promise<Route[]> {
+async function detailRoutes({ base, drive }: BuiltServer): Promise<Route[]> {
   const out: Route[] = []
   const drafts = (await (await drive(`${base}/api/drafts?status=all`)).json()) as {
     items?: { gp: string; inr: number }[]
@@ -187,35 +182,50 @@ function isJsonObject(body: string): boolean {
   }
 }
 
-const routes = [...ROUTES, ...(await detailRoutes())]
-let failed = 0
-for (const route of routes) {
-  const want = route.status ?? 200
-  const started = Date.now()
-  let line: string
-  try {
-    const res = await drive(`${base}${route.path}`, { signal: AbortSignal.timeout(120_000) })
-    const body = await res.text()
-    const readable = !route.json || isJsonObject(body)
-    const hasMarker = !route.marker || body.includes(route.marker)
-    const title = renderedTitle(body)
-    const hasTitle = route.title === undefined || (title?.includes(route.title) ?? false)
-    const ok = res.status === want && readable && hasMarker && hasTitle
-    line = `${ok ? '✔' : '✘'} ${String(res.status).padStart(3)}  ${route.path}  (${Date.now() - started} ms, ${body.length} B)`
-    if (!ok) {
+/** Der ganze Lauf; wahr, wenn jede Route gerendert hat. */
+async function run(): Promise<boolean> {
+  const server = await startBuiltServer({ port: Number(argAssigned('port') ?? 0), cache: argAssigned('cache') ?? undefined })
+  const { base, drive } = server
+  const routes = [...ROUTES, ...(await detailRoutes(server))]
+  let failed = 0
+  for (const route of routes) {
+    const want = route.status ?? 200
+    const started = Date.now()
+    let line: string
+    try {
+      const res = await drive(`${base}${route.path}`, { signal: AbortSignal.timeout(120_000) })
+      const body = await res.text()
+      const readable = !route.json || isJsonObject(body)
+      const hasMarker = !route.marker || body.includes(route.marker)
+      const title = renderedTitle(body)
+      const hasTitle = route.title === undefined || (title?.includes(route.title) ?? false)
+      const ok = res.status === want && readable && hasMarker && hasTitle
+      line = `${ok ? '✔' : '✘'} ${String(res.status).padStart(3)}  ${route.path}  (${Date.now() - started} ms, ${body.length} B)`
+      if (!ok) {
+        failed++
+        if (res.status !== want) line += `\n     erwartet: HTTP ${want}`
+        else if (!readable) line += '\n     der Körper ist kein JSON-Objekt'
+        else if (!hasMarker) line += `\n     fehlt im Körper: ${route.marker}`
+        else line += `\n     erwartet im <title>: ${route.title}\n     steht dort:        ${title ?? '(kein <title>)'}`
+      }
+    } catch (err) {
       failed++
-      if (res.status !== want) line += `\n     erwartet: HTTP ${want}`
-      else if (!readable) line += '\n     der Körper ist kein JSON-Objekt'
-      else if (!hasMarker) line += `\n     fehlt im Körper: ${route.marker}`
-      else line += `\n     erwartet im <title>: ${route.title}\n     steht dort:        ${title ?? '(kein <title>)'}`
+      line = `✘   –  ${route.path}\n     ${String(err).slice(0, 160)}`
     }
-  } catch (err) {
-    failed++
-    line = `✘   –  ${route.path}\n     ${String(err).slice(0, 160)}`
+    console.log(line)
   }
-  console.log(line)
+
+  console.log(`\n${routes.length - failed} von ${routes.length} Routen gerendert`)
+  return failed === 0
 }
 
-console.log(`\n${routes.length - failed} von ${routes.length} Routen gerendert`)
+// Der geprüfte Server fängt jede Ausnahme dieses Prozesses ab und läuft
+// weiter: Ein eigener Fehler ließe den Lauf sonst hängen statt rot werden.
+let green = false
+try {
+  green = await run()
+} catch (error) {
+  console.error(error)
+}
 // Der Listener hält den Prozess am Leben; hier ist alles gesagt.
-process.exit(failed === 0 ? 0 : 1)
+process.exit(green ? 0 : 1)

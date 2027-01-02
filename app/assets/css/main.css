@@ -91,16 +91,14 @@
  * 46.5rem = 744px of list width. Not the width at which the tracks first fit —
  * that is ~600px — but the width at which the identity column still holds a
  * whole name: 744 - 32 row inset - 96 date - 136 citation - 56 PDF-Tag - 144
- * Zustimmungen - 4x12 gap = 232px, and at three clamped lines of text-sm
- * that is ~90 characters — past the longest name measured in GP XXVIII
+ * Zustimmungen - 4x12 gap = 232px, and in three lines of text-sm that is
+ * ~90 characters — past the longest name measured in GP XXVIII
  * ("Universität Wien / Rechtswissenschaftliche Fakultät; Institut für
- * Strafrecht und …"). The threshold was set for a two-line clamp and a
- * narrower citation track; the clamp went to three lines first, which is
- * what left the room the PDF tag now takes. The Zustimmungen track went from
- * 120 to 144px so a three- or four-digit count stays on one line, and the
- * threshold moved up by the same 24px so the name keeps its 232px.
- * Below it the name clamps mid-name, and what tells these submitters apart
- * sits at the END of it ("… Abteilung 1 – Verfassungsdienst"). The stacked
+ * Strafrecht und …"). The Zustimmungen track went from 120 to 144px so a
+ * three- or four-digit count stays on one line, and the threshold moved up
+ * by the same 24px so the name keeps its 232px. Below it a name runs over
+ * more lines than three, and what tells these submitters apart sits at the
+ * END of it ("… Abteilung 1 – Verfassungsdienst"). The stacked
  * layout gives the name the full width, so under the threshold it is not the
  * compromise, it is the better row.
  */
@@ -245,6 +243,22 @@
 }
 
 /*
+ * A link alone on its line whose words may wrap: 24 px high, the size WCAG
+ * 2.5.8 asks for, where the line of `text-sm` is 20. Not `tap-target`, which
+ * is a flex box and does not break like text.
+ */
+@utility link-line {
+  @apply inline-block py-0.5;
+}
+
+/* Every text in it in ink, the greys and the links (which keep their underline): for a ground the others are too pale on (`deadlineGroundClass`). */
+@utility full-ink {
+  --color-ink-secondary: var(--color-ink);
+  --color-ink-muted: var(--color-ink);
+  --color-link: var(--color-ink);
+}
+
+/*
  * The column header, main and footer share (03.10.2026). The three edges
  * lined up because three copies of the same four classes agreed; now they
  * read it from one place. Vertical padding stays at the call site — the
@@ -279,9 +293,8 @@
  *   - a per-section ground would be the brand's job: `surface` means "a
  *     sheet", `mark-wash` means "look at this", the accent washes "you can
  *     still act", the status washes urgency. It would also need every ink
- *     token re-verified at AAA against each new ground (ink-secondary is
- *     already below 7:1 on accent-wash), and inside a max-w column it
- *     renders as one more card.
+ *     token re-verified at AAA against each new ground, and inside a max-w
+ *     column it renders as one more card.
  * So: 80px of paper above the heading against 16px below it (5:1 — space
  * separates reliably from ~3:1), and a short ink bar that cannot be read as
  * a container edge: short where borders run full width, ink where they are
@@ -670,7 +683,7 @@ html:has(.site-feedback-dock) {
  *   - shown is the base state and only the query hides: a page that does
  *     not scroll (inactive timeline, the flag unset), a browser without
  *     scroll-driven animations or without style queries, and a short
- *     screen, where the button stands below the footer, all show it;
+ *     screen, where the button stands at the footer's end, all show it;
  *   - `visibility` is in the transition: it turns visible at once and
  *     hidden only at the fade's end, so the hidden button can be neither
  *     focused nor clicked and the fade-out is still seen;
@@ -908,6 +921,13 @@ body {
  * and a fill the reader's colour for its role. Said once, for the classes and
  * the tokens everything is drawn with: a chart or an icon built tomorrow
  * shows without a word about it.
+ *
+ * The tokens change and not the ground itself: words on an ink fill are
+ * `surface` and change with it, and a mark that wants another ground there
+ * says so with a `forced-colors:` utility, which an unlayered
+ * `background-color` would beat. A fill with words on it also needs
+ * `forced-color-adjust-none`: the browser lays a ground of its own behind
+ * words, and `surface` cannot be read on that.
  */
 @media (forced-colors: active) {
   .iconify {
@@ -915,13 +935,17 @@ body {
     forced-color-adjust: preserve-parent-color;
   }
 
-  /* A field's or a button's edge is a ring, a shadow. `:where`, so the focus ring wins. */
-  :where([class~='ring-inset']) {
+  /* A field's or a button's edge is a ring, a shadow. `:where`, so the focus
+     ring wins; a dashed outline of its own says „unavailable" and stays. */
+  :where([class~='ring-inset']:not([class~='outline-dashed'])) {
     outline: 1px solid;
     outline-offset: -1px;
   }
 
-  svg {
+  svg,
+  .bg-ink,
+  .bg-ink-secondary,
+  .bg-fill-mid {
     --color-ink: CanvasText;
     --color-ink-secondary: CanvasText;
     --color-fill-mid: GrayText;
@@ -931,15 +955,6 @@ body {
     --color-accent: LinkText;
     --color-surface: Canvas;
     --color-page: Canvas;
-  }
-
-  .bg-ink,
-  .bg-ink-secondary {
-    background-color: CanvasText;
-  }
-
-  .bg-fill-mid {
-    background-color: GrayText;
   }
 }
 

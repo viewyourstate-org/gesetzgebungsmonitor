@@ -101,12 +101,17 @@ export function deadlineTone(
  * that needs twice the wash to read as orange, and critical followed to /30
  * so that it stays the loudest. The numbers stand beside
  * `--color-status-serious` in main.css.
+ *
+ * `full-ink` on all but the blue one: on the page the greys stand at 6.6:1
+ * on orange, 5.5:1 on red and 6.7:1 on grey, and a link at 5.9:1 on red,
+ * below the 7:1 the site holds. So every text on such a card is ink
+ * (02.01.2027; the door card's quote and its source were grey until then).
  */
 export const deadlineGroundClass: Record<DeadlineTone, string> = {
-  critical: 'bg-status-critical/30',
-  serious: 'bg-status-serious/30',
+  critical: 'bg-status-critical/30 full-ink',
+  serious: 'bg-status-serious/30 full-ink',
   neutral: 'bg-accent-50',
-  inactive: 'bg-ink-muted/15',
+  inactive: 'bg-ink-muted/15 full-ink',
 }
 
 /**

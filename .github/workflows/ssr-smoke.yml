@@ -29,6 +29,13 @@
 # geht bei einem Befund absichtlich rot — die Kassette wäre dann genau in den
 # Läufen nicht gewachsen, in denen etwas gefunden wurde.
 #
+# **Was nicht hineinkommt:** Antworten, in denen Privatpersonen stehen
+# (`scripts/lib/namedPersons.ts`): Den Cache eines öffentlichen Repositorys
+# kann jede Person lesen, die einen Pull Request öffnen darf.
+#
+# Kein Land und keine EU-Stelle wird gefragt, in keinem der beiden Schritte:
+# Deren Antworten sind Aufzeichnungen (`scripts/lib/pageRecordings.ts`).
+#
 # Bekannte Falle: GitHub löscht einen Cache, den sieben Tage niemand geladen
 # hat. Nach einer Woche ohne Push beginnt der Lauf also kalt.
 name: SSR-Rauchtest und Barrierefreiheit
@@ -74,8 +81,8 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/ssr-cassette
-          key: ssr-cassette-${{ github.run_id }}
-          restore-keys: ssr-cassette-
+          key: built-pages-${{ github.run_id }}
+          restore-keys: built-pages-
 
       # Das Artefakt, das geprüft wird — nicht der Dev-Server und nicht
       # `@nuxt/test-utils`, sondern was auf den Server kopiert würde.
@@ -89,12 +96,11 @@ jobs:
       # (die Titel-Memos des BGBl-II-Joins), und hier war alles grün.
       - name: Seiten rendern
         run: pnpm ci:ssr-smoke
+        timeout-minutes: 15
         env:
           NODE_OPTIONS: --max-old-space-size=384
 
-      # Chrome bringt der Runner mit. Kein Land und keine EU-Stelle wird
-      # gefragt: Deren Antworten sind Aufzeichnungen
-      # (`scripts/lib/a11yRecordings.ts`). Der Bericht steht in der
+      # Chrome bringt der Runner mit. Der Bericht steht in der
       # Zusammenfassung des Laufs.
       - name: Barrierefreiheit prüfen
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
@@ -105,4 +111,4 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/ssr-cassette
-          key: ssr-cassette-${{ github.run_id }}
+          key: built-pages-${{ github.run_id }}

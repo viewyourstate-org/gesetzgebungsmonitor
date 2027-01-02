@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { installFetchCache, isBegutSearch, isCached, isLiveQuery, isRisSearch, isStandingLawSearch } from '../scripts/lib/harnessCache'
+import { installFetchCache, isBegutSearch, isCached, isFilterList, isLiveQuery, isRisSearch, isStandingLawSearch } from '../scripts/lib/harnessCache'
 import { historyPageUrl, searchContradictedByHistory } from '../scripts/lib/harnessCoherence'
 import { konsQuery } from '../server/utils/ris/konsLaw'
 
@@ -92,6 +92,14 @@ describe('isBegutSearch', () => {
   })
 })
 
+describe('isFilterList', () => {
+  it("is a list of Parliament's filter, not an item or a document", () => {
+    expect(isFilterList('https://www.parlament.gv.at/Filter/api/filter/data/101?js=eval&showAll=true')).toBe(true)
+    expect(isFilterList('https://www.parlament.gv.at/gegenstand/XXVIII/ME/67?json=True')).toBe(false)
+    expect(isFilterList(LIST)).toBe(false)
+  })
+})
+
 describe('isCached', () => {
   it('finds what a GET stored, and asks nothing upstream', async () => {
     answers = ['Dokument']
@@ -110,6 +118,34 @@ describe('isCached', () => {
     installFetchCache(dir)
     await fetch(DOCUMENT, { method: 'POST', body: '{"GP":"XXVIII"}' })
     expect(isCached(dir, DOCUMENT)).toBe(false)
+  })
+})
+
+describe('installFetchCache, with answers that are never written', () => {
+  const never = (url: string, request: string | null, answer: Uint8Array) => url === DOCUMENT && Buffer.from(answer).toString().includes(`Name ${request ?? ''}`)
+
+  it('hands such an answer on and keeps the others', async () => {
+    answers = ['Name ', 'Liste', 'Name ']
+    fakeUpstream()
+    installFetchCache(dir, { never })
+    expect(await (await fetch(DOCUMENT)).text()).toBe('Name ')
+    await fetch(LIST)
+    expect(isCached(dir, DOCUMENT)).toBe(false)
+    expect(isCached(dir, LIST)).toBe(true)
+    await fetch(DOCUMENT)
+    expect(calls).toHaveLength(3)
+  })
+
+  it('deletes one that was written before the rule, and asks again', async () => {
+    answers = ['Name ', 'ohne']
+    fakeUpstream()
+    installFetchCache(dir)
+    await fetch(DOCUMENT)
+    expect(isCached(dir, DOCUMENT)).toBe(true)
+    fakeUpstream()
+    installFetchCache(dir, { never })
+    expect(await (await fetch(DOCUMENT)).text()).toBe('ohne')
+    expect(calls).toHaveLength(1)
   })
 })
 

@@ -21,7 +21,7 @@
  * not blue, since 03.10.2026: blue means „you can do something here", and
  * a selected tab is the one tab you cannot act on. An ink underline is not
  * text — what it owes is 1.4.11's 3:1 for a state, and ink on white is
- * 18.4:1.
+ * 18.7:1.
  *
  * `collapse`: below `sm` the strip becomes one native select. Four tabs
  * with counts need ~465 px, a phone's box ~326; scrolling them sideways was

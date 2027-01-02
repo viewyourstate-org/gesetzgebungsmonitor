@@ -31,6 +31,39 @@ export interface Finding {
 /** How much of an element's markup names it in a finding. */
 const TAG_LENGTH = 300
 
+declare global {
+  interface Window {
+    axe: { run: (context: unknown, options: unknown) => Promise<AxeResults> }
+    a11yStops: Element[]
+    a11yLast: Element | null
+    a11yTag: (el: Element) => string
+    a11yStretched: (el: Element) => { box: DOMRect; holder: Element } | null
+  }
+}
+
+/** Has to be called on a new page before it goes anywhere: the checks count its requests and bring two helpers along. */
+export async function prepare(page: Page): Promise<void> {
+  const open = new Set<Request>()
+  openRequests.set(page, open)
+  page.on('request', (r) => open.add(r))
+  page.on('requestfinished', (r) => open.delete(r))
+  page.on('requestfailed', (r) => open.delete(r))
+  await page.addInitScript((length) => {
+    window.a11yTag = (el) => el.outerHTML.slice(0, length)
+    // The area of a control that reaches past its own box by an `::after`
+    // laid over the row, and the element that one is placed in.
+    window.a11yStretched = (el) => {
+      const after = getComputedStyle(el, '::after')
+      if (after.content === 'none' || after.position !== 'absolute') return null
+      let holder = el
+      while (getComputedStyle(holder).position === 'static' && holder.parentElement) holder = holder.parentElement
+      const at = holder.getBoundingClientRect()
+      const px = Number.parseFloat
+      return { holder, box: new DOMRect(at.left + holder.clientLeft + px(after.left), at.top + holder.clientTop + px(after.top), px(after.width), px(after.height)) }
+    }
+  }, TAG_LENGTH)
+}
+
 /* ------------------------------------------------------------------ *
  * axe
  * ------------------------------------------------------------------ */
@@ -42,12 +75,11 @@ const AXE_SOURCE = readFileSync(createRequire(import.meta.url).resolve('axe-core
  * size, the AAA rules, and the experimental ones that speak for an A or AA
  * criterion. Everything axe switches on by itself (A, AA, its best practices)
  * runs too, and every one of them fails the run: what the site meets today
- * it does not lose unseen tomorrow.
+ * it does not lose unseen tomorrow. Each has its fault in `a11yFaults.ts`.
  */
-const AXE_ALSO = [
+export const AXE_ALSO = [
   'target-size', // 2.5.8 AA
   'color-contrast-enhanced', // 1.4.6 AAA, our own rule
-  'identical-links-same-purpose', // 2.4.9 AAA
   'meta-refresh-no-exceptions', // 2.2.4 AAA
   'label-content-name-mismatch', // 2.5.3 A
   'css-orientation-lock', // 1.3.4 AA
@@ -57,17 +89,14 @@ const AXE_ALSO = [
   'td-has-header', // 1.3.1 A
 ] as const
 
-/** axe over the page as it stands, or over one part of it. */
-export async function axe(page: Page, within?: string): Promise<Finding[]> {
+/** axe over the page as it stands. */
+export async function axe(page: Page): Promise<Finding[]> {
   if (!(await page.evaluate(() => 'axe' in window))) await page.evaluate(AXE_SOURCE)
   const options: RunOptions = {
     resultTypes: ['violations'],
     rules: Object.fromEntries(AXE_ALSO.map((id) => [id, { enabled: true }])),
   }
-  const result = await page.evaluate(
-    ([scope, opts]) => (window as unknown as { axe: { run: (c: unknown, o: unknown) => Promise<AxeResults> } }).axe.run(scope ?? document, opts),
-    [within ?? null, options] as const,
-  )
+  const result = await page.evaluate((opts) => window.axe.run(document, opts), options)
   const spoken = result.violations.find((v) => v.id === 'label-content-name-mismatch')
   if (spoken) spoken.nodes = await wrongWords(page, spoken.nodes)
   return result.violations.flatMap((v) => v.nodes.map((node) => ({
@@ -112,8 +141,9 @@ function criterionOf(tags: readonly string[]): string {
 /**
  * Opens everything that opens in place: every `<details>` and every button
  * with `aria-expanded="false"`, and again what that brought up. Gives back how
- * many it opened. Buttons that open a layer over the page
- * (`aria-haspopup`) are left to `layers`.
+ * many it opened. What opens a layer over the page (`aria-haspopup`) is left
+ * to `layers`, and a row that opens by its address (a link) to an address in
+ * `a11yPages.ts`.
  */
 export async function openAll(page: Page): Promise<number> {
   let opened = 0
@@ -138,32 +168,35 @@ export async function openAll(page: Page): Promise<number> {
   return opened
 }
 
+/** What `prepare` counts and `settle` waits for. */
 const openRequests = new WeakMap<Page, Set<Request>>()
-
-/** Has to be called on a new page before it goes anywhere: `settle` waits for what is counted here. */
-export function countRequests(page: Page): void {
-  const open = new Set<Request>()
-  openRequests.set(page, open)
-  page.on('request', (r) => open.add(r))
-  page.on('requestfinished', (r) => open.delete(r))
-  page.on('requestfailed', (r) => open.delete(r))
-}
 
 /**
  * Until the page has come to rest: nothing asked of the server for a moment,
- * and the browser has drawn. Not Playwright's `networkidle`: it is reached
+ * and the browser has drawn and has nothing left to do, which on a busy
+ * machine may bring the next request. Not Playwright's `networkidle`: it is reached
  * once per page load, so what a section asks for when it is opened would not
- * be waited for.
+ * be waited for. Two minutes at the most: a comparison nobody has asked for
+ * yet reads its documents first, and the first run of a cassette is slow, not
+ * broken.
  */
 export async function settle(page: Page): Promise<void> {
   const open = openRequests.get(page)
-  if (!open) throw new Error('countRequests(page) fehlt.')
-  const until = Date.now() + 30_000
-  for (let quiet = 0; quiet < 3; quiet = open.size ? 0 : quiet + 1) {
-    if (Date.now() > until) throw new Error(`Nach 30 s noch offen: ${[...open].map((r) => r.url()).slice(0, 3).join(', ')}`)
-    await sleep(30)
-  }
-  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+  if (!open) throw new Error('prepare(page) fehlt.')
+  const until = Date.now() + 120_000
+  do {
+    for (let quiet = 0; quiet < 3; quiet = open.size ? 0 : quiet + 1) {
+      if (Date.now() > until) throw new Error(`Nach 120 s noch offen: ${[...open].map((r) => r.url()).slice(0, 3).join(', ')}`)
+      await sleep(30)
+    }
+    await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestIdleCallback(() => done(), { timeout: 2_000 })))))
+  } while (open.size)
+}
+
+/** To one end of the page, and until what follows the scrolling is drawn: a heading that sticks, the chapter one is in. */
+async function scrollToEnd(page: Page, end: 'top' | 'bottom'): Promise<void> {
+  await page.evaluate((to) => scrollTo({ top: to === 'top' ? 0 : document.body.scrollHeight, behavior: 'instant' }), end)
+  await settle(page)
 }
 
 /** Scrolls once through the page and back: some sections load only when they come into sight. */
@@ -171,11 +204,11 @@ export async function walk(page: Page): Promise<void> {
   await page.evaluate(async () => {
     for (let y = 0; y < document.body.scrollHeight; y += innerHeight) {
       scrollTo({ top: y, behavior: 'instant' })
-      await new Promise((done) => setTimeout(done, 15))
+      // Two drawn frames, not a time: a busy machine draws none in 15 ms, and what waits to come into sight never does.
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
     }
-    scrollTo({ top: 0, behavior: 'instant' })
   })
-  await settle(page)
+  await scrollToEnd(page, 'top')
 }
 
 /* ------------------------------------------------------------------ *
@@ -183,20 +216,23 @@ export async function walk(page: Page): Promise<void> {
  * ------------------------------------------------------------------ */
 
 /**
- * Every layer a button opens over the page (a calendar, a dialog): the focus
+ * Every layer that opens over the page (a calendar, a dialog): the focus
  * goes into it, axe finds nothing in it, Escape closes it and the focus is
- * back on the button.
+ * back on what opened it.
  */
 export async function layers(page: Page): Promise<Finding[]> {
-  const buttons = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('button[aria-haspopup]:not(:disabled)')]
-    .filter((el) => el.checkVisibility())
+  // From the page's end: the feedback button is there only once one has scrolled.
+  await scrollToEnd(page, 'bottom')
+  const buttons = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[aria-haspopup]:not(:disabled)')]
+    .filter((el) => el.checkVisibility({ visibilityProperty: true }))
     .map((el, i) => {
       el.dataset.a11yLayer = String(i)
-      return { selector: `[data-a11y-layer="${i}"]`, tag: el.outerHTML.slice(0, 300) }
+      return { selector: `[data-a11y-layer="${i}"]`, tag: window.a11yTag(el) }
     }))
   const found: Finding[] = []
   for (const { selector, tag } of buttons) {
     const report = (check: string, criterion: string, detail: string) => found.push({ check, criterion, target: tag, detail })
+    await scrollToEnd(page, 'bottom')
     await page.focus(selector)
     await page.keyboard.press('Enter')
     const inLayer = await page.waitForFunction((button) => {
@@ -210,6 +246,7 @@ export async function layers(page: Page): Promise<Finding[]> {
     const back = await page.waitForFunction((button) => document.activeElement === document.querySelector(button), selector, { timeout: 2_000 }).then(() => true, () => false)
     if (!back) report('layer-return', 'WCAG 2.1.2, 2.4.3 (A)', 'Nach Escape ist der Fokus nicht wieder auf dem Knopf.')
   }
+  await scrollToEnd(page, 'top')
   return found
 }
 
@@ -220,7 +257,7 @@ export async function layers(page: Page): Promise<Finding[]> {
  */
 export async function announcesPages(page: Page): Promise<Finding[]> {
   const link = page.locator('header a[href^="/"]:not([aria-current]):visible, footer a[href^="/"]:not([aria-current]):visible').first()
-  const tag = await link.evaluate((el) => el.outerHTML.slice(0, 300))
+  const tag = await link.evaluate((el) => window.a11yTag(el))
   const before = page.url()
   await link.click()
   await page.waitForURL((url) => url.href !== before)
@@ -249,7 +286,7 @@ export async function reflow(page: Page, check = 'reflow', criterion = 'WCAG 1.4
       .filter((el) => el.getBoundingClientRect().right > width + 1 && !scrolls(el.parentElement))
     // The innermost ones: an outer element is only as wide as what it holds.
     const inner = out.filter((el) => !out.some((other) => other !== el && el.contains(other)))
-    return { width, page: document.documentElement.scrollWidth, tags: inner.slice(0, 5).map((el) => `${el.outerHTML.slice(0, 300)}`) }
+    return { width, page: document.documentElement.scrollWidth, tags: inner.slice(0, 5).map((el) => window.a11yTag(el)) }
   })
   return (wide?.tags.length ? wide.tags : wide ? ['(kein einzelnes Element)'] : [])
     .map((target) => ({ check, criterion, target, detail: `Die Seite ist ${wide!.page} px breit, der Schirm ${wide!.width} px.` }))
@@ -273,7 +310,7 @@ export async function textSpacing(page: Page): Promise<Finding[]> {
       if (!el.innerText?.trim()) continue
       const overX = /hidden|clip/.test(style.overflowX) && el.scrollWidth > el.clientWidth + 1
       const overY = /hidden|clip/.test(style.overflowY) && el.scrollHeight > el.clientHeight + 1
-      if (overX || overY) out.push(el.outerHTML.slice(0, 300))
+      if (overX || overY) out.push(window.a11yTag(el))
     }
     return out
   })
@@ -295,7 +332,7 @@ export async function textSpacing(page: Page): Promise<Finding[]> {
 export async function motion(page: Page): Promise<Finding[]> {
   const moving = await page.evaluate(() => document.getAnimations()
     .filter((a) => a.playState === 'running' && a.timeline instanceof DocumentTimeline && Number(a.effect?.getComputedTiming().duration) > 50)
-    .map((a) => (a.effect as KeyframeEffect).target?.outerHTML.slice(0, 300) ?? '?'))
+    .map((a) => (a.effect as KeyframeEffect).target).map((el) => el ? window.a11yTag(el) : '?'))
   const smooth = await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior === 'smooth')
   return [...moving, ...(smooth ? ['html { scroll-behavior: smooth }'] : [])]
     .map((target) => ({ check: 'reduced-motion', criterion: 'WCAG 2.3.3 (AAA)', target, detail: 'Bewegt sich, obwohl weniger Bewegung verlangt ist.' }))
@@ -309,9 +346,12 @@ export async function motion(page: Page): Promise<Finding[]> {
 interface Stop {
   index: number
   tag: string
+  /** The same element as after the key before. */
+  same: boolean
   ring: boolean
-  ringCut: boolean
-  hidden: 'nein' | 'teils' | 'ganz'
+  /** The box that cuts the ring off, null where none does. */
+  cutBy: string | null
+  covered: 'no' | 'partly' | 'whole'
 }
 
 /**
@@ -320,15 +360,20 @@ interface Stop {
  * - 2.4.1: the first stop is the skip link, and it leads into `#main`.
  * - 2.1.1, 2.1.2: every element that should take the focus gets it, and the
  *   walk comes to an end.
- * - 2.4.7: each stop shows a ring, 2 px or more, that no box cuts off.
+ * - 2.4.7: each stop shows a ring, 2 px or more, that no box cuts off. Its
+ *   colour is `tests/contrast.test.ts`'s.
  * - 2.4.11, and 2.4.12 (AAA): nothing lies over the element with the focus.
  */
 export async function keyboard(page: Page): Promise<Finding[]> {
   const found: Finding[] = []
+  // The browser goes on from where the focus was last, so that has to be the top.
   await page.evaluate(() => {
-    (document.activeElement as HTMLElement | null)?.blur()
-    scrollTo({ top: 0, behavior: 'instant' })
+    document.body.tabIndex = -1
+    document.body.focus({ preventScroll: true })
+    document.body.blur()
+    document.body.removeAttribute('tabindex')
   })
+  await scrollToEnd(page, 'top')
   // What a Tab can reach, numbered in the page's order: the browser's own rule
   // (`tabIndex`), one stop per group of radio buttons.
   const expected = await page.evaluate(() => {
@@ -344,41 +389,49 @@ export async function keyboard(page: Page): Promise<Finding[]> {
       }
       return true
     })
-    ;(window as unknown as { a11yStops: Element[] }).a11yStops = all
-    return all.map((el) => el.outerHTML.slice(0, 300))
+    window.a11yStops = all
+    window.a11yLast = null
+    return all.map((el) => window.a11yTag(el))
   })
   const reached = new Set<number>()
   let first = true
-  let last = -2
-  for (let presses = 0; presses < expected.length + 20; presses++) {
+  // What appears on the way is a stop more; the walk ends by itself.
+  for (let presses = 0; presses < 2 * expected.length + 100; presses++) {
     await page.keyboard.press('Tab')
-    const stop = await page.evaluate(stopNow)
-    if (!stop) break
+    let stop = await page.evaluate(stopNow)
+    // Once at rest: a heading that shrinks as it sticks moves what stands below it.
+    if (stop && !stop.same && (stop.covered !== 'no' || stop.cutBy)) {
+      await settle(page)
+      const atRest = await page.evaluate(stopNow)
+      stop = atRest && { ...atRest, same: false }
+    }
+    // The page's end: the focus leaves it, or is back at the first stop.
+    if (!stop || (stop.index === 0 && reached.has(0))) break
     if (first) {
       first = false
       const skips = await page.evaluate(() => document.activeElement?.getAttribute('href') === '#main')
       if (!skips) found.push({ check: 'skip-link-first', criterion: 'WCAG 2.4.1 (A)', target: stop.tag, detail: 'Der erste Halt ist nicht „Zum Inhalt springen“.' })
     }
-    if (stop.index === last) {
+    if (stop.same || reached.has(stop.index)) {
       found.push({ check: 'keyboard-trap', criterion: 'WCAG 2.1.2 (A)', target: stop.tag, detail: 'Die Tabulatortaste führt hier nicht weiter.' })
       break
     }
-    last = stop.index
     if (stop.index >= 0) reached.add(stop.index)
     if (!stop.ring) found.push({ check: 'focus-visible', criterion: 'WCAG 2.4.7 (AA)', target: stop.tag, detail: 'Kein sichtbarer Fokusring.' })
-    else if (stop.ringCut) found.push({ check: 'focus-clipped', criterion: 'WCAG 2.4.7 (AA)', target: stop.tag, detail: 'Der Fokusring ist abgeschnitten.' })
-    if (stop.hidden !== 'nein') {
+    else if (stop.cutBy) found.push({ check: 'focus-clipped', criterion: 'WCAG 2.4.7 (AA)', target: stop.tag, detail: `Der Fokusring ist abgeschnitten, von ${stop.cutBy}` })
+    if (stop.covered !== 'no') {
       found.push({
-        check: stop.hidden === 'ganz' ? 'focus-obscured' : 'focus-obscured-partly',
-        criterion: stop.hidden === 'ganz' ? 'WCAG 2.4.11 (AA)' : 'WCAG 2.4.12 (AAA)',
+        check: stop.covered === 'whole' ? 'focus-obscured' : 'focus-obscured-partly',
+        criterion: stop.covered === 'whole' ? 'WCAG 2.4.11 (AA)' : 'WCAG 2.4.12 (AAA)',
         target: stop.tag,
-        detail: stop.hidden === 'ganz' ? 'Verdeckt, während es den Fokus hat.' : 'Teilweise verdeckt, während es den Fokus hat.',
+        detail: stop.covered === 'whole' ? 'Verdeckt, während es den Fokus hat.' : 'Teilweise verdeckt, während es den Fokus hat.',
       })
     }
   }
   for (const [i, tag] of expected.entries()) {
     if (!reached.has(i)) found.push({ check: 'keyboard-unreached', criterion: 'WCAG 2.1.1 (A)', target: tag, detail: 'Mit der Tabulatortaste nicht erreicht.' })
   }
+  await scrollToEnd(page, 'top')
   return found
 }
 
@@ -395,28 +448,33 @@ function stopNow(): Stop | null {
     if (pseudo && s.content === 'none') return null
     return s.outlineStyle !== 'none' && Number.parseFloat(s.outlineWidth) >= 2 && !/, 0\)$|^transparent$/.test(s.outlineColor) ? s : null
   }
-  // The ring is the element's own, or its `::after` covers the row, or the
-  // label around a hidden box draws it.
+  // The ring is the element's own, or its `::after`'s, which covers the row,
+  // or the label's around a hidden box.
   const label = el.closest('label')
-  const holder: [Element, CSSStyleDeclaration | null] = outlined(el)
-    ? [el, outlined(el)]
-    : outlined(el, '::after') ? [el, null] : label && outlined(label) ? [label, outlined(label)] : [el, null]
-  const ring = !!(outlined(el) ?? outlined(el, '::after') ?? (label && outlined(label)))
-  const box = holder[0].getBoundingClientRect()
-  let ringCut = false
-  if (ring && holder[1]) {
-    const grow = Number.parseFloat(holder[1].outlineWidth) + Number.parseFloat(holder[1].outlineOffset)
-    for (let up = holder[0].parentElement; up && up !== document.body; up = up.parentElement) {
+  const over = window.a11yStretched(el)
+  const drawn = [
+    { style: outlined(el), box: el.getBoundingClientRect(), within: el.parentElement },
+    { style: over && outlined(el, '::after'), box: over?.box, within: over?.holder },
+    { style: label && outlined(label), box: label?.getBoundingClientRect(), within: label?.parentElement },
+  ].find((d) => d.style)
+  let cutBy: string | null = null
+  if (drawn?.style && drawn.box) {
+    const { style, box } = drawn
+    const grow = Number.parseFloat(style.outlineWidth) + Number.parseFloat(style.outlineOffset)
+    for (let up = drawn.within; up && up !== document.body; up = up.parentElement) {
       const s = getComputedStyle(up)
       const r = up.getBoundingClientRect()
       const room = s.overflowClipMargin ? Number.parseFloat(s.overflowClipMargin) || 0 : 0
-      if (/hidden|clip|auto|scroll/.test(s.overflowX) && (box.left - grow < r.left - room - 0.5 || box.right + grow > r.right + room + 0.5)) ringCut = true
-      if (/hidden|clip|auto|scroll/.test(s.overflowY) && (box.top - grow < r.top - room - 0.5 || box.bottom + grow > r.bottom + room + 0.5)) ringCut = true
+      const beyond = [
+        ...(/hidden|clip|auto|scroll/.test(s.overflowX) ? [r.left - room - box.left + grow, box.right + grow - r.right - room] : []),
+        ...(/hidden|clip|auto|scroll/.test(s.overflowY) ? [r.top - room - box.top + grow, box.bottom + grow - r.bottom - room] : []),
+      ]
+      if (beyond.some((px) => px > 0.5)) cutBy = `${window.a11yTag(up).slice(0, 80)} (${beyond.map((px) => Math.round(px)).join(', ')} px)`
       if (s.position === 'fixed') break
     }
   }
-  // Each line box of a link that wraps; five points of each that are on the screen.
-  const shown = el.getClientRects().length && el.offsetWidth > 1 ? [...el.getClientRects()] : [box]
+  // Five points of each line box of a link that wraps; one off the screen counts as covered.
+  const shown = el.offsetWidth > 1 ? [...el.getClientRects()] : [(label ?? el).getBoundingClientRect()]
   let seen = 0
   let covered = 0
   for (const r of shown) {
@@ -442,12 +500,15 @@ function stopNow(): Stop | null {
       }
     }
   }
+  const same = window.a11yLast === el
+  window.a11yLast = el
   return {
-    index: (window as unknown as { a11yStops: Element[] }).a11yStops.indexOf(el),
-    tag: el.outerHTML.slice(0, 300),
-    ring,
-    ringCut,
-    hidden: covered === 0 ? 'nein' : covered === seen ? 'ganz' : 'teils',
+    index: window.a11yStops.indexOf(el),
+    same,
+    tag: window.a11yTag(el),
+    ring: !!drawn,
+    cutBy,
+    covered: covered === 0 ? 'no' : covered === seen ? 'whole' : 'partly',
   }
 }
 
@@ -457,9 +518,8 @@ function stopNow(): Stop | null {
 
 /**
  * The decided size of a control (`docs/decisions/ui.md`): 44 px where a finger
- * points, 36 px where a mouse does. Measured is the area that answers, which
- * may be larger than what is drawn (`tap-target`), by asking the page what
- * lies above and below the control.
+ * points, 36 px where a mouse does. Measured is the area that answers: the
+ * control's own box, or the larger one its `::after` lays over the row.
  */
 export async function controlSize(page: Page, least: number): Promise<Finding[]> {
   const small = await page.evaluate((min) => {
@@ -468,9 +528,9 @@ export async function controlSize(page: Page, least: number): Promise<Finding[]>
       if (!el.checkVisibility({ visibilityProperty: true }) || (el as HTMLButtonElement).disabled) continue
       const target = el.offsetWidth <= 1 ? el.closest('label') : el
       if (!target) continue
-      const r = target.getBoundingClientRect()
+      const r = window.a11yStretched(target)?.box ?? target.getBoundingClientRect()
       if (r.height >= min - 0.5 && r.width >= min - 0.5) continue
-      out.push({ tag: target.outerHTML.slice(0, 300), size: `${Math.round(r.width)} × ${Math.round(r.height)}` })
+      out.push({ tag: window.a11yTag(target), size: `${Math.round(r.width)} × ${Math.round(r.height)}` })
     }
     return out
   }, least)

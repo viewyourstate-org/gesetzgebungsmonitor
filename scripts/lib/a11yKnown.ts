@@ -5,7 +5,7 @@
  * whole run turns red until it is taken out.
  *
  * `/ueber#a11y` promises AA. An AA gap that stays open for longer than a few
- * days has to be named there.
+ * days goes to the maintainer: it is mended, or the sentence there changes.
  */
 export interface KnownGap {
   check: string
@@ -17,4 +17,11 @@ export interface KnownGap {
   reason: string
 }
 
-export const A11Y_KNOWN: readonly KnownGap[] = []
+export const A11Y_KNOWN: readonly KnownGap[] = [
+  {
+    check: 'focus-order-semantics',
+    target: /^<span data-reka-focus-guard=""/,
+    since: '2027-01-02',
+    reason: 'No gap for a reader: reka-ui, which draws the calendar, puts two unseen elements around it that hand the focus on at once. They are the library\'s, and nobody stops at them.',
+  },
+]

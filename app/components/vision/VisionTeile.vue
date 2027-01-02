@@ -22,7 +22,7 @@ defineProps<{ teil: VisionTeil }>()
   <nav :aria-label="DE.nav">
     <ol role="list" class="grid divide-y divide-hairline overflow-hidden rounded-xl border border-hairline bg-surface sm:grid-cols-3 sm:divide-x sm:divide-y-0">
       <li v-for="(t, i) in VISION_TEILE" :key="t.key" class="group relative px-5 py-3 sm:py-4" :class="t.key !== teil && 'hover:bg-hover has-[a:focus-visible]:bg-hover'">
-        <span v-if="t.key === teil" class="absolute inset-y-3 left-0 w-[3px] bg-ink sm:top-0 sm:bottom-auto sm:left-5 sm:h-[3px] sm:w-12 forced-colors:bg-[CanvasText]" aria-hidden="true" />
+        <span v-if="t.key === teil" class="absolute inset-y-3 left-0 w-[3px] bg-ink sm:top-0 sm:bottom-auto sm:left-5 sm:h-[3px] sm:w-12" aria-hidden="true" />
         <p class="font-semibold">
           <span v-if="t.key === teil" aria-current="page" class="text-ink">{{ i + 1 }}. {{ t.name }}</span>
           <NuxtLink v-else :to="t.path" class="link-quiet focus-ring-off after:absolute after:inset-0 group-hover:underline group-hover:decoration-2 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent">{{ i + 1 }}. {{ t.name }}</NuxtLink>

@@ -113,7 +113,7 @@ function docHint(doc: DraftDocument): string | null {
              on a phone the icon alone, or the titles broke mid-word. -->
         <span
           class="grid shrink-0 gap-x-3"
-          :class="citeAs ? 'grid-cols-[3rem_3.75rem_2rem] sm:grid-cols-[3rem_3.75rem_5.75rem]' : 'grid-cols-[3rem_3.75rem]'"
+          :class="citeAs ? 'grid-cols-[3rem_3.75rem_2.75rem] sm:grid-cols-[3rem_3.75rem_5.75rem]' : 'grid-cols-[3rem_3.75rem]'"
         >
           <template v-for="type in FORMAT_ORDER" :key="type">
             <a

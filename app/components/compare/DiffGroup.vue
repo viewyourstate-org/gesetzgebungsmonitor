@@ -105,7 +105,10 @@ function observe() {
         if (header.value) stuckHeight.value = header.value.getBoundingClientRect().height
       })
     }
-  })
+    // All that lies below counts as in view. Otherwise a jump across the
+    // screen, by Home or an anchor, goes from „above" to „below" unseen, and
+    // the title stays cut and without its pills.
+  }, { rootMargin: '0px 0px 10000000px 0px' })
   intersection.observe(sentinel.value)
 }
 

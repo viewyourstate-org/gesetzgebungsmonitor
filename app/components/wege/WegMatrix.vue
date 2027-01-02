@@ -208,7 +208,7 @@ const headHeight = useElementHeight(thead)
               <WegRowName :row="row" />
             </span>
             <span v-if="row.note || row.source" class="mt-1 block text-ink-secondary">
-              <NuxtLink v-if="row.noteHref" :to="row.noteHref" class="link-inline">{{ row.note }}</NuxtLink><template v-else>{{ row.note }}</template><template v-if="row.noteLink"><span class="mt-1 block"><NuxtLink :to="row.noteLink.href" class="link-inline inline-block py-0.5">{{ row.noteLink.label }}</NuxtLink></span>
+              <NuxtLink v-if="row.noteHref" :to="row.noteHref" class="link-inline">{{ row.note }}</NuxtLink><template v-else>{{ row.note }}</template><template v-if="row.noteLink"><span class="mt-1 block"><NuxtLink :to="row.noteLink.href" class="link-inline link-line">{{ row.noteLink.label }}</NuxtLink></span>
               </template><template v-if="row.source">
                 <template v-if="row.note">, </template><ExternalLink :href="row.source.href" class="link-inline">{{ row.source.label }}</ExternalLink>
               </template>
@@ -273,7 +273,7 @@ const headHeight = useElementHeight(thead)
                 <WegRowName :row="row" />
               </span>
               <span v-if="row.note || row.source" class="mt-1 block text-ink-secondary">
-                <NuxtLink v-if="row.noteHref" :to="row.noteHref" class="link-inline">{{ row.note }}</NuxtLink><template v-else>{{ row.note }}</template><template v-if="row.noteLink"><span class="mt-1 block"><NuxtLink :to="row.noteLink.href" class="link-inline inline-block py-0.5">{{ row.noteLink.label }}</NuxtLink></span>
+                <NuxtLink v-if="row.noteHref" :to="row.noteHref" class="link-inline">{{ row.note }}</NuxtLink><template v-else>{{ row.note }}</template><template v-if="row.noteLink"><span class="mt-1 block"><NuxtLink :to="row.noteLink.href" class="link-inline link-line">{{ row.noteLink.label }}</NuxtLink></span>
                 </template><template v-if="row.source">
                   <template v-if="row.note">, </template><ExternalLink :href="row.source.href" class="link-inline">{{ row.source.label }}</ExternalLink>
                 </template>

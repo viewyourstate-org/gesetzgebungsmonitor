@@ -37,17 +37,18 @@ export interface RailMark {
  *
  * FORCED COLOURS replace every ground with the window's own, so a filled dot
  * would read as a hollow one and a segment would vanish. The system's colours
- * are kept, and each mark that is a ground names one (27.12.2026).
+ * are kept: `main.css` gives one to every ink and grey fill, and a mark in
+ * another colour names its own here.
  */
 export const RAIL_DOT: Record<RailDot, string> = {
   marked: 'border-ink bg-mark forced-colors:bg-[Highlight]',
-  reached: 'border-ink bg-ink forced-colors:bg-[CanvasText]',
+  reached: 'border-ink bg-ink',
   hollow: 'border-baseline bg-surface',
 }
 
 /** The unknown one is a 2 px left border on the same 2 px wide box, so every segment keeps one geometry. */
 export const RAIL_SEGMENT: Record<RailSegment, string> = {
-  walked: 'bg-ink forced-colors:bg-[CanvasText]',
+  walked: 'bg-ink',
   pale: 'bg-hairline forced-colors:bg-[GrayText]',
   unknown: 'border-l-2 border-dashed border-hairline',
 }
@@ -65,7 +66,7 @@ export const RAIL_SEGMENT: Record<RailSegment, string> = {
  */
 export const RAIL_DOT_SMALL: Record<RailDot, string> = {
   marked: 'border-2 border-ink bg-mark forced-colors:bg-[Highlight]',
-  reached: 'bg-ink forced-colors:bg-[CanvasText]',
+  reached: 'bg-ink',
   hollow: 'border border-ink bg-surface',
 }
 
@@ -76,8 +77,8 @@ export const RAIL_DOT_SMALL: Record<RailDot, string> = {
  * 2 px high box as the other two.
  */
 export const RAIL_SEGMENT_SMALL: Record<RailSegment, string> = {
-  walked: 'bg-ink forced-colors:bg-[CanvasText]',
-  pale: 'bg-fill-mid forced-colors:bg-[GrayText]',
+  walked: 'bg-ink',
+  pale: 'bg-fill-mid',
   unknown: 'border-t-2 border-dotted border-ink-muted',
 }
 
