@@ -72,7 +72,7 @@ const METHOD: Record<Exclude<EntwurfFrameMethod, 'antrag-zuordnung'>, Component>
            Antrag publishes only itself) the row keeps its sentence. -->
       <template v-if="view.newLaw" #value-neu>
         <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink">
-          <ExternalLink :href="view.newLaw.url" class="link-inline">{{ view.newLaw.title }} ({{ view.newLaw.format }})</ExternalLink>
+          <ExternalLink :href="view.newLaw.url" class="link-inline min-w-0">{{ view.newLaw.title }} ({{ view.newLaw.format }})</ExternalLink>
           <CiteButton v-if="view.newLaw.cite" :text="view.newLaw.cite" :subject="view.newLaw.title" />
         </p>
         <p class="mt-0.5 text-xs text-ink-muted">{{ NEW_LAW_DE }}</p>

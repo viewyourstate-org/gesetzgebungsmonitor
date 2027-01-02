@@ -40,8 +40,9 @@ const cite = computed(() => {
 
 <template>
   <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink">
-    <ExternalLink v-if="law.risUrl" :href="law.risUrl" class="link-inline link-line">{{ law.title }}</ExternalLink>
-    <template v-else>{{ law.title }}</template>
+    <!-- `min-w-0`: a law's name can be one word longer than a narrow screen, and breaks there. -->
+    <ExternalLink v-if="law.risUrl" :href="law.risUrl" class="link-inline link-line min-w-0">{{ law.title }}</ExternalLink>
+    <span v-else class="min-w-0">{{ law.title }}</span>
     <CiteButton v-if="cite" :text="cite" :subject="law.title" />
   </p>
   <p class="mt-0.5 text-xs text-ink-muted">

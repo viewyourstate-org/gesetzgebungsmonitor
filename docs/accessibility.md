@@ -30,7 +30,8 @@ While building: `pnpm ci:a11y --base=http://localhost:3000 --page=/bund`.
   shows a ring nothing cuts off or covers, at 1280 px with everything opened
   too (2.1.1, 2.1.2, 2.4.7, 2.4.11); the skip link comes first
   (2.4.1); a dialog or menu takes the focus and gives it back (2.4.3); no
-  sideways scrolling at 320 px, which is a zoom of 400 % (1.4.10); nothing is
+  sideways scrolling at 320 px, which is a zoom of 400 % (1.4.10), there with
+  a wide font, since a reader's system font can be wider than ours; nothing is
   cut off with wider text spacing (1.4.12); targets of 24 px (2.5.8); a change
   of page is announced (4.1.3).
 - **AAA, because the site meets it:** contrast of 7:1 (1.4.6), the control

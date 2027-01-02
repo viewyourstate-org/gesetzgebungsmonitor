@@ -60,6 +60,15 @@ const VIEWS: Record<View, BrowserContextOptions> = {
   schmal: { viewport: { width: 320, height: 640 } },
 }
 
+/**
+ * The site takes the reader's own system font (`--font-sans`), and they differ
+ * in width: what fits with a Mac's runs off a 320 px screen with the one of a
+ * Linux machine (four places on 02.01.2027, all green here). So the narrow
+ * screen is checked with a wide one on every machine: Verdana on a Mac and on
+ * Windows, and on Linux DejaVu Sans, which is drawn to the same widths.
+ */
+const WIDE_FONT = ':root { --font-sans: Verdana, "DejaVu Sans", sans-serif !important; }'
+
 interface Site {
   base: string
   /** For our own pages: the cassette is not under it. */
@@ -184,6 +193,7 @@ async function withPage<T>({ base, browser }: Site, path: string, view: View, us
   await prepare(page)
   try {
     const answer = await page.goto(`${base}${path}`)
+    if (view === 'schmal') await page.addStyleTag({ content: WIDE_FONT })
     await walk(page)
     // A dev server puts its own tools on the page.
     await page.evaluate(() => document.querySelectorAll('nuxt-devtools-frame, #nuxt-devtools-container').forEach((el) => el.remove()))

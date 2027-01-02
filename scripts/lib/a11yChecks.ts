@@ -473,17 +473,20 @@ function stopNow(): Stop | null {
       if (s.position === 'fixed') break
     }
   }
-  // Five points of each line box of a link that wraps; one off the screen counts as covered.
+  // Five points of each line box of a link that wraps. One off the screen hides
+  // the element only together with the rest: the criteria are about what lies
+  // over it, and Chrome scrolls to a text field no further than its caret.
   const shown = el.offsetWidth > 1 ? [...el.getClientRects()] : [(label ?? el).getBoundingClientRect()]
   let seen = 0
   let covered = 0
+  let outside = 0
   for (const r of shown) {
     for (const [px, py] of [[0.5, 0.5], [0.05, 0.2], [0.95, 0.2], [0.05, 0.8], [0.95, 0.8]] as const) {
       const x = r.left + r.width * px
       const y = r.top + r.height * py
       seen++
       if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) {
-        covered++
+        outside++
         continue
       }
       // What lies over it and is painted there. A neighbour's transparent
@@ -508,7 +511,7 @@ function stopNow(): Stop | null {
     tag: window.a11yTag(el),
     ring: !!drawn,
     cutBy,
-    covered: covered === 0 ? 'no' : covered === seen ? 'whole' : 'partly',
+    covered: covered + outside === seen ? 'whole' : covered ? 'partly' : 'no',
   }
 }
 

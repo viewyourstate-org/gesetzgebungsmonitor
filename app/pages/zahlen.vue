@@ -470,7 +470,7 @@ const wegePeriods = WEGE_NUTZUNG.periods
  * browser does not break between a dash and digits, and on a phone
  * „2013–17" filled its column and touched its neighbour's (07.12.2026).
  * The years keep 4 px of the column on either side for the same reason;
- * the period's name never breaks. Split by hand, not by a lookbehind,
+ * the period's name breaks on a 320 px screen alone. Split by hand, not by a lookbehind,
  * which Safari before 16.4 cannot parse.
  */
 const spanPieces = (gp: string): string[] => (gpYearsShortDe(gp) ?? '').replace(/([– ])/g, '$1\n').split('\n')
@@ -499,7 +499,7 @@ const SOURCES_WEGE: SourceEntry[] = [
 ]
 
 /* A share's line: the count at the left end, the percentage at the right, so the percentages of a column line up on one edge. */
-const SHARE_LINE = 'flex items-baseline justify-between gap-2 whitespace-nowrap tabular-nums'
+const SHARE_LINE = 'flex flex-wrap items-baseline justify-between gap-x-2 whitespace-nowrap tabular-nums'
 /* The two Vorlage shares of a row, in the head row's order; the keys are literals (`as const`) so `MINISTRY_NOTHING_DE[f.key]` is typed. */
 /*
  * Each share as the sections above draw its whole (29.11.2026, maintainer;
@@ -1007,7 +1007,8 @@ const shareFigures = (m: (typeof allMinistries)[number]) => [
           <div ref="wegeHead" :class="[WEGE_GRID, MINISTRY_HEAD]" aria-hidden="true">
             <span class="hidden lg:block">{{ WEGE_NUTZUNG_NAME_HEAD_DE }}</span>
             <span class="grid text-center" :style="columnsStyle(wegePeriods.length)">
-              <span v-for="p in wegePeriods" :key="p.gp" class="flex flex-col whitespace-nowrap">
+              <!-- Seven columns on 320 px: smaller there, and rather broken than run into the next. -->
+              <span v-for="p in wegePeriods" :key="p.gp" class="flex flex-col whitespace-nowrap max-[22.5rem]:text-xs max-[22.5rem]:wrap-anywhere max-[22.5rem]:whitespace-normal">
                 {{ p.gp }}
                 <span class="mt-auto flex flex-wrap justify-center px-1 pt-0.5 text-xs font-normal text-ink-muted"><span v-for="piece in spanPieces(p.gp)" :key="piece" class="whitespace-pre">{{ piece }}</span></span>
               </span>
