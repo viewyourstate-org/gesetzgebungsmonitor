@@ -114,6 +114,12 @@ export const A11Y_FAULTS: readonly Fault[] = [
     run: (page) => keyboard(page),
   },
   {
+    checks: ['focus-obscured-partly'],
+    what: 'ein Knopf, der halb aus dem Schirm steht',
+    inject: () => document.querySelector('main')!.insertAdjacentHTML('afterbegin', '<button type="button" style="position:absolute;left:-100px;width:200px;height:60px">halb draußen</button>'),
+    run: (page) => keyboard(page),
+  },
+  {
     checks: ['control-size'],
     what: 'ein Knopf von 30 px',
     view: 'handy',

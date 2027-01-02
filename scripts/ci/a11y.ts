@@ -63,11 +63,13 @@ const VIEWS: Record<View, BrowserContextOptions> = {
 /**
  * The site takes the reader's own system font (`--font-sans`), and they differ
  * in width: what fits with a Mac's runs off a 320 px screen with the one of a
- * Linux machine (four places on 02.01.2027, all green here). So the narrow
+ * Linux machine (three places on 02.01.2027, all green on the Mac). So the narrow
  * screen is checked with a wide one on every machine: Verdana on a Mac and on
  * Windows, and on Linux DejaVu Sans, which is drawn to the same widths.
  */
 const WIDE_FONT = ':root { --font-sans: Verdana, "DejaVu Sans", sans-serif !important; }'
+/** „Regierungsvorlage" at 16 px: 149 px wide in Verdana, 135 in a Mac's system font, 134 in Arial. */
+const WIDE_WORD_PX = 145
 
 interface Site {
   base: string
@@ -185,6 +187,17 @@ async function ready({ base, drive }: Site, { path, shows }: PageAddress): Promi
   if (Date.now() - begun > 5_000) console.log(`  ${path}: nach ${Math.round((Date.now() - begun) / 1000)} s da`)
 }
 
+/** Sets `WIDE_FONT`, and throws where the page is not wider for it: another name in `theme.css`, or a machine without the font. */
+async function wideFont(page: Page): Promise<void> {
+  await page.addStyleTag({ content: WIDE_FONT })
+  const width = await page.evaluate(() => {
+    const pen = document.createElement('canvas').getContext('2d')!
+    pen.font = `16px ${getComputedStyle(document.body).fontFamily}`
+    return Math.round(pen.measureText('Regierungsvorlage').width)
+  })
+  if (width < WIDE_WORD_PX) throw new Error(`Die breite Schrift greift nicht: „Regierungsvorlage“ ist ${width} px breit statt mindestens ${WIDE_WORD_PX}.`)
+}
+
 /** One page, loaded and at rest, in a browser profile of its own. */
 async function withPage<T>({ base, browser }: Site, path: string, view: View, use: (page: Page, status: number) => Promise<T>): Promise<T> {
   const context = await browser.newContext({ ...VIEWS[view], locale: 'de-AT', reducedMotion: 'reduce' })
@@ -193,7 +206,7 @@ async function withPage<T>({ base, browser }: Site, path: string, view: View, us
   await prepare(page)
   try {
     const answer = await page.goto(`${base}${path}`)
-    if (view === 'schmal') await page.addStyleTag({ content: WIDE_FONT })
+    if (view === 'schmal') await wideFont(page)
     await walk(page)
     // A dev server puts its own tools on the page.
     await page.evaluate(() => document.querySelectorAll('nuxt-devtools-frame, #nuxt-devtools-container').forEach((el) => el.remove()))

@@ -470,7 +470,7 @@ const wegePeriods = WEGE_NUTZUNG.periods
  * browser does not break between a dash and digits, and on a phone
  * „2013–17" filled its column and touched its neighbour's (07.12.2026).
  * The years keep 4 px of the column on either side for the same reason;
- * the period's name breaks on a 320 px screen alone. Split by hand, not by a lookbehind,
+ * the period's name breaks on a narrow phone alone. Split by hand, not by a lookbehind,
  * which Safari before 16.4 cannot parse.
  */
 const spanPieces = (gp: string): string[] => (gpYearsShortDe(gp) ?? '').replace(/([– ])/g, '$1\n').split('\n')
@@ -498,7 +498,7 @@ const SOURCES_WEGE: SourceEntry[] = [
   BEGUTACHTUNGEN,
 ]
 
-/* A share's line: the count at the left end, the percentage at the right, so the percentages of a column line up on one edge. */
+/* A share's line: the count at the left end, the percentage at the right, so the percentages of a column line up on one edge, on a line of their own too (`ml-auto`). */
 const SHARE_LINE = 'flex flex-wrap items-baseline justify-between gap-x-2 whitespace-nowrap tabular-nums'
 /* The two Vorlage shares of a row, in the head row's order; the keys are literals (`as const`) so `MINISTRY_NOTHING_DE[f.key]` is typed. */
 /*
@@ -853,7 +853,7 @@ const shareFigures = (m: (typeof allMinistries)[number]) => [
                 <span class="sr-only">{{ f.label }} </span>
                 <template v-if="f.share">
                   <!-- On one line: Vue drops the space between two elements across a line break. -->
-                  <span :class="SHARE_LINE"><span class="text-ink-muted">{{ f.share.count }}</span> <span class="font-medium text-ink">{{ f.share.percent }}</span></span>
+                  <span :class="SHARE_LINE"><span class="text-ink-muted">{{ f.share.count }}</span> <span class="ml-auto font-medium text-ink">{{ f.share.percent }}</span></span>
                   <span v-if="f.rest" class="sr-only">; {{ f.rest }}</span>
                   <StackBar class="mt-1" :segments="f.segments" thin />
                 </template>
@@ -947,7 +947,7 @@ const shareFigures = (m: (typeof allMinistries)[number]) => [
                   <span class="sr-only">{{ MOVERS_DE.share }} </span>
                   <template v-if="m.share">
                     <!-- On one line: Vue drops the space between two elements across a line break. -->
-                    <span :class="SHARE_LINE"><span class="text-ink-muted">{{ m.share.count }}</span> <span class="font-medium text-ink">{{ m.share.percent }}</span></span>
+                    <span :class="SHARE_LINE"><span class="text-ink-muted">{{ m.share.count }}</span> <span class="ml-auto font-medium text-ink">{{ m.share.percent }}</span></span>
                     <span v-if="m.within" class="sr-only">; {{ m.within }}</span>
                     <span v-if="m.rest" class="sr-only">; {{ m.rest }}</span>
                     <StackBar class="mt-1" :segments="moverSegments(m)" thin />
@@ -1007,8 +1007,8 @@ const shareFigures = (m: (typeof allMinistries)[number]) => [
           <div ref="wegeHead" :class="[WEGE_GRID, MINISTRY_HEAD]" aria-hidden="true">
             <span class="hidden lg:block">{{ WEGE_NUTZUNG_NAME_HEAD_DE }}</span>
             <span class="grid text-center" :style="columnsStyle(wegePeriods.length)">
-              <!-- Seven columns on 320 px: smaller there, and rather broken than run into the next. -->
-              <span v-for="p in wegePeriods" :key="p.gp" class="flex flex-col whitespace-nowrap max-[22.5rem]:text-xs max-[22.5rem]:wrap-anywhere max-[22.5rem]:whitespace-normal">
+              <!-- Seven columns on a narrow phone: smaller there, and rather broken than run into the next. -->
+              <span v-for="p in wegePeriods" :key="p.gp" class="flex flex-col whitespace-nowrap max-[24rem]:text-xs max-[24rem]:wrap-anywhere max-[24rem]:whitespace-normal">
                 {{ p.gp }}
                 <span class="mt-auto flex flex-wrap justify-center px-1 pt-0.5 text-xs font-normal text-ink-muted"><span v-for="piece in spanPieces(p.gp)" :key="piece" class="whitespace-pre">{{ piece }}</span></span>
               </span>
