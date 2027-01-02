@@ -37,6 +37,13 @@
  * withdrawal is dated by the Commission's step `WDW_byCOM` — 50 of those
  * 52 withdrawn dossiers carry it with a day.
  *
+ * THE DOSSIER BY TWO LINKS (02.01.2027). The Cellar answers from several
+ * states (the head of `cellarDossier.ts`), and in a lesser one the dossier
+ * does not name its proposal: COM(2022) 71 then read as a proposal without a
+ * procedure. The proposal's own link (`partOfProcedure`) stands in each; what
+ * a lesser state still lacks, the number, a flag or an act, is asked for
+ * again (`isWholeProposal`).
+ *
  * THE STEPS through the act rail's own reading (`readEventRow`,
  * `procedureOf`), so a step is read, labelled and counted the same on both
  * pages.
@@ -48,14 +55,14 @@ import type { EuProposalDossier, EuProposalFlags, EuProposalRecord } from '../..
 import { EU_EVENTS } from '../../../shared/utils/euEvents'
 import { upstreamJson, type UpstreamPolicy } from '../upstream/fetch'
 import { cellarDay, CELLAR_SPARQL, type SparqlAnswer } from './cellar'
-import { DOSSIER_POLICY, OBSERVATORY_FILE, lastSegment, procedureOf, readEventRow, value, type DossierRows, type EventSink, type SparqlRow } from './cellarDossier'
+import { DOSSIER_POLICY, OBSERVATORY_FILE, lastSegment, partOfProcedure, procedureOf, procedureReference, readEventRow, value, type DossierRows, type EventSink, type SparqlRow } from './cellarDossier'
 
 /**
  * Bumped whenever `proposalQuery` asks for something else: the service
  * caches the raw answer per CELEX for a day, and an answer to an old query
  * would be read as if it were complete.
  */
-export const PROPOSAL_QUERY_VERSION = 1
+export const PROPOSAL_QUERY_VERSION = 2
 
 /**
  * The largest of the six answers of 15.11.2026 is 22 KB (a withdrawn
@@ -73,6 +80,9 @@ export function proposalCelex(year: number, number: number): string | null {
   return `5${year}PC${String(number).padStart(4, '0')}`
 }
 
+/** The dossier(s) `?a` of the proposal `?p`, by both links the Cellar has for it. */
+const DOSSIER_OF_PROPOSAL = `{ ?a cdm:dossier_initiated_by_act_preparatory ?p } UNION { ${partOfProcedure('?p')} }`
+
 /**
  * The SPARQL text for one proposal. Throws on anything that is not a
  * proposal's CELEX: the number is written into the query as it is.
@@ -89,19 +99,19 @@ SELECT DISTINCT ?k ?a ?b ?c ?d ?e ?f WHERE {
     BIND("title" AS ?k) ?x cdm:expression_belongs_to_work ?p ; cdm:expression_title ?a ; cdm:expression_uses_language ?b .
     FILTER(?b IN (<http://publications.europa.eu/resource/authority/language/DEU>, <http://publications.europa.eu/resource/authority/language/ENG>))
   } UNION {
-    BIND("dossier" AS ?k) ?a cdm:dossier_initiated_by_act_preparatory ?p .
+    BIND("dossier" AS ?k) ${DOSSIER_OF_PROPOSAL}
     OPTIONAL { ?a cdm:procedure_code_interinstitutional_reference_procedure ?b }
     OPTIONAL { ?a cdm:procedure_code_interinstitutional_has_type_concept_type_procedure_code_interinstitutional ?c }
     OPTIONAL { ?a cdm:dossier_pending-proposal ?d }
     OPTIONAL { ?a cdm:dossier_withdrawn-proposal ?e }
     OPTIONAL { ?a cdm:dossier_adopted-proposal ?f }
   } UNION {
-    BIND("event" AS ?k) ?a cdm:dossier_initiated_by_act_preparatory ?p .
+    BIND("event" AS ?k) ${DOSSIER_OF_PROPOSAL}
     ?b cdm:event_legal_part_of_dossier ?a ; cdm:event_legal_has_type_concept_type_event_legal ?c .
     OPTIONAL { ?b cdm:event_legal_date ?d }
     OPTIONAL { ?b cdm:event_legal_initiated_by_institution ?e }
   } UNION {
-    BIND("act" AS ?k) ?a cdm:dossier_initiated_by_act_preparatory ?p .
+    BIND("act" AS ?k) ${DOSSIER_OF_PROPOSAL}
     { ?a cdm:dossier_produces_resource_legal ?w } UNION { ?w cdm:resource_legal_produced_by_dossier ?a }
     ?w cdm:resource_legal_id_celex ?b .
   }
@@ -232,4 +242,13 @@ export function parseProposalAnswer(answer: SparqlAnswer, celex: string): EuProp
 
   const title = titles.DEU ?? titles.ENG ?? null
   return { celex, date, title, titleIsGerman: !!titles.DEU, dossiers: out }
+}
+
+/**
+ * Whether the answer holds the proposal's procedure with its number. Anything
+ * else is a lesser state of the Cellar, a proposal without a procedure, or a
+ * number the Cellar does not know.
+ */
+export function isWholeProposal(answer: SparqlAnswer): boolean {
+  return (answer.results?.bindings ?? []).some((row) => value(row ?? {}, 'k') === 'dossier' && procedureReference(value(row, 'b')) !== null)
 }

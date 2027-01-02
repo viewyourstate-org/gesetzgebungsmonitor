@@ -170,6 +170,17 @@ describe('an answer that proves nothing', () => {
     expect([isSettled(entry, at + ASK_AGAIN_MS - 1), isSettled(entry, at + ASK_AGAIN_MS), isSettled(undefined, at)]).toEqual([true, false, false])
   })
 
+  it('is not even asked for without the proposal\'s number: the next night asks the Cellar again, and then the portal', async () => {
+    portal()
+    cellar([{ ...SLAPP, com: null }])
+    const { provenConsultations, readConsultationsAhead } = await restarted()
+    await readConsultationsAhead([])
+    expect(asked).toEqual([])
+    cellar([SLAPP])
+    expect(await readConsultationsAhead([])).toMatchObject({ settled: 0, read: 1 })
+    expect([...await provenConsultations()]).toEqual([SLAPP.celex])
+  })
+
   it('does not keep the page from asking the portal itself', async () => {
     portal()
     cellar([OTHER])

@@ -1,17 +1,18 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { DOSSIER_QUERY_VERSION, OBSERVATORY_FIRST_YEAR, OBSERVATORY_TYPES, adoptedByOf, dossierQuery, dossierUrl, observatoryUrlOf, parseDossierAnswer, procedureReference } from '../server/utils/eu/cellarDossier'
+import { DOSSIER_QUERY_VERSION, OBSERVATORY_FIRST_YEAR, OBSERVATORY_TYPES, adoptedByOf, dossierQuery, dossierUrl, isWholeDossier, observatoryUrlOf, parseDossierAnswer, procedureReference } from '../server/utils/eu/cellarDossier'
 import type { SparqlAnswer } from '../server/utils/eu/cellar'
 import { EU_EVENTS } from '../shared/utils/euEvents'
 
 /*
- * Sixteen answers of the Cellar to `dossierQuery`, as the SPARQL endpoint
- * sent them (15.11.2026): every procedure type on the map's acts (OLP, COD,
+ * Nineteen answers of the Cellar to `dossierQuery`, as the SPARQL endpoint
+ * sent them (15.11.2026, four of them 02.01.2027): every procedure type on the map's acts (OLP, COD,
  * CNS, SYN, NLE, APP), two dossiers on one act (2000/29/EG), a proposal in
  * parts (2001/110/EG), a dossier with no procedure number (76/207/EWG),
- * Commission acts with and without a dossier, a joint act with none
- * (2024/825), the AI Act's staged application, a Beschluss that takes
+ * Commission acts with and without a dossier, a regulation of the Council
+ * with none (1182/71), an act whose dossier does not name it (2024/825), one
+ * act answered whole and with gaps (2024/1760), the AI Act's staged application, a Beschluss that takes
  * effect instead of entering into force (2017/131) and a directive whose
  * partial day is typed „MA/PART" itself (2009/138). No test touches the
  * network.
@@ -22,13 +23,13 @@ const rail = (celex: string) => parseDossierAnswer(answer(celex))
 const codes = (celex: string) => rail(celex).procedure!.events.map((e) => e.code)
 
 describe('dossierQuery', () => {
-  it('puts only a validated CELEX into the query, and asks all five kinds of row at once', () => {
+  it('puts only a validated CELEX into the query, and asks all six kinds of row at once', () => {
     const q = dossierQuery('32024L1069')
     expect(q).toContain('<http://publications.europa.eu/resource/celex/32024L1069>')
     expect(q).toContain('SELECT DISTINCT ?k ?a ?b ?c ?d ?e ?f WHERE')
-    for (const k of ['author', 'force', 'dossier', 'proposal', 'event']) expect(q).toContain(`BIND("${k}" AS ?k)`)
+    for (const k of ['author', 'force', 'adopts', 'dossier', 'proposal', 'event']) expect(q).toContain(`BIND("${k}" AS ?k)`)
     expect(dossierUrl('32024L1069')).toMatch(/^https:\/\/publications\.europa\.eu\/webapi\/rdf\/sparql\?query=/)
-    expect(DOSSIER_QUERY_VERSION).toBe(1)
+    expect(DOSSIER_QUERY_VERSION).toBe(2)
     for (const bad of ['32024L1069> . ?x ?y ?z', '52022PC0177', '2024L1069', '']) expect(() => dossierQuery(bad), bad).toThrow()
   })
 })
@@ -128,8 +129,8 @@ describe('parseDossierAnswer — who adopted it and which procedure', () => {
     }
   })
 
-  it('names a joint act and a Commission act without a dossier as having no procedure', () => {
-    expect(rail('32024L0825')).toMatchObject({ adoptedBy: 'parlament-rat', procedure: null })
+  it('names an act of the Council and one of the Commission without a dossier as having no procedure', () => {
+    expect(rail('31971R1182')).toMatchObject({ adoptedBy: 'rat', procedure: null })
     expect(rail('32009L0106')).toMatchObject({ adoptedBy: 'kommission', procedure: null })
   })
 
@@ -186,6 +187,46 @@ describe('parseDossierAnswer — proposals', () => {
   })
 })
 
+describe('the Cellar\'s lesser state', () => {
+  const PROPOSAL = { reference: 'COM(2022) 71', celex: '52022PC0071', date: '2022-02-23', eurLexUrl: 'https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:52022PC0071' }
+
+  it('names the same proposal, read from the act itself, and the same steps; the procedure\'s number it lacks', () => {
+    const whole = rail('32024L1760').procedure!
+    const gaps = rail('32024L1760-lueckenhaft').procedure!
+    expect(whole).toMatchObject({ reference: '2022/0051(COD)', type: 'OLP', proposals: [PROPOSAL] })
+    expect(gaps).toMatchObject({ reference: null, type: null, observatoryUrl: null, proposals: [PROPOSAL] })
+    expect(gaps.events).toEqual(whole.events)
+    expect(gaps.otherEvents).toBe(whole.otherEvents)
+  })
+
+  it('reads the dossier the act says it is part of, where the dossier does not name the act (2024/825)', () => {
+    expect(rail('32024L0825').procedure).toMatchObject({ reference: '2022/0092(COD)', proposals: [{ reference: 'COM(2022) 143', date: '2022-03-30' }] })
+  })
+
+  it('is told from a whole answer by the number, which an act of the Commission never has', () => {
+    const files = ['32024L1760', '32024L1760-lueckenhaft', '32024L0825', '32000L0029', '31971R1182', '31976L0207', '32017R1926', '32009L0106']
+    expect(files.filter((f) => !isWholeDossier(answer(f)))).toEqual(['32024L1760-lueckenhaft', '31971R1182', '31976L0207'])
+    expect(isWholeDossier({ results: { bindings: [] } })).toBe(false)
+  })
+
+  const row = (k: string, a: string, b?: string, c?: string) => ({ k: { value: k }, a: { value: a }, ...(b ? { b: { value: b } } : {}), ...(c ? { c: { value: c } } : {}) })
+  const proposalsOf = (...rows: ReturnType<typeof row>[]) => parseDossierAnswer({ results: { bindings: [row('dossier', 'http://x/d1'), ...rows] } }).procedure!.proposals.map((p) => p.reference)
+
+  it('takes the number from the CELEX alone: the Cellar\'s other identifiers can carry another (2014/24/EU)', () => {
+    expect(proposalsOf(...['com:COM_2011_918', 'comnat:COM_2011_0896_FIN', 'celex:52011PC0896'].map((id) => row('adopts', 'http://x/p1', id, '2011-12-20')))).toEqual(['COM(2011) 896'])
+    expect(proposalsOf(row('adopts', 'http://x/p1', 'com:COM_2011_918'))).toEqual([])
+    expect(proposalsOf(row('adopts', 'http://x/p1', 'celex:51995PC0722(03)'))).toEqual(['COM(1995) 722 - 3'])
+  })
+
+  it('takes the earliest of several: the others amended it (2000/60/EG)', () => {
+    expect(proposalsOf(row('adopts', 'http://x/p2', 'celex:51998PC0076', '1998-02-17'), row('adopts', 'http://x/p1', 'celex:51997PC0049', '1997-02-26'))).toEqual(['COM(1997) 49'])
+  })
+
+  it('takes the number from the CELEX where the dossier names the proposal without it (2024/2823)', () => {
+    expect(proposalsOf(row('proposal', 'http://x/d1', 'celex:52022PC0667', '2022-11-28'))).toEqual(['COM(2022) 667'])
+  })
+})
+
 describe('parseDossierAnswer — no answer and broken answers', () => {
   it('reads an act the Cellar does not know as all unknown', () => {
     expect(parseDossierAnswer({ results: { bindings: [] } })).toEqual({ adoptedBy: 'unbekannt', procedure: null, inForce: null, effective: null, applies: null, partialApplication: [] })
@@ -208,7 +249,7 @@ describe('parseDossierAnswer — no answer and broken answers', () => {
 
   it('never puts a step the monitor does not read into a rail, over every fixture', () => {
     const files = readdirSync(FIXTURES).filter((f) => f.endsWith('.json'))
-    expect(files.length).toBe(16)
+    expect(files.length).toBe(19)
     for (const f of files) {
       for (const e of rail(f.replace(/\.json$/, '')).procedure?.events ?? []) expect(Object.hasOwn(EU_EVENTS, e.code), `${f} ${e.code}`).toBe(true)
     }

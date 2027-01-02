@@ -62,8 +62,11 @@ export function euProposalStandOf(r: EuProposalRecord): EuProposalStand {
  * verified join). The join is the dossier's own link to the act it
  * produced; it is verified only where it names exactly ONE act and the
  * monitor has a page for it. Several acts (COM(2023) 148 → a directive and
- * a regulation): the proposal's page stays and links each. Null otherwise.
+ * a regulation): the proposal's page stays and links each. Null otherwise,
+ * and while a procedure stands there without its number: that is an
+ * incomplete answer (`isWholeProposal`), and one of COM(2023) 148 named the
+ * regulation alone. A browser keeps a 301 for good.
  */
-export function euProposalRedirect(acts: readonly { celex: string; path: string | null }[]): string | null {
-  return acts.length === 1 ? acts[0]!.path : null
+export function euProposalRedirect(r: EuProposalRecord, acts: readonly { celex: string; path: string | null }[]): string | null {
+  return acts.length === 1 && r.dossiers.every((d) => d.procedure.reference) ? acts[0]!.path : null
 }

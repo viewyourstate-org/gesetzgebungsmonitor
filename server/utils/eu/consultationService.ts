@@ -14,7 +14,7 @@
  * asked again, but while a period of the same initiative was still running
  * when it was read (`isOver`): its count moves. Everything else („nicht
  * gefunden", HTTP 406) proves nothing: it is kept only as a note not to ask
- * again for a month, and the page goes on asking the portal itself.
+ * the portal again for a month, and the page goes on asking it itself.
  *
  * READ AHEAD AT NIGHT, for the acts of those three lists alone
  * (`readConsultationsAhead`; maintainer, 01.01.2027): behind the prewarm's
@@ -76,9 +76,13 @@ const REFUSALS_WITHOUT_ANSWER = 5
 /** Whether the Commission's portal proves a period for feedback before the proposal. */
 export const isProven = (c: EuConsultation): boolean => c.state === 'gefunden' && consultationPeriodsOf(c.initiative).length > 0
 
-/** Whether the run ahead leaves an act alone: proven for good, or asked within the month. */
+/**
+ * Whether the run ahead leaves an act alone: proven for good, or asked within
+ * the month. Without a proposal's number the portal was never asked, and the
+ * Cellar names it another day (`cellarDossier.ts`, „ONE ADDRESS, SEVERAL STATES").
+ */
 export function isSettled(entry: StoreEntry<EuConsultation> | undefined, now: number): boolean {
-  if (!entry) return false
+  if (!entry || entry.fact.state === 'kein-vorschlag') return false
   if (isProven(entry.fact)) return true
   const age = now - Date.parse(entry.readAt)
   return age >= 0 && age < ASK_AGAIN_MS

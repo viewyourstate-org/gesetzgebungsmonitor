@@ -76,7 +76,7 @@ export default defineEventHandler(async (event): Promise<EuVorschlagResponse> =>
     eurLexUrl: eurLexCelexUrl(celex),
     proposal: record,
     acts,
-    redirect: euProposalRedirect(acts),
+    redirect: record && euProposalRedirect(record, acts),
     consultation: consultation ?? { state: 'ungelesen', reference: `COM(${address.year})${address.number}` },
   }
 })

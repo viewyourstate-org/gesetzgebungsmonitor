@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { EuConsultation, EuInitiative, EuProposalAct, EuProposalDossier, EuProposalRecord, EuVorschlagResponse } from '../shared/types/eu'
 import type { SparqlAnswer } from '../server/utils/eu/cellar'
-import { PROPOSAL_QUERY_VERSION, parseProposalAnswer, proposalCelex, proposalQuery, proposalUrl } from '../server/utils/eu/cellarVorschlag'
+import { PROPOSAL_QUERY_VERSION, isWholeProposal, parseProposalAnswer, proposalCelex, proposalQuery, proposalUrl } from '../server/utils/eu/cellarVorschlag'
 import { EU_EVENTS } from '../shared/utils/euEvents'
 import { euProposalAddress, euProposalPath, euProposalPathOfReference } from '../shared/utils/eu'
 import { euProposalActs, euProposalLastStep, euProposalRedirect, euProposalStandOf } from '../shared/utils/euVorschlag'
@@ -36,7 +36,7 @@ describe('the address of a proposal', () => {
     // Never addressed by a FILTER on the CELEX literal: 55–90 s instead of 0.25 s (15.11.2026).
     expect(q).not.toMatch(/FILTER\s*\(\s*(STR|\?celex|CONTAINS)/i)
     expect(proposalUrl('52026PC0780')).toMatch(/^https:\/\/publications\.europa\.eu\/webapi\/rdf\/sparql\?query=/)
-    expect(PROPOSAL_QUERY_VERSION).toBe(1)
+    expect(PROPOSAL_QUERY_VERSION).toBe(2)
     for (const bad of ['52026PC780', '52026PC0780> . ?x ?y ?z', '32024L1069', '52026PC0780(01)', '52026DC0780', '']) expect(() => proposalQuery(bad), bad).toThrow()
   })
 
@@ -150,6 +150,24 @@ const dossier = (over: Partial<EuProposalDossier> = {}): EuProposalDossier => ({
 })
 const synthetic = (...dossiers: EuProposalDossier[]): EuProposalRecord => ({ celex: '52026PC0780', date: '2026-10-06', title: null, titleIsGerman: false, dossiers })
 
+describe('the Cellar\'s lesser state (COM(2023) 148, 02.01.2027)', () => {
+  const GAPS = JSON.parse(readFileSync(join(FIXTURES, 'vorschlag-52023PC0148-lueckenhaft.json'), 'utf8')) as SparqlAnswer
+
+  it('still has the procedure and its steps, by the proposal\'s own link, and is told by the missing number', () => {
+    const r = parseProposalAnswer(GAPS, '52023PC0148')!
+    expect(r.dossiers).toHaveLength(1)
+    expect(r.dossiers[0]!.procedure).toMatchObject({ reference: null, proposals: [{ reference: 'COM(2023) 148' }] })
+    expect(r.dossiers[0]!.procedure.events).toEqual(record('52023PC0148').dossiers[0]!.procedure.events)
+    expect([isWholeProposal(GAPS), isWholeProposal(answer('52023PC0148')), isWholeProposal({ results: { bindings: [] } })]).toEqual([false, true, false])
+  })
+
+  it('moves no address: it names one of the two acts', () => {
+    const r = parseProposalAnswer(GAPS, '52023PC0148')!
+    expect(euProposalActs(r)).toEqual(['32024R1747'])
+    expect(euProposalRedirect(r, [{ celex: '32024R1747', path: '/eu/verordnungen/2024/1747' }])).toBeNull()
+  })
+})
+
 describe('euProposalStandOf — the rules, in their order', () => {
   it('reads the six answers as the Cellar records them', () => {
     expect(euProposalStandOf(record('52026PC0780'))).toEqual({ kind: 'anhaengig', lastStep: '2026-10-19' })
@@ -195,10 +213,11 @@ describe('euProposalStandOf — the rules, in their order', () => {
 
 describe('euProposalRedirect — the stronger address', () => {
   it('answers 301 to the act only for exactly one act with a page', () => {
-    expect(euProposalRedirect([{ celex: '32024L1069', path: '/eu/richtlinien/2024/1069' }])).toBe('/eu/richtlinien/2024/1069')
-    expect(euProposalRedirect([{ celex: '32024R0001', path: null }])).toBeNull()
-    expect(euProposalRedirect([{ celex: '32024L1711', path: '/eu/richtlinien/2024/1711' }, { celex: '32024R1747', path: '/eu/verordnungen/2024/1747' }])).toBeNull()
-    expect(euProposalRedirect([])).toBeNull()
+    const r = record('52022PC0177')
+    expect(euProposalRedirect(r, [{ celex: '32024L1069', path: '/eu/richtlinien/2024/1069' }])).toBe('/eu/richtlinien/2024/1069')
+    expect(euProposalRedirect(r, [{ celex: '32024R0001', path: null }])).toBeNull()
+    expect(euProposalRedirect(r, [{ celex: '32024L1711', path: '/eu/richtlinien/2024/1711' }, { celex: '32024R1747', path: '/eu/verordnungen/2024/1747' }])).toBeNull()
+    expect(euProposalRedirect(r, [])).toBeNull()
   })
 })
 

@@ -218,7 +218,7 @@ const euActs = (): RailFacts[][] => {
   ]
 }
 const euProposals = (): RailFacts[][] => recordings('eu-vorschlag').flatMap((file) => {
-  const celex = file.replace(/^vorschlag-|\.json$/g, '')
+  const celex = /5\d{4}PC\d{4}/.exec(file)![0]
   const proposal = parseProposalAnswer(json<SparqlAnswer>(`eu-vorschlag/${file}`), celex)!
   const reference = `COM(${celex.slice(1, 5)}) ${Number(celex.slice(7))}`
   return [CONSULTATION, { state: 'nicht-gefunden' as const, reference, exhaustive: true }].map((consultation) =>

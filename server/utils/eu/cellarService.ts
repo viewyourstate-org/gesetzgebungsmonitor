@@ -5,8 +5,8 @@
  * one name.
  */
 import { CELEX_RE, CELLAR_QUERY_VERSION, fetchOjAnswer, fetchTranspositionAnswer, parseOjAnswer, parseTranspositionAnswer, type OjAnswer, type SparqlAnswer, type TranspositionDates } from './cellar'
-import { DOSSIER_QUERY_VERSION, fetchDossierAnswer, parseDossierAnswer } from './cellarDossier'
-import { PROPOSAL_CELEX_RE, PROPOSAL_QUERY_VERSION, fetchProposalAnswer, parseProposalAnswer } from './cellarVorschlag'
+import { DOSSIER_QUERY_VERSION, fetchDossierAnswer, isWholeDossier, parseDossierAnswer } from './cellarDossier'
+import { PROPOSAL_CELEX_RE, PROPOSAL_QUERY_VERSION, fetchProposalAnswer, isWholeProposal, parseProposalAnswer } from './cellarVorschlag'
 import { UMSETZUNG_QUERY_VERSION, DIRECTIVE_CELEX_RE, actMeasuresQuery, directivesQuery, fetchUmsetzungAnswer, measureCountsQuery, parseActMeasures, parseDirectives, parseMeasureCounts } from './cellarUmsetzung'
 import { keepUnfoundFor } from '../cache/gathered'
 import { DERIVED_ANALYSIS_TTL_S, PUBLISHED_DOCUMENT_TTL_S, UNFOUND_MS } from '../cache/ttl'
@@ -40,6 +40,26 @@ async function inCellarTurn<T>(fn: () => Promise<T>): Promise<T> {
 
 /** An act the Cellar does not hold yet is asked for again within hours, whatever is kept a month. */
 const actFound = keepUnfoundFor<SparqlAnswer>(UNFOUND_MS, (answer) => (answer.results?.bindings?.length ?? 0) > 0)
+
+/**
+ * How often a query is asked while its answers lack something the Cellar
+ * should have: it answers from several states by chance, and a lesser one
+ * answered more than half of 325 queries (02.01.2027; the head of
+ * `cellarDossier.ts`). Three in a row leave one answer in five incomplete,
+ * and that one is asked for again after hours.
+ */
+const CELLAR_TRIES = 3
+
+/** The first whole answer, else the fullest. A later try that fails costs nothing: there is an answer. */
+async function fullestAnswer(ask: () => Promise<SparqlAnswer>, isWhole: (answer: SparqlAnswer) => boolean): Promise<SparqlAnswer> {
+  const rows = (answer: SparqlAnswer) => answer.results?.bindings?.length ?? 0
+  let best = await inCellarTurn(ask)
+  for (let asked = 1; asked < CELLAR_TRIES && !isWhole(best); asked++) {
+    const next = await inCellarTurn(ask).catch(() => null)
+    if (next && (isWhole(next) || rows(next) > rows(best))) best = next
+  }
+  return best
+}
 
 /**
  * The Cellar's answer for one CELEX, as it arrived. A month: a directive's
@@ -97,15 +117,16 @@ export async function ojReferenceOf(celex: string): Promise<OjAnswer | null> {
 /**
  * One act's dossier, as it arrived — a month, like the dates: the
  * procedure of an act that is published is over, and what the Cellar adds
- * later (a step it had not recorded yet) waits a month at most. The key
+ * later (a step it had not recorded yet) waits a month at most. An answer
+ * without the procedure's number is asked for again within hours. The key
  * carries the query's version, so a query that asks for more is never
  * answered from an old cache entry. The act's page asks, one query per page
  * view at most, and at night the reading ahead of the consultations
  * (`consultationService.ts`), one act after the other.
  */
 const fetchDossierAnswerCached = defineCachedFunction(
-  (celex: string): Promise<SparqlAnswer> => inCellarTurn(() => fetchDossierAnswer(celex)),
-  { name: 'eu-cellar-dossier', getKey: (celex: string) => `${celex}|d${DOSSIER_QUERY_VERSION}`, maxAge: PUBLISHED_DOCUMENT_TTL_S, swr: false, validate: actFound },
+  (celex: string): Promise<SparqlAnswer> => fullestAnswer(() => fetchDossierAnswer(celex), isWholeDossier),
+  { name: 'eu-cellar-dossier', getKey: (celex: string) => `${celex}|d${DOSSIER_QUERY_VERSION}`, maxAge: PUBLISHED_DOCUMENT_TTL_S, swr: false, validate: keepUnfoundFor(UNFOUND_MS, isWholeDossier) },
 )
 
 /**
@@ -129,11 +150,11 @@ export async function railOf(celex: string): Promise<EuActRail | null> {
  * produced), and the page states the day of the last recorded step. The
  * key carries the query's version. A failure throws and so is never
  * cached; an answer without the proposal (the Cellar does not know the
- * number) is an answer and is cached like any other.
+ * number) is an answer, and stands for hours like one without a procedure.
  */
 const fetchProposalAnswerCached = defineCachedFunction(
-  (celex: string): Promise<SparqlAnswer> => inCellarTurn(() => fetchProposalAnswer(celex)),
-  { name: 'eu-cellar-vorschlag', getKey: (celex: string) => `${celex}|v${PROPOSAL_QUERY_VERSION}`, maxAge: DERIVED_ANALYSIS_TTL_S, swr: false },
+  (celex: string): Promise<SparqlAnswer> => fullestAnswer(() => fetchProposalAnswer(celex), isWholeProposal),
+  { name: 'eu-cellar-vorschlag', getKey: (celex: string) => `${celex}|v${PROPOSAL_QUERY_VERSION}`, maxAge: DERIVED_ANALYSIS_TTL_S, swr: false, validate: keepUnfoundFor(UNFOUND_MS, isWholeProposal) },
 )
 
 /**

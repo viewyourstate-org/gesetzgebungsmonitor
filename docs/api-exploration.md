@@ -963,6 +963,16 @@ SELECT ?d WHERE {
   applies, `MA/PART` in part, `PE` takes effect for the addressee) sits on an
   OWL axiom beside the date. Old acts lack pieces, for example the procedure's
   number: a missing one is unknown, not „did not happen".
+- **One address, several states (02.01.2027):** the same query is answered now
+  whole, now without a dossier's procedure number, type and proposal, by
+  chance: 185 of 325 answers came from a lesser state. Dates, Amtsblatt
+  references and notified measures did not change for the four acts asked
+  several times. What every state seen holds stands on the act and the
+  proposal themselves: `cdm:resource_legal_adopts_resource_legal` (act →
+  proposal) and `cdm:work_part_of_dossier`. The COM number is in the proposal's `celex:`
+  identifier; `com:` beside it can carry another (2014/24/EU: COM(2011) 896,
+  `com:COM_2011_918`). Repeat a query before you trust what it lacks.
+- **Many queries in a few minutes** are answered with an empty body for a while.
 - **A proposal's `file-status` is no state:** it says PENDING on 22 of 52
   withdrawn ones. The step `WDW_byCOM` dates a withdrawal (`cellarVorschlag.ts`,
   15.11.2026).

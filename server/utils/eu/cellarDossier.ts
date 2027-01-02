@@ -9,13 +9,22 @@
  * (`scripts/corpus/euVerfahren.ts`).
  *
  * ONE QUERY, TYPED ROWS. The Cellar keeps, per act, the authors, the dates
- * of entry into force and application, and the dossier(s) of the
- * interinstitutional procedure with the initiating proposal and every
- * recorded step. Five UNION branches ask for all of it at once; each row
- * says what it is in its column `k` (`author`, `force`, `dossier`,
- * `proposal`, `event`) and carries the rest in `a`…`f`. One request per
- * act instead of five, and a branch that finds nothing costs no row — so
- * the rows of one branch never multiply another's, as OPTIONALs would.
+ * of entry into force and application, the proposal it adopts, and the
+ * dossier(s) of the interinstitutional procedure with the initiating
+ * proposal and every recorded step. Six UNION branches ask for all of it at
+ * once; each row says what it is in its column `k` (`author`, `force`,
+ * `adopts`, `dossier`, `proposal`, `event`) and carries the rest in
+ * `a`…`f`. One request per act instead of six, and a branch that finds
+ * nothing costs no row — so the rows of one branch never multiply
+ * another's, as OPTIONALs would.
+ *
+ * ONE ADDRESS, SEVERAL STATES (02.01.2027). The same query is answered now
+ * with the whole dossier, now without its procedure number, its type and its
+ * proposal, by chance: 185 of 325 answers that day came from a lesser state,
+ * as if behind the address stood servers that hold different records. So the
+ * proposal is also read from the act itself (`adopts`), which every state
+ * seen holds, and an answer that lacks the number is asked for again and
+ * kept for hours only (`isWholeDossier`; `cellarService.ts`).
  *
  * WHAT A ROW CAN BE MISSING. The dossier's procedure number and type, an
  * event's date, a date's type: the Cellar records them unevenly over the
@@ -40,7 +49,7 @@ import { cellarDay, CELEX_RE, CELLAR_POLICY, CELLAR_SPARQL, type SparqlAnswer } 
  * the raw answer per CELEX for a month (`railOf`), and an answer to an old
  * query would be read as if it were complete.
  */
-export const DOSSIER_QUERY_VERSION = 1
+export const DOSSIER_QUERY_VERSION = 2
 
 /**
  * The largest dossier answer of the fourteen fixtures is 27 KB, and a
@@ -56,14 +65,24 @@ export const DOSSIER_POLICY: UpstreamPolicy = {
 }
 
 /**
+ * A work's own link to the dossier it is part of (`?a`), for where the
+ * dossier does not name the work. Only a dossier with a flag about its
+ * proposal is a procedure between the institutions: the Commission's own
+ * files, which a work can be part of as well, carry none.
+ */
+export const partOfProcedure = (work: '?w' | '?p'): string => `${work} cdm:work_part_of_dossier ?a . ?a cdm:dossier_adopted-proposal ?flag`
+
+/** The dossier(s) `?a` that an act `?w` came out of, by every link the Cellar has for it. */
+const DOSSIER_OF_ACT = `{ ?a cdm:dossier_produces_resource_legal ?w } UNION { ?w cdm:resource_legal_produced_by_dossier ?a } UNION { ${partOfProcedure('?w')} }`
+
+/**
  * The SPARQL text for one act's dossier. Throws on anything that is not a
  * CELEX: the number is written into the query as it is.
  *
- * Both directions of the link between act and dossier are asked
- * (`dossier_produces_resource_legal`, `resource_legal_produced_by_dossier`):
- * the Cellar records one or the other, depending on the act's age. The
- * date's type and comment (`EV`, `MA`, `MA/PART`) sit on an OWL axiom
- * annotating the date, not on the act.
+ * Every link between act and dossier is asked (`DOSSIER_OF_ACT`): the Cellar
+ * records one or another, depending on the act's age and on the state that
+ * answers. The date's type and comment (`EV`, `MA`, `MA/PART`) sit on an OWL
+ * axiom annotating the date, not on the act.
  */
 export function dossierQuery(celex: string): string {
   if (!CELEX_RE.test(celex)) throw new Error(`Keine CELEX-Nummer: ${celex}`)
@@ -79,8 +98,11 @@ SELECT DISTINCT ?k ?a ?b ?c ?d ?e ?f WHERE {
     OPTIONAL { ?ax owl:annotatedSource ?w ; owl:annotatedProperty cdm:resource_legal_date_entry-into-force ; owl:annotatedTarget ?a .
       OPTIONAL { ?ax ann:type_of_date ?b } OPTIONAL { ?ax ann:comment_on_date ?c } }
   } UNION {
+    BIND("adopts" AS ?k) ?w cdm:resource_legal_adopts_resource_legal ?a . ?a cdm:work_id_document ?b
+    OPTIONAL { ?a cdm:work_date_document ?c }
+  } UNION {
     BIND("dossier" AS ?k)
-    { ?a cdm:dossier_produces_resource_legal ?w } UNION { ?w cdm:resource_legal_produced_by_dossier ?a }
+    ${DOSSIER_OF_ACT}
     OPTIONAL { ?a cdm:procedure_code_interinstitutional_reference_procedure ?b }
     OPTIONAL { ?a cdm:procedure_code_interinstitutional_has_type_concept_type_procedure_code_interinstitutional ?c }
     OPTIONAL { ?a cdm:dossier_type_reference ?d }
@@ -88,12 +110,12 @@ SELECT DISTINCT ?k ?a ?b ?c ?d ?e ?f WHERE {
     OPTIONAL { ?a cdm:dossier_number_reference ?f }
   } UNION {
     BIND("proposal" AS ?k)
-    { ?a cdm:dossier_produces_resource_legal ?w } UNION { ?w cdm:resource_legal_produced_by_dossier ?a }
+    ${DOSSIER_OF_ACT}
     ?a cdm:dossier_initiated_by_act_preparatory ?p . ?p cdm:work_id_document ?b
     OPTIONAL { ?p cdm:work_date_document ?c }
   } UNION {
     BIND("event" AS ?k)
-    { ?a cdm:dossier_produces_resource_legal ?w } UNION { ?w cdm:resource_legal_produced_by_dossier ?a }
+    ${DOSSIER_OF_ACT}
     ?b cdm:event_legal_part_of_dossier ?a ; cdm:event_legal_has_type_concept_type_event_legal ?c .
     OPTIONAL { ?b cdm:event_legal_date ?d }
     OPTIONAL { ?b cdm:event_legal_initiated_by_institution ?e }
@@ -126,7 +148,7 @@ type Row = SparqlRow
 /** „2022/0117/COD", the Cellar's spelling of a procedure number. */
 const PROCEDURE_REF_RE = /^(\d{4})\/(\d{4})\/([A-Z]{2,4})$/
 /** A Commission proposal's CELEX, sector 5 + year + PC + number, „(03)" for a part. */
-const PROPOSAL_CELEX_RE = /^5\d{4}PC\d{4}(\(\d+\))?$/
+const PROPOSAL_CELEX_RE = /^5(\d{4})PC(\d{4})(?:\((\d+)\))?$/
 
 const OEIL_PROCEDURE = 'https://oeil.europarl.europa.eu/oeil/en/procedure-file?reference='
 
@@ -251,6 +273,7 @@ export function parseDossierAnswer(answer: SparqlAnswer, celex?: string): EuActR
     }
     return d
   }
+  const adopts: DossierRows['proposalIds'] = []
   const sink: EventSink = { events: new Map(), unread: new Set() }
 
   for (const row of rows) {
@@ -263,6 +286,9 @@ export function parseDossierAnswer(answer: SparqlAnswer, celex?: string): EuActR
       // „{EV|http://…/fd_335/EV}": the code stands between the brace and the bar.
       const type = /^\{([^|}]+)\|/.exec(value(row, 'b') ?? '')?.[1] ?? null
       if (date && type) forceDates.push({ type, date, comment: value(row, 'c') ?? '' })
+    } else if (kind === 'adopts') {
+      const id = value(row, 'b')
+      if (id) adopts.push({ id, date: cellarDay(value(row, 'c')) })
     } else if (kind === 'dossier') {
       const uri = value(row, 'a')
       if (!uri) continue
@@ -288,9 +314,12 @@ export function parseDossierAnswer(answer: SparqlAnswer, celex?: string): EuActR
   const applies = ascendingUnique(forceDates.filter((f) => f.type === 'MA' && !isPartial(f)).map((f) => f.date))[0] ?? null
   const partialApplication = ascendingUnique(forceDates.filter(isPartial).map((f) => f.date)).filter((d) => d !== applies)
 
+  const procedure = dossiers.size ? procedureOf([...dossiers.values()], [...sink.events.values()], sink.unread.size, celex) : null
+  if (procedure && !procedure.proposals.length) procedure.proposals = proposalAdopted(adopts)
+
   return {
     adoptedBy: adoptedByOf(authors),
-    procedure: dossiers.size ? procedureOf([...dossiers.values()], [...sink.events.values()], sink.unread.size, celex) : null,
+    procedure,
     inForce: earliestOf('EV'),
     // A Beschluss addressed to someone is typed „PE" („Wirksamwerden"), not
     // „EV": 12 of the 13 decisions of the map (15.11.2026).
@@ -298,6 +327,17 @@ export function parseDossierAnswer(answer: SparqlAnswer, celex?: string): EuActR
     applies,
     partialApplication,
   }
+}
+
+/**
+ * Whether the answer holds the procedure as the Cellar records it: with its
+ * number, or of an act of the Commission, which has none. Anything else is
+ * a lesser state of the Cellar (the head of this file), or an act so old
+ * that no state numbers its procedure: 76/207/EWG.
+ */
+export function isWholeDossier(answer: SparqlAnswer): boolean {
+  const { adoptedBy, procedure } = parseDossierAnswer(answer)
+  return adoptedBy === 'kommission' || !!procedure?.reference
 }
 
 /**
@@ -355,21 +395,51 @@ export function procedureOf(dossiers: DossierRows[], events: EuProcedureEvent[],
 }
 
 /**
+ * „COM(2022) 71" from `52022PC0071`, „COM(1995) 722 - 3" from
+ * `51995PC0722(03)`: in a proposal's CELEX stands its COM number. In the
+ * Cellar's other identifiers it does not always: the proposal behind
+ * 2014/24/EU, COM(2011) 896, is `com:COM_2011_918` there as well.
+ */
+function referenceOfCelex(celex: string): string {
+  const [, year, number, part] = PROPOSAL_CELEX_RE.exec(celex)!
+  return `COM(${year}) ${Number(number)}${part ? ` - ${Number(part)}` : ''}`
+}
+
+const proposalCelexOf = (id: string): string | null => {
+  const celex = id.startsWith('celex:') ? id.slice('celex:'.length) : ''
+  return PROPOSAL_CELEX_RE.test(celex) ? celex : null
+}
+
+/**
  * The Commission proposal a dossier began with, or null where the dossier
  * names none: no COM reference (a Commission act's dossier says
  * `OP_DATPRO` three times) and no proposal CELEX. The reference is built
- * from the dossier's own columns, „COM(1995) 722 - 3" as cited; the CELEX
- * comes only from a `celex:` identifier, never derived from the reference —
- * the Cellar's own identifiers disagree with it now and then (32013L0059
- * lists `com:COM_2011_591` beside `celex:52011PC0593`).
+ * from the dossier's own columns, „COM(1995) 722 - 3" as cited, and where
+ * they are missing from the CELEX. The CELEX comes only from a `celex:`
+ * identifier, never derived from the reference — the Cellar's own
+ * identifiers disagree with it now and then (32013L0059 lists
+ * `com:COM_2011_591` beside `celex:52011PC0593`).
  */
 function proposalOf(d: DossierRows): EuProposal | null {
   const number = d.refNumber?.trim().replace(/\s+/g, ' ') ?? ''
-  const reference = d.refType === 'COM' && d.refYear && /^\d{4}$/.test(d.refYear) && number ? `COM(${d.refYear}) ${number}` : null
-  const celex = d.proposalIds
-    .map((p) => (p.id.startsWith('celex:') ? p.id.slice('celex:'.length) : ''))
-    .find((c) => PROPOSAL_CELEX_RE.test(c)) ?? null
-  if (!reference && !celex) return null
+  const cited = d.refType === 'COM' && d.refYear && /^\d{4}$/.test(d.refYear) && number ? `COM(${d.refYear}) ${number}` : null
+  const celex = d.proposalIds.map((p) => proposalCelexOf(p.id)).find((c) => c !== null) ?? null
+  const reference = cited ?? (celex && referenceOfCelex(celex))
+  if (!reference) return null
   const date = ascendingUnique(d.proposalIds.map((p) => p.date).filter((x): x is string => x !== null))[0] ?? null
   return { reference, celex, date, eurLexUrl: celex ? eurLexCelexUrl(celex) : null }
+}
+
+/**
+ * The proposal the act itself says it adopts, for a dossier that names none.
+ * An older act can name the amended proposals beside the first one
+ * (2000/60/EG: COM(1997) 49, COM(1998) 76, COM(1999) 271): the procedure
+ * began with the earliest.
+ */
+function proposalAdopted(ids: DossierRows['proposalIds']): EuProposal[] {
+  const proposals = ids.flatMap(({ id, date }) => {
+    const celex = proposalCelexOf(id)
+    return celex ? [{ reference: referenceOfCelex(celex), celex, date, eurLexUrl: eurLexCelexUrl(celex) }] : []
+  })
+  return proposals.sort((a, b) => cmpNullLast(a.date, b.date) || cmp(a.celex, b.celex)).slice(0, 1)
 }
