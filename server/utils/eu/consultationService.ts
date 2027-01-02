@@ -134,9 +134,9 @@ export async function consultationOfAct(celex: string, rail: EuActRail | null, b
   return proof?.fact ?? { state: 'ungelesen', reference: null }
 }
 
-const referencesOf = (rail: EuActRail): (string | null)[] => (rail.procedure?.proposals ?? []).map((p) => p.reference)
+const referencesOf = (rail: EuActRail): string[] => (rail.procedure?.proposals ?? []).map((p) => p.reference)
 
-async function askAndKeep(celex: string, references: readonly (string | null)[]): Promise<EuConsultation> {
+async function askAndKeep(celex: string, references: readonly string[]): Promise<EuConsultation> {
   const read = await consultationOf(references)
   if (isProven(read)) await keep(celex, read)
   return read

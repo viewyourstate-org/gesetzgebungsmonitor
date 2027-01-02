@@ -258,7 +258,8 @@ const DE = {
     unlinkedProposal: gapDe('notPublished', 'der Vorschlag zu diesem Rechtsakt; der Cellar verknüpft ihn mit keinem Verfahren.'),
     unlinkedSteps: gapDe('notPublished', 'die Schritte des Verfahrens; der Cellar verknüpft diesen Rechtsakt mit keinem Verfahren.'),
     noProposal: gapDe('notPublished', 'der Vorschlag der Kommission; der Cellar nennt zu diesem Verfahren keinen.'),
-    proposalBare: gapDe('notPublished', 'Nummer und Datum des Vorschlags der Kommission; der Cellar nennt keines von beiden.'),
+    // True of an answer with gaps and of an old act no answer numbers (76/207/EWG).
+    noNumber: gapDe('unreadable', 'die Nummer des Verfahrens; in der Antwort des Cellars fehlt sie.'),
     noDecision: gapDe('outOfScope', 'der Beschluss von Parlament oder Rat; unter den Schritten, die der Monitor aus dem Cellar liest, steht keiner.'),
     noOj: gapDe('unreadable', 'die Fundstelle im Amtsblatt.'),
     ojUnread: gapDe('unavailable', 'die Fundstelle im Amtsblatt.'),
@@ -267,7 +268,7 @@ const DE = {
     inForceUnread: gapDe('unavailable', 'das Inkrafttreten.'),
     noInForce: gapDe('notPublished', 'der Tag des Inkrafttretens; der Cellar nennt keinen.'),
   },
-  proposalRow: (reference: string | null) => (reference ? `Vorschlag der Kommission ${reference}` : 'Vorschlag der Kommission'),
+  proposalRow: (reference: string) => `Vorschlag der Kommission ${reference}`,
   /** The deciding station's steps, each behind its day (`decisionLines`). */
   step: {
     parliament: 'Parlament',
@@ -326,6 +327,7 @@ const DE = {
   fact: {
     proposal: 'Vorschlag der Kommission',
     procedure: 'Verfahren',
+    procedureNumber: 'Verfahrensnummer',
     parliament: 'Parlament',
     council: 'Rat',
     signature: 'Unterzeichnung',
@@ -357,7 +359,6 @@ const DE = {
   // Not „eigene Tage": the word reads as a count of days (rule D6).
   partial: (dates: string[]) => `Für einzelne Bestimmungen nennt der Cellar einen eigenen Geltungsbeginn: ${dates.join(', ')}.`,
   source: {
-    proposal: 'Vorschlag auf EUR-Lex',
     observatory: 'im Legislative Observatory (englisch)',
     act: 'Rechtsakt auf EUR-Lex',
   },
@@ -484,11 +485,11 @@ function proposalStation(r: EuActResponse): EuRailStation {
     if (!firstProposalEvent) return { ...base, facts: [], gap: DE.gap.noProposal }
     return { ...base, ...eventLines([eventLine(firstProposalEvent.date)]), gap: null }
   }
-  const proposals = p.proposals.flatMap((prop, i) => {
+  const proposals = p.proposals.map((prop, i) => {
     const iso = prop.date ?? (i === 0 ? firstProposalEvent?.date ?? null : null)
-    return iso || prop.reference ? [eventLine(iso, ...(prop.reference ? [prop.reference] : []))] : []
+    return eventLine(iso, prop.reference)
   })
-  return { ...base, ...eventLines(proposals), gap: proposals.length ? null : DE.gap.proposalBare }
+  return { ...base, ...eventLines(proposals), gap: null }
 }
 
 const consultedOf = (c: EuConsultation): EuPortalPublication[] => (c.state === 'gefunden' ? consultationPeriodsOf(c.initiative) : [])
@@ -725,11 +726,7 @@ function proposalFacts(st: EuRailStation, p: EuProcedure | null): EuSectionFact[
   p.proposals.forEach((prop, i) => {
     const iso = prop.date ?? (i === 0 ? firstProposalEvent?.date ?? null : null)
     const date = iso ? [formatDateDe(iso)] : []
-    if (prop.reference) {
-      facts.push(fact(`vorschlag-${i}`, DE.fact.proposal, [prop.eurLexUrl ? { href: prop.eurLexUrl, label: prop.reference } : prop.reference, ...date]))
-    } else if (date.length) {
-      facts.push(fact(`vorschlag-${i}`, DE.fact.proposal, [...date, ...(prop.eurLexUrl ? [{ href: prop.eurLexUrl, label: DE.source.proposal }] : [])]))
-    }
+    facts.push(fact(`vorschlag-${i}`, DE.fact.proposal, [prop.eurLexUrl ? { href: prop.eurLexUrl, label: prop.reference } : prop.reference, ...date]))
   })
   if (!p.proposals.length && firstProposalEvent) facts.push(fact('vorschlag-0', DE.fact.proposal, [formatDateDe(firstProposalEvent.date)]))
   // Only where the station shows a proposal at all: an amended proposal alone is no „Vorschlag" shown.
@@ -748,7 +745,10 @@ function proposalFacts(st: EuRailStation, p: EuProcedure | null): EuSectionFact[
  * and the signature. Everything else the monitor reads stands in the record.
  */
 function decisionFacts(r: EuActResponse, p: EuProcedure | null): EuSectionFact[] {
-  return procedureFacts(p, r.rail?.adoptedBy === 'parlament-rat')
+  return [
+    ...(p && !p.reference ? [gapFact(DE.fact.procedureNumber, DE.gap.noNumber, 'verfahrensnummer')] : []),
+    ...procedureFacts(p, r.rail?.adoptedBy === 'parlament-rat'),
+  ]
 }
 
 /**

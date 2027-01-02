@@ -959,10 +959,11 @@ SELECT ?d WHERE {
   query is `transpositionQuery` in `server/utils/eu/cellar.ts`.
 - **How an act came about** is in its dossier (`dossierQuery` in
   `cellarDossier.ts`). Act and dossier are linked in one direction or the other,
-  depending on the act's age: ask both. The kind of a date (`EV` in force, `MA`
-  applies, `MA/PART` in part, `PE` takes effect for the addressee) sits on an
-  OWL axiom beside the date. Old acts lack pieces, for example the procedure's
-  number: a missing one is unknown, not „did not happen".
+  depending on the act's age: ask both, and the act's `work_part_of_dossier`.
+  The kind of a date (`EV` in force, `MA` applies, `MA/PART` in part, `PE` takes
+  effect for the addressee) sits on an OWL axiom beside the date. Old acts lack
+  pieces, for example the procedure's number: a missing one is unknown, not „did
+  not happen".
 - **One address, several states (02.01.2027):** the same query is answered now
   whole, now without a dossier's procedure number, type and proposal, by
   chance: 185 of 325 answers came from a lesser state. Dates, Amtsblatt

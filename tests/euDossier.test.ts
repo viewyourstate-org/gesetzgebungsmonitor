@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { DOSSIER_QUERY_VERSION, OBSERVATORY_FIRST_YEAR, OBSERVATORY_TYPES, adoptedByOf, dossierQuery, dossierUrl, isWholeDossier, observatoryUrlOf, parseDossierAnswer, procedureReference } from '../server/utils/eu/cellarDossier'
+import { DOSSIER_QUERY_VERSION, OBSERVATORY_FIRST_YEAR, OBSERVATORY_TYPES, adoptedByOf, dossierHasGaps, dossierQuery, dossierUrl, observatoryUrlOf, parseDossierAnswer, procedureReference } from '../server/utils/eu/cellarDossier'
 import type { SparqlAnswer } from '../server/utils/eu/cellar'
 import { EU_EVENTS } from '../shared/utils/euEvents'
 
@@ -29,6 +29,12 @@ describe('dossierQuery', () => {
     expect(q).toContain('SELECT DISTINCT ?k ?a ?b ?c ?d ?e ?f WHERE')
     for (const k of ['author', 'force', 'adopts', 'dossier', 'proposal', 'event']) expect(q).toContain(`BIND("${k}" AS ?k)`)
     expect(dossierUrl('32024L1069')).toMatch(/^https:\/\/publications\.europa\.eu\/webapi\/rdf\/sparql\?query=/)
+    // Every link between act and dossier, in each of the three branches that need the dossier: no state has them all.
+    for (const k of ['dossier', 'proposal', 'event']) {
+      const branch = q.slice(q.indexOf(`BIND("${k}" AS ?k)`)).split(/BIND\("/)[1]!
+      for (const link of ['?a cdm:dossier_produces_resource_legal ?w', '?w cdm:resource_legal_produced_by_dossier ?a', '?w cdm:work_part_of_dossier ?a . ?a cdm:dossier_adopted-proposal ?flag']) expect(branch, `${k}: ${link}`).toContain(link)
+    }
+    expect(q).toContain('cdm:resource_legal_adopts_resource_legal')
     expect(DOSSIER_QUERY_VERSION).toBe(2)
     for (const bad of ['32024L1069> . ?x ?y ?z', '52022PC0177', '2024L1069', '']) expect(() => dossierQuery(bad), bad).toThrow()
   })
@@ -188,6 +194,7 @@ describe('parseDossierAnswer — proposals', () => {
 })
 
 describe('the Cellar\'s lesser state', () => {
+  const row = (k: string, a: string, b?: string, c?: string) => ({ k: { value: k }, a: { value: a }, ...(b ? { b: { value: b } } : {}), ...(c ? { c: { value: c } } : {}) })
   const PROPOSAL = { reference: 'COM(2022) 71', celex: '52022PC0071', date: '2022-02-23', eurLexUrl: 'https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:52022PC0071' }
 
   it('names the same proposal, read from the act itself, and the same steps; the procedure\'s number it lacks', () => {
@@ -203,13 +210,18 @@ describe('the Cellar\'s lesser state', () => {
     expect(rail('32024L0825').procedure).toMatchObject({ reference: '2022/0092(COD)', proposals: [{ reference: 'COM(2022) 143', date: '2022-03-30' }] })
   })
 
-  it('is told from a whole answer by the number, which an act of the Commission never has', () => {
+  it('is told by the missing number, which an act of the Commission never has and an unknown act does not lack', () => {
     const files = ['32024L1760', '32024L1760-lueckenhaft', '32024L0825', '32000L0029', '31971R1182', '31976L0207', '32017R1926', '32009L0106']
-    expect(files.filter((f) => !isWholeDossier(answer(f)))).toEqual(['32024L1760-lueckenhaft', '31971R1182', '31976L0207'])
-    expect(isWholeDossier({ results: { bindings: [] } })).toBe(false)
+    expect(files.filter((f) => dossierHasGaps(answer(f)))).toEqual(['32024L1760-lueckenhaft', '31971R1182', '31976L0207'])
+    expect(dossierHasGaps({ results: { bindings: [] } })).toBe(false)
   })
 
-  const row = (k: string, a: string, b?: string, c?: string) => ({ k: { value: k }, a: { value: a }, ...(b ? { b: { value: b } } : {}), ...(c ? { c: { value: c } } : {}) })
+  it('is told by one dossier without its number beside one that has it', () => {
+    const council = { k: { value: 'author' }, a: { value: 'http://publications.europa.eu/resource/authority/corporate-body/CONSIL' } }
+    const dossiers = (...numbers: (string | undefined)[]) => dossierHasGaps({ results: { bindings: [council, ...numbers.map((n, i) => row('dossier', `http://x/d${i}`, n))] } })
+    expect([dossiers('1995/0140/CNS', '1997/0338/CNS'), dossiers('1995/0140/CNS', undefined)]).toEqual([false, true])
+  })
+
   const proposalsOf = (...rows: ReturnType<typeof row>[]) => parseDossierAnswer({ results: { bindings: [row('dossier', 'http://x/d1'), ...rows] } }).procedure!.proposals.map((p) => p.reference)
 
   it('takes the number from the CELEX alone: the Cellar\'s other identifiers can carry another (2014/24/EU)', () => {

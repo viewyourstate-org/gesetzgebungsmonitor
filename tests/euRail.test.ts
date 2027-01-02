@@ -505,17 +505,17 @@ describe('euRailView', () => {
     expect(labels.some((l) => l.includes('Annahme durch die Kommission'))).toBe(false)
   })
 
-  it('puts a proposal before a step of the same day, and one without a number by its name alone', () => {
+  it('puts a proposal before a step of the same day', () => {
     const v = euRailView(response({
       rail: rail({
         procedure: procedure({
-          proposals: [{ reference: null, celex: null, date: '2022-10-26', eurLexUrl: null }],
+          proposals: [{ reference: 'COM(2022) 177', celex: null, date: '2022-10-26', eurLexUrl: null }],
           events: [{ code: 'OPI_byEESC', date: '2022-10-26' }, { code: 'ADP_byCOM', date: '2022-10-27' }],
         }),
       }),
     }), TODAY)
     expect(steps(v)).toEqual([
-      '26.10.2022 Vorschlag der Kommission',
+      '26.10.2022 Vorschlag der Kommission COM(2022) 177',
       '26.10.2022 Stellungnahme des Europäischen Wirtschafts- und Sozialausschusses',
     ])
   })
@@ -540,6 +540,12 @@ describe('euRailView', () => {
     expect(section(v, 'beschluss').record!.rows[0]).toEqual({ date: '28.04.2022', iso: '2022-04-28', label: 'Annahme durch die Kommission' })
     const bare = euRailView(response({ rail: rail({ procedure: procedure({ proposals: undated, events: [{ code: 'APR_R1_byCONSIL', date: '2024-03-19' }] }) }) }), TODAY)
     expect(station(bare, 'vorschlag')).toMatchObject({ day: null, facts: ['COM(2022) 177'] })
+  })
+
+  it('says the procedure\'s number is missing where the answer lacks it', () => {
+    const v = euRailView(response({ rail: rail({ procedure: procedure({ reference: null, type: null, observatoryUrl: null }) }) }), TODAY)
+    expect(frame(v, 'beschluss')[0]).toBe('Verfahrensnummer: Nicht lesbar: die Nummer des Verfahrens; in der Antwort des Cellars fehlt sie.')
+    expect(frame(euRailView(response(), TODAY), 'beschluss').join()).not.toContain('Verfahrensnummer')
   })
 
   it('names a procedure with no proposal and no decision it reads', () => {

@@ -233,8 +233,8 @@ export interface EuProcedureEvent {
 
 /** The Commission's proposal a procedure began with. */
 export interface EuProposal {
-  /** „COM(2022) 177", „COM(1995) 722 - 3" — as cited; null where the dossier names no COM document. */
-  reference: string | null
+  /** „COM(2022) 177", „COM(1995) 722 - 3" — as cited. */
+  reference: string
   /** „52022PC0177"; null where the Cellar links none. */
   celex: string | null
   /** The day on the proposal itself (the Cellar's `work_date_document`), ISO; null where unknown. */
@@ -818,7 +818,8 @@ export interface EuVorschlagResponse {
   acts: EuProposalAct[]
   /**
    * The act's page this address answers 301 to: set only where the dossier
-   * names exactly ONE act and the monitor has its page (`euProposalRedirect`).
+   * names exactly ONE act, its record has no gaps and the monitor has the
+   * act's page (`euProposalRedirect`).
    * With several acts the proposal's page stays and links each.
    */
   redirect: string | null

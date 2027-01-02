@@ -151,6 +151,45 @@ export interface SparqlAnswer {
   results?: { bindings?: Record<string, { value?: string } | undefined>[] }
 }
 
+/**
+ * How often a query is asked while its answers have gaps: the Cellar answers
+ * from several states by chance (the head of `cellarDossier.ts`), and a lesser
+ * one answered more than half of 325 queries (02.01.2027). Five in a row leave
+ * about one answer in sixteen with gaps.
+ */
+const CELLAR_TRIES = 5
+
+/** Asked again, a query neither waits long nor retries: there is an answer already. */
+const AGAIN: Partial<UpstreamPolicy> = { timeoutMs: 2_000, retries: 0 }
+
+const rowsOf = (answer: SparqlAnswer): number => answer.results?.bindings?.length ?? 0
+
+/** JSON that is no SPARQL answer is a failure like any other. */
+function wellFormed(answer: SparqlAnswer): SparqlAnswer {
+  if (!Array.isArray(answer?.results?.bindings)) throw new Error('Cellar-Antwort ohne results.bindings')
+  return answer
+}
+
+/**
+ * The first answer without gaps, else the fullest. The first question fails
+ * as `ask` fails; a later one that fails ends the asking, so a Cellar that
+ * stops answering is left alone. `ask` takes what the repeat changes in its
+ * policy.
+ */
+export async function fullestAnswer(
+  ask: (policy: Partial<UpstreamPolicy>) => Promise<SparqlAnswer>,
+  hasGaps: (answer: SparqlAnswer) => boolean,
+): Promise<SparqlAnswer> {
+  let best = wellFormed(await ask({}))
+  for (let asked = 1; asked < CELLAR_TRIES && hasGaps(best); asked++) {
+    const next = await ask(AGAIN).then(wellFormed).catch(() => null)
+    if (!next) break
+    if (rowsOf(next) > 0 && !hasGaps(next)) return next
+    if (rowsOf(next) > rowsOf(best)) best = next
+  }
+  return best
+}
+
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/
 /** The Cellar's placeholder where it has no day. */
 const NO_DAY = '1001-01-01'

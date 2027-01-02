@@ -3,10 +3,10 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { EuConsultation, EuInitiative, EuProposalAct, EuProposalDossier, EuProposalRecord, EuVorschlagResponse } from '../shared/types/eu'
 import type { SparqlAnswer } from '../server/utils/eu/cellar'
-import { PROPOSAL_QUERY_VERSION, isWholeProposal, parseProposalAnswer, proposalCelex, proposalQuery, proposalUrl } from '../server/utils/eu/cellarVorschlag'
+import { PROPOSAL_QUERY_VERSION, parseProposalAnswer, proposalCelex, proposalHasGaps, proposalQuery, proposalUrl } from '../server/utils/eu/cellarVorschlag'
 import { EU_EVENTS } from '../shared/utils/euEvents'
 import { euProposalAddress, euProposalPath, euProposalPathOfReference } from '../shared/utils/eu'
-import { euProposalActs, euProposalLastStep, euProposalRedirect, euProposalStandOf } from '../shared/utils/euVorschlag'
+import { euProposalActs, euProposalHasGaps, euProposalLastStep, euProposalRedirect, euProposalStandOf } from '../shared/utils/euVorschlag'
 import { EU_VORSCHLAG_DE, decisionBodyOf, effectKindOf, euVorschlagView } from '../app/utils/euVorschlag'
 import { feedbackBlocksOf } from '../app/utils/euFeedback'
 import { lineTexts } from './helpers/railLines'
@@ -33,6 +33,11 @@ describe('the address of a proposal', () => {
     const q = proposalQuery('52026PC0780')
     expect(q).toContain('?p owl:sameAs <http://publications.europa.eu/resource/celex/52026PC0780>')
     for (const k of ['proposal', 'title', 'dossier', 'event', 'act']) expect(q).toContain(`BIND("${k}" AS ?k)`)
+    // Both links between proposal and dossier, in each of the three branches that need the dossier: a lesser state has one of them.
+    for (const k of ['dossier', 'event', 'act']) {
+      const branch = q.slice(q.indexOf(`BIND("${k}" AS ?k)`)).split(/BIND\("/)[1]!
+      for (const link of ['?a cdm:dossier_initiated_by_act_preparatory ?p', '?p cdm:work_part_of_dossier ?a . ?a cdm:dossier_adopted-proposal ?flag']) expect(branch, `${k}: ${link}`).toContain(link)
+    }
     // Never addressed by a FILTER on the CELEX literal: 55–90 s instead of 0.25 s (15.11.2026).
     expect(q).not.toMatch(/FILTER\s*\(\s*(STR|\?celex|CONTAINS)/i)
     expect(proposalUrl('52026PC0780')).toMatch(/^https:\/\/publications\.europa\.eu\/webapi\/rdf\/sparql\?query=/)
@@ -158,7 +163,8 @@ describe('the Cellar\'s lesser state (COM(2023) 148, 02.01.2027)', () => {
     expect(r.dossiers).toHaveLength(1)
     expect(r.dossiers[0]!.procedure).toMatchObject({ reference: null, proposals: [{ reference: 'COM(2023) 148' }] })
     expect(r.dossiers[0]!.procedure.events).toEqual(record('52023PC0148').dossiers[0]!.procedure.events)
-    expect([isWholeProposal(GAPS), isWholeProposal(answer('52023PC0148')), isWholeProposal({ results: { bindings: [] } })]).toEqual([false, true, false])
+    expect([proposalHasGaps(GAPS), proposalHasGaps(answer('52023PC0148')), proposalHasGaps({ results: { bindings: [] } })]).toEqual([true, false, false])
+    expect([euProposalHasGaps(r), euProposalHasGaps(record('52023PC0148')), euProposalHasGaps(synthetic())]).toEqual([true, false, false])
   })
 
   it('moves no address: it names one of the two acts', () => {
@@ -429,6 +435,24 @@ describe('the page of a proposal', () => {
     // Unread is not „ahead": nobody knows whether the stations are reached, so each keeps its section and says so.
     expect(v.sections.map((x) => x.id)).toEqual(['konsultation', 'vorschlag', 'beschluss', 'amtsblatt', 'wirkung'])
     for (const x of v.sections.slice(3)) expect(x.facts[0]!.gap).toMatch(/^Gerade nicht abrufbar: /)
+  })
+
+  it('says of an answer with gaps what it can lack, beside the act it does name', () => {
+    const gaps = parseProposalAnswer(answer('52023PC0148-lueckenhaft'), '52023PC0148')!
+    const v = euVorschlagView({ ...response('52023PC0148', { acts: [act('32024R1747', 'Verordnung (EU) 2024/1747', '/eu/verordnungen/2024/1747')] }), proposal: gaps }, TODAY)
+    const gapsOf = (id: string) => v.sections.find((x) => x.id === id)!.facts.filter((f) => f.gap).map((f) => [f.title, f.gap])
+    expect(gapsOf('beschluss')).toEqual([['Verfahren', 'Nicht lesbar: das ganze Verfahren; die Antwort von EUR-Lex ist unvollständig. Nummer, Stand oder einzelne Schritte können fehlen.']])
+    expect(gapsOf('amtsblatt')).toEqual([['Weitere Rechtsakte', 'Nicht lesbar: ob aus dem Vorschlag weitere Rechtsakte entstanden sind; die Antwort von EUR-Lex ist unvollständig.']])
+  })
+
+  it('claims no missing act from an answer with gaps, pending or withdrawn', () => {
+    const gaps = (over: Partial<EuProposalDossier> = {}) => synthetic(dossier({ procedure: { ...dossier().procedure, reference: null }, ...over }))
+    const ACT_UNREAD = 'Nicht lesbar: ob aus dem Vorschlag ein Rechtsakt entstanden ist; die Antwort von EUR-Lex ist unvollständig.'
+    const pending = euVorschlagView({ ...response('52026PC0780'), proposal: gaps() }, TODAY)
+    expect(pending.stations.find((s) => s.id === 'amtsblatt')!.gap).toBe(ACT_UNREAD)
+    const withdrawn = euVorschlagView({ ...response('52026PC0780'), proposal: gaps({ withdrawn: '2026-11-01' }) }, TODAY)
+    expect(withdrawn.sections.at(-1)!.facts.map((f) => [f.title, f.gap ?? f.parts])).toEqual([['Rücknahme durch die Kommission', ['01.11.2026']], ['Rechtsakt', ACT_UNREAD]])
+    for (const v of [pending, withdrawn]) expect(JSON.stringify(v)).not.toMatch(/keinen Rechtsakt|keinen Beschluss/)
   })
 
   it('says a proposal without a procedure is one, not that nothing happened', () => {

@@ -20,14 +20,14 @@
  *     pnpm exec vite-node scripts/corpus/euVerfahren.ts -- --dump 32024L1069   # one act's rail as JSON
  *
  * Reads only. Each raw answer is kept in `.harness-cache/eu-dossier/
- * <CELEX>.json` and read from there on the next run, so a second run makes
- * no request; two in flight against the Cellar, as the other corpus runs
- * and the server hold it (`cellarService.ts`).
+ * <CELEX>-d<query version>.json` and read from there on the next run, so a
+ * second run makes no request; two in flight against the Cellar, as the
+ * other corpus runs and the server hold it (`cellarService.ts`).
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { CELEX_RE, type SparqlAnswer } from '../../server/utils/eu/cellar'
-import { fetchDossierAnswer, parseDossierAnswer } from '../../server/utils/eu/cellarDossier'
+import { CELEX_RE, fullestAnswer, type SparqlAnswer } from '../../server/utils/eu/cellar'
+import { DOSSIER_POLICY, DOSSIER_QUERY_VERSION, dossierHasGaps, fetchDossierAnswer, parseDossierAnswer } from '../../server/utils/eu/cellarDossier'
 import type { EuActRail } from '../../shared/types/eu'
 import { EU_EVENTS } from '../../shared/utils/euEvents'
 import { pool } from '../lib/async'
@@ -51,7 +51,7 @@ await mkdir(CACHE, { recursive: true })
 
 /** One act's raw answer: from the disk unless `--refresh`, else from the Cellar, then kept. */
 async function answerOf(celex: string): Promise<SparqlAnswer> {
-  const file = join(CACHE, `${celex}.json`)
+  const file = join(CACHE, `${celex}-d${DOSSIER_QUERY_VERSION}.json`)
   if (!refresh) {
     try {
       return JSON.parse(await readFile(file, 'utf8')) as SparqlAnswer
@@ -59,7 +59,7 @@ async function answerOf(celex: string): Promise<SparqlAnswer> {
       // not kept yet
     }
   }
-  const answer = await fetchDossierAnswer(celex)
+  const answer = await fullestAnswer((again) => fetchDossierAnswer(celex, { ...DOSSIER_POLICY, ...again }), dossierHasGaps)
   await writeFile(file, JSON.stringify(answer))
   return answer
 }

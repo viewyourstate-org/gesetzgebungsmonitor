@@ -19,7 +19,7 @@
  * THE STRONGER ADDRESS WINS. Where the Cellar's dossier names exactly one
  * act the proposal produced and the monitor has that act's page, this
  * address answers 301 there (`EuVorschlagResponse.redirect`); with several
- * acts the page stays and links each.
+ * acts, or a record with gaps, the page stays and links each.
  */
 import type { EuVorschlagResponse } from '#shared/types'
 import { euProposalAddress } from '#shared/utils/eu'

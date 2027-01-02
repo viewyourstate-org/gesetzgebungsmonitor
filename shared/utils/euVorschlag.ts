@@ -22,6 +22,15 @@ export function euProposalLastStep(r: EuProposalRecord): string | null {
   return r.dossiers.map((d) => d.lastStep).filter((d): d is string => d !== null).sort().at(-1) ?? null
 }
 
+/**
+ * Whether a procedure stands in the record without its number: then the
+ * Cellar's answer had gaps (`server/utils/eu/cellarDossier.ts`, „ONE ADDRESS,
+ * SEVERAL STATES"), and a flag, a step or an act can be missing as well.
+ */
+export function euProposalHasGaps(r: EuProposalRecord): boolean {
+  return r.dossiers.some((d) => d.procedure.reference === null)
+}
+
 /** Every act the proposal's dossiers produced, ascending, each once. */
 export function euProposalActs(r: EuProposalRecord): string[] {
   return [...new Set(r.dossiers.flatMap((d) => d.acts))].sort()
@@ -63,10 +72,10 @@ export function euProposalStandOf(r: EuProposalRecord): EuProposalStand {
  * produced; it is verified only where it names exactly ONE act and the
  * monitor has a page for it. Several acts (COM(2023) 148 → a directive and
  * a regulation): the proposal's page stays and links each. Null otherwise,
- * and while a procedure stands there without its number: that is an
- * incomplete answer (`isWholeProposal`), and one of COM(2023) 148 named the
- * regulation alone. A browser keeps a 301 for good.
+ * and for a record with gaps, which named the regulation alone: a browser
+ * keeps a 301 for good. So an old proposal whose procedure the Cellar never
+ * numbered (COM(1993) 155) has its own page.
  */
 export function euProposalRedirect(r: EuProposalRecord, acts: readonly { celex: string; path: string | null }[]): string | null {
-  return acts.length === 1 && r.dossiers.every((d) => d.procedure.reference) ? acts[0]!.path : null
+  return acts.length === 1 && !euProposalHasGaps(r) ? acts[0]!.path : null
 }

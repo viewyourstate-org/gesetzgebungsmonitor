@@ -23,8 +23,9 @@
  * proposal, by chance: 185 of 325 answers that day came from a lesser state,
  * as if behind the address stood servers that hold different records. So the
  * proposal is also read from the act itself (`adopts`), which every state
- * seen holds, and an answer that lacks the number is asked for again and
- * kept for hours only (`isWholeDossier`; `cellarService.ts`).
+ * seen holds, and an answer that lacks the number is asked for again
+ * (`fullestAnswer`), kept for hours only, and said as a gap on the page. The
+ * number stands for the rest: no lesser answer seen had it.
  *
  * WHAT A ROW CAN BE MISSING. The dossier's procedure number and type, an
  * event's date, a date's type: the Cellar records them unevenly over the
@@ -329,15 +330,25 @@ export function parseDossierAnswer(answer: SparqlAnswer, celex?: string): EuActR
   }
 }
 
+/** Whether an answer has a dossier, and each with its procedure number. Shared with the reader of a proposal. */
+export function dossiersNumbered(answer: SparqlAnswer): boolean {
+  const numbered = new Map<string, boolean>()
+  for (const row of answer.results?.bindings ?? []) {
+    const uri = value(row, 'k') === 'dossier' ? value(row, 'a') : null
+    if (uri) numbered.set(uri, numbered.get(uri) || procedureReference(value(row, 'b')) !== null)
+  }
+  return numbered.size > 0 && [...numbered.values()].every(Boolean)
+}
+
 /**
- * Whether the answer holds the procedure as the Cellar records it: with its
- * number, or of an act of the Commission, which has none. Anything else is
- * a lesser state of the Cellar (the head of this file), or an act so old
- * that no state numbers its procedure: 76/207/EWG.
+ * Whether the answer lacks a procedure number it should have: a lesser state
+ * of the Cellar (the head of this file), or an act so old that no state
+ * numbers its procedure (76/207/EWG). An act of the Commission has none, and
+ * an act the Cellar does not know is an answer, not a gap.
  */
-export function isWholeDossier(answer: SparqlAnswer): boolean {
-  const { adoptedBy, procedure } = parseDossierAnswer(answer)
-  return adoptedBy === 'kommission' || !!procedure?.reference
+export function dossierHasGaps(answer: SparqlAnswer): boolean {
+  if (!answer.results?.bindings?.length) return false
+  return parseDossierAnswer(answer).adoptedBy !== 'kommission' && !dossiersNumbered(answer)
 }
 
 /**
@@ -432,7 +443,8 @@ function proposalOf(d: DossierRows): EuProposal | null {
 
 /**
  * The proposal the act itself says it adopts, for a dossier that names none.
- * An older act can name the amended proposals beside the first one
+ * It counts beside a dossier only: of 258 acts none named a proposal and had
+ * no dossier. An older act can name the amended proposals beside the first one
  * (2000/60/EG: COM(1997) 49, COM(1998) 76, COM(1999) 271): the procedure
  * began with the earliest.
  */

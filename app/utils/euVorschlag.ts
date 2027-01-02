@@ -37,7 +37,7 @@ import type { EuConsultation, EuProcedure, EuProcedureEvent, EuProposalAct, EuPr
 import { euProposalCiteDe } from '#shared/utils/citations'
 import { EU_PAGE_IDENTITY_DE } from '#shared/utils/eu'
 import { EU_EVENTS, EU_PROCEDURE_TYPES } from '#shared/utils/euEvents'
-import { euProposalStandOf } from '#shared/utils/euVorschlag'
+import { euProposalHasGaps, euProposalStandOf } from '#shared/utils/euVorschlag'
 import { formatDateDe } from '#shared/utils/format'
 import { gapDe } from '#shared/utils/gaps'
 import { EU_VORHABEN_PATH, LEVEL_PAGE_NAME_DE } from '#shared/utils/levelPaths'
@@ -106,6 +106,13 @@ const DE = {
   stand: 'Stand',
   noDecisionYet: 'EUR-Lex verzeichnet zu diesem Vorschlag bisher keinen Beschluss von Parlament oder Rat, den der Monitor liest.',
   noDecision: 'EUR-Lex verzeichnet zu diesem Vorschlag keinen Beschluss von Parlament oder Rat, den der Monitor liest.',
+  /** An answer of EUR-Lex with gaps (`euProposalHasGaps`): what it can lack, in place of the claims that would rest on it. */
+  gaps: {
+    procedure: gapDe('unreadable', 'das ganze Verfahren; die Antwort von EUR-Lex ist unvollständig. Nummer, Stand oder einzelne Schritte können fehlen.'),
+    act: gapDe('unreadable', 'ob aus dem Vorschlag ein Rechtsakt entstanden ist; die Antwort von EUR-Lex ist unvollständig.'),
+    moreActs: gapDe('unreadable', 'ob aus dem Vorschlag weitere Rechtsakte entstanden sind; die Antwort von EUR-Lex ist unvollständig.'),
+    moreActsTitle: 'Weitere Rechtsakte',
+  },
   unreadProcedure: gapDe('unavailable', 'EUR-Lex hat nicht geantwortet; das Verfahren kann hier nicht gezeigt werden.'),
   acts: (n: number) => (n === 1 ? 'Rechtsakt' : 'Rechtsakte'),
   onActPages: (n: number) => (n === 1 ? 'steht beim Rechtsakt' : 'steht bei den Rechtsakten'),
@@ -246,6 +253,7 @@ function statusOf(stand: EuProposalStand | null, acts: readonly EuProposalAct[])
 export function euVorschlagView(r: EuVorschlagResponse, today: string): EuVorschlagView {
   const record = r.proposal
   const stand = record ? euProposalStandOf(record) : null
+  const hasGaps = !!record && euProposalHasGaps(record)
   const p = procedureOfAll(r)
   const body = decisionBodyOf(p)
   const withdrawn = stand?.kind === 'zurueckgezogen' || stand?.kind === 'zurueckgezogen-undatiert'
@@ -286,8 +294,8 @@ export function euVorschlagView(r: EuVorschlagResponse, today: string): EuVorsch
   // The deciding station, named by the procedure type.
   const withParliament = body === 'parlament-rat'
   const decided = !!p && isDecided(p, withParliament)
-  const decisionGapTitle = !record || !p ? EU_RAIL_DE.fact.procedure : stand?.kind === 'unklar' ? DE.stand : EU_RAIL_DE.fact.decision
-  const decisionGap = !record ? DE.unreadProcedure : !p ? DE.status.noProcedure : stand?.kind === 'unklar' ? DE.status.unclear : decided ? null : ended ? DE.noDecision : DE.noDecisionYet
+  const decisionGapTitle = !record || !p || hasGaps ? EU_RAIL_DE.fact.procedure : stand?.kind === 'unklar' ? DE.stand : EU_RAIL_DE.fact.decision
+  const decisionGap = !record ? DE.unreadProcedure : !p ? DE.status.noProcedure : hasGaps ? DE.gaps.procedure : stand?.kind === 'unklar' ? DE.status.unclear : decided ? null : ended ? DE.noDecision : DE.noDecisionYet
   // The day of the last step the Cellar records, of whatever type: what „Anhängig" rests on.
   const lastStep = (stand?.kind === 'anhaengig' || stand?.kind === 'unklar') && stand.lastStep ? DE.status.lastStep(formatDateDe(stand.lastStep)) : null
   const rest = lastStep ? [lastStep] : []
@@ -320,15 +328,15 @@ export function euVorschlagView(r: EuVorschlagResponse, today: string): EuVorsch
     ? (acts.every((a) => a.celex[5] === 'L') ? 'umsetzung' : acts.some((a) => a.celex[5] === 'L') ? 'beides' : 'geltung')
     : effectKindOf(record?.title ?? null, c)
   const effectName = kind === 'umsetzung' ? EU_RAIL_DE.name.umsetzung : kind === 'geltung' ? EU_RAIL_DE.name.geltung : kind === 'beides' ? DE.name.beides : DE.name.offen
-  const noActSentence = !record ? DE.unreadProcedure : stand?.kind === 'anhaengig' ? DE.noActYet : DE.noAct
+  const noActSentence = !record ? DE.unreadProcedure : hasGaps ? DE.gaps.act : stand?.kind === 'anhaengig' ? DE.noActYet : DE.noAct
 
   if (withActs) {
     const links = fact('rechtsakte', DE.acts(acts.length), acts.map(actLink))
-    const amtsblatt = euStation('amtsblatt', EU_RAIL_DE.name.amtsblatt, { facts: acts.map((a) => a.label) }, null)
+    const amtsblatt = euStation('amtsblatt', EU_RAIL_DE.name.amtsblatt, { facts: acts.map((a) => a.label) }, hasGaps ? DE.gaps.moreActs : null)
     // The proposal's rail ends where its acts begin: the last station is reached, and says where it is told.
     const wirkung = euStation('wirkung', effectName, { facts: [DE.onActPages(acts.length)] }, null)
     stations.push(amtsblatt, wirkung)
-    sections.push(section(amtsblatt, framed([links], null)))
+    sections.push(section(amtsblatt, framed([links], stationGap(amtsblatt, DE.gaps.moreActsTitle))))
     sections.push(section(wirkung, framed([withNotes(links, [DE.actsOnTheirPages])], null)))
   } else if (withdrawn) {
     // The procedure's end, in the rail's order of time: after whatever Parliament and Council still decided.
@@ -339,7 +347,7 @@ export function euVorschlagView(r: EuVorschlagResponse, today: string): EuVorsch
     // That no act came of it is EUR-Lex's record, a row of its own (12.12.2026: a note under the frame).
     sections.push(section(ende, framed([
       fact('ruecknahme', label, [iso ? formatDateDe(iso) : DE.withdrawn.undated]),
-      fact('rechtsakt', EU_RAIL_DE.fact.act, [DE.withdrawn.noAct]),
+      hasGaps ? gapFact(EU_RAIL_DE.fact.act, DE.gaps.act) : fact('rechtsakt', EU_RAIL_DE.fact.act, [DE.withdrawn.noAct]),
     ], null)))
   } else {
     // Stations ahead stand in the rail only, as on a draft's page: a section

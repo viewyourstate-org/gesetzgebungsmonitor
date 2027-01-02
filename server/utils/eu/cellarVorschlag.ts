@@ -40,9 +40,11 @@
  * THE DOSSIER BY TWO LINKS (02.01.2027). The Cellar answers from several
  * states (the head of `cellarDossier.ts`), and in a lesser one the dossier
  * does not name its proposal: COM(2022) 71 then read as a proposal without a
- * procedure. The proposal's own link (`partOfProcedure`) stands in each; what
- * a lesser state still lacks, the number, a flag or an act, is asked for
- * again (`isWholeProposal`).
+ * procedure. The proposal's own link (`partOfProcedure`) stands in each. A
+ * lesser state still lacks the number and with it a flag or an act: then the
+ * query is asked again (`proposalHasGaps`), and the page says the gap. By the
+ * same link an amended proposal has the procedure it is part of: COM(2020) 611
+ * read as one without.
  *
  * THE STEPS through the act rail's own reading (`readEventRow`,
  * `procedureOf`), so a step is read, labelled and counted the same on both
@@ -55,7 +57,7 @@ import type { EuProposalDossier, EuProposalFlags, EuProposalRecord } from '../..
 import { EU_EVENTS } from '../../../shared/utils/euEvents'
 import { upstreamJson, type UpstreamPolicy } from '../upstream/fetch'
 import { cellarDay, CELLAR_SPARQL, type SparqlAnswer } from './cellar'
-import { DOSSIER_POLICY, OBSERVATORY_FILE, lastSegment, partOfProcedure, procedureOf, procedureReference, readEventRow, value, type DossierRows, type EventSink, type SparqlRow } from './cellarDossier'
+import { DOSSIER_POLICY, OBSERVATORY_FILE, dossiersNumbered, lastSegment, partOfProcedure, procedureOf, readEventRow, value, type DossierRows, type EventSink, type SparqlRow } from './cellarDossier'
 
 /**
  * Bumped whenever `proposalQuery` asks for something else: the service
@@ -245,10 +247,10 @@ export function parseProposalAnswer(answer: SparqlAnswer, celex: string): EuProp
 }
 
 /**
- * Whether the answer holds the proposal's procedure with its number. Anything
- * else is a lesser state of the Cellar, a proposal without a procedure, or a
- * number the Cellar does not know.
+ * Whether the answer knows the proposal and lacks its procedure's number: a
+ * lesser state of the Cellar, or a proposal without a procedure. A number the
+ * Cellar does not know is an answer, not a gap.
  */
-export function isWholeProposal(answer: SparqlAnswer): boolean {
-  return (answer.results?.bindings ?? []).some((row) => value(row ?? {}, 'k') === 'dossier' && procedureReference(value(row, 'b')) !== null)
+export function proposalHasGaps(answer: SparqlAnswer): boolean {
+  return !!answer.results?.bindings?.length && !dossiersNumbered(answer)
 }

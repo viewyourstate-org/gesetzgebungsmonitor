@@ -72,14 +72,14 @@ const initiativeCached = defineCachedFunction(
 )
 
 /** The COM number the portal is asked by: the earliest proposal's that has one. */
-const askedBy = (proposalReferences: readonly (string | null)[]) => proposalReferences.map(comReferenceOf).find((c) => c !== null) ?? null
+const askedBy = (proposalReferences: readonly string[]) => proposalReferences.map(comReferenceOf).find((c) => c !== null) ?? null
 
 /**
  * The consultation behind an act, by the COM number of its proposal. Throws
  * where the portal could not be read, so that a caller who keeps the answer
  * can tell a refusal from an outage (`consultationService.ts`).
  */
-export async function readConsultation(proposalReferences: readonly (string | null)[]): Promise<EuConsultation> {
+export async function readConsultation(proposalReferences: readonly string[]): Promise<EuConsultation> {
   const com = askedBy(proposalReferences)
   if (!com) return { state: 'kein-vorschlag' }
   if (com.year < PORTAL_FIRST_YEAR) return { state: 'vor-portal', reference: com.text }
@@ -100,7 +100,7 @@ export async function readConsultation(proposalReferences: readonly (string | nu
  * `ungelesen`, and each state is its own sentence on the page
  * (`EuConsultation`).
  */
-export async function consultationOf(proposalReferences: readonly (string | null)[]): Promise<EuConsultation> {
+export async function consultationOf(proposalReferences: readonly string[]): Promise<EuConsultation> {
   try {
     return await readConsultation(proposalReferences)
   } catch {
