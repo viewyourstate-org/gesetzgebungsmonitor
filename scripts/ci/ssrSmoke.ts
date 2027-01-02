@@ -21,8 +21,8 @@
  * — inklusive dessen Auflösung externer Module, denn daran hing der zweite
  * Fall.
  *
- * **Nächtlich, nicht je Push.** Ein Build kostet Minuten, und die Klasse ist
- * selten; `ci.yml` bleibt die schnelle Schleife (`.github/workflows/ssr-smoke.yml`).
+ * **Je Push auf `main`, in einem eigenen Workflow** (bis 02.01.2027 einmal am
+ * Tag): `ci.yml` bleibt die schnelle Schleife (`.github/workflows/ssr-smoke.yml`).
  *
  * ## Gestubbt an `upstream/fetch.ts`
  *
@@ -55,7 +55,7 @@
  * nicht).
  *
  * Die zwei Detailseiten stehen NICHT mit fester Nummer hier. Eine
- * Geschäftszahl, die im Jänner aus der Liste fällt, ist eine rote Nacht ohne
+ * Geschäftszahl, die im Jänner aus der Liste fällt, ist ein roter Lauf ohne
  * Befund; sie werden deshalb aus der Liste des laufenden Servers geholt.
  *
  * ## Durch Fehlerinjektion geprüft (26.09.2026)

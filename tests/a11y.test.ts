@@ -1,7 +1,7 @@
 /**
  * What `pnpm ci:a11y` opens (`scripts/lib/a11yPages.ts`): every page of the
- * site, so a new one is checked from its first night on. The check itself
- * needs a build and a browser and runs nightly and before a merge.
+ * site, so a new one is checked from its first merge on. The check itself
+ * needs a build and a browser and runs before a merge and on a push to `main`.
  */
 import { describe, expect, it } from 'vitest'
 import { A11Y_KNOWN } from '../scripts/lib/a11yKnown'

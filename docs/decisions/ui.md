@@ -243,11 +243,12 @@ act. How to change one: skill `detail-pages`.
   rows they sit under. The section names the standard, the two levels and
   where to report a barrier, and no more; what is met and how it is checked
   stands in `docs/accessibility.md`.
-- **The promise is checked by a program before every merge and every night**
-  (maintainer): `pnpm ci:a11y`, and `docs/accessibility.md` says what it
-  sees and what only a person can. What of AAA the site meets is held there
-  like AA. A finding is fixed, or it stands in `scripts/lib/a11yKnown.ts`
-  with its day and reason; a rule is never switched off for one place.
+- **The promise is checked by a program before every merge and on every push
+  to `main`** (maintainer): `pnpm ci:a11y`, and `docs/accessibility.md` says
+  what it sees and what only a person can. What of AAA the site meets is
+  held there like AA. A finding is fixed, or it stands in
+  `scripts/lib/a11yKnown.ts` with its day and reason; a rule is never
+  switched off for one place.
 
 ### Boxes and text
 

@@ -11,7 +11,7 @@ accessibility".
 |---|---|---|
 | `eslint.config.mjs`, `begut/accessibility` | What a template gives away unrendered: a label, an `alt`, a click without a key | While writing, and on every push |
 | `tests/contrast.test.ts`, `tests/a11y.test.ts` | Every colour token on every ground it stands on (7:1 for text, 3:1 for marks); every page has an address in the browser check | On every push |
-| `pnpm ci:a11y` | Every page of the built site in Chrome, at 1280, 390 and 320 px | Before every merge that changes a page (skill `ship`), and nightly (`ssr-smoke.yml`) |
+| `pnpm ci:a11y` | Every page of the built site in Chrome, at 1280, 390 and 320 px | Before every merge that changes a page (skill `ship`), and on GitHub at every push to `main` that changes more than docs (`ssr-smoke.yml`) |
 
 Nothing has to be remembered for new code. The browser check finds what opens,
 what takes the focus and what moves from the markup, so a new component is

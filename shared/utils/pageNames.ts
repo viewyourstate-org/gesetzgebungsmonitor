@@ -3,7 +3,7 @@
  * differs (09.12.2026). One entry per page without a changing part, so a
  * page is called the same wherever it is named: its H1, the footer, the
  * link on `/daten`, „Umgesetzt auf der Seite …" on `/feedback`, its
- * row on `/zugriffe`, and the nightly SSR smoke test
+ * row on `/zugriffe`, and the SSR smoke test
  * (`scripts/ci/ssrSmoke.ts`), which looks for the page's title in the
  * rendered `<title>`. Until then a name was typed in up to six places, and
  * they had drifted: `/zugriffe` called „Über das Projekt" „Über".

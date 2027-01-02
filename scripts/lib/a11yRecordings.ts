@@ -3,13 +3,13 @@
  *
  * Parliament and RIS: the cassette, as in the SSR smoke test; what it lacks
  * is fetched once. EVERYTHING ELSE COMES FROM THIS REPOSITORY OR NOT AT ALL:
- * a Land's or the EU's site is never asked by a check that runs every night
- * and before every merge (CLAUDE.md, „Gotchas"). What the tests' recordings
+ * a Land's or the EU's site is never asked by a check that runs before every
+ * merge and on every push (CLAUDE.md, „Gotchas"). What the tests' recordings
  * hold is answered from them, every other request is refused, and the page
  * then shows its gap, which is a state of the page worth checking too. The
- * refusal is a 403, the one answer no reader asks again after (a 503 is
- * asked three times, with pauses); a host with recordings answers 404, since
- * a 403 would close it for them too.
+ * refusal is a 403, the one answer no reader asks again after (a 503 is asked
+ * three times, with pauses); a host with recordings answers 404, since a 403
+ * would close it for them too.
  *
  * A recording is found by the address the reader itself builds, so a reader
  * that asks differently one day no longer finds it: the page shows a gap, and

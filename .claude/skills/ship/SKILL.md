@@ -254,7 +254,10 @@ session, no file under `private/`.
 - If `gh` holds several accounts, run each `gh` command with the repo owner's
   token, as in `GH_TOKEN=$(gh auth token -u <owner>) gh …`. Never run
   `gh auth switch`: it changes the account for every checkout on the machine.
-- Check CI on the pushed commit: `gh run list --commit <sha>`.
+- Check CI on the pushed commit: `gh run list --commit <sha>`. A push that
+  changes more than docs starts a second run, which builds, renders every page
+  and looks for barriers (`ssr-smoke.yml`, some minutes). A deploy waits until
+  both are green.
 
 ## 7. Deploy
 

@@ -1,4 +1,4 @@
-# Nächtlicher SSR-Rauchtest über das gebaute Artefakt
+# SSR-Rauchtest über das gebaute Artefakt
 # (`scripts/ci/ssrSmoke.ts`), und danach die Barrierefreiheit jeder Seite im
 # Browser (`scripts/ci/a11y.ts`, `docs/accessibility.md`): Sie braucht
 # denselben Build und dieselbe Kassette.
@@ -10,10 +10,11 @@
 # `tests/templateImports.test.ts` ist die statische Hälfte davon; diese ist
 # die andere, und sie kostet einen Build.
 #
-# **Nächtlich und nicht je Push, und das ist die ganze Begründung für einen
-# eigenen Workflow:** `ci.yml` läuft in anderthalb Minuten und soll das
-# bleiben. Ein Build plus vierzehn gerenderte Seiten ist die Prüfung, die man
-# einmal am Tag macht.
+# **Je Push auf `main`** (bis 02.01.2027 einmal am Tag): Was der Lauf findet,
+# kommt aus unserem Code, also läuft er, wenn sich der geändert hat, und ist
+# vor dem Deploy fertig. Ein eigener Workflow, damit `ci.yml` in anderthalb
+# Minuten antwortet. Was nur Doku ändert, löst ihn nicht aus: Aus diesen
+# Ordnern liest keine Seite und keine der beiden Prüfungen etwas.
 #
 # **Die Kassette** (`.cache/ssr-cassette`) ist dieselbe Mechanik wie beim
 # Drift-Alarm: `scripts/lib/harnessCache.ts` legt jede Upstream-Antwort auf
@@ -26,17 +27,20 @@
 # Restore und Save sind getrennt, aus demselben Grund wie dort: `actions/cache`
 # sichert im Post-Schritt nur nach einem ERFOLGREICHEN Job, und dieser Job
 # geht bei einem Befund absichtlich rot — die Kassette wäre dann genau in den
-# Nächten nicht gewachsen, in denen etwas gefunden wurde.
+# Läufen nicht gewachsen, in denen etwas gefunden wurde.
 #
-# Bekannte Falle, dieselbe wie in `uptime.yml` und `annex-drift.yml`: GitHub
-# schaltet geplante Workflows in Repositories ohne Commits nach 60 Tagen ab
-# und schickt eine Mail.
+# Bekannte Falle: GitHub löscht einen Cache, den sieben Tage niemand geladen
+# hat. Nach einer Woche ohne Push beginnt der Lauf also kalt.
 name: SSR-Rauchtest und Barrierefreiheit
 
 on:
-  schedule:
-    # Nachts, abseits der vollen Stunde — dort ist GitHubs Cron voll.
-    - cron: '41 2 * * *'
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'deploy/**'
+      - '.claude/**'
   workflow_dispatch:
 
 permissions:
@@ -49,8 +53,8 @@ concurrency:
 jobs:
   render:
     runs-on: ubuntu-latest
-    # Kalt zieht der Lauf die Liste, den RIS-Korpus und eine Stationskarte —
-    # das ist die erste Nacht. Danach sind es Minuten.
+    # Kalt zieht der Lauf die Liste, den RIS-Korpus und eine Stationskarte.
+    # Mit der Kassette sind es Minuten.
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

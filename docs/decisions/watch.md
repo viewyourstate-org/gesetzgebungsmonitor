@@ -55,7 +55,7 @@ by** is what would tell us in production:
   period only.
 - *Journal*: a log line on the server, which nobody is told about.
 - *By hand*: a script somebody has to start.
-- *–*: nothing. Tests on recorded fixtures and the nightly render on a
+- *–*: nothing. Tests on recorded fixtures and the render on a
   cassette cannot see an upstream change. A 502 is loud on the page but tells
   nobody unless Uptime asks that page, and the canary's page serves its last
   good answer when the list fails.

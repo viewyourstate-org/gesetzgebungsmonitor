@@ -56,11 +56,12 @@
 #   The nightly prewarm asks the same question. It starts at 04:30 server
 #   time, up to 20 minutes late by its random delay, and ends after 114
 #   minutes at the most (`TimeoutStartSec`), so the caches are filled.
-#   GitHub starts a daily entry late (`ssr-smoke.yml`: 6 hours after its
-#   time on most days, up to 19), and then the pages are past their two
-#   hours: the answer still comes from the cache, and Oberösterreich re-reads
-#   its about 95 Landtag pages and the newest pages of its archive behind
-#   it, once a day. Asked on every run, it would do so each time.
+#   GitHub starts a daily entry late (`ssr-smoke.yml`, daily until
+#   02.01.2027: 6 hours after its time on most days, up to 19), and then the
+#   pages are past their two hours: the answer still comes from the cache,
+#   and Oberösterreich re-reads its about 95 Landtag pages and the newest
+#   pages of its archive behind it, once a day. Asked on every run, it would
+#   do so each time.
 #   How late a break shows: the last good pages answer for up to a day after
 #   they were read, so an archive's break shows on the second day at the
 #   latest, plus GitHub's delay. A settled year or period is held for up to
